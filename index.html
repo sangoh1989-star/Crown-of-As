@@ -47,13 +47,15 @@
             <div class="level-row"><span id="age-label">갓난아이</span><span id="level-label">레벨 1</span></div>
             <div class="xp-track"><span id="xp-bar"></span></div><p class="xp-caption" id="xp-caption">경험 0 / 30</p>
           </div>
-          <div class="stat-card"><div class="card-title">능력치 <span>ATTRIBUTES</span></div><div id="stats"></div></div>
-          <div class="stat-card"><div class="card-title">상태 <span>VITALS</span></div><div class="vital"><span>생명력</span><div class="vital-track"><i id="hp-bar"></i></div><b id="hp-text"></b></div><div class="vital"><span>기력</span><div class="vital-track mana"><i id="mp-bar"></i></div><b id="mp-text"></b></div></div>
-          <div class="stat-card traits-card"><div class="card-title">타고난 천성 <span>APTITUDE</span></div><div class="trait-name" id="nature-name"></div><p id="nature-desc"></p><div class="trait-progress" id="nature-progress"></div></div>
-          <div class="inventory-card"><div class="card-title">여행 보따리 <span>INVENTORY</span></div><div id="inventory"></div><div class="coin-row">◉ <span id="gold"></span> 은화</div></div>
+          <nav class="journal-tabs" aria-label="모험 정보"><button class="journal-tab active" data-panel="overview">상태</button><button class="journal-tab" data-panel="attributes">능력치</button><button class="journal-tab" data-panel="nature">천성</button><button class="journal-tab" data-panel="equipment">장비</button><button class="journal-tab" data-panel="inventory">보따리</button></nav>
+          <section class="journal-panel" data-view="overview"><div class="card-title">현재 상태 <span>VITALS</span></div><div class="vital"><span>생명력</span><div class="vital-track"><i id="hp-bar"></i></div><b id="hp-text"></b></div><div class="vital"><span>기력</span><div class="vital-track mana"><i id="mp-bar"></i></div><b id="mp-text"></b></div></section>
+          <section class="journal-panel hidden" data-view="attributes"><div class="card-title">능력치 <span>ATTRIBUTES</span></div><div id="stats"></div></section>
+          <section class="journal-panel hidden" data-view="nature"><div class="card-title">타고난 천성 <span>APTITUDE</span></div><div class="trait-name" id="nature-name"></div><p id="nature-desc"></p><div class="trait-progress" id="nature-progress"></div></section>
+          <section class="journal-panel hidden" data-view="equipment"><div class="card-title">착용 장비 <span>EQUIPPED</span></div><div class="equipment-figure"><div class="gear-slots" id="gear-slots"></div><div class="gear-silhouette" aria-label="장비 착용 위치 도식"><svg viewBox="0 0 120 260" role="img" aria-hidden="true"><circle cx="60" cy="24" r="18"/><path d="M42 48 Q60 40 78 48 L91 125 78 132 75 99 78 165 91 245 69 245 60 178 51 245 29 245 42 165 45 99 42 132 29 125Z"/><path d="M42 54 17 130 28 136 49 91M78 54l25 76-11 6-21-45M42 91h36v63H42z"/></svg><small>착용 위치</small></div></div></section>
+          <section class="journal-panel hidden" data-view="inventory"><div class="card-title">여행 보따리 <span>INVENTORY</span></div><div id="inventory"></div><div class="coin-row">◉ <span id="gold"></span> 은화</div></section>
         </aside>
         <section class="story-column">
-          <div class="story-top"><div><p class="eyebrow" id="location-kicker">고요한 시절</p><h1 id="story-title">새로운 여정</h1></div><div class="story-tools"><span class="dice-pill">⚄ d20 판정</span><button id="scroll-bottom" title="맨 아래로">↓</button></div></div>
+          <div class="story-top"><div><p class="eyebrow" id="location-kicker">고요한 시절</p><h1 id="story-title">새로운 여정</h1><p class="calendar-label" id="calendar-label">세이룬력 843년 1월</p></div><div class="story-tools"><span class="dice-pill">⚄ d20 판정</span><button id="scroll-bottom" title="맨 아래로">↓</button></div></div>
           <div class="story-feed" id="story-feed" aria-live="polite"></div>
           <div id="combat-panel" class="combat-panel hidden"></div>
           <div class="choices-wrap"><div class="choices-label"><span>다음 행동</span><span>선택에 따라 이야기가 달라집니다</span></div><div id="choices" class="choices"></div></div>
