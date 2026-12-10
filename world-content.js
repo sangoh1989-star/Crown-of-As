@@ -1,15 +1,15 @@
 /* Procedural setting and catalog for Crown of Ash. Generated from stable word banks. */
 (()=>{
  const kingdoms=[
-  {id:'river',name:'세이룬 왕국',ruler:'엘데란 3세',biome:'강·평원',root:'강물·왕도·갈대'},
-  {id:'leaf',name:'은잎 왕국',ruler:'아엘리온 여왕',biome:'숲·구릉',root:'은잎·달빛·이끼'},
-  {id:'stone',name:'돌숨 왕국',ruler:'브로간 2세',biome:'산·화산',root:'돌숨·철맥·화덕'}
+  {id:'river',name:'세이룬 왕국',ruler:'엘데란 3세',capital:'세이룬 왕도',biome:'강·평원',root:'강물·왕도·갈대'},
+  {id:'leaf',name:'은잎 왕국',ruler:'아엘리온 여왕',capital:'아르실라',biome:'숲·구릉',root:'은잎·달빛·이끼'},
+  {id:'stone',name:'돌숨 왕국',ruler:'브로간 2세',capital:'돌심장 성도',biome:'산·화산',root:'돌숨·철맥·화덕'}
  ];
  const nameA=['아르','벨','카르','세르','엘','모르','라그','네르','오르','이르','칼','바르','테르','실','도르','루','에스','하르','미르','노르'];
  const nameB=['벤','디아','고른','라스','메른','시아','도른','벨트','리아','카엘','모라','티르','바스','웬','가르','린','세트','오스','하임','나르'];
  const suffix=['나루','들판','숲','고개','여울','산채','성채','재','못','골짜기','바위','샘','협곡','벌판','봉우리','늪','나루터','숲길','성문','화덕'];
  const villages=[], regions=[];
- kingdoms.forEach((k,ki)=>{for(let i=0;i<10;i++){const generated=`${nameA[(i*7+ki*5)%20]}${nameB[(i*11+ki*3)%20]}${suffix[(i+ki*4)%20]}`,n=i===0?['강물나루','은잎숲','돌숨산채'][ki]:generated;villages.push({id:`v-${ki}-${i}`,name:n,kingdom:k.id,kingdomName:k.name,ruler:k.ruler,kind:'마을',level:1+ki*5+Math.floor(i/3),description:`${k.name}의 ${k.biome}에 자리한 ${n}. 오래된 별의 봉인과 왕실의 세금길을 함께 지키는 변경 마을이다.`})}});
+  kingdoms.forEach((k,ki)=>{for(let i=0;i<10;i++){const generated=`${nameA[(i*7+ki*5)%20]}${nameB[(i*11+ki*3)%20]}${suffix[(i+ki*4)%20]}`,n=i===0?['강물나루','은잎숲','돌숨산채'][ki]:i===5?k.capital:generated,capital=i===5;villages.push({id:`v-${ki}-${i}`,name:n,kingdom:k.id,kingdomName:k.name,ruler:k.ruler,kind:capital?'수도':i===0?'변경 마을':'마을',capital,frontier:i===0,mapIndex:i,level:1+ki*5+Math.floor(i/3),description:capital?`${k.name}의 중심에 자리한 수도 ${n}. 세 왕국의 경계와 왕도가 만나는 오래된 맹약의 도시다.`:i===0?`${k.name} 국경의 작은 변경 마을 ${n}. 왕국 지도의 가장자리에서 길을 떠나는 여행자들이 마지막으로 보급을 갖춘다.`:`${k.name}의 ${k.biome}에 자리한 ${n}. 오래된 별의 봉인과 왕실의 세금길을 함께 지키는 마을이다.`})}});
  const placeKinds=['숲길','고갯길','잿길','습지','폐허','바위벌','강나루','협곡','언덕','수림'];
  const caveKinds=['동굴','지하묘','광산','뿌리굴','룬굴','용혈','봉인굴','수몰전당','화산굴','왕릉'];
  for(let i=0;i<80;i++){const ki=i%3,k=kingdoms[ki],isCave=i%4===3,kind=isCave?caveKinds[(i*7)%10]:placeKinds[(i*3)%10],name=`${nameA[(i*9+2)%20]}${nameB[(i*13+6)%20]}${kind}`;regions.push({id:`r-${i}`,name,kingdom:k.id,kingdomName:k.name,kind:isCave?'동굴·유적':'필드',biome:k.biome,level:1+Math.floor(i*29/79),description:`${name}은(는) ${k.name}의 오래된 변경. 재의 별이 밝아진 뒤 괴물과 봉인의 기운이 번져 왔다.`})}
@@ -35,3 +35,4 @@
  Object.assign(DATA.monsters,monsters);
  for(const [id,item] of Object.entries(DATA.items))ITEM_BY_NAME[item.name]=Object.assign({id},item);
 })();
+
