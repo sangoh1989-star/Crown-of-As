@@ -14,7 +14,10 @@
       <div class="top-meta"><span class="live-dot"></span><span id="chapter-label">프롤로그 · 새벽의 맹세</span><button id="restart" class="text-button">새 여정</button></div>
     </header>
     <main id="top">
-      <section id="setup" class="setup-layout">
+      <section id="hero" class="hero-screen">
+        <div class="hero-copy"><p class="eyebrow">재의 별 · 서약의 길</p><h1>먼 길의 끝에서<br><em>별의 서약이 깨어난다</em></h1><p>세 종족, 다섯 갈래의 길. 태어난 마을에서 시작해 잊힌 봉인의 운명을 선택하세요.</p><button id="start-adventure" class="primary-button">모험을 시작한다 <span>→</span></button><small>이야기는 당신의 선택과 주사위에 따라 달라집니다</small></div><div class="hero-credit">배경 사진: <a href="https://unsplash.com/photos/silhouette-of-man-walking-along-field-leading-to-mountain-tPKQwYHy8q4" target="_blank" rel="noreferrer">Valna Studio · Unsplash</a></div>
+      </section>
+      <section id="setup" class="setup-layout hidden">
         <div class="intro-panel">
           <p class="eyebrow">인터랙티브 판타지 연대기</p>
           <h1>별이 꺼진 밤,<br /><em>너의 이야기가</em><br />시작된다.</h1>
@@ -31,11 +34,12 @@
           <div class="choice-grid class-grid" id="class-options"></div>
           <div class="field-label nature-label">타고난 천성 <span>선택한 천성은 경험을 얻을 때마다 더 강해집니다</span></div>
           <div class="choice-grid nature-grid" id="nature-options"></div>
-          <button id="begin" class="primary-button">첫 울음부터 여정 시작 <span>→</span></button>
+          <button id="begin" class="primary-button">인물 만들기 완료 · 종족 서막 보기 <span>→</span></button>
           <p class="fine-print">언어·탐험·전투 판정은 d20 주사위와 능력치로 결정됩니다.</p>
         </div>
       </section>
 
+      <section id="prologue" class="prologue-screen hidden"><div class="prologue-card"><p class="eyebrow">종족의 서막 · THE FIRST OATH</p><div class="prologue-mark" id="prologue-mark">✦</div><h1 id="prologue-title"></h1><p class="prologue-village" id="prologue-village"></p><div class="prologue-copy" id="prologue-copy"></div><button id="enter-world" class="primary-button">첫 울음부터 이야기를 잇는다 <span>→</span></button></div></section>
       <section id="game" class="game-layout hidden">
         <aside class="status-column">
           <div class="character-card">
