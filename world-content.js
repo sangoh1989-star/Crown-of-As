@@ -1,0 +1,37 @@
+/* Procedural setting and catalog for Crown of Ash. Generated from stable word banks. */
+(()=>{
+ const kingdoms=[
+  {id:'river',name:'세이룬 왕국',ruler:'엘데란 3세',biome:'강·평원',root:'강물·왕도·갈대'},
+  {id:'leaf',name:'은잎 왕국',ruler:'아엘리온 여왕',biome:'숲·구릉',root:'은잎·달빛·이끼'},
+  {id:'stone',name:'돌숨 왕국',ruler:'브로간 2세',biome:'산·화산',root:'돌숨·철맥·화덕'}
+ ];
+ const nameA=['아르','벨','카르','세르','엘','모르','라그','네르','오르','이르','칼','바르','테르','실','도르','루','에스','하르','미르','노르'];
+ const nameB=['벤','디아','고른','라스','메른','시아','도른','벨트','리아','카엘','모라','티르','바스','웬','가르','린','세트','오스','하임','나르'];
+ const suffix=['나루','들판','숲','고개','여울','산채','성채','재','못','골짜기','바위','샘','협곡','벌판','봉우리','늪','나루터','숲길','성문','화덕'];
+ const villages=[], regions=[];
+ kingdoms.forEach((k,ki)=>{for(let i=0;i<10;i++){const n=`${nameA[(i*7+ki*5)%20]}${nameB[(i*11+ki*3)%20]}${suffix[(i+ki*4)%20]}`;villages.push({id:`v-${ki}-${i}`,name:n,kingdom:k.id,kingdomName:k.name,ruler:k.ruler,kind:'마을',level:1+ki*5+Math.floor(i/3),description:`${k.name}의 ${k.biome}에 자리한 ${n}. 오래된 별의 봉인과 왕실의 세금길을 함께 지키는 변경 마을이다.`})}});
+ const placeKinds=['숲길','고갯길','잿길','습지','폐허','바위벌','강나루','협곡','언덕','수림'];
+ const caveKinds=['동굴','지하묘','광산','뿌리굴','룬굴','용혈','봉인굴','수몰전당','화산굴','왕릉'];
+ for(let i=0;i<80;i++){const ki=i%3,k=kingdoms[ki],isCave=i%4===3,kind=isCave?caveKinds[(i*7)%10]:placeKinds[(i*3)%10],name=`${nameA[(i*9+2)%20]}${nameB[(i*13+6)%20]}${kind}`;regions.push({id:`r-${i}`,name,kingdom:k.id,kingdomName:k.name,kind:isCave?'동굴·유적':'필드',biome:k.biome,level:1+Math.floor(i*29/79),description:`${name}은(는) ${k.name}의 오래된 변경. 재의 별이 밝아진 뒤 괴물과 봉인의 기운이 번져 왔다.`})}
+ const monsterPrefixes=['잿빛','서리송곳니','핏빛','검은뿔','달그늘','룬에 물든','황혼','무덤의','갈퀴','철가죽','독안개','별먹는','뿌리잠복','화산','비명','뼈갑옷','황금눈','재비늘','늪지','밤의'];
+ const monsterKinds=['늑대','멧돼지','살쾡이','박쥐떼','거미','뿔토끼','도적','고블린','오크','트롤','놀','코볼트','망령','구울','해골기사','밴시','와이번','그리핀','바실리스크','용','임프','마족','악마견','그림자정령','골렘'];
+ const monsterSuffix=['추적자','약탈자','사냥꾼','감시자','파수꾼','어미','광전사','주술사','잠복자','우두머리'];
+ const monsters={};
+ for(let i=0;i<100;i++){const level=1+Math.floor(i*29/99),kind=monsterKinds[(i*7+Math.floor(i/10))%monsterKinds.length],name=`${monsterPrefixes[(i*11+3)%monsterPrefixes.length]} ${kind}${monsterSuffix[(i*3+Math.floor(i/5))%monsterSuffix.length]}`,region=regions[Math.min(79,Math.floor(i*80/100))],itemBand=Math.min(49,Math.floor((level-1)*49/30)),slots=['axe','greatsword','staff','helmet','armor','gloves','shield'],drops=[];for(let n=0;n<3;n++){const family=slots[(i+n*3)%slots.length],itemId=`${family}-${String(itemBand).padStart(2,'0')}`;drops.push(itemId)}drops.push(level<8?'hpSmall':level<16?'hpMedium':level<24?'hpLarge':'hpHuge',level<8?'mpSmall':level<16?'mpMedium':level<24?'mpLarge':'mpHuge');monsters[`bestiary-${String(i+1).padStart(3,'0')}`]={name,hp:12+level*7,attack:6+Math.floor(level*1.15),xp:8+level*5,loot:`${name}의 전리품`,lootId:`loot-${i+1}`,drops,level,ecology:kind,regionId:region.id,description:`${region.name} 일대에서 목격된 ${kind} 계열의 괴물. ${level<8?'사냥감이나 여행자를 노린다.':level<18?'무리를 이루어 길목을 장악한다.':'고대 봉인의 마력에 물들어 왕국의 군대도 경계한다.'}`}}
+ const itemParts=['잿바람','은월','검은별','서리','붉은언덕','왕실','고대룬','새벽','황혼','용심장','철맥','달그늘','별무리','폭풍','망각','수호자의','재의','깊은숲','핏빛','왕관','불씨','갈대','유령','천둥','뿌리','서약','수몰','바위','휘어진','비취','순례자의','봉인된','백은','황금','그림자','화산','겨울','푸른','붉은','무명','일곱별','사냥꾼의','대장장이의','추방자의','용사냥꾼의','달빛','성자의','나그네의','왕비의','장막'];
+ const families=[
+  {id:'helmet',group:'투구',slot:'helmet',noun:'투구',stat:'defense'},
+  {id:'armor',group:'갑옷',slot:'armor',noun:'갑옷',stat:'defense'},
+  {id:'gloves',group:'장갑',slot:'gloves',noun:'장갑',stat:'defense'},
+  {id:'axe',group:'도끼',slot:'weapon',noun:'도끼',stat:'attack'},
+  {id:'greatsword',group:'대검',slot:'weapon',noun:'대검',stat:'attack'},
+  {id:'staff',group:'지팡이',slot:'weapon',noun:'지팡이',stat:'attack'},
+  {id:'shield',group:'방패',slot:'shield',noun:'방패',stat:'defense'}
+ ];
+ families.forEach(f=>{for(let i=0;i<50;i++){const tier=i+1,part=itemParts[(i*13+families.indexOf(f)*17)%itemParts.length],noun=f.noun;DATA.items[`${f.id}-${String(i).padStart(2,'0')}`]={name:`${part}의 ${noun}`,group:f.group,slot:f.slot,tier,levelReq:1+Math.floor(i*29/49),[f.stat]:f.stat==='attack'?2+tier*2:1+Math.floor(tier*1.5),family:f.id,description:`${f.stat==='attack'?'공격력':'방어력'} +${f.stat==='attack'?2+tier*2:1+Math.floor(tier*1.5)} · 권장 레벨 ${1+Math.floor(i*29/49)}`}}});
+ for(let i=0;i<50;i++){const tier=i+1,band=Math.min(80,20+tier);DATA.items[`hp-potion-${String(i).padStart(2,'0')}`]={name:`${itemParts[(i*7)%50]}의 생명력 영약`,group:'HP 회복제',heal:{hp:band},tier,levelReq:1+Math.floor(i*29/49)};DATA.items[`mp-potion-${String(i).padStart(2,'0')}`]={name:`${itemParts[(i*11+5)%50]}의 기력 영약`,group:'MP 회복제',heal:{mp:band},tier,levelReq:1+Math.floor(i*29/49)}}
+ regions.forEach((r,i)=>{r.monsters=Object.keys(monsters).filter((id,n)=>monsters[id].regionId===r.id)});
+ window.CROWN_WORLD={kingdoms,villages,regions,monsters,families};
+ Object.assign(DATA.monsters,monsters);
+ for(const [id,item] of Object.entries(DATA.items))ITEM_BY_NAME[item.name]=Object.assign({id},item);
+})();
