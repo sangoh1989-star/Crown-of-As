@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1000" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#263b45"/><stop offset=".48" stop-color="#c27b59"/><stop offset="1" stop-color="#e6b66c"/></linearGradient>
+    <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#f0c88b" stop-opacity="0"/><stop offset="1" stop-color="#f0c88b" stop-opacity=".48"/></linearGradient>
+    <linearGradient id="mountain" x2=".2" y2="1"><stop stop-color="#5c6260"/><stop offset="1" stop-color="#273b3c"/></linearGradient>
+    <linearGradient id="cloak" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#a94e3e"/><stop offset=".52" stop-color="#733b37"/><stop offset="1" stop-color="#382d31"/></linearGradient>
+    <linearGradient id="road" x2="0" y2="1"><stop stop-color="#e6b36c" stop-opacity=".18"/><stop offset="1" stop-color="#3d3835" stop-opacity=".7"/></linearGradient>
+    <radialGradient id="sun"><stop stop-color="#ffe7aa"/><stop offset="1" stop-color="#f6be76" stop-opacity="0"/></radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1800v1000H0z"/>
+  <circle cx="1240" cy="345" r="220" fill="url(#sun)"/>
+  <circle cx="1240" cy="345" r="72" fill="#ffe1a0" opacity=".82"/>
+  <path d="M0 375c180-92 278-61 420-7 147-111 291-118 426-30 159-99 278-75 424 1 179-86 339-74 530-21v260H0z" fill="#84908a" opacity=".2" filter="url(#soft)"/>
+  <g fill="#f8d8a1" opacity=".72">
+    <circle cx="191" cy="130" r="2"/><circle cx="303" cy="222" r="2"/><circle cx="542" cy="119" r="2.5"/><circle cx="760" cy="198" r="1.8"/><circle cx="1032" cy="128" r="2"/><circle cx="1485" cy="130" r="2"/><circle cx="1644" cy="259" r="2"/>
+  </g>
+  <g fill="#26343a" opacity=".8">
+    <path d="m0 601 164-191 107 127 143-201 160 227 161-178 170 215 146-178 161 198 154-214 206 244v350H0z"/>
+  </g>
+  <path fill="url(#mountain)" d="m0 641 205-203 122 134 212-290 174 254 171-197 171 232 181-203 183 230 166-184 215 206v380H0z"/>
+  <g fill="#d6c3a0" opacity=".8">
+    <path d="m539 282 42 61-44-19-28 29zM867 369l39 49-48-17-24 27zM1219 359l41 49-47-15-23 27zM1489 399l36 42-45-13-18 24z"/>
+  </g>
+  <path fill="#354440" d="M0 626c238-91 412-40 586 52 203-106 354-66 512 20 230-102 436-55 702 36v266H0z"/>
+  <path fill="#263831" d="M0 710c205-54 358-28 552 63 171-69 345-50 507 36 225-67 477-43 741 48v143H0z"/>
+  <g fill="#172721">
+    <path d="M130 747h22v-92l-37 51 24-74-47 34 42-59-10-77 27 66 19-53 1 63 39 42-37-17 32 63-48-40-6 93h25v18h-46v-18zM356 758h18v-76l-29 42 19-56-38 26 34-47-8-60 20 51 15-41 1 49 31 34-29-14 25 49-37-31-5 74h20v15h-36v-15zM1571 763h24v-97l-40 55 26-72-52 37 47-65-11-83 30 71 21-57 1 68 42 45-40-19 35 66-50-43-7 97h26v19h-52v-19zM1691 770h18v-75l-31 43 20-56-40 28 36-50-8-62 21 53 16-42 1 50 32 35-30-15 26 51-38-33-5 73h21v16h-39v-16z"/>
+  </g>
+  <g fill="#222a2a" stroke="#d7b777" stroke-width="3" stroke-linejoin="round">
+    <path d="M1004 493h143v112h-143z"/><path d="M982 493h186l-93-71z"/><path d="M1023 454v-58h22v58M1098 453v-77h25v77"/><path d="M1061 535h31v70h-31z"/><path d="M1018 518h24v31h-24zM1107 518h24v31h-24z"/>
+    <path d="M1180 531h108v74h-108z"/><path d="M1161 531h146l-73-61z"/><path d="M1199 494v-48h19v48M1251 496v-60h22v60"/><path d="M1220 560h26v45h-26z"/>
+  </g>
+  <path fill="url(#haze)" d="M0 460h1800v350H0z"/>
+  <path fill="url(#road)" d="M756 1000c54-154 71-261 99-371 19-72 36-120 51-161h214c-18 48-34 96-41 163-13 112 14 228 93 369z"/>
+  <path d="M1008 507c-20 162-14 300 46 458" stroke="#f5cd88" stroke-opacity=".4" stroke-width="6" stroke-dasharray="20 24"/>
+  <g fill="#e8bd79" opacity=".48">
+    <circle cx="700" cy="704" r="4"/><circle cx="1354" cy="770" r="3"/><circle cx="614" cy="861" r="5"/><circle cx="1450" cy="635" r="3"/>
+  </g>
+  <!-- Wayfarer, seen from behind, at the threshold of the road -->
+  <g stroke="#201f22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M920 741 898 968l55 2 42-175 22 175 55-2-16-239z" fill="#292b30" stroke-width="9"/>
+    <path d="m919 683-69 76 30 45 78-39 62 44 57-39-73-97z" fill="#6e3934" stroke-width="9"/>
+    <g class="cloak-sway"><path d="M923 631c-45 40-75 93-91 170-10 48-19 102-52 163 78-24 141-60 184-111 31 51 79 85 148 102-40-54-56-119-61-180-6-72-36-125-88-151z" fill="url(#cloak)" stroke-width="11"/><path d="M924 666c-20 93-5 184 40 277M1019 664c15 96 39 179 85 255" fill="none" stroke="#cb8061" stroke-opacity=".55" stroke-width="5"/></g>
+    <path d="M909 626c6-71 42-105 88-102 47 4 71 43 67 112l-25 57-91-3z" fill="#b97152" stroke-width="9"/>
+    <path d="M899 627c7-76 48-126 104-118 48 7 70 39 71 101-40-24-101-32-175 17z" fill="#34333a" stroke-width="10"/>
+    <path d="M928 626c30-28 73-43 124-40" fill="none" stroke="#e1b96f" stroke-width="7"/>
+    <path d="m1031 659 39 20 14 36-38 4-33-28z" fill="#8d513f" stroke-width="7"/>
+    <path d="m1107 694 12 219" stroke="#c4c9c3" stroke-width="9"/><path d="m1092 686 35-2 2 24-35 3z" fill="#c49a58" stroke-width="6"/><path d="m1118 911 11 40" stroke="#c4c9c3" stroke-width="6"/>
+    <path d="M868 758 832 867" stroke="#51433a" stroke-width="12"/><path d="m824 861 18 9" stroke="#d1af70" stroke-width="8"/>
+    <path d="m872 966 88 2-5 24h-92zM1000 968l78-2 14 22h-89z" fill="#82634b" stroke-width="8"/>
+    <path d="M944 603c15 11 37 16 59 15" fill="none" stroke="#f0c784" stroke-width="5"/>
+    <path d="M974 640h22" stroke="#e8bd79" stroke-width="8"/>
+  </g>
+  <g class="fireflies" fill="#ffe0a1" filter="url(#glow)"><circle cx="794" cy="718" r="5"/><circle cx="1190" cy="747" r="4"/><circle cx="754" cy="887" r="3"/><circle cx="1314" cy="663" r="4"/></g>
+  <style>
+    .cloak-sway{transform-box:fill-box;transform-origin:50% 10%;animation:cloak 5s ease-in-out infinite}
+    .fireflies{animation:glimmer 3.8s ease-in-out infinite alternate}
+    @keyframes cloak{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1.4deg)}}
+    @keyframes glimmer{from{opacity:.45}to{opacity:1}}
+    @media(prefers-reduced-motion:reduce){.cloak-sway,.fireflies{animation:none}}
+  </style>
+</svg>
