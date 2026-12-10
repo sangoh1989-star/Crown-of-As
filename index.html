@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#101714" />
+  <title>재의 별 — 서약의 길</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="#top"><span class="brand-mark">✦</span><span>재의 별 <small>ASHEN STAR</small></span></a>
+      <div class="top-meta"><span class="live-dot"></span><span id="chapter-label">프롤로그 · 새벽의 맹세</span><button id="restart" class="text-button">새 여정</button></div>
+    </header>
+    <main id="top">
+      <section id="setup" class="setup-layout">
+        <div class="intro-panel">
+          <p class="eyebrow">인터랙티브 판타지 연대기</p>
+          <h1>별이 꺼진 밤,<br /><em>너의 이야기가</em><br />시작된다.</h1>
+          <p class="intro-copy">세 종족의 삶은 저마다 다른 마을에서 시작됩니다. 작은 선택과 굴림이 쌓여, 언젠가 세계의 운명을 바꿀 서약이 됩니다.</p>
+          <div class="intro-bottom"><span>✧ 선택은 길을 바꾸고</span><span>⚄ 주사위는 운명을 흔든다</span></div>
+        </div>
+        <div class="creation-panel">
+          <div class="section-heading"><div><p class="eyebrow">CHARACTER CHRONICLE</p><h2>너의 첫 페이지</h2></div><span class="step-count">01 — 03</span></div>
+          <label class="field-label" for="hero-name">이름 <span>이야기 속에서 불릴 이름</span></label>
+          <input id="hero-name" maxlength="12" placeholder="이름을 지어주세요" value="아린" />
+          <div class="field-label">태어난 혈통 <span>출신 마을과 시작 장면이 달라집니다</span></div>
+          <div class="choice-grid race-grid" id="race-options"></div>
+          <div class="field-label class-label">걸어갈 길 <span>혈통마다 배울 수 있는 길이 다릅니다</span></div>
+          <div class="choice-grid class-grid" id="class-options"></div>
+          <div class="field-label nature-label">타고난 천성 <span>선택한 천성은 경험을 얻을 때마다 더 강해집니다</span></div>
+          <div class="choice-grid nature-grid" id="nature-options"></div>
+          <button id="begin" class="primary-button">첫 울음부터 여정 시작 <span>→</span></button>
+          <p class="fine-print">언어·탐험·전투 판정은 d20 주사위와 능력치로 결정됩니다.</p>
+        </div>
+      </section>
+
+      <section id="game" class="game-layout hidden">
+        <aside class="status-column">
+          <div class="character-card">
+            <div class="avatar" id="avatar">✧</div><p class="eyebrow">THE WAYFARER</p><h2 id="character-title"></h2><p class="character-sub" id="character-sub"></p>
+            <div class="level-row"><span id="age-label">갓난아이</span><span id="level-label">레벨 1</span></div>
+            <div class="xp-track"><span id="xp-bar"></span></div><p class="xp-caption" id="xp-caption">경험 0 / 30</p>
+          </div>
+          <div class="stat-card"><div class="card-title">능력치 <span>ATTRIBUTES</span></div><div id="stats"></div></div>
+          <div class="stat-card"><div class="card-title">상태 <span>VITALS</span></div><div class="vital"><span>생명력</span><div class="vital-track"><i id="hp-bar"></i></div><b id="hp-text"></b></div><div class="vital"><span>기력</span><div class="vital-track mana"><i id="mp-bar"></i></div><b id="mp-text"></b></div></div>
+          <div class="stat-card traits-card"><div class="card-title">타고난 천성 <span>APTITUDE</span></div><div class="trait-name" id="nature-name"></div><p id="nature-desc"></p><div class="trait-progress" id="nature-progress"></div></div>
+          <div class="inventory-card"><div class="card-title">여행 보따리 <span>INVENTORY</span></div><div id="inventory"></div><div class="coin-row">◉ <span id="gold"></span> 은화</div></div>
+        </aside>
+        <section class="story-column">
+          <div class="story-top"><div><p class="eyebrow" id="location-kicker">고요한 시절</p><h1 id="story-title">새로운 여정</h1></div><div class="story-tools"><span class="dice-pill">⚄ d20 판정</span><button id="scroll-bottom" title="맨 아래로">↓</button></div></div>
+          <div class="story-feed" id="story-feed" aria-live="polite"></div>
+          <div id="combat-panel" class="combat-panel hidden"></div>
+          <div class="choices-wrap"><div class="choices-label"><span>다음 행동</span><span>선택에 따라 이야기가 달라집니다</span></div><div id="choices" class="choices"></div></div>
+          <footer class="game-footer"><span>✦ 재의 별 · 서약의 길</span><span>당신의 선택은 연대기에 기록됩니다</span></footer>
+        </section>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status"></div>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
