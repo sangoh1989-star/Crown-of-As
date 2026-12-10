@@ -23,12 +23,18 @@
   {id:'helmet',group:'투구',slot:'helmet',noun:'투구',stat:'defense'},
   {id:'armor',group:'갑옷',slot:'armor',noun:'갑옷',stat:'defense'},
   {id:'gloves',group:'장갑',slot:'gloves',noun:'장갑',stat:'defense'},
-  {id:'axe',group:'도끼',slot:'weapon',noun:'도끼',stat:'attack'},
-  {id:'greatsword',group:'대검',slot:'weapon',noun:'대검',stat:'attack'},
-  {id:'staff',group:'지팡이',slot:'weapon',noun:'지팡이',stat:'attack'},
+  {id:'sword',group:'검',slot:'weapon',noun:'검',stat:'attack',weaponStat:'might'},
+  {id:'dao',group:'도',slot:'weapon',noun:'도',stat:'attack',weaponStat:'might'},
+  {id:'spear',group:'창',slot:'weapon',noun:'창',stat:'attack',weaponStat:'might'},
+  {id:'axe',group:'도끼',slot:'weapon',noun:'도끼',stat:'attack',weaponStat:'might'},
+  {id:'greatsword',group:'대검',slot:'weapon',noun:'대검',stat:'attack',weaponStat:'might'},
+  {id:'bow',group:'활',slot:'weapon',noun:'활',stat:'attack',weaponStat:'agility'},
+  {id:'dagger',group:'단검',slot:'weapon',noun:'단검',stat:'attack',weaponStat:'agility'},
+  {id:'staff',group:'지팡이',slot:'weapon',noun:'지팡이',stat:'attack',weaponStat:'intelligence',magic:true},
+  {id:'wand',group:'완드',slot:'weapon',noun:'완드',stat:'attack',weaponStat:'intelligence',magic:true},
   {id:'shield',group:'방패',slot:'shield',noun:'방패',stat:'defense'}
  ];
- families.forEach(f=>{for(let i=0;i<50;i++){const tier=i+1,part=itemParts[(i*13+families.indexOf(f)*17)%itemParts.length],noun=f.noun;DATA.items[`${f.id}-${String(i).padStart(2,'0')}`]={name:`${part}의 ${noun}`,group:f.group,slot:f.slot,tier,levelReq:1+Math.floor(i*29/49),[f.stat]:f.stat==='attack'?2+tier*2:1+Math.floor(tier*1.5),family:f.id,description:`${f.stat==='attack'?'공격력':'방어력'} +${f.stat==='attack'?2+tier*2:1+Math.floor(tier*1.5)} · 권장 레벨 ${1+Math.floor(i*29/49)}`}}});
+ families.forEach(f=>{for(let i=0;i<50;i++){const tier=i+1,part=itemParts[(i*13+families.indexOf(f)*17)%itemParts.length],noun=f.noun;DATA.items[`${f.id}-${String(i).padStart(2,'0')}`]={name:`${part}의 ${noun}`,group:f.group,slot:f.slot,tier,levelReq:1+Math.floor(i*29/49),[f.stat]:f.stat==='attack'?2+tier*2:1+Math.floor(tier*1.5),family:f.id,weaponStat:f.weaponStat,magicTier:f.magic?(tier>=34?3:tier>=17?2:1):undefined,magicPower:f.magic?4+tier*2:undefined,description:`${f.stat==='attack'?'공격력':'방어력'} +${f.stat==='attack'?2+tier*2:1+Math.floor(tier*1.5)} · 권장 레벨 ${1+Math.floor(i*29/49)}`}}});
  for(let i=0;i<50;i++){const tier=i+1,band=Math.min(80,20+tier);DATA.items[`hp-potion-${String(i).padStart(2,'0')}`]={name:`${itemParts[(i*7)%50]}의 생명력 영약`,group:'HP 회복제',heal:{hp:band},tier,levelReq:1+Math.floor(i*29/49)};DATA.items[`mp-potion-${String(i).padStart(2,'0')}`]={name:`${itemParts[(i*11+5)%50]}의 기력 영약`,group:'MP 회복제',heal:{mp:band},tier,levelReq:1+Math.floor(i*29/49)}}
  regions.forEach((r,i)=>{r.monsters=Object.keys(monsters).filter((id,n)=>monsters[id].regionId===r.id)});
  window.CROWN_WORLD={kingdoms,villages,regions,monsters,families};
