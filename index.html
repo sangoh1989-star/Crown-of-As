@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#101714" />
   <title>크라운 오브 애쉬 — 서약의 길</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body>
   <div class="shell">
@@ -51,7 +51,7 @@
           <section class="journal-panel" data-view="overview"><div class="card-title">현재 상태 <span>STATUS</span></div><div class="status-grid" id="overview-stats"></div></section>
           <section class="journal-panel hidden" data-view="attributes"><div class="card-title">능력치 <span>ATTRIBUTES</span></div><p class="overview-hint" id="bonus-points">사용 가능한 보너스 스탯 0개</p><div id="stats"></div></section>
           <section class="journal-panel hidden" data-view="nature"><div class="card-title">타고난 천성 <span>APTITUDE</span></div><div class="trait-name" id="nature-name"></div><p id="nature-desc"></p><div class="trait-progress" id="nature-progress"></div></section>
-          <section class="journal-panel hidden" data-view="equipment"><div class="card-title">착용 장비 <span>EQUIPPED</span></div><div class="equipment-figure"><div class="gear-slots" id="gear-slots"></div><div class="gear-silhouette" aria-label="장비 착용 위치 도식"><svg viewBox="0 0 120 260" role="img" aria-hidden="true"><circle cx="60" cy="24" r="18"/><path d="M42 48 Q60 40 78 48 L91 125 78 132 75 99 78 165 91 245 69 245 60 178 51 245 29 245 42 165 45 99 42 132 29 125Z"/><path d="M42 54 17 130 28 136 49 91M78 54l25 76-11 6-21-45M42 91h36v63H42z"/></svg><small>착용 위치</small></div></div></section>
+          <section class="journal-panel hidden" data-view="equipment"><div class="card-title">착용 장비 <span>EQUIPPED</span><button type="button" class="equipment-close" id="close-equipment">닫기</button></div><div class="equipment-figure"><div class="gear-slots" id="gear-slots"></div><div class="gear-silhouette" aria-label="장비 착용 위치 도식"><svg viewBox="0 0 120 260" role="img" aria-hidden="true"><circle cx="60" cy="24" r="18"/><path d="M42 48 Q60 40 78 48 L91 125 78 132 75 99 78 165 91 245 69 245 60 178 51 245 29 245 42 165 45 99 42 132 29 125Z"/><path d="M42 54 17 130 28 136 49 91M78 54l25 76-11 6-21-45M42 91h36v63H42z"/></svg><small>착용 위치</small></div></div></section>
           <section class="journal-panel hidden" data-view="inventory"><div class="card-title">여행 보따리 <span>INVENTORY</span></div><div class="inventory-filters" id="inventory-filter"></div><div id="inventory"></div><div class="coin-row">◉ <span id="gold"></span> 은화</div></section>
         </aside>
         <section class="story-column">
@@ -65,7 +65,7 @@
     </main>
     <div id="toast" class="toast" role="status"></div>
   </div>
-  <script src="game.js?v=23"></script>
+  <script src="game.js?v=24"></script>
   <script src="world-content.js?v=15"></script>
   <script src="campaign.js?v=19"></script>
 </body>
