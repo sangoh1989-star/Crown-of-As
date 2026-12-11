@@ -20,6 +20,25 @@
 @media(max-width:900px){.game-layout{grid-template-columns:285px minmax(0,1fr);gap:20px}.status-column{top:8px;max-height:calc(100vh - 16px)}}
 @media(max-width:700px){.status-column{position:static;max-height:none;overflow:visible;display:flex;flex-direction:column;gap:8px;margin-bottom:18px}.journal-tabs{position:sticky;top:0;z-index:2;grid-template-columns:repeat(5,minmax(0,1fr))}.journal-tab{font-size:10px;padding:9px 1px}.journal-panel{min-height:80px}.equipment-figure{grid-template-columns:1fr 110px}.gear-slot{min-height:74px}.gear-silhouette svg{height:190px}.calendar-label{font-size:9px}}
 
+/* 장비 패널은 인체 도식 중심으로 착용 부위를 배치하고 각 부위의 효과를 함께 보여준다. */
+.equipment-figure{display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,104px) minmax(0,1fr);grid-template-rows:repeat(4,minmax(84px,auto));gap:7px;align-items:stretch}
+#gear-slots{display:contents}
+.gear-silhouette{grid-column:2;grid-row:1/5;align-self:center}
+.gear-silhouette svg{width:100%;height:225px}
+.gear-slot{min-width:0;min-height:84px;grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:5px;row-gap:2px;padding:6px}
+.gear-slot .gear-icon{grid-row:1/4;width:24px;height:30px}
+.gear-slot .gear-icon svg{width:18px;height:18px}
+.gear-label,.gear-item,.gear-stats{min-width:0;overflow-wrap:anywhere}
+.gear-item{font-size:9px;line-height:1.25}
+.gear-stats{align-self:start;font-size:8px;line-height:1.3;color:#b8aa7b}
+.gear-slot-helmet{grid-column:1;grid-row:1}
+.gear-slot-gloves{grid-column:1;grid-row:2}
+.gear-slot-armor{grid-column:1;grid-row:3}
+.gear-slot-boots{grid-column:1;grid-row:4}
+.gear-slot-weapon{grid-column:3;grid-row:2}
+.gear-slot-shield{grid-column:3;grid-row:3}
+@media(max-width:700px){.equipment-figure{grid-template-columns:minmax(0,1fr) 82px minmax(0,1fr);grid-template-rows:repeat(4,minmax(92px,auto));gap:5px}.gear-slot{min-height:92px;padding:5px 4px;grid-template-columns:20px minmax(0,1fr);column-gap:4px}.gear-slot .gear-icon{width:20px;height:26px}.gear-slot .gear-icon svg{width:16px;height:16px}.gear-silhouette svg{height:195px}}
+
 /* Inventory catalog, usable potions, and stat growth display */
 .journal-panel[data-view="inventory"]{padding:13px}.inventory-filters{display:flex;flex-wrap:wrap;gap:5px;margin:-2px 0 11px}.inventory-filter{border:1px solid #344138;background:#141d19;color:#aeb6a6;padding:5px 7px;font-size:8px;cursor:pointer}.inventory-filter.active,.inventory-filter:hover{border-color:var(--gold);color:#f0dfac;background:#2a281c}.inventory-item{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:8px 7px;border-top:1px solid #ffffff12}.inventory-detail{min-width:0;display:grid;gap:3px}.inventory-group{font-size:8px;color:var(--gold);letter-spacing:.06em}.inventory-name{font:11px/1.4 var(--serif);color:var(--cream);overflow-wrap:anywhere}.inventory-count{font-size:8px;color:#879185}.item-action{flex:none;background:#273329;border:1px solid #526047;color:#e1cb8a;padding:6px 9px;font-size:9px;cursor:pointer}.item-action:hover{background:#374632;border-color:var(--gold)}.discard-action{background:#2a2220;border-color:#5a4035;color:#d7a18b}.discard-action:hover{background:#3b2924;border-color:#b6785b}.inventory-empty{font-size:10px;line-height:1.7;color:#899487}.stat-progress{display:grid;grid-template-columns:1fr auto;gap:3px 10px;padding:6px 0;border-bottom:1px solid #ffffff0d}.stat-progress small{grid-column:1/-1;color:#7f8c7d;font-size:8px}.stat-progress b{color:var(--gold)}
 .inventory-effect{font-size:9px;color:#b6c1a9;line-height:1.5}
