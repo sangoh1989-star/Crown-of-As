@@ -1,91 +1,1765 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const DATA={
-  races:{human:{name:'인간',village:'강물나루',desc:'힘과 민첩을 두루 지녔으며 민첩이 조금 앞서는 사람들',hpGrowth:5,mpGrowth:2,stats:{might:1,agility:2,intelligence:0,vitality:0},weapon:'ironSword',item:'낡은 나침반',age:'열일곱 해'},elf:{name:'요정',village:'은잎숲',desc:'숲의 감각과 날랜 움직임을 타고난 이들',stats:{might:0,agility:3,intelligence:1,vitality:-1},hpGrowth:3,mpGrowth:4,weapon:'elfBow',item:'은잎 활',age:'열일곱 해'},dwarf:{name:'드워프',village:'돌숨산채',desc:'강한 힘과 굳건한 생명력을 지닌 산의 사람들',stats:{might:2,agility:-1,intelligence:0,vitality:2},hpGrowth:7,mpGrowth:2,weapon:'runeHammer',item:'룬 망치',age:'열일곱 해'}},
-  natures:{might:{name:'불꽃 같은 용기',desc:'두려움을 딛고 힘 있게 나아갑니다. 10레벨마다 힘이 1 오릅니다.',stat:'might',label:'힘'},agility:{name:'예리한 감각',desc:'위험의 기척을 먼저 알아차립니다. 10레벨마다 민첩이 1 오릅니다.',stat:'agility',label:'민첩'},wisdom:{name:'맑은 샘의 지혜',desc:'마음의 흐름을 읽고 기력을 다스립니다. 10레벨마다 지혜가 1 오릅니다.',stat:'wisdom',label:'지혜'},intelligence:{name:'끝없는 호기심',desc:'세상의 이치를 살피고 숨은 단서를 찾습니다. 10레벨마다 지력이 1 오릅니다.',stat:'intelligence',label:'지력'},vitality:{name:'굳건한 생명력',desc:'고통 속에서도 꺾이지 않습니다. 10레벨마다 체력이 1 오릅니다.',stat:'vitality',label:'체력'},luck:{name:'운명의 총애',desc:'절체절명의 순간에 행운이 기웁니다. 10레벨마다 행운이 1 오릅니다.',stat:'luck',label:'행운'}},
-  items:{
-    leatherCap:{name:'여행자의 두건',group:'투구',slot:'helmet'},ironCoif:{name:'철테 가죽 투구',group:'투구',slot:'helmet'},rangerHood:{name:'숲길 추적자의 후드',group:'투구',slot:'helmet'},runeHelm:{name:'룬 새김 산악 투구',group:'투구',slot:'helmet'},
-    leatherArmor:{name:'여행자의 가죽 갑옷',group:'갑옷',slot:'armor'},ringMail:{name:'고리 사슬 갑옷',group:'갑옷',slot:'armor'},rangerCoat:{name:'잎그늘 사냥꾼 외투',group:'갑옷',slot:'armor'},dwarvenPlate:{name:'돌숨산채 판금 흉갑',group:'갑옷',slot:'armor'},
-    leatherGloves:{name:'가죽 손장갑',group:'장갑',slot:'gloves'},rangerGloves:{name:'매사냥꾼 손등 장갑',group:'장갑',slot:'gloves'},ironGauntlets:{name:'철편 건틀릿',group:'장갑',slot:'gloves'},
-    shortBow:{name:'사냥용 단궁',group:'무기',slot:'weapon'},ironSword:{name:'낡은 철검',group:'무기',slot:'weapon'},twinDaggers:{name:'쌍날 비수',group:'무기',slot:'weapon'},ashStaff:{name:'마디진 지팡이',group:'무기',slot:'weapon'},pilgrimMace:{name:'순례자의 철퇴',group:'무기',slot:'weapon'},orcAxe:{name:'오크 쪼개기 도끼',group:'무기',slot:'weapon'},starStaff:{name:'별무늬 월장석 지팡이',group:'무기',slot:'weapon'},silverBow:{name:'은월 장궁',group:'무기',slot:'weapon'},
-    oakShield:{name:'떡갈나무 방패',group:'방패',slot:'shield'},roundShield:{name:'철테 원형 방패',group:'방패',slot:'shield'},runeShield:{name:'산맥 룬 방패',group:'방패',slot:'shield'},
-    hpSmall:{name:'소형 생명력 회복 물약',group:'HP 회복제',heal:{hp:20}},hpMedium:{name:'중형 생명력 회복 물약',group:'HP 회복제',heal:{hp:35}},hpLarge:{name:'대형 생명력 회복 물약',group:'HP 회복제',heal:{hp:55}},hpHuge:{name:'초대형 생명력 회복 물약',group:'HP 회복제',heal:{hp:80}},
-    mpSmall:{name:'소형 기력 회복 물약',group:'MP 회복제',heal:{mp:20}},mpMedium:{name:'중형 기력 회복 물약',group:'MP 회복제',heal:{mp:35}},mpLarge:{name:'대형 기력 회복 물약',group:'MP 회복제',heal:{mp:55}},mpHuge:{name:'초대형 기력 회복 물약',group:'MP 회복제',heal:{mp:80}},
-    hareHide:{name:'뿔토끼 가죽',group:'재료'},wolfFang:{name:'늑대 송곳니',group:'재료'},goblinPouch:{name:'검댕 동전 주머니',group:'재료'},orcShoulder:{name:'금 간 흑철 어깨갑',group:'재료'},dragonScale:{name:'용비늘 파편',group:'재료'},demonShard:{name:'봉인된 별의 파편',group:'퀘스트'},compass:{name:'낡은 나침반',group:'탐험품'},elfBow:{name:'은잎 활',group:'무기',slot:'weapon'},runeHammer:{name:'룬 망치',group:'무기',slot:'weapon'},bandage:{name:'아마포 붕대',group:'재료'},hood:{name:'여행자의 두건',group:'투구',slot:'helmet'},boots:{name:'기워 신은 장화',group:'신발',slot:'boots'},
-    wildHerbs:{name:'마른 약초',group:'재료'},starFragment:{name:'별자리 조각',group:'퀘스트'},starScribble:{name:'별의 낙서',group:'퀘스트'},goblinMark:{name:'고블린 표식',group:'퀘스트'},villageCharm:{name:'마을의 부적',group:'퀘스트'},healingDraught:{name:'회복 물약',group:'HP 회복제',heal:{hp:30}},starPact:{name:'재비늘 용의 맹세',group:'퀘스트'},sealedRune:{name:'산의 봉인 룬',group:'퀘스트'},brokenRune:{name:'깨진 봉인 룬',group:'퀘스트'}
+const DATA = {
+  races: {
+    human: {
+      name: '인간',
+      village: '강물나루',
+      desc: '힘과 민첩을 두루 지녔으며 민첩이 조금 앞서는 사람들',
+      hpGrowth: 5,
+      mpGrowth: 2,
+      stats: { might: 1, agility: 2, intelligence: 0, vitality: 0 },
+      weapon: 'ironSword',
+      item: '낡은 나침반',
+      age: '열일곱 해'
+    },
+    elf: {
+      name: '요정',
+      village: '은잎숲',
+      desc: '숲의 감각과 날랜 움직임을 타고난 이들',
+      stats: { might: 0, agility: 3, intelligence: 1, vitality: -1 },
+      hpGrowth: 3,
+      mpGrowth: 4,
+      weapon: 'elfBow',
+      item: '은잎 활',
+      age: '열일곱 해'
+    },
+    dwarf: {
+      name: '드워프',
+      village: '돌숨산채',
+      desc: '강한 힘과 굳건한 생명력을 지닌 산의 사람들',
+      stats: { might: 2, agility: -1, intelligence: 0, vitality: 2 },
+      hpGrowth: 7,
+      mpGrowth: 2,
+      weapon: 'runeHammer',
+      item: '룬 망치',
+      age: '열일곱 해'
+    }
   },
-  stats:{might:'힘',agility:'민첩',wisdom:'지혜',intelligence:'지력',vitality:'체력',luck:'행운'},
-  spells:[{id:'ember',name:'불씨 탄환',tier:1,cost:3,power:4},{id:'frost',name:'서리창',tier:2,cost:6,power:9},{id:'starfall',name:'별빛 낙하',tier:3,cost:10,power:16}],
-  monsters:{hare:{name:'뿔토끼',hp:8,attack:7,xp:10,loot:'뿔토끼 가죽',drops:['hpSmall','wildHerbs']},wolf:{name:'회색늑대',hp:14,attack:9,xp:15,loot:'늑대 송곳니',drops:['hpSmall','leatherGloves','rangerGloves','shortBow']},goblin:{name:'갈퀴고블린',hp:18,attack:10,xp:22,loot:'검댕 동전 주머니',drops:['mpSmall','ironCoif','twinDaggers','roundShield']},orc:{name:'흑철 오크 정찰병',hp:26,attack:12,xp:30,loot:'금 간 흑철 어깨갑',drops:['hpMedium','orcAxe','ringMail','oakShield']},dragon:{name:'재비늘 용의 새끼',hp:40,attack:14,xp:45,loot:'용비늘 파편',drops:['hpLarge','mpLarge','silverBow','dwarvenPlate']},demon:{name:'문지기 마족 나르벨',hp:52,attack:16,xp:60,loot:'봉인된 별의 파편',drops:['hpHuge','mpHuge','hpHuge','mpHuge','starStaff','runeHelm','runeShield']}}};
-const $=s=>document.querySelector(s), el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n};
-const legacyWeaponProfiles={ironSword:{attack:5,accuracyBonus:4,weaponStat:'might'},twinDaggers:{attack:4,accuracyBonus:11,weaponStat:'agility'},ashStaff:{attack:4,accuracyBonus:6,weaponStat:'intelligence',magicTier:1},pilgrimMace:{attack:7,accuracyBonus:0,weaponStat:'might'},orcAxe:{attack:9,accuracyBonus:-6,weaponStat:'might'},starStaff:{attack:8,accuracyBonus:5,weaponStat:'intelligence',magicTier:2},silverBow:{attack:7,accuracyBonus:8,weaponStat:'agility'},elfBow:{attack:4,accuracyBonus:10,weaponStat:'agility'},runeHammer:{attack:8,accuracyBonus:-5,weaponStat:'might'}};
-const legacyArmorProfiles={leatherCap:{armorClass:'경갑',defense:2,agility:1},rangerHood:{armorClass:'경갑',defense:2,agility:2},leatherArmor:{armorClass:'경갑',defense:4,agility:2},rangerCoat:{armorClass:'경갑',defense:4,agility:2},leatherGloves:{armorClass:'경갑',defense:1,agility:1},rangerGloves:{armorClass:'경갑',defense:2,agility:2},ironCoif:{armorClass:'중갑',defense:3,hpBonus:4},runeHelm:{armorClass:'중갑',defense:5,hpBonus:8},ringMail:{armorClass:'중갑',defense:7,hpBonus:14},dwarvenPlate:{armorClass:'중갑',defense:10,hpBonus:20},ironGauntlets:{armorClass:'중갑',defense:4,hpBonus:6},oakShield:{armorClass:'중갑',defense:3,hpBonus:3},roundShield:{armorClass:'중갑',defense:5,hpBonus:5},runeShield:{armorClass:'중갑',defense:8,hpBonus:8}};
-for(const [id,item] of Object.entries(DATA.items)){if(item.slot==='weapon'){const profile=legacyWeaponProfiles[id]||{};Object.assign(item,profile);item.weaponStat=item.weaponStat||(['shortBow','elfBow','silverBow','twinDaggers'].includes(id)?'agility':['ashStaff','starStaff'].includes(id)?'intelligence':'might');if(['ashStaff','starStaff'].includes(id))item.magicTier=item.magicTier||(id==='ashStaff'?1:2);if(item.magicTier)item.magicPower=(item.attack||2)+4}else if(legacyArmorProfiles[id]){const profile=legacyArmorProfiles[id];item.armorClass=profile.armorClass;item.defense=profile.defense;item.hpBonus=profile.hpBonus||0;item.statBonus={...(item.statBonus||{}),...(profile.agility?{agility:profile.agility}:{})}}}if(DATA.items.boots)DATA.items.boots.statBonus={agility:1};
-const ITEM_LIST=Object.entries(DATA.items).map(([id,item])=>({id,...item})), ITEM_BY_NAME=Object.fromEntries(ITEM_LIST.map(item=>[item.name,item]));
-let build={race:'human',nature:'might'}, game=null, combat=null, toastTimer;
-const PROLOGUES={
-  human:{title:'강물나루의 첫 새벽',mark:'✦',copy:['강물나루의 종은 새벽마다 안개를 가릅니다. 당신이 태어난 밤, 강물 위로 잿빛 별 하나가 되살아났고 나루의 늙은 뱃사공은 그것을 오래된 맹세의 징조라 불렀습니다.','열일곱 해 뒤, 북쪽 길에서 피란민을 태운 배가 돌아옵니다. 그들은 숲과 산의 봉인이 흔들리고 있다고 전합니다. 당신의 손목에는 태어날 때부터 희미한 은빛 고리가 남아 있습니다.']},
-  elf:{title:'은잎숲에 내린 별빛',mark:'❋',copy:['은잎숲의 나무들은 태어난 아이의 첫 울음을 기억합니다. 당신이 세상에 온 밤, 오래 잠들었던 별샘이 은빛으로 빛났고 숲의 수호자들은 뿌리 아래서 깨어난 옛 노래를 들었습니다.','열일곱 해가 흐른 지금, 숲의 가장자리에서 낯선 발자국과 검은 재가 발견됩니다. 장로는 별샘의 물 한 병을 건네며 말합니다. “숲 밖에도 우리의 맹세가 닿아야 할 때가 왔다.”']},
-  dwarf:{title:'돌숨산채의 맹세',mark:'⬟',copy:['돌숨산채 깊은 화덕에서 당신이 태어난 날, 꺼져 있던 룬 하나가 다시 붉게 타올랐습니다. 대장장이들은 그것을 산의 심장이 보낸 신호라 여겼고, 어른들은 아이의 손에 작은 철 조각을 쥐여 주었습니다.','열일곱 해 뒤, 산을 울리던 화덕이 한밤중에 푸른 불꽃을 토합니다. 오래된 봉인 룬에 금이 간 것입니다. 산채의 장로는 조상의 망치와 함께 당신을 바깥세상으로 보냅니다.']}
+  natures: {
+    might: {
+      name: '불꽃 같은 용기',
+      desc: '두려움을 딛고 힘 있게 나아갑니다. 10레벨마다 힘이 1 오릅니다.',
+      stat: 'might',
+      label: '힘'
+    },
+    agility: {
+      name: '예리한 감각',
+      desc: '위험의 기척을 먼저 알아차립니다. 10레벨마다 민첩이 1 오릅니다.',
+      stat: 'agility',
+      label: '민첩'
+    },
+    wisdom: {
+      name: '맑은 샘의 지혜',
+      desc: '마음의 흐름을 읽고 기력을 다스립니다. 10레벨마다 지혜가 1 오릅니다.',
+      stat: 'wisdom',
+      label: '지혜'
+    },
+    intelligence: {
+      name: '끝없는 호기심',
+      desc: '세상의 이치를 살피고 숨은 단서를 찾습니다. 10레벨마다 지력이 1 오릅니다.',
+      stat: 'intelligence',
+      label: '지력'
+    },
+    vitality: {
+      name: '굳건한 생명력',
+      desc: '고통 속에서도 꺾이지 않습니다. 10레벨마다 체력이 1 오릅니다.',
+      stat: 'vitality',
+      label: '체력'
+    },
+    luck: {
+      name: '운명의 총애',
+      desc: '절체절명의 순간에 행운이 기웁니다. 10레벨마다 행운이 1 오릅니다.',
+      stat: 'luck',
+      label: '행운'
+    }
+  },
+  items: {
+    leatherCap: { name: '여행자의 두건', group: '투구', slot: 'helmet' },
+    ironCoif: { name: '철테 가죽 투구', group: '투구', slot: 'helmet' },
+    rangerHood: { name: '숲길 추적자의 후드', group: '투구', slot: 'helmet' },
+    runeHelm: { name: '룬 새김 산악 투구', group: '투구', slot: 'helmet' },
+    leatherArmor: { name: '여행자의 가죽 갑옷', group: '갑옷', slot: 'armor' },
+    ringMail: { name: '고리 사슬 갑옷', group: '갑옷', slot: 'armor' },
+    rangerCoat: { name: '잎그늘 사냥꾼 외투', group: '갑옷', slot: 'armor' },
+    dwarvenPlate: { name: '돌숨산채 판금 흉갑', group: '갑옷', slot: 'armor' },
+    leatherGloves: { name: '가죽 손장갑', group: '장갑', slot: 'gloves' },
+    rangerGloves: { name: '매사냥꾼 손등 장갑', group: '장갑', slot: 'gloves' },
+    ironGauntlets: { name: '철편 건틀릿', group: '장갑', slot: 'gloves' },
+    shortBow: { name: '사냥용 단궁', group: '무기', slot: 'weapon' },
+    ironSword: { name: '낡은 철검', group: '무기', slot: 'weapon' },
+    twinDaggers: { name: '쌍날 비수', group: '무기', slot: 'weapon' },
+    ashStaff: { name: '마디진 지팡이', group: '무기', slot: 'weapon' },
+    pilgrimMace: { name: '순례자의 철퇴', group: '무기', slot: 'weapon' },
+    orcAxe: { name: '오크 쪼개기 도끼', group: '무기', slot: 'weapon' },
+    starStaff: { name: '별무늬 월장석 지팡이', group: '무기', slot: 'weapon' },
+    silverBow: { name: '은월 장궁', group: '무기', slot: 'weapon' },
+    oakShield: { name: '떡갈나무 방패', group: '방패', slot: 'shield' },
+    roundShield: { name: '철테 원형 방패', group: '방패', slot: 'shield' },
+    runeShield: { name: '산맥 룬 방패', group: '방패', slot: 'shield' },
+    hpSmall: { name: '소형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 20 } },
+    hpMedium: { name: '중형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 35 } },
+    hpLarge: { name: '대형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 55 } },
+    hpHuge: { name: '초대형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 80 } },
+    mpSmall: { name: '소형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 20 } },
+    mpMedium: { name: '중형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 35 } },
+    mpLarge: { name: '대형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 55 } },
+    mpHuge: { name: '초대형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 80 } },
+    hareHide: { name: '뿔토끼 가죽', group: '재료' },
+    wolfFang: { name: '늑대 송곳니', group: '재료' },
+    goblinPouch: { name: '검댕 동전 주머니', group: '재료' },
+    orcShoulder: { name: '금 간 흑철 어깨갑', group: '재료' },
+    dragonScale: { name: '용비늘 파편', group: '재료' },
+    demonShard: { name: '봉인된 별의 파편', group: '퀘스트' },
+    compass: { name: '낡은 나침반', group: '탐험품' },
+    elfBow: { name: '은잎 활', group: '무기', slot: 'weapon' },
+    runeHammer: { name: '룬 망치', group: '무기', slot: 'weapon' },
+    bandage: { name: '아마포 붕대', group: '재료' },
+    boots: { name: '기워 신은 장화', group: '신발', slot: 'boots' },
+    wildHerbs: { name: '마른 약초', group: '재료' },
+    starFragment: { name: '별자리 조각', group: '퀘스트' },
+    starScribble: { name: '별의 낙서', group: '퀘스트' },
+    goblinMark: { name: '고블린 표식', group: '퀘스트' },
+    villageCharm: { name: '마을의 부적', group: '퀘스트' },
+    healingDraught: { name: '회복 물약', group: 'HP 회복제', heal: { hp: 30 } },
+    starPact: { name: '재비늘 용의 맹세', group: '퀘스트' },
+    sealedRune: { name: '산의 봉인 룬', group: '퀘스트' },
+    brokenRune: { name: '깨진 봉인 룬', group: '퀘스트' }
+  },
+  stats: {
+    might: '힘',
+    agility: '민첩',
+    wisdom: '지혜',
+    intelligence: '지력',
+    vitality: '체력',
+    luck: '행운'
+  },
+  spells: [
+    { id: 'ember', name: '불씨 탄환', tier: 1, cost: 3, power: 4 },
+    { id: 'frost', name: '서리창', tier: 2, cost: 6, power: 9 },
+    { id: 'starfall', name: '별빛 낙하', tier: 3, cost: 10, power: 16 }
+  ],
+  monsters: {
+    hare: { name: '뿔토끼', hp: 8, attack: 7, xp: 10, loot: '뿔토끼 가죽', drops: ['hpSmall', 'wildHerbs'] },
+    wolf: {
+      name: '회색늑대',
+      hp: 14,
+      attack: 9,
+      xp: 15,
+      loot: '늑대 송곳니',
+      drops: ['hpSmall', 'leatherGloves', 'rangerGloves', 'shortBow']
+    },
+    goblin: {
+      name: '갈퀴고블린',
+      hp: 18,
+      attack: 10,
+      xp: 22,
+      loot: '검댕 동전 주머니',
+      drops: ['mpSmall', 'ironCoif', 'twinDaggers', 'roundShield']
+    },
+    orc: {
+      name: '흑철 오크 정찰병',
+      hp: 26,
+      attack: 12,
+      xp: 30,
+      loot: '금 간 흑철 어깨갑',
+      drops: ['hpMedium', 'orcAxe', 'ringMail', 'oakShield']
+    },
+    dragon: {
+      name: '재비늘 용의 새끼',
+      hp: 40,
+      attack: 14,
+      xp: 45,
+      loot: '용비늘 파편',
+      drops: ['hpLarge', 'mpLarge', 'silverBow', 'dwarvenPlate']
+    },
+    demon: {
+      name: '문지기 마족 나르벨',
+      hp: 52,
+      attack: 16,
+      xp: 60,
+      loot: '봉인된 별의 파편',
+      drops: ['hpHuge', 'mpHuge', 'hpHuge', 'mpHuge', 'starStaff', 'runeHelm', 'runeShield']
+    }
+  }
 };
-function drawSetup(){const races=$('#race-options');races.replaceChildren();for(const [id,r] of Object.entries(DATA.races)){const b=el('button','choice-card'+(build.race===id?' selected':''));b.innerHTML=`<strong>${r.name}</strong><small>${r.village} · ${r.desc}</small>`;b.onclick=()=>{build.race=id;drawSetup()};races.append(b)}
-const natures=$('#nature-options');natures.replaceChildren();for(const [id,n] of Object.entries(DATA.natures)){const b=el('button','choice-card'+(build.nature===id?' selected':''));b.innerHTML=`<strong>${n.name}</strong><small>${n.label} 판정 보너스 · 10레벨마다 ${n.label} +1</small>`;b.onclick=()=>{build.nature=id;drawSetup()};natures.append(b)}$('#compat-note')?.remove()}
-function raceIcon(race){return race==='elf'?'🏹 ➶':race==='dwarf'?'🪓 🛡️':'⚔️ 🛡️'}
-const STAT_KEYS=['might','agility','wisdom','intelligence','vitality','luck'];
-function equipmentBonuses(){return Object.values(game.equipment||{}).reduce((sum,name)=>{const item=ITEM_BY_NAME[name]||{};for(const key of STAT_KEYS)sum[key]+=(item.statBonus?.[key]||item[key+'Bonus']||0);return sum},Object.fromEntries(STAT_KEYS.map(key=>[key,0])))}
-function totalStat(key){return Math.min(99,(game.stats[key]||0)+equipmentBonuses()[key])}
-function luckChanceBonus(){return Math.min(.25,Math.max(0,totalStat('luck')*.005))}
-function evasionForLevel(level){return Math.min(75,Math.max(0,5+(5+Math.max(1,level)*2)*.35))}
-function derivedStats(){const gear=equipmentBonuses(),armor=Object.values(game.equipment||{}).reduce((n,name)=>n+(ITEM_BY_NAME[name]?.defense||0),0),defense=armor+Math.floor(totalStat('vitality')/5),weapon=ITEM_BY_NAME[game.equipment.weapon]||{},baseAccuracy=70+totalStat('agility')*.9+(weapon.accuracyBonus||0);return{attack:Math.max(1,Math.floor(totalStat('might')/3)+(weapon.attack||2)),defense,magicAttack:Math.max(0,totalStat('intelligence')+Math.floor((weapon.magicPower||0)/2)),accuracy:Math.min(99,Math.max(1,baseAccuracy-evasionForLevel(game.level))),evasion:Math.min(75,Math.max(0,5+totalStat('agility')*.35)),critical:Math.min(75,Math.max(1,5+totalStat('agility')*.25+totalStat('luck')*.25)),gear}}
-function increaseStat(key){if(!STAT_KEYS.includes(key)||game.bonusStatPoints<1||game.stats[key]>=99)return false;game.stats[key]++;game.bonusStatPoints--;syncEquipmentVitals();render();return true}
-function progressWeaponUse(){}
-function addItem(...entries){let added=0;for(const entry of entries){const data=typeof entry==='string'?(DATA.items[entry]?{id:entry,...DATA.items[entry]}:(ITEM_BY_NAME[entry]||{id:`story-${entry}`,name:entry,group:'이야기',type:'story'})):(DATA.items[entry]?{id:entry,...DATA.items[entry]}:null);if(!data)continue;const stack=game.inventory.find(x=>x.id===data.id);if(data.heal&&stack&&stack.count>=5){toast('같은 물약은 인벤토리에 최대 5개까지 보관할 수 있습니다.');continue}if(stack)stack.count++;else game.inventory.push({...data,count:1});added++}return added}
-function removeInventoryItem(id){const at=game.inventory.findIndex(x=>x.id===id);if(at<0)return false;if(game.inventory[at].count>1)game.inventory[at].count--;else game.inventory.splice(at,1);return true}
-function useItem(id){const item=DATA.items[id];if(!item?.heal||!removeInventoryItem(id))return;const hp=Math.min(Math.ceil(game.maxHp*(item.heal.hp||0)/100),game.maxHp-game.hp),mp=Math.min(Math.ceil(game.maxMp*(item.heal.mp||0)/100),game.maxMp-game.mp);if(!hp&&!mp){addItem(id);toast('생명력과 기력이 이미 가득합니다.');return}game.hp+=hp;game.mp+=mp;log(`${item.name}을(를) 사용해 ${hp?`생명력 ${hp} (${item.heal.hp}%)`:''}${hp&&mp?' · ':''}${mp?`기력 ${mp} (${item.heal.mp}%)`:''} 회복했습니다.`,'system');render()}
-function syncEquipmentVitals(){if(!game)return;const bonus=Object.values(game.equipment||{}).reduce((sum,name)=>{const item=ITEM_BY_NAME[name];return{hp:sum.hp+(item?.hpBonus||0),mp:sum.mp+(item?.mpBonus||0)}},{hp:0,mp:0});game.maxHp=(game.baseMaxHp??game.maxHp)+totalStat('vitality')*5+bonus.hp;game.maxMp=(game.baseMaxMp??game.maxMp)+totalStat('wisdom')*3+bonus.mp;game.hp=Math.min(game.hp,game.maxHp);game.mp=Math.min(game.mp,game.maxMp)}
-function equipItem(id){const item=DATA.items[id];if(!item?.slot)return;if(item.levelReq&&game.level<item.levelReq){toast(`레벨 ${item.levelReq}부터 착용할 수 있습니다.`);return}if(!removeInventoryItem(id))return;const prior=game.equipment[item.slot];if(prior&&prior!=='비어 있음')addItem(prior);game.equipment[item.slot]=item.name;syncEquipmentVitals();log(`${item.name}을(를) 착용했습니다.`,'system');render()}
-function gradeDrop(id,boss=false){const roll=Math.random();if(boss){if(roll<.2&&DATA.items[id+'-high'])return id+'-high';if(roll<.4&&DATA.items[id+'-low'])return id+'-low'}else{if(roll<.08&&DATA.items[id+'-high'])return id+'-high';if(roll<.24&&DATA.items[id+'-low'])return id+'-low'}return id}
-function gainMonsterLoot(monster){const names=[],multiplier=monster.isBoss?1.5:monster.isRare?2:monster.isDungeon?1.5:1;if(monster.loot&&Math.random()<.1*multiplier){const base=DATA.items[monster.loot]||ITEM_BY_NAME[monster.loot];if(base&&addItem(monster.loot)){names.push(base.name||monster.loot)}}if(monster.drops?.length&&Math.random()<.072*multiplier){const id=gradeDrop(monster.drops[Math.floor(Math.random()*monster.drops.length)],monster.isBoss);if(addItem(id))names.push(DATA.items[id]?.name||id)}return names}
-function begin(){const race=DATA.races[build.race];game={name:$('#hero-name').value.trim()||'아린',race:build.race,nature:build.nature,age:0,level:1,xp:0,xpNext:30,hp:1,mp:1,stats:{might:5+race.stats.might,agility:5+race.stats.agility,wisdom:5,intelligence:5+race.stats.intelligence,vitality:5+race.stats.vitality,luck:5},bonusStatPoints:0,natureMilestonesApplied:0,gold:3,inventory:[{id:'hpSmall',count:2},{id:'mpSmall',count:1},{id:race.weapon,count:1},{id:'compass',count:1}],inventoryFilter:'전체',equipment:{helmet:'여행자의 두건',gloves:'가죽 손장갑',armor:'여행자의 가죽 갑옷',boots:'기워 신은 장화',weapon:DATA.items[race.weapon].name,shield:'비어 있음'},calendar:{year:843,month:1},startedJourney:false,flags:{},route:null,node:'birth',location:race.village};game.baseMaxHp=24+race.hpGrowth*2;game.baseMaxMp=10+race.mpGrowth*2;syncEquipmentVitals();game.hp=game.maxHp;game.mp=game.maxMp;$('#avatar').textContent=raceIcon(game.race);$('#setup').classList.add('hidden');const prologue=PROLOGUES[game.race];$('#prologue-title').textContent=prologue.title;$('#prologue-mark').textContent=prologue.mark;$('#prologue-village').textContent=`${race.name} · ${race.village}`;$('#prologue-copy').replaceChildren(...prologue.copy.map(p=>el('p','',p)));$('#prologue').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});}
-function advanceYears(years){game.calendar.year+=years;game.calendar.month=1;renderCalendar()}function advanceMonth(){game.calendar.month++;if(game.calendar.month>12){game.calendar.month=1;game.calendar.year++}renderCalendar()}function renderCalendar(){$('#calendar-label').textContent=`세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney?' · 원정 중':''}`}
-function inventoryEffect(item){if(item.heal){const parts=[];if(item.heal.hp){const gain=Math.min(Math.ceil(game.maxHp*item.heal.hp/100),game.maxHp-game.hp);parts.push(`생명력 +${gain} (${item.heal.hp}%)`)}if(item.heal.mp){const gain=Math.min(Math.ceil(game.maxMp*item.heal.mp/100),game.maxMp-game.mp);parts.push(`기력 +${gain} (${item.heal.mp}%)`)}return `이번 사용량 · ${parts.join(' · ')}`}if(item.slot==='weapon')return `${item.quality?item.quality+' · ':''}공격력 +${item.attack||2}${item.accuracyBonus?` · 명중 ${item.accuracyBonus>0?'+':''}${item.accuracyBonus}%`:''} · 관련 능력치 ${DATA.stats[item.weaponStat||'might']}${item.magicTier?` · 마법 등급 ${item.magicTier}`:''}${item.levelReq?` · 요구 레벨 ${item.levelReq}`:''}`;if(['helmet','armor','gloves','shield'].includes(item.slot))return `${item.armorClass?item.armorClass+' · ':''}${item.quality?item.quality+' · ':''}방어력 +${item.defense||1}${item.statBonus?.agility?` · 민첩 +${item.statBonus.agility}`:''}${item.hpBonus?` · 생명력 +${item.hpBonus}`:''}${item.mpBonus?` · 기력 +${item.mpBonus}`:''}${item.levelReq?` · 요구 레벨 ${item.levelReq}`:''}`;if(item.slot==='boots')return '민첩 +1';return item.description||'특별한 능력치 효과 없음'}
-function inventoryCategory(item){const slots=['helmet','armor','gloves','boots','shield'],armorGroups=['투구','갑옷','장갑','신발','방패'],weaponGroups=['무기','검','도','창','도끼','대검','활','단검','지팡이','완드'],lootGroups=['전리품','재료','퀘스트','탐험품','이야기'];let category;if(item.slot==='weapon'||weaponGroups.includes(item.group))category='무기';else if(slots.includes(item.slot)||armorGroups.includes(item.group))category='방어구';else if(item.heal)category='잡화';else if(lootGroups.includes(item.group)||item.type==='story')category='전리품';else category='잡화';item.category=category;return category}
-function renderInventory(){const filter=$('#inventory-filter'),list=$('#inventory'),groups=['전체','잡화','무기','방어구','전리품'];if(!groups.includes(game.inventoryFilter))game.inventoryFilter='전체';filter.replaceChildren(...groups.map(group=>{const button=el('button','inventory-filter'+(game.inventoryFilter===group?' active':''),group);button.onclick=()=>{game.inventoryFilter=group;renderInventory()};return button}));list.replaceChildren();const visible=game.inventory.filter(stack=>game.inventoryFilter==='전체'||inventoryCategory(DATA.items[stack.id]||stack)===game.inventoryFilter);if(!visible.length)list.append(el('p','inventory-empty',game.inventory.length?'이 분류에는 아이템이 없습니다.':'아직 보따리에 든 물건이 없습니다.'));for(const stack of visible){const item=DATA.items[stack.id]||stack,row=el('div','inventory-item'),detail=el('div','inventory-detail'),actions=el('div','inventory-actions'),category=inventoryCategory(item),subgroup=category+(item.group&&item.group!==category?' · '+item.group:'');detail.append(el('span','inventory-group',subgroup),el('strong','inventory-name',item.name),el('small','inventory-count','수량 '+stack.count),el('small','inventory-effect',inventoryEffect(item)));if(item.slot){const button=el('button','item-action','착용');button.onclick=()=>equipItem(stack.id);actions.append(button)}else if(item.heal){const button=el('button','item-action','사용');button.onclick=()=>useItem(stack.id);actions.append(button)}const discard=el('button','item-action discard-action','버리기');discard.onclick=()=>{removeInventoryItem(stack.id);log(item.name+' 한 개를 버렸습니다.','system');render()};actions.append(discard);row.append(detail,actions);list.append(row)}}
-function renderEquipment(){const icons={helmet:'<path d="M5 14a7 7 0 0 1 14 0v3H5z"/><path d="M3 17h18M8 17v2m8-2v2"/>',gloves:'<path d="M7 20 5 11q0-2 2-1l2 4V5q0-2 2-2t2 2v6-5q0-2 2-2t2 2v6-3q0-2 2-2t2 2v7q0 5-5 5z"/>',armor:'<path d="M8 3 4 6l2 5-1 9h14l-1-9 2-5-4-3-4 3z"/><path d="M12 6v14M7 11h10"/>',boots:'<path d="M7 3h7v9l5 3q2 1 2 4v2H4v-4l3-2z"/><path d="M4 18h17"/>',weapon:'<path d="m5 19 12-12m-3-3 5 5M4 20l5-2-3-3z"/><path d="m13 8 3 3"/>',shield:'<path d="M12 2 20 5v6q0 7-8 11-8-4-8-11V5z"/><path d="M12 4v15"/>'};const slots=[['helmet','투구'],['gloves','장갑'],['armor','갑옷'],['boots','신발'],['weapon','무기'],['shield','방패']];const host=$('#gear-slots');host.replaceChildren(...slots.map(([key,label])=>{const card=el('div','gear-slot');card.classList.add('gear-slot-'+key);const icon=document.createElement('div');icon.className='gear-icon';icon.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;const name=game.equipment[key]||'비어 있음',item=name==='비어 있음'?null:ITEM_BY_NAME[name],effects=[];if(item){if(item.slot==='weapon'){effects.push(`공격력 +${item.attack||2}`);if(item.accuracyBonus)effects.push(`명중 ${item.accuracyBonus>0?'+':''}${item.accuracyBonus}%`);if(item.magicTier)effects.push(`마법 등급 ${item.magicTier} · 마법 위력 +${item.magicPower||0}`)}if(item.defense)effects.push(`방어력 +${item.defense}`);if(item.hpBonus)effects.push(`생명력 +${item.hpBonus}`);if(item.mpBonus)effects.push(`기력 +${item.mpBonus}`);for(const [stat,value] of Object.entries(item.statBonus||{}))if(value)effects.push(`${DATA.stats[stat]||stat} ${value>0?'+':''}${value}`);if(item.armorClass)effects.push(item.armorClass);if(item.regenHp)effects.push(`턴당 생명력 +${item.regenHp}`);if(item.regenMp)effects.push(`턴당 기력 +${item.regenMp}`);if(item.specialSkill)effects.push(`특수 기술 ${item.specialSkill.name}`)}card.append(icon,el('span','gear-label',label),el('strong','gear-item',name),el('small','gear-stats',effects.join(' · ')||'능력치 보너스 없음'));return card}))}
-function render(){syncEquipmentVitals();const stats=$('#stats'),derived=derivedStats();stats.replaceChildren();for(const key of STAT_KEYS){const base=game.stats[key]||0,bonus=derived.gear[key]||0,total=totalStat(key),row=el('div','stat stat-progress');const label=el('span','',DATA.stats[key]),value=el('b','',String(total)),details=el('small','',`기본 ${base} · 장비 +${bonus}`);row.append(label,value,details);if(game.bonusStatPoints>0&&base<99){const add=el('button','stat-add',`+ 올리기 (${game.bonusStatPoints})`);add.setAttribute('aria-label',`${DATA.stats[key]} 능력치 올리기`);add.onclick=()=>increaseStat(key);row.append(add)}stats.append(row)}const overview=$('#overview-stats');if(overview){overview.replaceChildren();const rows=[['공격력',derived.attack],['방어력',derived.defense],['마법 공격력',derived.magicAttack],['명중률',`${Math.round(derived.accuracy)}% (동레벨 기준)`],['회피율',`${Math.round(derived.evasion)}%`],['생명력',`${game.hp}/${game.maxHp}`],['체력',totalStat('vitality')],['치명타 확률',`${Math.round(derived.critical)}%`]];for(const [name,value] of rows){const row=el('div','status-value');row.append(el('span','',name),el('b','',String(value)));overview.append(row)}}$('#bonus-points').textContent=`사용 가능한 보너스 스탯 ${game.bonusStatPoints}개`;$('#age-label').textContent=game.age===0?'갓난아이':`${game.age}세`;$('#level-label').textContent=`레벨 ${game.level}`;$('#xp-bar').style.width=`${Math.min(100,game.xp/game.xpNext*100)}%`;$('#xp-caption').textContent=`경험 ${game.xp} / ${game.xpNext}`;$('#hp-bar').style.width=`${Math.max(0,game.hp/game.maxHp*100)}%`;$('#hp-text').textContent=`${game.hp}/${game.maxHp}`;$('#mp-bar').style.width=`${Math.max(0,game.mp/game.maxMp*100)}%`;$('#mp-text').textContent=`${game.mp}/${game.maxMp}`;const n=DATA.natures[game.nature];$('#nature-name').textContent=n.name;$('#nature-desc').textContent=n.desc;$('#nature-progress').textContent=`관련 판정 보너스 +1 · ${n.label} ${totalStat(n.stat)}`;renderInventory();$('#gold').textContent=game.gold;$('#calendar-label').textContent=`세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney?' · 원정 중':''}`;$('#location-kicker').textContent=game.location;$('#chapter-label').textContent=game.location;renderEquipment();renderCombatMeters()}
-function log(text,kind='story'){const feed=$('#story-feed'),entry=el('article','story-entry');const meta=el('div','entry-meta');meta.innerHTML=`<i>✦</i> <span>${kind==='system'?'운명의 기록':game.location}</span> <span>·</span> <span>${game.name}</span>`;entry.append(meta);for(const p of text.split('\n'))entry.append(el('p',kind==='system'?'system-line':'',p));feed.append(entry);feed.scrollTop=feed.scrollHeight}
-function roll(stat,dc,bonus=0){const die=Math.floor(Math.random()*20)+1,natureBonus=DATA.natures[game.nature]?.stat===stat?1:0,total=die+totalStat(stat)+bonus+natureBonus;const success=die===20|| (die!==1&&total>=dc);return{die,total,dc,success,critical:die===20||die===1}}
-function rollLuckyD9(luck=0){const first=1+Math.floor(Math.random()*9);if(Math.random()<Math.min(.45,Math.max(0,luck)*.005))return Math.max(first,1+Math.floor(Math.random()*9));return first}
-function resultLine(r,label){log(`${label} · d20 ${r.die} + 능력 ${r.total-r.die} = ${r.total} / 목표 ${r.dc} · ${r.die===20?'대성공!':r.die===1?'대실패':r.success?'성공':'실패'}`,'system')}
-function grantNatureMilestones(target=game){if(!target)return 0;const due=Math.floor((target.level||1)/10);let applied=target.natureMilestonesApplied||0,gained=0;while(applied<due){applied++;const key=DATA.natures[target.nature]?.stat;if(key&&target.stats[key]<99){target.stats[key]++;gained++}}target.natureMilestonesApplied=due;return gained}
-function gainXp(n){game.xp+=n;let levels=0,totalHp=0,totalMp=0,natureGains=0;while(game.xp>=game.xpNext){game.xp-=game.xpNext;game.level++;game.xpNext=Math.floor(game.xpNext*1.45);game.bonusStatPoints=(game.bonusStatPoints||0)+1;levels++;natureGains+=grantNatureMilestones();const hpGain=DATA.races[game.race].hpGrowth,mpGain=DATA.races[game.race].mpGrowth;game.baseMaxHp=(game.baseMaxHp??game.maxHp)+hpGain;game.baseMaxMp=(game.baseMaxMp??game.maxMp)+mpGain;totalHp+=hpGain;totalMp+=mpGain;syncEquipmentVitals();game.hp=game.maxHp;game.mp=game.maxMp}if(levels)log('레벨 '+game.level+'에 도달했습니다. 보너스 스탯 '+levels+'개를 얻었습니다.'+(natureGains?' 천성이 성장해 '+DATA.natures[game.nature].label+' '+natureGains+' 상승했습니다.':'')+' 생명력 최대치 +'+totalHp+', 기력 최대치 +'+totalMp+'. 생명력과 기력을 모두 회복했습니다.','system');render()}
-function scene(id){if(game.age>=17&&game.startedJourney&&id!=='childAfter')advanceMonth();game.node=id;combat=null;$('#combat-panel').classList.add('hidden');const feed=$('#story-feed');feed.replaceChildren();const title=$('#story-title');const choices=$('#choices');choices.replaceChildren();const add=(label,sub,fn)=>{const b=el('button','choice-button');b.innerHTML=`<span class="choice-number">✧</span><span class="choice-copy"><strong>${label}</strong><small>${sub||''}</small></span>`;b.onclick=fn;choices.append(b)};
-const scripts={birth(){title.textContent='첫 울음, 오래된 별';log(`${game.name}이(가) ${game.location}의 작은 집에서 태어났습니다. 그날 밤, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐습니다. 마을의 현자들은 그것을 ‘재의 별’이라 불렀고, 오래된 봉인의 징조라 수군거렸습니다.\n어머니는 아이의 손목에서 희미한 은빛 고리를 보았습니다. 고리는 새벽이면 사라졌고, 누구에게도 말하지 않았습니다.`);add('시간의 흐름을 받아들인다','유년기의 기억으로',()=>{game.age=5;advanceYears(5);gainXp(5);scene('child')})},child(){title.textContent='다섯 살, 숲 가장자리';game.location=DATA.races[game.race].village;log(`다섯 해가 흘렀습니다. ${game.location} 바깥에서 가축이 사라지고, 밤마다 낯선 울음이 들렸습니다. 어른들이 대책을 논하는 동안 당신은 우물가의 낯선 여행자와 마주쳤습니다. 여행자는 손에 별자리 지도를 쥐고 있었습니다.`);add('여행자의 지도를 몰래 살펴본다','지혜 판정 · 숨은 별자리 단서',()=>{const r=roll('intelligence',8);resultLine(r,'별자리 읽기');game.flags.map=r.success;if(r.success){addItem('별자리 조각');log('지도 가장자리에 새겨진 봉인의 문양을 알아봅니다. 여행자는 놀라며 종이 조각을 건넵니다.')}gainXp(8);scene('child2')});add('어른에게 여행자를 알린다','마을 사람들과 믿음을 쌓는다',()=>{game.flags.trust=true;game.gold+=2;gainXp(8);log('여행자는 마을의 옛 수호자를 찾던 길이었습니다. 당신의 정직함에 감동한 촌장이 은화 두 닢을 쥐여 줍니다.');scene('child2')})},child2(){title.textContent='열두 살, 갈라진 발자국';game.age=12;advanceYears(7);log('일곱 해 뒤, 마을 바깥의 흔적은 선명해졌습니다. 짐승의 발자국 옆에 작고 날카로운 발톱 자국이 섞여 있었습니다. 숲길에서 다친 뿔토끼 한 마리가 당신의 앞을 가로막습니다. 뒤쪽 수풀에 무언가 웅크리고 있습니다.');add('수풀을 살피며 토끼를 구한다','민첩 판정 · 첫 야생의 위협',()=>{const r=roll('agility',8);resultLine(r,'수풀 접근');gainXp(8);if(r.success){log('침착하게 다가가 뿔토끼를 품에 안습니다. 수풀 속 것은 달아났고, 진흙에 초록빛 핏자국만 남았습니다.')}else{log('가지가 부러지는 소리에 놀란 뿔토끼가 달아납니다. 수풀 속 짐승이 이빨을 드러냅니다.');startCombat('hare','첫 사냥', 'childAfter');return}scene('childAfter')});add('흔적을 쫓아 숲속으로 들어간다','지혜 판정 · 위험하지만 귀한 단서',()=>{const r=roll('intelligence',10);resultLine(r,'발자국 추적');game.flags.goblins=r.success;gainXp(10);if(r.success){log('발자국은 무너진 돌문으로 이어집니다. 작고 초록색인 무리의 표식이 새겨져 있습니다.');addItem('고블린 표식')}else{log('발자국이 갑자기 사라집니다. 되돌아오는 길, 늑대 울음이 가까워집니다.');startCombat('wolf','숲의 추격자','childAfter');return}scene('childAfter')})},childAfter(){title.textContent='떠나는 날';log(`성년이 되는 날, 마을의 장로는 당신에게 오래된 소식을 전합니다. 북쪽의 별이 깜박일 때마다 숲과 산의 봉인이 약해지고 있다는 것. 초록 무리가 남쪽으로 내려오고, 길 끝에서 검은 연기가 피어납니다. 당신은 무기를 익히며 첫 여정을 나섭니다.`);game.age=17;advanceYears(5);game.startedJourney=true;game.location=DATA.races[game.race].village;game.hp=game.maxHp;render();add('북쪽의 돌문을 찾아간다','탐험 루트 · 고블린 흔적의 근원',()=>scene('stonegate'));add('남쪽 마을을 지키러 간다','수호 루트 · 다가오는 오크 무리',()=>scene('southroad'))},stonegate(){game.location='바람잠든 돌문';title.textContent='돌문 아래의 불빛';log('돌문 앞에서 갈퀴고블린 하나가 보초를 서고 있습니다. 문 너머로는 오래된 별의 문양이 희미하게 빛납니다. 고블린은 아직 당신을 눈치채지 못했습니다.');add('그림자에 숨어 지나간다','민첩 판정 · 성공하면 기습을 피한다',()=>{const r=roll('agility',11);resultLine(r,'은밀한 접근');gainXp(10);if(r.success){log('돌문 안쪽에 별자리 기록과 마른 약초가 남아 있습니다.');addItem('별의 낙서','마른 약초');scene('crossroads')}else{log('돌조각이 굴러가며 보초가 경보를 울립니다.');startCombat('goblin','돌문 보초','crossroads')}});add('정면으로 맞서 돌문을 연다','용기 판정 · 전투로 길을 연다',()=>{startCombat('goblin','돌문 보초','crossroads')})},southroad(){game.location='남쪽의 잿길';title.textContent='연기와 방패';log('남쪽 길에서 오크 정찰병이 농가를 위협합니다. 마을 사람들은 낡은 방벽 뒤에 숨었습니다. 바람에 실려 온 검은 재에는 용의 비늘 같은 광택이 있습니다.');add('정찰병과 정면으로 싸운다','힘 판정 후 전투',()=>startCombat('orc','오크 정찰병','crossroads'));add('마을 사람들을 먼저 대피시킨다','정신 판정 · 성공하면 지원을 얻는다',()=>{const r=roll('vitality',11);resultLine(r,'사람들을 이끄는 용기');if(r.success){game.flags.villagers=true;addItem('마을의 부적');log('당신은 아이들과 노인을 안전한 곳으로 이끕니다. 농부 하나가 숨겨 둔 회복 물약을 건넵니다.');addItem('회복 물약')}else log('혼란 속에서 대피는 늦어지고, 오크가 당신을 발견합니다.');gainXp(12);startCombat('orc','오크 정찰병','crossroads')})},crossroads(){game.location='세 갈래 고갯길';title.textContent='세 갈래의 서약';log('돌문에서 얻은 단서와 남쪽의 생존자들이 같은 이야기를 합니다. 옛 별의 봉인 세 개가 깨어지고 있습니다. 하나는 깊은 숲의 사원, 하나는 산맥의 화덕, 마지막은 북쪽 용의 둥지에 있습니다. 멀리서 사람의 말과 닮은 목소리가 바람을 타고 들립니다.');add('숲의 사원으로','요정 숲의 오래된 수호자를 찾는다',()=>scene('forest'));add('산맥의 화덕으로','드워프 대장장이와 봉인 룬을 찾는다',()=>scene('forge'));add('북쪽 용의 둥지로','위험한 지름길 · 용의 흔적을 쫓는다',()=>scene('dragon'));},forest(){game.location='속삭임의 숲';title.textContent='잎새 아래의 문';log('숲의 사원에는 잎사귀로 얼굴을 가린 수호자가 기다립니다. 고블린 무리가 사원 뿌리를 파헤치고 있습니다. 수호자는 칼을 거두고 함께 봉인을 살리자고 청합니다.');add('수호자와 함께 사원을 지킨다','고블린 우두머리와 대면',()=>startCombat('goblin','굴착대 우두머리','finale'));add('사원 아래 통로로 잠입한다','민첩 판정 · 우회 경로',()=>{const r=roll('agility',13);resultLine(r,'뿌리 틈 잠입');if(r.success){game.flags.relic=true;addItem('숲의 봉인 조각');log('봉인 조각을 먼저 빼내 고블린들의 주문을 끊습니다. 수호자는 당신을 동료로 인정합니다.')}else{log('뿌리가 부러져 고블린들이 통로를 막아섭니다.');startCombat('goblin','굴착대 우두머리','finale');return}gainXp(18);scene('finale')})},forge(){game.location='돌숨산맥';title.textContent='산의 심장';log('검은 연기가 피어오르는 화덕에서 드워프 장인 라그니가 금 간 룬을 고치려 애씁니다. 흑철 오크들이 연료 창고를 점령했습니다. 장인은 당신에게 룬 망치를 내밀며 선택을 묻습니다.');add('오크를 물리치고 화덕을 지킨다','전투 · 장인의 신뢰',()=>startCombat('orc','흑철 오크 대장','finale'));add('금 간 룬을 직접 읽는다','지혜 판정 · 실패하면 마력이 역류한다',()=>{const r=roll('intelligence',14);resultLine(r,'룬 해독');if(r.success){game.flags.relic=true;addItem('산의 봉인 룬');log('룬의 순서를 바로잡자 화덕이 푸른 불꽃으로 살아납니다. 경험을 얻어 레벨을 올리면 능력치를 직접 배분할 수 있습니다.')}else{game.hp=Math.max(1,game.hp-3);log('룬이 손끝에서 터져 상처를 입지만, 조각 하나를 챙깁니다.');addItem('깨진 봉인 룬')}gainXp(18);scene('finale')})},dragon(){game.location='검은비탈';title.textContent='새끼 용의 둥지';log('갈라진 바위 사이로 재비늘 용의 새끼가 몸을 웅크리고 있습니다. 한쪽 날개에 사슬이 감겨 있고, 발치에는 사람의 글씨가 적힌 오래된 명령서가 타고 있습니다. 용을 죽일 수도, 사슬을 풀 수도 있습니다.');add('무기를 들고 용과 싸운다','고위험 전투 · 용비늘 전리품',()=>startCombat('dragon','재비늘 용의 새끼','finale'));add('사슬의 룬을 풀어준다','지혜 판정 · 성공하면 뜻밖의 동맹',()=>{const r=roll('intelligence',15);resultLine(r,'사슬 룬 해독');if(r.success){game.flags.dragon=true;addItem('재비늘 용의 맹세');log('용은 사슬을 끊고 당신에게 한 번의 도움을 약속합니다. 명령서는 사람과 닮은 마족의 필체입니다.')}else{log('사슬이 불꽃을 튀기며 용이 포효합니다.');startCombat('dragon','재비늘 용의 새끼','finale');return}gainXp(20);scene('finale')})},finale(){game.location='별빛이 닿지 않는 틈';title.textContent='봉인 너머의 목소리';log('세 길에서 모은 단서가 하나로 이어집니다. 별을 다시 밝힌 존재는 하늘의 별이 아니라, 세상의 밑바닥에 묶인 옛 마족의 문지기였습니다. 문 너머의 나르벨이 당신의 이름을 부릅니다. “문을 열어라. 그러면 모든 잃은 것을 돌려주마.”');add('봉인을 다시 묶는다','정신 판정 · 마족과의 결전',()=>{if(game.flags.dragon){log('용의 맹세가 검은 불꽃을 막아섭니다. 당신은 한 번의 여유를 얻습니다.');}startCombat('demon','문지기 마족 나르벨','ending-seal')});add('나르벨의 제안을 듣는다','다른 결말 · 진실을 묻는다',()=>{const r=roll('intelligence',15);resultLine(r,'마족의 거짓 간파');if(r.success){log('나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리임을 인정합니다. 선택할 시간입니다.');addEndingChoice()}else{log('달콤한 약속 뒤로 마을의 불타는 환영이 스칩니다.');startCombat('demon','문지기 마족 나르벨','ending-dark')}})} };
-scripts[id]?.();render()}
-function addEndingChoice(){const c=$('#choices');c.replaceChildren();const b=el('button','choice-button');b.innerHTML='<span class="choice-number">✧</span><span class="choice-copy"><strong>고리를 바쳐 문을 닫는다</strong><small>희생 결말 · 세계를 지키는 선택</small></span>';b.onclick=()=>ending('당신은 은빛 고리를 봉인의 심장에 바칩니다. 별은 다시 빛나고 문은 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다.');c.append(b);const d=el('button','choice-button');d.innerHTML='<span class="choice-number">✧</span><span class="choice-copy"><strong>나르벨과 새로운 맹약을 맺는다</strong><small>공존 결말 · 위험을 감수하는 선택</small></span>';d.onclick=()=>ending('당신은 문을 열되, 나르벨에게 세상의 법을 따르겠다는 맹약을 받아냅니다. 인간과 요정, 드워프는 처음으로 마족의 사절을 맞이합니다. 평화는 위태롭지만, 새로운 시대의 첫 장이 열렸습니다.');c.append(d)}
-function startCombat(monsterId,label,after){const m=DATA.monsters[monsterId];combat={...m,id:monsterId,hp:m.hp,maxHp:m.hp,label,after};const technique={human:'왕도 수호격',elf:'은잎 연속사격',dwarf:'산맥 룬강타'}[game.race]||'종족의 비기';const panel=$('#combat-panel');panel.classList.remove('hidden');panel.innerHTML=`<div class="combat-head"><strong>${m.isBoss?'👑 보스 전투 · ':'⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss?'☠ 보스 몬스터 · ':''}${m.name} · 위협도 ${m.attack}</small></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small>기본 공격력 + 플레이어 d9 판정 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;panel.querySelector('#attack').onclick=()=>combatTurn('attack');panel.querySelector('#defend').onclick=()=>combatTurn('defend');panel.querySelector('#skill').onclick=()=>combatTurn('skill');panel.querySelector('#flee').onclick=()=>combatTurn('flee');for(const spell of availableSpells()){const b=document.createElement('button');b.className='choice-button';b.innerHTML='<span class="choice-number">✦</span><span class="choice-copy"><strong>'+spell.name+'</strong><small>지력 판정 · 기력 '+spell.cost+' 소모 · 마법 등급 '+spell.tier+'</small></span>';b.onclick=()=>combatTurn('spell:'+spell.id);panel.querySelector('.choices').append(b)}renderCombatMeters()}
-function availableSpells(){const item=ITEM_BY_NAME[game.equipment.weapon],tier=item?.magicTier||0;return DATA.spells.filter(x=>tier>=x.tier)}
-function applyCombatDamage(amount){if(!combat?.pack){combat.hp-=amount;return}let remaining=amount;for(const enemy of combat.pack){if(enemy.hp<=0)continue;const dealt=Math.min(enemy.hp,remaining);enemy.hp-=dealt;remaining-=dealt;if(remaining<=0)break}combat.hp=Math.max(0,combat.hp-amount)}
-function renderCombatMeters(){if(!combat)return;const set=(selector,value)=>{const node=$(selector);if(node)node.textContent=value},bar=(selector,value)=>{const node=$(selector);if(node)node.style.width=`${Math.max(0,Math.min(100,value))}%`};set('#combat-player-hp-text',`${game.hp}/${game.maxHp}`);set('#combat-player-mp-text',`${game.mp}/${game.maxMp}`);set('#combat-enemy-text',combat.pack?`${combat.pack.filter(enemy=>enemy.hp>0).length}마리 남음 · ${Math.max(0,combat.hp)}/${combat.maxHp}`:`${Math.max(0,combat.hp)}/${combat.maxHp}`);bar('#combat-player-hp',game.hp/game.maxHp*100);bar('#combat-player-mp',game.mp/game.maxMp*100);bar('#combat-enemy-hp',combat.hp/combat.maxHp*100)}function combatTurn(action){
- if(!combat)return;
- const c=combat,enemyLevel=c.level||game.level;
- if(action==='flee'){const baseChance=enemyLevel<=game.level?100:Math.max(5,Math.floor(game.level/enemyLevel*100)),luckBonus=Math.round(luckChanceBonus()*100),chance=Math.min(100,baseChance+luckBonus);if(Math.random()*100<chance){log('전투에서 이탈했습니다. (기본 '+baseChance+'% · 행운 +'+luckBonus+'% · 성공률 '+chance+'%)','system');combat=null;$('#combat-panel').classList.add('hidden');scene(c.after==='field-won'?'field-fled':c.after==='field-rest'?'field-rest-fled':c.after==='dungeon-floor'||c.after==='dungeon-boss'?'dungeon-fled':c.after);return}log('도망치지 못했습니다. (기본 '+baseChance+'% · 행운 +'+luckBonus+'% · 성공률 '+chance+'%)','system');action='defend'}
- const regenArmor=ITEM_BY_NAME[game.equipment.armor],regenHp=Math.min(regenArmor?.regenHp||0,game.maxHp-game.hp),regenMp=Math.min(regenArmor?.regenMp||0,game.maxMp-game.mp);if(regenHp||regenMp){game.hp+=regenHp;game.mp+=regenMp;log('유물 갑옷 효과 — 생명력 +'+regenHp+' · 기력 +'+regenMp,'system')}
- const spellId=action.startsWith('spell:')?action.slice(6):null,spell=spellId?DATA.spells.find(x=>x.id===spellId):null,stat=spell?'intelligence':action==='attack'?'agility':'vitality',dc=combat.attack;if(action==='attack')progressWeaponUse();if(spell){if(game.mp<spell.cost){log('기력이 모자랍니다.','system');return}game.mp-=spell.cost}if(action==='skill'){if(game.mp<=0){log('종족 기술을 쓸 기력이 없습니다.','system');return}const skillCost=Math.max(1,Math.round(game.mp*.1));game.mp-=skillCost;log('종족 기술 사용 — 현재 기력의 10%인 '+skillCost+' 소모 (반올림)','system')}
- const r=roll(stat,dc,game.flags.dragon&&combat.name.includes('용')?3:0),playerDie=rollLuckyD9(totalStat('luck')),monsterDie=1+Math.floor(Math.random()*9),gap=Math.abs(playerDie-monsterDie),powerBonus=gap*.05,playerAdvantage=playerDie>monsterDie,monsterAdvantage=monsterDie>playerDie,derived=derivedStats(),skillHit=action==='skill'&&Math.random()*100<90,hit=action==='skill'?skillHit:r.success&&Math.random()*100<derived.accuracy;if(action==='skill')log('종족 기술 명중 판정 — '+(skillHit?'성공':'실패')+' (90%)','system');else resultLine(r,action==='defend'?'방어 자세':spell?spell.name:'공격');log('d9 겨룸 — 플레이어 '+playerDie+' · '+combat.name+' '+monsterDie+(gap?' · 높은 눈금 공격력 +'+Math.round(powerBonus*100)+'%':' · 눈금이 같아 추가 보정 없음')+' · 행운 보정 적용','system');
-  const armor=derivedStats().defense;
-  if(action!=='defend'&&hit){const weapon=ITEM_BY_NAME[game.equipment.weapon],critical=r.die===20||Math.random()*100<derived.critical,base=spell?derived.magicAttack+(weapon?.magicPower||0)+spell.power+(critical?5:0):2+Math.floor(Math.random()*4)+derived.attack+(critical?5:0),triggered=weapon?.specialSkill&&Math.random()*100<weapon.specialSkill.chance,rawDamage=Math.floor(base*(triggered?1+weapon.specialSkill.bonus:1)),afterDefense=Math.max(1,rawDamage-combat.defense),diceMultiplier=playerAdvantage?1+powerBonus:1,ordinaryDamage=Math.max(1,Math.floor(afterDefense*diceMultiplier)),damage=action==='skill'?Math.max(1,Math.floor(afterDefense*1.3*diceMultiplier)):ordinaryDamage;applyCombatDamage(damage);log(combat.name+'에게 '+damage+' 피해를 줍니다.'+(action==='skill'?' (기본 공격 '+Math.floor(afterDefense)+' × 130% × 주사위 '+(playerAdvantage?'보너스 '+Math.round(powerBonus*100)+'%':'보정 없음')+' · 명중률 90%)':' (명중률 '+Math.round(derived.accuracy)+'% · 방어력 '+(combat.defense||0)+' 차감 · d9 보정 '+(playerAdvantage?'+'+Math.round(powerBonus*100)+'%':'없음')+(critical?' · 치명타!':'')+(triggered?' · '+weapon.specialSkill.name+' 발동!':'')+')'),'system')}else if(action!=='defend')log('공격이 빗나갔습니다. (명중률 '+(action==='skill'?90:Math.round(derived.accuracy))+'%)','system');
-  if(combat.hp<=0){const won=combat,loot=won.pack?won.pack.flatMap(enemy=>gainMonsterLoot(enemy)):gainMonsterLoot(won),coinValue=Math.ceil(won.xp/5)*.2*(won.isBoss?20:1),coins=Math.floor(coinValue)+(Math.random()<coinValue-Math.floor(coinValue)?1:0);game.gold+=coins;gainXp(won.xp);combat=null;$('#combat-panel').classList.add('hidden');if(won.after.startsWith('ending'))ending(won.after==='ending-seal'?'당신은 마족의 검은 불꽃을 견뎌내고 봉인의 심장에 은빛 고리를 새깁니다. 별들이 다시 빛나고, 세 마을은 오랜 적대 대신 함께 복구의 서약을 맺습니다. 당신의 여정은 끝났지만 새로운 연대기가 시작됩니다.':'검은 문 너머로부터 세계를 지켜냈습니다. 상처 입은 마을은 살아남았고, 당신의 이름은 세 종족이 함께 부르는 노래가 됩니다.');else scene(won.after);log(won.name+' 처치 보상 — 경험치 '+won.xp+' 획득 · 전리품: '+(loot.length?loot.join(' · '):'없음')+' · '+(coins?'은화 '+coins+'닢':'은화 없음'),'system');return}
-  const attackers=combat.pack?combat.pack.filter(enemy=>enemy.hp>0):[combat];for(let i=0;i<attackers.length;i++){const enemy=attackers[i],enemyDie=i===0?monsterDie:1+Math.floor(Math.random()*9),enemyHasAdvantage=enemyDie>playerDie,enemyBonus=Math.abs(playerDie-enemyDie)*.05,incoming=Math.ceil(enemy.attack/4)*(enemyHasAdvantage?1+enemyBonus:1),reducedDamage=Math.max(1,Math.ceil(incoming)-Math.floor(armor/2)),damage=action==='defend'?(Math.random()<.2?0:Math.max(1,Math.ceil(reducedDamage*.2))):(Math.random()*100<derived.evasion?0:reducedDamage);game.hp-=damage;if(action==='defend'&&!damage)log('틈을 노린 방어가 '+enemy.name+'의 공격을 완전히 흘려냈습니다. (20%)','system');else if(damage)log(enemy.name+'의 공격에 '+damage+' 피해를 입었습니다. (방어력 '+armor+' · d9 보정 '+(enemyHasAdvantage?'+'+Math.round(enemyBonus*100)+'%':'없음')+(action==='defend'?' · 피해 20%만 받음':'')+')','system');else log(enemy.name+'의 공격을 민첩으로 피했습니다. (회피율 '+Math.round(derived.evasion)+'%)','system');if(game.hp<=0)break}
- if(game.hp<=0){game.hp=1;log('의식이 흐려집니다. 마지막으로 머물렀던 마을 여관에서 생명력 1로 깨어납니다.','system');game.gold=Math.max(0,game.gold-2);combat=null;$('#combat-panel').classList.add('hidden');scene('death-return');render();return}renderCombatMeters();render()
+/* ===== 전투·성장 밸런스 공식 =====
+ * 몬스터·경험치·방어 감쇠 수치는 이 구간의 함수에서만 정한다.
+ * tools/simulate-combat.js가 실제 전투 코드를 굴려 이 수치를 검증한다. */
+function monsterStatsForLevel(level, mult = {}) {
+  const L = Math.max(1, level);
+  return {
+    hp: Math.round((7 + 12 * L) * (mult.hp || 1)),
+    attack: Math.max(1, Math.round((3 + 0.9 * L) * (mult.attack || 1))),
+    defense: Math.max(1, Math.ceil(L * 0.5 * (mult.defense || 1))),
+    xp: Math.round((8 + 5 * L) * (mult.xp || 1))
+  };
 }
-function ending(text){game.location='새 연대기의 첫 장';$('#story-title').textContent='당신의 결말';$('#story-feed').replaceChildren();log(text);const echoes=[];if(game.flags.map)echoes.push('어린 시절 읽어 둔 별자리 지도가 세 봉인의 위치를 잇는 기록으로 보존되었습니다.');if(game.flags.trust)echoes.push('마을 사람들과 쌓은 신뢰는 전후의 피란민을 돌보는 상호부조의 약속으로 이어졌습니다.');if(game.flags.goblins)echoes.push('돌문에서 찾은 고블린 표식은 남은 무리가 다시 봉인을 파헤치지 못하도록 경계하는 데 쓰였습니다.');if(game.flags.villagers)echoes.push('남쪽 마을에서 구한 사람들은 왕국 사이의 소식을 전하는 길잡이가 되었습니다.');if(game.flags.relic)echoes.push('숲과 산에서 모은 봉인의 흔적은 무너진 경계의 복구를 도왔습니다.');if(game.flags.dragon)echoes.push('재비늘 용은 맹세를 지켜 봉인에서 흘러나온 마지막 불꽃을 거두었습니다.');if(echoes.length){log('당신의 선택이 남긴 흔적','system');for(const echo of echoes)log(echo)}log(`레벨 ${game.level} · 경험 ${game.xp} · 은화 ${game.gold} · 모험에서 얻은 물건 ${game.inventory.length}개`,'system');$('#choices').replaceChildren();const b=el('button','choice-button');b.innerHTML='<span class="choice-number">↻</span><span class="choice-copy"><strong>새로운 인물로 다시 시작</strong><small>다른 혈통과 선택으로 이야기를 다시 걷습니다</small></span>';b.onclick=reset;$('#choices').append(b);render()}
-const SAVE_KEY='crown-of-ash-save-v1';
-function upgradeSavedCharacter(saved){const oldNature={keen:'agility',curious:'intelligence',steadfast:'vitality',bold:'might',gentle:'vitality',lucky:'luck'};if(oldNature[saved.nature])saved.nature=oldNature[saved.nature];if(saved.schemaVersion<2){const oldHpStat=saved.stats?.vitality||0,oldMpStat=5,hadBaseHp=Number.isFinite(saved.baseMaxHp),hadBaseMp=Number.isFinite(saved.baseMaxMp);saved.stats={might:5,agility:5,vitality:5,intelligence:5,...saved.stats,wisdom:saved.stats?.wisdom??5,luck:saved.stats?.luck??5};saved.baseMaxHp=hadBaseHp?saved.baseMaxHp-oldHpStat*5:saved.maxHp-oldHpStat*5;saved.baseMaxMp=hadBaseMp?saved.baseMaxMp-oldMpStat*3:saved.maxMp-oldMpStat*3;saved.bonusStatPoints=saved.bonusStatPoints??Math.max(0,(saved.level||1)-1);saved.schemaVersion=2}grantNatureMilestones(saved);return saved}
-function updateLoadButton(){const button=$('#load-saved');if(!button)return;try{const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');button.classList.toggle('hidden',!(data?.version===1&&data.game?.name&&data.game?.campaign))}catch{button.classList.add('hidden')}}
-function saveCurrentGame(){if(!game?.campaign?.currentTown)return false;try{localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,savedAt:new Date().toISOString(),game}));updateLoadButton();return true}catch(error){console.warn('Save failed',error);return false}}
-function loadSavedGame(){try{const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(data?.version!==1||!data.game?.name||!data.game?.campaign)throw new Error('저장 자료를 읽을 수 없습니다.');game=upgradeSavedCharacter(data.game);combat=null;$('#hero').classList.add('hidden');$('#setup').classList.add('hidden');$('#prologue').classList.add('hidden');$('#game').classList.remove('hidden');$('#character-title').textContent=game.name;$('#character-sub').textContent=(DATA.races[game.race]?.name||'여행자')+' · '+(DATA.races[game.race]?.village||'');$('#avatar').textContent=raceIcon(game.race);render();if(window.CROWN_CAMPAIGN?.resumeSaved)window.CROWN_CAMPAIGN.resumeSaved();else scene(game.node||'birth');window.scrollTo({top:0,behavior:'smooth'});return true}catch(error){console.warn('Load failed',error);toast('저장된 게임을 불러오지 못했습니다.');updateLoadButton();return false}}
-window.saveCurrentGame=saveCurrentGame;
-function reset(){$('#game').classList.add('hidden');$('#prologue').classList.add('hidden');$('#setup').classList.add('hidden');$('#hero').classList.remove('hidden');$('#story-feed').replaceChildren();document.querySelectorAll('.journal-tab').forEach((tab,i)=>tab.classList.toggle('active',i===0));document.querySelectorAll('.journal-panel').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.view!=='overview'));game=null;combat=null;window.scrollTo({top:0,behavior:'smooth'});drawSetup()}
-function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1700)}
-$('#load-saved').onclick=loadSavedGame;updateLoadButton();$('#start-adventure').onclick=()=>{$('#hero').classList.add('hidden');$('#setup').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'});$('#hero-name').focus()};$('#begin').onclick=begin;$('#enter-world').onclick=()=>{$('#prologue').classList.add('hidden');$('#game').classList.remove('hidden');$('#character-title').textContent=game.name;$('#character-sub').textContent=`${DATA.races[game.race].name} · ${DATA.races[game.race].village}`;$('#avatar').textContent=raceIcon(game.race);render();scene('birth');window.scrollTo({top:0,behavior:'smooth'})};$('#restart').onclick=()=>{if(game)reset();else if(!$('#setup').classList.contains('hidden')){$('#setup').classList.add('hidden');$('#hero').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})}else toast('모험을 시작하고 인물을 만들어 주세요.')};$('#scroll-bottom').onclick=()=>$('#story-feed').scrollTo({top:$('#story-feed').scrollHeight,behavior:'smooth'});drawSetup();document.querySelectorAll('.journal-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.journal-tab').forEach(x=>x.classList.toggle('active',x===tab));document.querySelectorAll('.journal-panel').forEach(panel=>panel.classList.toggle('hidden',panel.dataset.view!==tab.dataset.panel))}));$('#close-equipment').onclick=()=>document.querySelector('.journal-tab[data-panel="overview"]').click();
+function xpForLevel(level) {
+  return Math.round(15 * Math.pow(Math.max(1, level), 1.5) + 15);
+}
+function tierForLevel(level) {
+  return Math.max(0, Math.min(49, Math.floor(((level - 1) * 49) / 29)));
+}
+// 자기보다 낮은 레벨 적에게서는 경험치가 줄고(−10%/레벨, 최소 25%), 높은 적에게서는 늘어난다(+10%/레벨, 최대 150%)
+function xpLevelFactor(enemyLevel, playerLevel) {
+  return Math.max(0.25, Math.min(1.5, 1 + 0.1 * (enemyLevel - playerLevel)));
+}
+function armorMitigation(armor, enemyLevel) {
+  return Math.max(0, armor) / (Math.max(0, armor) + 10 + 12 * Math.max(1, enemyLevel));
+}
+function mitigatedDamage(rawDamage, armor, enemyLevel) {
+  return Math.max(1, Math.round(rawDamage * (1 - armorMitigation(armor, enemyLevel))));
+}
+for (const [id, level, mult] of [
+  ['hare', 1, {}],
+  ['wolf', 2, {}],
+  ['goblin', 3, {}],
+  ['orc', 3, { hp: 1.1 }],
+  ['dragon', 12, { hp: 1.4, attack: 1.1 }],
+  ['demon', 30, { hp: 3.8, attack: 1.6, defense: 1.2, xp: 6 }]
+])
+  Object.assign(DATA.monsters[id], { level }, monsterStatsForLevel(level, mult));
+const $ = s => document.querySelector(s),
+  el = (tag, cls, txt) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt) n.textContent = txt;
+    return n;
+  };
+const legacyWeaponProfiles = {
+  ironSword: { attack: 5, accuracyBonus: 4, weaponStat: 'might' },
+  twinDaggers: { attack: 4, accuracyBonus: 11, weaponStat: 'agility' },
+  ashStaff: { attack: 4, accuracyBonus: 6, weaponStat: 'intelligence', magicTier: 1 },
+  pilgrimMace: { attack: 7, accuracyBonus: 0, weaponStat: 'might' },
+  orcAxe: { attack: 9, accuracyBonus: -6, weaponStat: 'might' },
+  starStaff: { attack: 8, accuracyBonus: 5, weaponStat: 'intelligence', magicTier: 2 },
+  silverBow: { attack: 7, accuracyBonus: 8, weaponStat: 'agility' },
+  elfBow: { attack: 4, accuracyBonus: 10, weaponStat: 'agility' },
+  runeHammer: { attack: 8, accuracyBonus: -5, weaponStat: 'might' }
+};
+const legacyArmorProfiles = {
+  leatherCap: { armorClass: '경갑', defense: 2, agility: 1 },
+  rangerHood: { armorClass: '경갑', defense: 2, agility: 2 },
+  leatherArmor: { armorClass: '경갑', defense: 4, agility: 2 },
+  rangerCoat: { armorClass: '경갑', defense: 4, agility: 2 },
+  leatherGloves: { armorClass: '경갑', defense: 1, agility: 1 },
+  rangerGloves: { armorClass: '경갑', defense: 2, agility: 2 },
+  ironCoif: { armorClass: '중갑', defense: 3, hpBonus: 4 },
+  runeHelm: { armorClass: '중갑', defense: 5, hpBonus: 8 },
+  ringMail: { armorClass: '중갑', defense: 7, hpBonus: 14 },
+  dwarvenPlate: { armorClass: '중갑', defense: 10, hpBonus: 20 },
+  ironGauntlets: { armorClass: '중갑', defense: 4, hpBonus: 6 },
+  oakShield: { armorClass: '중갑', defense: 3, hpBonus: 3 },
+  roundShield: { armorClass: '중갑', defense: 5, hpBonus: 5 },
+  runeShield: { armorClass: '중갑', defense: 8, hpBonus: 8 }
+};
+for (const [id, item] of Object.entries(DATA.items)) {
+  if (item.slot === 'weapon') {
+    const profile = legacyWeaponProfiles[id] || {};
+    Object.assign(item, profile);
+    item.weaponStat =
+      item.weaponStat ||
+      (['shortBow', 'elfBow', 'silverBow', 'twinDaggers'].includes(id)
+        ? 'agility'
+        : ['ashStaff', 'starStaff'].includes(id)
+          ? 'intelligence'
+          : 'might');
+    if (['ashStaff', 'starStaff'].includes(id))
+      item.magicTier = item.magicTier || (id === 'ashStaff' ? 1 : 2);
+    if (item.magicTier) item.magicPower = (item.attack || 2) + 4;
+  } else if (legacyArmorProfiles[id]) {
+    const profile = legacyArmorProfiles[id];
+    item.armorClass = profile.armorClass;
+    item.defense = profile.defense;
+    item.hpBonus = profile.hpBonus || 0;
+    item.statBonus = { ...(item.statBonus || {}), ...(profile.agility ? { agility: profile.agility } : {}) };
+  }
+}
+if (DATA.items.boots)
+  Object.assign(DATA.items.boots, { statBonus: { agility: 1 }, defense: 1, armorClass: '경갑', hpBonus: 0 });
+const ITEM_LIST = Object.entries(DATA.items).map(([id, item]) => ({ id, ...item })),
+  ITEM_BY_NAME = Object.fromEntries(ITEM_LIST.map(item => [item.name, item]));
+let build = { race: 'human', nature: 'might' },
+  game = null,
+  combat = null,
+  toastTimer;
+const PROLOGUES = {
+  human: {
+    title: '강물나루의 첫 새벽',
+    mark: '✦',
+    copy: [
+      '강물나루의 종은 새벽마다 안개를 가릅니다. 당신이 태어난 밤, 강물 위로 잿빛 별 하나가 되살아났고 나루의 늙은 뱃사공은 그것을 오래된 맹세의 징조라 불렀습니다.',
+      '열일곱 해 뒤, 북쪽 길에서 피란민을 태운 배가 돌아옵니다. 그들은 숲과 산의 봉인이 흔들리고 있다고 전합니다. 당신의 손목에는 태어날 때부터 희미한 은빛 고리가 남아 있습니다.'
+    ]
+  },
+  elf: {
+    title: '은잎숲에 내린 별빛',
+    mark: '❋',
+    copy: [
+      '은잎숲의 나무들은 태어난 아이의 첫 울음을 기억합니다. 당신이 세상에 온 밤, 오래 잠들었던 별샘이 은빛으로 빛났고 숲의 수호자들은 뿌리 아래서 깨어난 옛 노래를 들었습니다.',
+      '열일곱 해가 흐른 지금, 숲의 가장자리에서 낯선 발자국과 검은 재가 발견됩니다. 장로는 별샘의 물 한 병을 건네며 말합니다. “숲 밖에도 우리의 맹세가 닿아야 할 때가 왔다.”'
+    ]
+  },
+  dwarf: {
+    title: '돌숨산채의 맹세',
+    mark: '⬟',
+    copy: [
+      '돌숨산채 깊은 화덕에서 당신이 태어난 날, 꺼져 있던 룬 하나가 다시 붉게 타올랐습니다. 대장장이들은 그것을 산의 심장이 보낸 신호라 여겼고, 어른들은 아이의 손에 작은 철 조각을 쥐여 주었습니다.',
+      '열일곱 해 뒤, 산을 울리던 화덕이 한밤중에 푸른 불꽃을 토합니다. 오래된 봉인 룬에 금이 간 것입니다. 산채의 장로는 조상의 망치와 함께 당신을 바깥세상으로 보냅니다.'
+    ]
+  }
+};
+function drawSetup() {
+  const races = $('#race-options');
+  races.replaceChildren();
+  for (const [id, r] of Object.entries(DATA.races)) {
+    const b = el('button', 'choice-card' + (build.race === id ? ' selected' : ''));
+    b.innerHTML = `<strong>${r.name}</strong><small>${r.village} · ${r.desc}</small>`;
+    b.onclick = () => {
+      build.race = id;
+      drawSetup();
+    };
+    races.append(b);
+  }
+  const natures = $('#nature-options');
+  natures.replaceChildren();
+  for (const [id, n] of Object.entries(DATA.natures)) {
+    const b = el('button', 'choice-card' + (build.nature === id ? ' selected' : ''));
+    b.innerHTML = `<strong>${n.name}</strong><small>${n.label} 판정 보너스 · 10레벨마다 ${n.label} +1</small>`;
+    b.onclick = () => {
+      build.nature = id;
+      drawSetup();
+    };
+    natures.append(b);
+  }
+  $('#compat-note')?.remove();
+}
+function raceIcon(race) {
+  return race === 'elf' ? '🏹 ➶' : race === 'dwarf' ? '🪓 🛡️' : '⚔️ 🛡️';
+}
+const STAT_KEYS = ['might', 'agility', 'wisdom', 'intelligence', 'vitality', 'luck'];
+function resolveItem(ref) {
+  if (!ref || ref === '비어 있음') return null;
+  return DATA.items[ref] || ITEM_BY_NAME[ref] || null;
+}
+function equippedItem(slot) {
+  return resolveItem(game?.equipment?.[slot]);
+}
+function accuracyVs(enemyLevel, stat = 'agility') {
+  const weapon = equippedItem('weapon') || {};
+  return Math.min(
+    95,
+    Math.max(5, 70 + totalStat(stat) * 0.9 + (weapon.accuracyBonus || 0) - evasionForLevel(enemyLevel))
+  );
+}
+function equipmentBonuses() {
+  return Object.values(game.equipment || {}).reduce(
+    (sum, name) => {
+      const item = resolveItem(name) || {};
+      for (const key of STAT_KEYS) sum[key] += item.statBonus?.[key] || item[key + 'Bonus'] || 0;
+      return sum;
+    },
+    Object.fromEntries(STAT_KEYS.map(key => [key, 0]))
+  );
+}
+function totalStat(key) {
+  return Math.min(99, (game.stats[key] || 0) + equipmentBonuses()[key]);
+}
+function luckChanceBonus() {
+  return Math.min(0.25, Math.max(0, totalStat('luck') * 0.005));
+}
+function evasionForLevel(level) {
+  return Math.min(75, Math.max(0, 5 + (5 + Math.max(1, level) * 2) * 0.35));
+}
+function derivedStats() {
+  const gear = equipmentBonuses(),
+    armor = Object.values(game.equipment || {}).reduce((n, ref) => n + (resolveItem(ref)?.defense || 0), 0),
+    defense = armor + Math.floor(totalStat('vitality') / 5),
+    weapon = equippedItem('weapon') || {};
+  return {
+    attack: Math.max(1, Math.floor(totalStat('might') / 3) + (weapon.attack || 2)),
+    defense,
+    magicAttack: Math.max(0, totalStat('intelligence') + Math.floor((weapon.magicPower || 0) * 0.85)),
+    accuracy: accuracyVs(game.level),
+    evasion: Math.min(75, Math.max(0, 5 + totalStat('agility') * 0.35)),
+    critical: Math.min(75, Math.max(1, 5 + totalStat('agility') * 0.25 + totalStat('luck') * 0.25)),
+    gear
+  };
+}
+function increaseStat(key) {
+  if (!STAT_KEYS.includes(key) || game.bonusStatPoints < 1 || game.stats[key] >= 99) return false;
+  game.stats[key]++;
+  game.bonusStatPoints--;
+  syncEquipmentVitals();
+  render();
+  return true;
+}
+function progressWeaponUse() {}
+function addItem(...entries) {
+  let added = 0;
+  for (const entry of entries) {
+    const data =
+      typeof entry === 'string'
+        ? DATA.items[entry]
+          ? { id: entry, ...DATA.items[entry] }
+          : ITEM_BY_NAME[entry] || { id: `story-${entry}`, name: entry, group: '이야기', type: 'story' }
+        : DATA.items[entry]
+          ? { id: entry, ...DATA.items[entry] }
+          : null;
+    if (!data) continue;
+    const stack = game.inventory.find(x => x.id === data.id);
+    if (data.heal && stack && stack.count >= 5) {
+      toast('같은 물약은 인벤토리에 최대 5개까지 보관할 수 있습니다.');
+      continue;
+    }
+    if (stack) stack.count++;
+    else game.inventory.push({ ...data, count: 1 });
+    added++;
+  }
+  return added;
+}
+function removeInventoryItem(id) {
+  const at = game.inventory.findIndex(x => x.id === id);
+  if (at < 0) return false;
+  if (game.inventory[at].count > 1) game.inventory[at].count--;
+  else game.inventory.splice(at, 1);
+  return true;
+}
+function useItem(id) {
+  const item = DATA.items[id];
+  if (!item?.heal || !removeInventoryItem(id)) return;
+  const hp = Math.min(Math.ceil((game.maxHp * (item.heal.hp || 0)) / 100), game.maxHp - game.hp),
+    mp = Math.min(Math.ceil((game.maxMp * (item.heal.mp || 0)) / 100), game.maxMp - game.mp);
+  if (!hp && !mp) {
+    addItem(id);
+    toast('생명력과 기력이 이미 가득합니다.');
+    return;
+  }
+  game.hp += hp;
+  game.mp += mp;
+  log(
+    `${item.name}을(를) 사용해 ${hp ? `생명력 ${hp} (${item.heal.hp}%)` : ''}${hp && mp ? ' · ' : ''}${mp ? `기력 ${mp} (${item.heal.mp}%)` : ''} 회복했습니다.`,
+    'system'
+  );
+  render();
+}
+function syncEquipmentVitals() {
+  if (!game) return;
+  const bonus = Object.values(game.equipment || {}).reduce(
+    (sum, name) => {
+      const item = resolveItem(name);
+      return { hp: sum.hp + (item?.hpBonus || 0), mp: sum.mp + (item?.mpBonus || 0) };
+    },
+    { hp: 0, mp: 0 }
+  );
+  game.maxHp = (game.baseMaxHp ?? game.maxHp) + totalStat('vitality') * 5 + bonus.hp;
+  game.maxMp = (game.baseMaxMp ?? game.maxMp) + totalStat('wisdom') * 3 + bonus.mp;
+  game.hp = Math.min(game.hp, game.maxHp);
+  game.mp = Math.min(game.mp, game.maxMp);
+}
+function equipItem(id) {
+  const item = DATA.items[id];
+  if (!item?.slot) return;
+  if (item.levelReq && game.level < item.levelReq) {
+    toast(`레벨 ${item.levelReq}부터 착용할 수 있습니다.`);
+    return;
+  }
+  if (!removeInventoryItem(id)) return;
+  const prior = game.equipment[item.slot],
+    priorId = resolveItem(prior) ? (DATA.items[prior] ? prior : ITEM_BY_NAME[prior]?.id) : null;
+  if (priorId) addItem(priorId);
+  game.equipment[item.slot] = id;
+  syncEquipmentVitals();
+  log(`${item.name}을(를) 착용했습니다.`, 'system');
+  render();
+}
+const COIN_RATE = 0.5;
+function gradeDrop(id, boss = false) {
+  const roll = Math.random();
+  if (boss) {
+    if (roll < 0.2 && DATA.items[id + '-high']) return id + '-high';
+    if (roll < 0.4 && DATA.items[id + '-low']) return id + '-low';
+  } else {
+    if (roll < 0.08 && DATA.items[id + '-high']) return id + '-high';
+    if (roll < 0.24 && DATA.items[id + '-low']) return id + '-low';
+  }
+  return id;
+}
+function bumpTier(id) {
+  const m = /^([a-z]+)-(\d{2})$/.exec(id);
+  if (!m || !DATA.items[id]?.slot) return id;
+  const bumped = `${m[1]}-${String(Math.min(49, Number(m[2]) + Math.floor(Math.random() * 4))).padStart(2, '0')}`;
+  return DATA.items[bumped] ? bumped : id;
+}
+function gainMonsterLoot(monster) {
+  const names = [],
+    multiplier = monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1;
+  if (monster.loot && Math.random() < 0.1 * multiplier) {
+    const base = DATA.items[monster.loot] || ITEM_BY_NAME[monster.loot];
+    if (base && addItem(monster.loot)) {
+      names.push(base.name || monster.loot);
+    }
+  }
+  if (monster.drops?.length && Math.random() < 0.072 * multiplier) {
+    const picked = monster.drops[Math.floor(Math.random() * monster.drops.length)],
+      id = gradeDrop(monster.isBoss ? picked : bumpTier(picked), monster.isBoss);
+    if (addItem(id)) names.push(DATA.items[id]?.name || id);
+  }
+  return names;
+}
+function begin() {
+  const race = DATA.races[build.race];
+  game = {
+    name: $('#hero-name').value.trim() || '아린',
+    race: build.race,
+    nature: build.nature,
+    age: 0,
+    level: 1,
+    xp: 0,
+    xpNext: xpForLevel(1),
+    hp: 1,
+    mp: 1,
+    stats: {
+      might: 5 + race.stats.might,
+      agility: 5 + race.stats.agility,
+      wisdom: 5,
+      intelligence: 5 + race.stats.intelligence,
+      vitality: 5 + race.stats.vitality,
+      luck: 5
+    },
+    bonusStatPoints: 0,
+    natureMilestonesApplied: 0,
+    gold: 3,
+    inventory: [
+      { id: 'hpSmall', count: 2 },
+      { id: 'mpSmall', count: 1 },
+      { id: race.weapon, count: 1 },
+      { id: 'compass', count: 1 }
+    ],
+    inventoryFilter: '전체',
+    equipment: {
+      helmet: 'leatherCap',
+      gloves: 'leatherGloves',
+      armor: 'leatherArmor',
+      boots: 'boots',
+      weapon: race.weapon,
+      shield: '비어 있음'
+    },
+    calendar: { year: 843, month: 1 },
+    startedJourney: false,
+    flags: {},
+    route: null,
+    customItems: {},
+    schemaVersion: SCHEMA_VERSION,
+    node: 'birth',
+    location: race.village
+  };
+  game.baseMaxHp = 24 + race.hpGrowth * 2;
+  game.baseMaxMp = 10 + race.mpGrowth * 2;
+  syncEquipmentVitals();
+  game.hp = game.maxHp;
+  game.mp = game.maxMp;
+  $('#avatar').textContent = raceIcon(game.race);
+  $('#setup').classList.add('hidden');
+  const prologue = PROLOGUES[game.race];
+  $('#prologue-title').textContent = prologue.title;
+  $('#prologue-mark').textContent = prologue.mark;
+  $('#prologue-village').textContent = `${race.name} · ${race.village}`;
+  $('#prologue-copy').replaceChildren(...prologue.copy.map(p => el('p', '', p)));
+  $('#prologue').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function advanceYears(years) {
+  game.calendar.year += years;
+  game.calendar.month = 1;
+  renderCalendar();
+}
+function advanceMonth() {
+  game.calendar.month++;
+  if (game.calendar.month > 12) {
+    game.calendar.month = 1;
+    game.calendar.year++;
+  }
+  renderCalendar();
+}
+function renderCalendar() {
+  $('#calendar-label').textContent =
+    `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
+}
+function inventoryEffect(item) {
+  if (item.heal) {
+    const parts = [];
+    if (item.heal.hp) {
+      const gain = Math.min(Math.ceil((game.maxHp * item.heal.hp) / 100), game.maxHp - game.hp);
+      parts.push(`생명력 +${gain} (${item.heal.hp}%)`);
+    }
+    if (item.heal.mp) {
+      const gain = Math.min(Math.ceil((game.maxMp * item.heal.mp) / 100), game.maxMp - game.mp);
+      parts.push(`기력 +${gain} (${item.heal.mp}%)`);
+    }
+    return `이번 사용량 · ${parts.join(' · ')}`;
+  }
+  if (item.slot === 'weapon')
+    return `${item.quality ? item.quality + ' · ' : ''}${item.specialSkill ? '유물 · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+  if (['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot))
+    return `${item.armorClass ? item.armorClass + ' · ' : ''}${item.quality ? item.quality + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 기력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 기력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+  return item.description || '특별한 능력치 효과 없음';
+}
+function inventoryCategory(item) {
+  const slots = ['helmet', 'armor', 'gloves', 'boots', 'shield'],
+    armorGroups = ['투구', '갑옷', '장갑', '신발', '방패'],
+    weaponGroups = ['무기', '검', '도', '창', '도끼', '대검', '활', '단검', '지팡이', '완드'],
+    lootGroups = ['전리품', '재료', '퀘스트', '탐험품', '이야기'];
+  let category;
+  if (item.slot === 'weapon' || weaponGroups.includes(item.group)) category = '무기';
+  else if (slots.includes(item.slot) || armorGroups.includes(item.group)) category = '방어구';
+  else if (item.heal) category = '잡화';
+  else if (lootGroups.includes(item.group) || item.type === 'story') category = '전리품';
+  else category = '잡화';
+  item.category = category;
+  return category;
+}
+function renderInventory() {
+  const filter = $('#inventory-filter'),
+    list = $('#inventory'),
+    groups = ['전체', '잡화', '무기', '방어구', '전리품'];
+  if (!groups.includes(game.inventoryFilter)) game.inventoryFilter = '전체';
+  filter.replaceChildren(
+    ...groups.map(group => {
+      const button = el(
+        'button',
+        'inventory-filter' + (game.inventoryFilter === group ? ' active' : ''),
+        group
+      );
+      button.onclick = () => {
+        game.inventoryFilter = group;
+        renderInventory();
+      };
+      return button;
+    })
+  );
+  list.replaceChildren();
+  const visible = game.inventory.filter(
+    stack =>
+      game.inventoryFilter === '전체' ||
+      inventoryCategory(DATA.items[stack.id] || stack) === game.inventoryFilter
+  );
+  if (!visible.length)
+    list.append(
+      el(
+        'p',
+        'inventory-empty',
+        game.inventory.length ? '이 분류에는 아이템이 없습니다.' : '아직 보따리에 든 물건이 없습니다.'
+      )
+    );
+  for (const stack of visible) {
+    const item = DATA.items[stack.id] || stack,
+      row = el('div', 'inventory-item'),
+      detail = el('div', 'inventory-detail'),
+      actions = el('div', 'inventory-actions'),
+      category = inventoryCategory(item),
+      subgroup = category + (item.group && item.group !== category ? ' · ' + item.group : '');
+    detail.append(
+      el('span', 'inventory-group', subgroup),
+      el('strong', 'inventory-name', item.name),
+      el('small', 'inventory-count', '수량 ' + stack.count),
+      el('small', 'inventory-effect', inventoryEffect(item))
+    );
+    if (item.slot) {
+      const button = el('button', 'item-action', '착용');
+      button.onclick = () => equipItem(stack.id);
+      actions.append(button);
+    } else if (item.heal) {
+      const button = el('button', 'item-action', '사용');
+      button.onclick = () => useItem(stack.id);
+      actions.append(button);
+    }
+    const discard = el('button', 'item-action discard-action', '버리기');
+    discard.onclick = () => {
+      removeInventoryItem(stack.id);
+      log(item.name + ' 한 개를 버렸습니다.', 'system');
+      render();
+    };
+    actions.append(discard);
+    row.append(detail, actions);
+    list.append(row);
+  }
+}
+function renderEquipment() {
+  const icons = {
+    helmet: '<path d="M5 14a7 7 0 0 1 14 0v3H5z"/><path d="M3 17h18M8 17v2m8-2v2"/>',
+    gloves: '<path d="M7 20 5 11q0-2 2-1l2 4V5q0-2 2-2t2 2v6-5q0-2 2-2t2 2v6-3q0-2 2-2t2 2v7q0 5-5 5z"/>',
+    armor: '<path d="M8 3 4 6l2 5-1 9h14l-1-9 2-5-4-3-4 3z"/><path d="M12 6v14M7 11h10"/>',
+    boots: '<path d="M7 3h7v9l5 3q2 1 2 4v2H4v-4l3-2z"/><path d="M4 18h17"/>',
+    weapon: '<path d="m5 19 12-12m-3-3 5 5M4 20l5-2-3-3z"/><path d="m13 8 3 3"/>',
+    shield: '<path d="M12 2 20 5v6q0 7-8 11-8-4-8-11V5z"/><path d="M12 4v15"/>'
+  };
+  const slots = [
+    ['helmet', '투구'],
+    ['gloves', '장갑'],
+    ['armor', '갑옷'],
+    ['boots', '신발'],
+    ['weapon', '무기'],
+    ['shield', '방패']
+  ];
+  const host = $('#gear-slots');
+  host.replaceChildren(
+    ...slots.map(([key, label]) => {
+      const card = el('div', 'gear-slot');
+      card.classList.add('gear-slot-' + key);
+      const icon = document.createElement('div');
+      icon.className = 'gear-icon';
+      icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
+      const item = equippedItem(key),
+        name = item?.name || '비어 있음',
+        effects = [];
+      if (item) {
+        if (item.slot === 'weapon') {
+          effects.push(`공격력 +${item.attack || 2}`);
+          if (item.accuracyBonus)
+            effects.push(`명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%`);
+          if (item.magicTier)
+            effects.push(`마법 등급 ${item.magicTier} · 마법 위력 +${item.magicPower || 0}`);
+        }
+        if (item.defense) effects.push(`방어력 +${item.defense}`);
+        if (item.hpBonus) effects.push(`생명력 +${item.hpBonus}`);
+        if (item.mpBonus) effects.push(`기력 +${item.mpBonus}`);
+        for (const [stat, value] of Object.entries(item.statBonus || {}))
+          if (value) effects.push(`${DATA.stats[stat] || stat} ${value > 0 ? '+' : ''}${value}`);
+        if (item.armorClass) effects.push(item.armorClass);
+        if (item.regenHp) effects.push(`턴당 생명력 +${item.regenHp}`);
+        if (item.regenMp) effects.push(`턴당 기력 +${item.regenMp}`);
+        if (item.specialSkill) effects.push(`특수 기술 ${item.specialSkill.name}`);
+      }
+      card.append(
+        icon,
+        el('span', 'gear-label', label),
+        el('strong', 'gear-item', name),
+        el('small', 'gear-stats', effects.join(' · ') || '능력치 보너스 없음')
+      );
+      return card;
+    })
+  );
+}
+function render() {
+  syncEquipmentVitals();
+  const stats = $('#stats'),
+    derived = derivedStats();
+  stats.replaceChildren();
+  for (const key of STAT_KEYS) {
+    const base = game.stats[key] || 0,
+      bonus = derived.gear[key] || 0,
+      total = totalStat(key),
+      row = el('div', 'stat stat-progress');
+    const label = el('span', '', DATA.stats[key]),
+      value = el('b', '', String(total)),
+      details = el('small', '', `기본 ${base} · 장비 +${bonus}`);
+    row.append(label, value, details);
+    if (game.bonusStatPoints > 0 && base < 99) {
+      const add = el('button', 'stat-add', `+ 올리기 (${game.bonusStatPoints})`);
+      add.setAttribute('aria-label', `${DATA.stats[key]} 능력치 올리기`);
+      add.onclick = () => increaseStat(key);
+      row.append(add);
+    }
+    stats.append(row);
+  }
+  const overview = $('#overview-stats');
+  if (overview) {
+    overview.replaceChildren();
+    const rows = [
+      ['공격력', derived.attack],
+      ['방어력', derived.defense],
+      ['마법 공격력', derived.magicAttack],
+      ['명중률', `${Math.round(derived.accuracy)}% (동레벨 기준)`],
+      ['회피율', `${Math.round(derived.evasion)}%`],
+      ['생명력', `${game.hp}/${game.maxHp}`],
+      ['체력', totalStat('vitality')],
+      ['치명타 확률', `${Math.round(derived.critical)}%`]
+    ];
+    for (const [name, value] of rows) {
+      const row = el('div', 'status-value');
+      row.append(el('span', '', name), el('b', '', String(value)));
+      overview.append(row);
+    }
+  }
+  $('#bonus-points').textContent = `사용 가능한 보너스 스탯 ${game.bonusStatPoints}개`;
+  $('#age-label').textContent = game.age === 0 ? '갓난아이' : `${game.age}세`;
+  $('#level-label').textContent = `레벨 ${game.level}`;
+  $('#xp-bar').style.width = `${Math.min(100, (game.xp / game.xpNext) * 100)}%`;
+  $('#xp-caption').textContent = `경험 ${game.xp} / ${game.xpNext}`;
+  $('#hp-bar').style.width = `${Math.max(0, (game.hp / game.maxHp) * 100)}%`;
+  $('#hp-text').textContent = `${game.hp}/${game.maxHp}`;
+  $('#mp-bar').style.width = `${Math.max(0, (game.mp / game.maxMp) * 100)}%`;
+  $('#mp-text').textContent = `${game.mp}/${game.maxMp}`;
+  const n = DATA.natures[game.nature];
+  $('#nature-name').textContent = n.name;
+  $('#nature-desc').textContent = n.desc;
+  $('#nature-progress').textContent = `관련 판정 보너스 +1 · ${n.label} ${totalStat(n.stat)}`;
+  renderInventory();
+  $('#gold').textContent = game.gold;
+  $('#calendar-label').textContent =
+    `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
+  $('#location-kicker').textContent = game.location;
+  $('#chapter-label').textContent = game.location;
+  renderEquipment();
+  renderCombatMeters();
+}
+function log(text, kind = 'story') {
+  const feed = $('#story-feed'),
+    last = feed.lastElementChild;
+  // 연속된 시스템 기록(전투 턴 등)은 한 묶음으로 이어 붙여 로그가 길어지지 않게 한다
+  if (kind === 'system' && last?.classList.contains('system-group')) {
+    for (const p of text.split('\n')) last.append(el('p', 'system-line', p));
+    feed.scrollTop = feed.scrollHeight;
+    return;
+  }
+  const entry = el('article', 'story-entry' + (kind === 'system' ? ' system-group' : ''));
+  const meta = el('div', 'entry-meta');
+  meta.innerHTML = `<i>✦</i> <span>${kind === 'system' ? '운명의 기록' : game.location}</span> <span>·</span> <span>${game.name}</span>`;
+  entry.append(meta);
+  for (const p of text.split('\n')) entry.append(el('p', kind === 'system' ? 'system-line' : '', p));
+  feed.append(entry);
+  feed.scrollTop = feed.scrollHeight;
+}
+function roll(stat, dc, bonus = 0) {
+  const die = Math.floor(Math.random() * 20) + 1,
+    natureBonus = DATA.natures[game.nature]?.stat === stat ? 1 : 0,
+    total = die + totalStat(stat) + bonus + natureBonus;
+  const success = die === 20 || (die !== 1 && total >= dc);
+  return { die, total, dc, success, critical: die === 20 || die === 1 };
+}
+function rollLuckyD9(luck = 0) {
+  const first = 1 + Math.floor(Math.random() * 9);
+  if (Math.random() < Math.min(0.45, Math.max(0, luck) * 0.005))
+    return Math.max(first, 1 + Math.floor(Math.random() * 9));
+  return first;
+}
+function resultLine(r, label) {
+  log(
+    `${label} · d20 ${r.die} + 능력 ${r.total - r.die} = ${r.total} / 목표 ${r.dc} · ${r.die === 20 ? '대성공!' : r.die === 1 ? '대실패' : r.success ? '성공' : '실패'}`,
+    'system'
+  );
+}
+function grantNatureMilestones(target = game) {
+  if (!target) return 0;
+  const due = Math.floor((target.level || 1) / 10);
+  let applied = target.natureMilestonesApplied || 0,
+    gained = 0;
+  while (applied < due) {
+    applied++;
+    const key = DATA.natures[target.nature]?.stat;
+    if (key && target.stats[key] < 99) {
+      target.stats[key]++;
+      gained++;
+    }
+  }
+  target.natureMilestonesApplied = due;
+  return gained;
+}
+function gainXp(n) {
+  game.xp += n;
+  let levels = 0,
+    totalHp = 0,
+    totalMp = 0,
+    natureGains = 0;
+  while (game.xp >= game.xpNext) {
+    game.xp -= game.xpNext;
+    game.level++;
+    game.xpNext = xpForLevel(game.level);
+    game.bonusStatPoints = (game.bonusStatPoints || 0) + 1;
+    levels++;
+    natureGains += grantNatureMilestones();
+    const hpGain = DATA.races[game.race].hpGrowth,
+      mpGain = DATA.races[game.race].mpGrowth;
+    game.baseMaxHp = (game.baseMaxHp ?? game.maxHp) + hpGain;
+    game.baseMaxMp = (game.baseMaxMp ?? game.maxMp) + mpGain;
+    totalHp += hpGain;
+    totalMp += mpGain;
+    syncEquipmentVitals();
+    game.hp = game.maxHp;
+    game.mp = game.maxMp;
+  }
+  if (levels)
+    log(
+      '레벨 ' +
+        game.level +
+        '에 도달했습니다. 보너스 스탯 ' +
+        levels +
+        '개를 얻었습니다.' +
+        (natureGains
+          ? ' 천성이 성장해 ' + DATA.natures[game.nature].label + ' ' + natureGains + ' 상승했습니다.'
+          : '') +
+        ' 생명력 최대치 +' +
+        totalHp +
+        ', 기력 최대치 +' +
+        totalMp +
+        '. 생명력과 기력을 모두 회복했습니다.',
+      'system'
+    );
+  render();
+}
+function scene(id) {
+  if (game.age >= 17 && game.startedJourney && id !== 'childAfter') advanceMonth();
+  game.node = id;
+  combat = null;
+  $('#combat-panel').classList.add('hidden');
+  const feed = $('#story-feed');
+  feed.replaceChildren();
+  const title = $('#story-title');
+  const choices = $('#choices');
+  choices.replaceChildren();
+  const add = (label, sub, fn) => {
+    const b = el('button', 'choice-button');
+    b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${label}</strong><small>${sub || ''}</small></span>`;
+    b.onclick = fn;
+    choices.append(b);
+  };
+  const scripts = {
+    birth() {
+      title.textContent = '첫 울음, 오래된 별';
+      log(
+        `${game.name}이(가) ${game.location}의 작은 집에서 태어났습니다. 그날 밤, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐습니다. 마을의 현자들은 그것을 ‘재의 별’이라 불렀고, 오래된 봉인의 징조라 수군거렸습니다.\n어머니는 아이의 손목에서 희미한 은빛 고리를 보았습니다. 고리는 새벽이면 사라졌고, 누구에게도 말하지 않았습니다.`
+      );
+      add('시간의 흐름을 받아들인다', '유년기의 기억으로', () => {
+        game.age = 5;
+        advanceYears(5);
+        gainXp(5);
+        scene('child');
+      });
+    },
+    child() {
+      title.textContent = '다섯 살, 숲 가장자리';
+      game.location = DATA.races[game.race].village;
+      log(
+        `다섯 해가 흘렀습니다. ${game.location} 바깥에서 가축이 사라지고, 밤마다 낯선 울음이 들렸습니다. 어른들이 대책을 논하는 동안 당신은 우물가의 낯선 여행자와 마주쳤습니다. 여행자는 손에 별자리 지도를 쥐고 있었습니다.`
+      );
+      add('여행자의 지도를 몰래 살펴본다', '지력 판정 · 숨은 별자리 단서', () => {
+        const r = roll('intelligence', 8);
+        resultLine(r, '별자리 읽기');
+        game.flags.map = r.success;
+        if (r.success) {
+          addItem('별자리 조각');
+          log('지도 가장자리에 새겨진 봉인의 문양을 알아봅니다. 여행자는 놀라며 종이 조각을 건넵니다.');
+        }
+        gainXp(8);
+        scene('child2');
+      });
+      add('어른에게 여행자를 알린다', '마을 사람들과 믿음을 쌓는다', () => {
+        game.flags.trust = true;
+        game.gold += 2;
+        gainXp(8);
+        log(
+          '여행자는 마을의 옛 수호자를 찾던 길이었습니다. 당신의 정직함에 감동한 촌장이 은화 두 닢을 쥐여 줍니다.'
+        );
+        scene('child2');
+      });
+    },
+    child2() {
+      title.textContent = '열두 살, 갈라진 발자국';
+      game.age = 12;
+      advanceYears(7);
+      log(
+        '일곱 해 뒤, 마을 바깥의 흔적은 선명해졌습니다. 짐승의 발자국 옆에 작고 날카로운 발톱 자국이 섞여 있었습니다. 숲길에서 다친 뿔토끼 한 마리가 당신의 앞을 가로막습니다. 뒤쪽 수풀에 무언가 웅크리고 있습니다.'
+      );
+      add('수풀을 살피며 토끼를 구한다', '민첩 판정 · 첫 야생의 위협', () => {
+        const r = roll('agility', 8);
+        resultLine(r, '수풀 접근');
+        gainXp(8);
+        if (r.success) {
+          log(
+            '침착하게 다가가 뿔토끼를 품에 안습니다. 수풀 속 것은 달아났고, 진흙에 초록빛 핏자국만 남았습니다.'
+          );
+        } else {
+          log('가지가 부러지는 소리에 놀란 뿔토끼가 달아납니다. 수풀 속 짐승이 이빨을 드러냅니다.');
+          startCombat('hare', '첫 사냥', 'childAfter');
+          return;
+        }
+        scene('childAfter');
+      });
+      add('흔적을 쫓아 숲속으로 들어간다', '지력 판정 · 위험하지만 귀한 단서', () => {
+        const r = roll('intelligence', 10);
+        resultLine(r, '발자국 추적');
+        game.flags.goblins = r.success;
+        gainXp(10);
+        if (r.success) {
+          log('발자국은 무너진 돌문으로 이어집니다. 작고 초록색인 무리의 표식이 새겨져 있습니다.');
+          addItem('고블린 표식');
+        } else {
+          log('발자국이 갑자기 사라집니다. 되돌아오는 길, 늑대 울음이 가까워집니다.');
+          startCombat('wolf', '숲의 추격자', 'childAfter');
+          return;
+        }
+        scene('childAfter');
+      });
+    },
+    childAfter() {
+      title.textContent = '떠나는 날';
+      log(
+        `성년이 되는 날, 마을의 장로는 당신에게 오래된 소식을 전합니다. 북쪽의 별이 깜박일 때마다 숲과 산의 봉인이 약해지고 있다는 것. 초록 무리가 남쪽으로 내려오고, 길 끝에서 검은 연기가 피어납니다. 당신은 무기를 익히며 첫 여정을 나섭니다.`
+      );
+      game.age = 17;
+      advanceYears(5);
+      game.startedJourney = true;
+      game.location = DATA.races[game.race].village;
+      game.hp = game.maxHp;
+      render();
+      add('북쪽의 돌문을 찾아간다', '탐험 루트 · 고블린 흔적의 근원', () => scene('stonegate'));
+      add('남쪽 마을을 지키러 간다', '수호 루트 · 다가오는 오크 무리', () => scene('southroad'));
+    },
+    stonegate() {
+      game.route = 'explore';
+      game.location = '바람잠든 돌문';
+      title.textContent = '돌문 아래의 불빛';
+      log(
+        '돌문 앞에서 갈퀴고블린 하나가 보초를 서고 있습니다. 문 너머로는 오래된 별의 문양이 희미하게 빛납니다. 고블린은 아직 당신을 눈치채지 못했습니다.'
+      );
+      add('그림자에 숨어 지나간다', '민첩 판정 · 성공하면 기습을 피한다', () => {
+        const r = roll('agility', 11);
+        resultLine(r, '은밀한 접근');
+        gainXp(10);
+        if (r.success) {
+          log('돌문 안쪽에 별자리 기록과 마른 약초가 남아 있습니다.');
+          addItem('별의 낙서', '마른 약초');
+          scene('crossroads');
+        } else {
+          log('돌조각이 굴러가며 보초가 경보를 울립니다.');
+          startCombat('goblin', '돌문 보초', 'crossroads');
+        }
+      });
+      add('정면으로 맞서 돌문을 연다', '전투 · 정면으로 길을 연다', () => {
+        startCombat('goblin', '돌문 보초', 'crossroads');
+      });
+    },
+    southroad() {
+      game.route = 'guard';
+      game.location = '남쪽의 잿길';
+      title.textContent = '연기와 방패';
+      log(
+        '남쪽 길에서 오크 정찰병이 농가를 위협합니다. 마을 사람들은 낡은 방벽 뒤에 숨었습니다. 바람에 실려 온 검은 재에는 용의 비늘 같은 광택이 있습니다.'
+      );
+      add('정찰병과 정면으로 싸운다', '전투 · 정면으로 맞선다', () =>
+        startCombat('orc', '오크 정찰병', 'crossroads')
+      );
+      add('마을 사람들을 먼저 대피시킨다', '체력 판정 · 성공하면 지원을 얻는다', () => {
+        const r = roll('vitality', 11);
+        resultLine(r, '사람들을 이끄는 용기');
+        if (r.success) {
+          game.flags.villagers = true;
+          addItem('마을의 부적');
+          log('당신은 아이들과 노인을 안전한 곳으로 이끕니다. 농부 하나가 숨겨 둔 회복 물약을 건넵니다.');
+          addItem('회복 물약');
+        } else log('혼란 속에서 대피는 늦어지고, 오크가 당신을 발견합니다.');
+        gainXp(12);
+        startCombat('orc', '오크 정찰병', 'crossroads');
+      });
+    },
+    finale() {
+      game.location = '별빛이 닿지 않는 틈';
+      title.textContent = '봉인 너머의 목소리';
+      log(
+        '세 길에서 모은 단서가 하나로 이어집니다. 별을 다시 밝힌 존재는 하늘의 별이 아니라, 세상의 밑바닥에 묶인 옛 마족의 문지기였습니다. 문 너머의 나르벨이 당신의 이름을 부릅니다. “문을 열어라. 그러면 모든 잃은 것을 돌려주마.”'
+      );
+      add('봉인을 다시 묶는다', '전투 · 문지기 마족과의 결전', () => startFinaleFight('ending-seal'));
+      add('나르벨의 제안을 듣는다', '다른 결말 · 진실을 묻는다', () => {
+        const r = roll('intelligence', 15);
+        resultLine(r, '마족의 거짓 간파');
+        if (r.success) {
+          log(
+            '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리임을 인정합니다. 선택할 시간입니다.'
+          );
+          addEndingChoice();
+        } else {
+          log('달콤한 약속 뒤로 마을의 불타는 환영이 스칩니다.');
+          startFinaleFight('ending-dark');
+        }
+      });
+    }
+  };
+  scripts[id]?.();
+  render();
+}
+function startFinaleFight(after) {
+  startCombat('demon', '문지기 마족 나르벨', after);
+  const notes = [],
+    flags = game.flags;
+  if (flags.relic) {
+    const cut = Math.ceil(combat.maxHp * 0.1);
+    combat.maxHp -= cut;
+    combat.hp = combat.maxHp;
+    notes.push('순례에서 모은 봉인의 조각이 공명하며 나르벨의 힘을 갉아냅니다. (나르벨 생명력 −10%)');
+  }
+  if (flags.dragon) {
+    combat.freeTurns = 1;
+    notes.push('용의 맹세가 검은 불꽃을 막아섭니다. 첫 반격은 용의 날개에 가로막힙니다.');
+  }
+  if (flags.villagers) {
+    addItem('hpLarge', 'mpLarge');
+    notes.push('남쪽에서 구한 사람들이 보낸 대형 회복 물약 두 병이 도착해 있습니다.');
+  }
+  for (const note of notes) log(note, 'system');
+  renderCombatMeters();
+  render();
+}
+function addEndingChoice() {
+  const c = $('#choices');
+  c.replaceChildren();
+  const b = el('button', 'choice-button');
+  b.innerHTML =
+    '<span class="choice-number">✧</span><span class="choice-copy"><strong>고리를 바쳐 문을 닫는다</strong><small>희생 결말 · 세계를 지키는 선택</small></span>';
+  b.onclick = () =>
+    ending(
+      '당신은 은빛 고리를 봉인의 심장에 바칩니다. 별은 다시 빛나고 문은 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다.'
+    );
+  c.append(b);
+  const d = el('button', 'choice-button');
+  d.innerHTML =
+    '<span class="choice-number">✧</span><span class="choice-copy"><strong>나르벨과 새로운 맹약을 맺는다</strong><small>공존 결말 · 위험을 감수하는 선택</small></span>';
+  d.onclick = () =>
+    ending(
+      '당신은 문을 열되, 나르벨에게 세상의 법을 따르겠다는 맹약을 받아냅니다. 인간과 요정, 드워프는 처음으로 마족의 사절을 맞이합니다. 평화는 위태롭지만, 새로운 시대의 첫 장이 열렸습니다.'
+    );
+  c.append(d);
+}
+function attackPreview() {
+  const derived = derivedStats();
+  return {
+    accuracy: Math.round(accuracyVs(combat.level)),
+    damage: Math.max(1, Math.floor(3.5 + derived.attack - (combat.defense || 0)))
+  };
+}
+function startCombat(monsterId, label, after) {
+  const m = DATA.monsters[monsterId],
+    level = m.level || game.level;
+  combat = {
+    ...m,
+    id: monsterId,
+    level,
+    defense: m.defense ?? Math.ceil(level * 0.5),
+    hp: m.hp,
+    maxHp: m.hp,
+    label,
+    after
+  };
+  const preview = attackPreview(),
+    technique =
+      { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기';
+  const panel = $('#combat-panel');
+  panel.classList.remove('hidden');
+  panel.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${m.name} · Lv ${level} · 공격 ${m.attack} · 방어 ${combat.defense}</small></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
+  panel.querySelector('#attack').onclick = () => combatTurn('attack');
+  panel.querySelector('#defend').onclick = () => combatTurn('defend');
+  panel.querySelector('#skill').onclick = () => combatTurn('skill');
+  panel.querySelector('#flee').onclick = () => combatTurn('flee');
+  for (const spell of availableSpells()) {
+    const b = document.createElement('button');
+    b.className = 'choice-button';
+    b.innerHTML =
+      '<span class="choice-number">✦</span><span class="choice-copy"><strong>' +
+      spell.name +
+      '</strong><small>명중률 ' +
+      Math.round(accuracyVs(level, 'intelligence')) +
+      '% · 기력 ' +
+      spell.cost +
+      ' 소모 · 마법 등급 ' +
+      spell.tier +
+      '</small></span>';
+    b.onclick = () => combatTurn('spell:' + spell.id);
+    panel.querySelector('.choices').append(b);
+  }
+  renderCombatMeters();
+}
+function availableSpells() {
+  const item = equippedItem('weapon'),
+    tier = item?.magicTier || 0;
+  return DATA.spells.filter(x => tier >= x.tier);
+}
+function applyCombatDamage(amount) {
+  if (!combat?.pack) {
+    combat.hp -= amount;
+    return;
+  }
+  let remaining = amount;
+  for (const enemy of combat.pack) {
+    if (enemy.hp <= 0) continue;
+    const dealt = Math.min(enemy.hp, remaining);
+    enemy.hp -= dealt;
+    remaining -= dealt;
+    if (remaining <= 0) break;
+  }
+  combat.hp = Math.max(0, combat.hp - amount);
+}
+function renderCombatMeters() {
+  if (!combat) return;
+  const set = (selector, value) => {
+      const node = $(selector);
+      if (node) node.textContent = value;
+    },
+    bar = (selector, value) => {
+      const node = $(selector);
+      if (node) node.style.width = `${Math.max(0, Math.min(100, value))}%`;
+    };
+  set('#combat-player-hp-text', `${game.hp}/${game.maxHp}`);
+  set('#combat-player-mp-text', `${game.mp}/${game.maxMp}`);
+  set(
+    '#combat-enemy-text',
+    combat.pack
+      ? `${combat.pack.filter(enemy => enemy.hp > 0).length}마리 남음 · ${Math.max(0, combat.hp)}/${combat.maxHp}`
+      : `${Math.max(0, combat.hp)}/${combat.maxHp}`
+  );
+  bar('#combat-player-hp', (game.hp / game.maxHp) * 100);
+  bar('#combat-player-mp', (game.mp / game.maxMp) * 100);
+  bar('#combat-enemy-hp', (combat.hp / combat.maxHp) * 100);
+}
+function combatTurn(action) {
+  if (!combat) return;
+  const c = combat,
+    enemyLevel = c.level || game.level;
+  if (action === 'flee') {
+    const baseChance =
+        enemyLevel <= game.level ? 100 : Math.max(5, Math.floor((game.level / enemyLevel) * 100)),
+      luckBonus = Math.round(luckChanceBonus() * 100),
+      chance = Math.min(100, baseChance + luckBonus);
+    if (Math.random() * 100 < chance) {
+      log(
+        '전투에서 이탈했습니다. (기본 ' +
+          baseChance +
+          '% · 행운 +' +
+          luckBonus +
+          '% · 성공률 ' +
+          chance +
+          '%)',
+        'system'
+      );
+      combat = null;
+      $('#combat-panel').classList.add('hidden');
+      scene(
+        c.after === 'field-won'
+          ? 'field-fled'
+          : c.after === 'field-rest'
+            ? 'field-rest-fled'
+            : c.after === 'dungeon-floor' || c.after === 'dungeon-boss'
+              ? 'dungeon-fled'
+              : String(c.after).startsWith('story:')
+                ? c.after.replace(/:[^:]+$/, ':fled')
+                : c.after
+      );
+      return;
+    }
+    log(
+      '도망치지 못했습니다. (기본 ' + baseChance + '% · 행운 +' + luckBonus + '% · 성공률 ' + chance + '%)',
+      'system'
+    );
+    action = 'defend';
+  }
+  const regenArmor = equippedItem('armor'),
+    regenHp = Math.min(regenArmor?.regenHp || 0, game.maxHp - game.hp),
+    regenMp = Math.min(regenArmor?.regenMp || 0, game.maxMp - game.mp);
+  if (regenHp || regenMp) {
+    game.hp += regenHp;
+    game.mp += regenMp;
+    log('유물 갑옷 효과 — 생명력 +' + regenHp + ' · 기력 +' + regenMp, 'system');
+  }
+  const spellId = action.startsWith('spell:') ? action.slice(6) : null,
+    spell = spellId ? DATA.spells.find(x => x.id === spellId) : null;
+  if (spell) {
+    if (game.mp < spell.cost) {
+      log('기력이 모자랍니다.', 'system');
+      return;
+    }
+    game.mp -= spell.cost;
+  }
+  if (action === 'skill') {
+    if (game.mp <= 0) {
+      log('종족 기술을 쓸 기력이 없습니다.', 'system');
+      return;
+    }
+    const skillCost = Math.max(1, Math.round(game.mp * 0.1));
+    game.mp -= skillCost;
+    log('종족 기술 사용 — 현재 기력의 10%인 ' + skillCost + ' 소모 (반올림)', 'system');
+  }
+  const playerDie = rollLuckyD9(totalStat('luck')),
+    monsterDie = 1 + Math.floor(Math.random() * 9),
+    gap = Math.abs(playerDie - monsterDie),
+    powerBonus = gap * 0.05,
+    playerAdvantage = playerDie > monsterDie,
+    derived = derivedStats(),
+    // 명중은 한 번만 판정한다. 표시되는 명중률이 곧 실제 확률이다.
+    accuracy =
+      action === 'skill' ? 90 : spell ? accuracyVs(enemyLevel, 'intelligence') : accuracyVs(enemyLevel),
+    hit = action !== 'defend' && Math.random() * 100 < accuracy;
+  log(
+    'd9 겨룸 — 플레이어 ' +
+      playerDie +
+      ' · ' +
+      combat.name +
+      ' ' +
+      monsterDie +
+      (gap ? ' · 높은 눈금 공격력 +' + Math.round(powerBonus * 100) + '%' : ' · 눈금이 같아 추가 보정 없음') +
+      ' · 행운 보정 적용',
+    'system'
+  );
+  const armor = derived.defense;
+  if (action !== 'defend' && hit) {
+    const weapon = equippedItem('weapon'),
+      critical = Math.random() * 100 < derived.critical,
+      base = spell
+        ? derived.magicAttack + spell.power + Math.floor(Math.random() * 4)
+        : 2 + Math.floor(Math.random() * 4) + derived.attack,
+      triggered = weapon?.specialSkill && Math.random() * 100 < weapon.specialSkill.chance,
+      // 어린 시절·순례에서 남긴 선택이 전투에도 되돌아온다
+      goblinEdge = game.flags.goblins && c.category === '고블린형' ? 1.1 : 1,
+      dragonEdge = game.flags.dragon && (c.category === '용족' || c.name.includes('용')) ? 1.15 : 1,
+      rawDamage = Math.floor(
+        base *
+          (critical ? 1.5 : 1) *
+          (triggered ? 1 + weapon.specialSkill.bonus : 1) *
+          goblinEdge *
+          dragonEdge
+      ),
+      afterDefense = Math.max(1, rawDamage - (combat.defense || 0)),
+      diceMultiplier = playerAdvantage ? 1 + powerBonus : 1,
+      ordinaryDamage = Math.max(1, Math.floor(afterDefense * diceMultiplier)),
+      damage =
+        action === 'skill' ? Math.max(1, Math.floor(afterDefense * 1.3 * diceMultiplier)) : ordinaryDamage;
+    applyCombatDamage(damage);
+    log(
+      combat.name +
+        '에게 ' +
+        damage +
+        ' 피해를 줍니다.' +
+        (action === 'skill'
+          ? ' (기본 공격 ' +
+            Math.floor(afterDefense) +
+            ' × 130% × 주사위 ' +
+            (playerAdvantage ? '보너스 ' + Math.round(powerBonus * 100) + '%' : '보정 없음') +
+            ' · 명중률 90%)'
+          : ' (명중률 ' +
+            Math.round(accuracy) +
+            '% · 방어력 ' +
+            (combat.defense || 0) +
+            ' 차감 · d9 보정 ' +
+            (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
+            (critical ? ' · 치명타 ×1.5!' : '') +
+            (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
+            (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
+            (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
+            ')'),
+      'system'
+    );
+  } else if (action !== 'defend')
+    log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
+  if (combat.hp <= 0) {
+    const won = combat,
+      loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
+      coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1),
+      coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
+    game.gold += coins;
+    const xpFactor = xpLevelFactor(won.level || game.level, game.level),
+      xpGain = Math.max(1, Math.round(won.xp * xpFactor));
+    gainXp(xpGain);
+    combat = null;
+    $('#combat-panel').classList.add('hidden');
+    if (won.after.startsWith('ending')) ending(endingFightText(won.after));
+    else scene(won.after);
+    log(
+      won.name +
+        ' 처치 보상 — 경험치 ' +
+        xpGain +
+        (xpFactor !== 1 ? ' (레벨 차 보정 ×' + xpFactor.toFixed(1) + ')' : '') +
+        ' 획득 · 전리품: ' +
+        (loot.length ? loot.join(' · ') : '없음') +
+        ' · ' +
+        (coins ? '은화 ' + coins + '닢' : '은화 없음'),
+      'system'
+    );
+    return;
+  }
+  if (combat.freeTurns > 0) {
+    combat.freeTurns--;
+    log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 막혔습니다.', 'system');
+    renderCombatMeters();
+    render();
+    return;
+  }
+  const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat];
+  for (let i = 0; i < attackers.length; i++) {
+    const enemy = attackers[i],
+      eLevel = enemy.level || enemyLevel,
+      enemyDie = i === 0 ? monsterDie : 1 + Math.floor(Math.random() * 9),
+      enemyHasAdvantage = enemyDie > playerDie,
+      enemyBonus = Math.abs(playerDie - enemyDie) * 0.05,
+      incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1),
+      reducedDamage = mitigatedDamage(incoming, armor, eLevel),
+      damage =
+        action === 'defend'
+          ? Math.random() < 0.2
+            ? 0
+            : Math.max(1, Math.ceil(reducedDamage * 0.2))
+          : Math.random() * 100 < derived.evasion
+            ? 0
+            : reducedDamage;
+    game.hp -= damage;
+    if (action === 'defend' && !damage)
+      log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다. (20%)', 'system');
+    else if (damage)
+      log(
+        enemy.name +
+          '의 공격에 ' +
+          damage +
+          ' 피해를 입었습니다. (방어력 ' +
+          armor +
+          '로 ' +
+          Math.round(armorMitigation(armor, eLevel) * 100) +
+          '% 감소 · d9 보정 ' +
+          (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
+          (action === 'defend' ? ' · 피해 20%만 받음' : '') +
+          ')',
+        'system'
+      );
+    else
+      log(
+        enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)',
+        'system'
+      );
+    if (game.hp <= 0) break;
+  }
+  if (game.hp <= 0) {
+    game.hp = 1;
+    const loss = Math.min(game.gold, Math.max(2, Math.ceil(game.gold * 0.1)));
+    log(
+      '의식이 흐려집니다. 마지막으로 머물렀던 마을 여관에서 생명력 1로 깨어납니다. (은화 ' +
+        loss +
+        '닢을 잃었습니다)',
+      'system'
+    );
+    game.gold -= loss;
+    combat = null;
+    $('#combat-panel').classList.add('hidden');
+    scene('death-return');
+    render();
+    return;
+  }
+  renderCombatMeters();
+  render();
+}
+function endingFightText(after) {
+  return after === 'ending-seal'
+    ? '당신은 마족의 검은 불꽃을 견뎌내고 봉인의 심장에 은빛 고리를 새깁니다. 별들이 다시 빛나고, 세 마을은 오랜 적대 대신 함께 복구의 서약을 맺습니다. 당신의 여정은 끝났지만 새로운 연대기가 시작됩니다.'
+    : '검은 문 너머로부터 세계를 지켜냈습니다. 상처 입은 마을은 살아남았고, 당신의 이름은 세 종족이 함께 부르는 노래가 됩니다.';
+}
+function ending(text) {
+  game.location = '새 연대기의 첫 장';
+  $('#story-title').textContent = '당신의 결말';
+  $('#story-feed').replaceChildren();
+  log(text);
+  const echoes = [],
+    ev = game.flags.events || {};
+  if (game.route === 'explore')
+    echoes.push('북쪽 돌문에서 읽어 낸 별의 기록은 세 봉인의 위치를 잇는 첫 단서가 되었습니다.');
+  if (game.route === 'guard')
+    echoes.push('성년의 첫 걸음으로 남쪽 농가를 지켜 낸 일은 변경 사람들 사이에 오래 회자되었습니다.');
+  if (game.flags.map)
+    echoes.push('어린 시절 읽어 둔 별자리 지도가 세 봉인의 위치를 잇는 기록으로 보존되었습니다.');
+  if (game.flags.trust)
+    echoes.push('마을 사람들과 쌓은 신뢰는 전후의 피란민을 돌보는 상호부조의 약속으로 이어졌습니다.');
+  if (game.flags.goblins)
+    echoes.push(
+      '돌문에서 찾은 고블린 표식은 남은 무리가 다시 봉인을 파헤치지 못하도록 경계하는 데 쓰였습니다.'
+    );
+  if (game.flags.villagers)
+    echoes.push('남쪽 마을에서 구한 사람들은 왕국 사이의 소식을 전하는 길잡이가 되었습니다.');
+  if (ev.forest === 'fought')
+    echoes.push('아르실라의 사원을 수호자와 함께 지켜 낸 일은 은잎 왕국의 새벽 노래가 되었습니다.');
+  if (ev.forest === 'outwit')
+    echoes.push('뿌리 틈으로 봉인 조각을 먼저 빼낸 영리함은 요정 수호자들의 오랜 이야깃거리가 되었습니다.');
+  if (ev.forge === 'fought')
+    echoes.push('돌심장 성도의 화덕을 오크로부터 지켜 낸 이름은 드워프의 모루에 새겨졌습니다.');
+  if (ev.forge === 'outwit')
+    echoes.push('장인 라그니와 함께 바로잡은 룬 순서는 산맥의 모든 화덕에 전해졌습니다.');
+  if (ev.dragon === 'fought')
+    echoes.push('세이룬 왕도 밖에서 용의 새끼를 쓰러뜨린 전투는 왕실 연대기에 한 줄 기록되었습니다.');
+  if (game.flags.relic) echoes.push('숲과 산에서 모은 봉인의 흔적은 무너진 경계의 복구를 도왔습니다.');
+  if (game.flags.dragon) echoes.push('재비늘 용은 맹세를 지켜 봉인에서 흘러나온 마지막 불꽃을 거두었습니다.');
+  if (echoes.length) {
+    log('당신의 선택이 남긴 흔적', 'system');
+    for (const echo of echoes) log(echo);
+  }
+  log(
+    `레벨 ${game.level} · 경험 ${game.xp} · 은화 ${game.gold} · 모험에서 얻은 물건 ${game.inventory.length}개`,
+    'system'
+  );
+  $('#choices').replaceChildren();
+  const b = el('button', 'choice-button');
+  b.innerHTML =
+    '<span class="choice-number">↻</span><span class="choice-copy"><strong>새로운 인물로 다시 시작</strong><small>다른 혈통과 선택으로 이야기를 다시 걷습니다</small></span>';
+  b.onclick = reset;
+  $('#choices').append(b);
+  render();
+}
+const SAVE_KEY = 'crown-of-ash-save-v1',
+  AUTOSAVE_KEY = 'crown-of-ash-autosave-v1',
+  SCHEMA_VERSION = 3;
+/* 런타임에 만들어지는 아이템(보스 유물 등)은 세이브에 함께 저장하고, 불러올 때 다시 등록한다. */
+function registerCustomItem(id, item) {
+  DATA.items[id] = item;
+  ITEM_BY_NAME[item.name] = { id, ...item };
+  if (game) (game.customItems ||= {})[id] = item;
+}
+function registerCustomItems(saved) {
+  const found = { ...(saved.customItems || {}) };
+  for (const stack of saved.inventory || []) {
+    if (/^boss-relic-/.test(stack.id) && stack.slot && !found[stack.id]) {
+      const { count, ...item } = stack;
+      found[stack.id] = item;
+    }
+  }
+  saved.customItems = found;
+  for (const [id, item] of Object.entries(found)) {
+    DATA.items[id] = item;
+    ITEM_BY_NAME[item.name] = { id, ...item };
+  }
+}
+function upgradeSavedCharacter(saved) {
+  const oldNature = {
+    keen: 'agility',
+    curious: 'intelligence',
+    steadfast: 'vitality',
+    bold: 'might',
+    gentle: 'vitality',
+    lucky: 'luck'
+  };
+  if (oldNature[saved.nature]) saved.nature = oldNature[saved.nature];
+  // schemaVersion이 없는 세이브: 6능력치 모델이면 v2, 아니면 v1로 판단한다
+  let version = saved.schemaVersion;
+  if (!version)
+    version = saved.stats && 'luck' in saved.stats && Number.isFinite(saved.bonusStatPoints) ? 2 : 1;
+  if (version < 2) {
+    const oldHpStat = saved.stats?.vitality || 0,
+      oldMpStat = 5,
+      hadBaseHp = Number.isFinite(saved.baseMaxHp),
+      hadBaseMp = Number.isFinite(saved.baseMaxMp);
+    saved.stats = {
+      might: 5,
+      agility: 5,
+      vitality: 5,
+      intelligence: 5,
+      ...saved.stats,
+      wisdom: saved.stats?.wisdom ?? 5,
+      luck: saved.stats?.luck ?? 5
+    };
+    saved.baseMaxHp = hadBaseHp ? saved.baseMaxHp - oldHpStat * 5 : saved.maxHp - oldHpStat * 5;
+    saved.baseMaxMp = hadBaseMp ? saved.baseMaxMp - oldMpStat * 3 : saved.maxMp - oldMpStat * 3;
+    saved.bonusStatPoints = saved.bonusStatPoints ?? Math.max(0, (saved.level || 1) - 1);
+  }
+  registerCustomItems(saved);
+  if (version < 3) {
+    // 장비는 이름 대신 아이템 ID로 저장한다. 이름으로도 찾지 못하는 장비는 비운다.
+    for (const [slot, ref] of Object.entries(saved.equipment || {})) {
+      if (!ref || ref === '비어 있음' || DATA.items[ref]) continue;
+      saved.equipment[slot] = ITEM_BY_NAME[ref]?.id || '비어 있음';
+    }
+    saved.xpNext = xpForLevel(saved.level || 1);
+  }
+  saved.schemaVersion = SCHEMA_VERSION;
+  grantNatureMilestones(saved);
+  return saved;
+}
+function readSave(key) {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) || 'null');
+    return data?.version === 1 && data.game?.name && data.game?.campaign ? data : null;
+  } catch {
+    return null;
+  }
+}
+function newestSave() {
+  const saves = [readSave(SAVE_KEY), readSave(AUTOSAVE_KEY)].filter(Boolean);
+  saves.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
+  return saves[0] || null;
+}
+function updateLoadButton() {
+  const button = $('#load-saved');
+  if (!button) return;
+  button.classList.toggle('hidden', !newestSave());
+}
+function writeSave(key) {
+  if (!game?.campaign?.currentTown) return false;
+  try {
+    localStorage.setItem(key, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), game }));
+    updateLoadButton();
+    return true;
+  } catch (error) {
+    console.warn('Save failed', error);
+    return false;
+  }
+}
+function saveCurrentGame() {
+  return writeSave(SAVE_KEY);
+}
+/* 마을 도착·전투 승리 후 자동 저장. 불러오면 마지막으로 머문 마을에서 이어진다. */
+function autoSave() {
+  return writeSave(AUTOSAVE_KEY);
+}
+function exportSave() {
+  if (!game?.campaign?.currentTown) return false;
+  const blob = new Blob([JSON.stringify({ version: 1, savedAt: new Date().toISOString(), game })], {
+      type: 'application/json'
+    }),
+    link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = `crown-of-ash-${game.name}-Lv${game.level}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  return true;
+}
+function importSaveText(text) {
+  try {
+    const data = JSON.parse(text);
+    if (data?.version !== 1 || !data.game?.name || !data.game?.campaign) throw new Error('형식 오류');
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, savedAt: new Date().toISOString() }));
+    updateLoadButton();
+    toast('저장 파일을 가져왔습니다. 불러옵니다.');
+    return loadSavedGame();
+  } catch (error) {
+    toast('저장 파일을 읽을 수 없습니다. 이 게임에서 내보낸 JSON 파일인지 확인해 주세요.');
+    return false;
+  }
+}
+function loadSavedGame() {
+  try {
+    const data = newestSave();
+    if (!data) throw new Error('저장 자료를 읽을 수 없습니다.');
+    game = upgradeSavedCharacter(data.game);
+    combat = null;
+    $('#hero').classList.add('hidden');
+    $('#setup').classList.add('hidden');
+    $('#prologue').classList.add('hidden');
+    $('#game').classList.remove('hidden');
+    $('#combat-panel').classList.add('hidden');
+    $('#character-title').textContent = game.name;
+    $('#character-sub').textContent =
+      (DATA.races[game.race]?.name || '여행자') + ' · ' + (DATA.races[game.race]?.village || '');
+    $('#avatar').textContent = raceIcon(game.race);
+    render();
+    if (window.CROWN_CAMPAIGN?.resumeSaved) window.CROWN_CAMPAIGN.resumeSaved();
+    else scene(game.node || 'birth');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return true;
+  } catch (error) {
+    console.warn('Load failed', error);
+    toast('저장된 게임을 불러오지 못했습니다.');
+    updateLoadButton();
+    return false;
+  }
+}
+window.saveCurrentGame = saveCurrentGame;
+window.autoSave = autoSave;
+window.exportSave = exportSave;
+function reset() {
+  $('#game').classList.add('hidden');
+  $('#prologue').classList.add('hidden');
+  $('#setup').classList.add('hidden');
+  $('#hero').classList.remove('hidden');
+  $('#story-feed').replaceChildren();
+  document.querySelectorAll('.journal-tab').forEach((tab, i) => tab.classList.toggle('active', i === 0));
+  document
+    .querySelectorAll('.journal-panel')
+    .forEach(panel => panel.classList.toggle('hidden', panel.dataset.view !== 'overview'));
+  game = null;
+  combat = null;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  drawSetup();
+}
+function toast(s) {
+  const t = $('#toast');
+  t.textContent = s;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
+}
+$('#load-saved').onclick = loadSavedGame;
+$('#import-save').onclick = () => $('#import-file').click();
+$('#import-file').onchange = event => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  file.text().then(importSaveText);
+  event.target.value = '';
+};
+updateLoadButton();
+$('#start-adventure').onclick = () => {
+  $('#hero').classList.add('hidden');
+  $('#setup').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  $('#hero-name').focus();
+};
+$('#begin').onclick = begin;
+$('#enter-world').onclick = () => {
+  $('#prologue').classList.add('hidden');
+  $('#game').classList.remove('hidden');
+  $('#character-title').textContent = game.name;
+  $('#character-sub').textContent = `${DATA.races[game.race].name} · ${DATA.races[game.race].village}`;
+  $('#avatar').textContent = raceIcon(game.race);
+  render();
+  scene('birth');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+$('#restart').onclick = () => {
+  if (game) reset();
+  else if (!$('#setup').classList.contains('hidden')) {
+    $('#setup').classList.add('hidden');
+    $('#hero').classList.remove('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else toast('모험을 시작하고 인물을 만들어 주세요.');
+};
+$('#scroll-bottom').onclick = () =>
+  $('#story-feed').scrollTo({ top: $('#story-feed').scrollHeight, behavior: 'smooth' });
+drawSetup();
+document.querySelectorAll('.journal-tab').forEach(tab =>
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.journal-tab').forEach(x => x.classList.toggle('active', x === tab));
+    document
+      .querySelectorAll('.journal-panel')
+      .forEach(panel => panel.classList.toggle('hidden', panel.dataset.view !== tab.dataset.panel));
+  })
+);
+$('#close-equipment').onclick = () => document.querySelector('.journal-tab[data-panel="overview"]').click();
 
+/* ===== 키보드 단축키: 숫자 1~9로 선택지 고르기 ===== */
+function choiceButtons(root) {
+  return root ? [...root.children].filter(node => node.classList?.contains('choice-button')) : [];
+}
+function activeChoiceRoot() {
+  const panel = $('#combat-panel');
+  return panel && !panel.classList.contains('hidden') ? panel.querySelector('.choices') : $('#choices');
+}
+function numberChoices() {
+  for (const root of [$('#choices'), $('#combat-panel .choices')]) {
+    choiceButtons(root).forEach((button, i) => {
+      let hint = button.querySelector(':scope > .key-hint');
+      if (i >= 9) {
+        hint?.remove();
+        return;
+      }
+      if (!hint) {
+        hint = el('span', 'key-hint');
+        hint.setAttribute('aria-hidden', 'true');
+        button.append(hint);
+      }
+      if (hint.textContent !== String(i + 1)) hint.textContent = String(i + 1);
+      button.setAttribute('aria-keyshortcuts', String(i + 1));
+    });
+  }
+}
+new MutationObserver(numberChoices).observe($('#game'), { childList: true, subtree: true });
+document.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || !/^[1-9]$/.test(event.key)) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || $('#game').classList.contains('hidden'))
+    return;
+  const button = choiceButtons(activeChoiceRoot())[Number(event.key) - 1];
+  if (button && !button.disabled) {
+    event.preventDefault();
+    button.click();
+  }
+});

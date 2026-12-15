@@ -1,0 +1,243 @@
+/* 주요 사건 — 세 왕국의 수도에서 열리는 봉인 사건.
+ * 어린 시절과 성년의 출발에서 내린 선택(flags, route)이 판정·전투·보상으로 되돌아오고,
+ * 결과는 game.flags.events에 기록되어 결말 후일담에 반영된다.
+ * campaign.js가 showTown에서 offer(town)을 부르고, 전투가 끝나면 scene('story:<사건>:<단계>')으로 resume(id)에 돌아온다. */
+(() => {
+  const { clear, button, showTown, storyLevel, ensureCampaign, gearId } = window.CROWN_CAMPAIGN.api;
+  const $ = s => document.querySelector(s);
+
+  const KEY_BY_KINGDOM = { leaf: 'forest', stone: 'forge', river: 'dragon' };
+  const TITLES = { forest: '잎새 아래의 문', forge: '산의 심장', dragon: '새끼 용의 둥지' };
+  const GEAR = {
+    forest: ['bow', 'dagger', 'helmet', 'gloves', 'boots'],
+    forge: ['axe', 'greatsword', 'armor', 'shield'],
+    dragon: ['sword', 'spear', 'staff', 'wand']
+  };
+  const FOES = {
+    forest: {
+      name: '굴착대 우두머리',
+      category: '고블린형',
+      loot: '검댕 동전 주머니',
+      drops: ['hpLarge', 'mpLarge']
+    },
+    forge: {
+      name: '흑철 오크 대장',
+      category: '오크형',
+      loot: '금 간 흑철 어깨갑',
+      drops: ['hpLarge', 'mpLarge']
+    },
+    dragon: { name: '재비늘 용의 새끼', category: '용족', loot: '용비늘 파편', drops: ['hpLarge', 'mpLarge'] }
+  };
+
+  const events = () => (game.flags.events ||= {});
+  const level = () => storyLevel(ensureCampaign());
+
+  // 사건 전용 몬스터는 단일 공식(monsterStatsForLevel) 위에 배율만 얹어 만든다
+  function fight(key, mult, levelBonus = 1) {
+    const id = 'story-' + key,
+      lv = level() + levelBonus;
+    DATA.monsters[id] = { ...FOES[key], level: lv, ...monsterStatsForLevel(lv, mult) };
+    startCombat(id, FOES[key].name, `story:${key}:won`);
+  }
+
+  function screen(key, place, text, notes) {
+    clear();
+    game.location = place;
+    $('#story-title').textContent = TITLES[key];
+    $('#location-kicker').textContent = `주요 사건 · ${place}`;
+    render();
+    log(text);
+    for (const note of notes.filter(Boolean)) log(note, 'system');
+  }
+
+  function giveGear(key) {
+    const families = GEAR[key],
+      family = families[Math.floor(Math.random() * families.length)],
+      base = gearId(family, tierForLevel(level()) + 1),
+      id = DATA.items[base + '-high'] ? base + '-high' : base;
+    return DATA.items[id] && addItem(id) ? DATA.items[id].name : null;
+  }
+
+  // 사건이 끝나면 마을로 돌아가고, 보상과 후일담을 남긴다
+  function conclude(key, how, narration) {
+    events()[key] = how;
+    showTown();
+    log(narration);
+    const xp = Math.round((20 + level() * 6) * (how === 'outwit' ? 1.25 : 1));
+    gainXp(xp);
+    const gear = how === 'failed' ? null : giveGear(key);
+    log(`주요 사건 보상 — 경험치 ${xp}${gear ? ' · 장비 ' + gear : ''}`, 'system');
+    window.autoSave?.();
+  }
+
+  const leave = () =>
+    button('지금은 지나친다', '마을로 돌아가 준비를 마친 뒤 다시 찾아온다', () => showTown());
+
+  const SCRIPTS = {
+    forest(note) {
+      const flags = game.flags,
+        dc = 10 + Math.ceil(level() * 0.55),
+        mult = { hp: flags.goblins ? 1.45 : 1.8, attack: 1.1, xp: 3 };
+      screen(
+        'forest',
+        '속삭임의 숲 · 아르실라 사원',
+        '아르실라 외곽, 숲의 사원에는 잎사귀로 얼굴을 가린 수호자가 기다립니다. 고블린 무리가 사원 뿌리를 파헤치고 있습니다. 수호자는 칼을 거두고 함께 봉인을 살리자고 청합니다.' +
+          (flags.goblins
+            ? '\n수호자가 당신이 품은 고블린 표식을 알아봅니다. “그 표식을 아는 자라면 놈들의 약한 곳도 알겠지.”'
+            : '') +
+          (flags.map ? '\n사원 문 위의 문양이 어린 시절 몰래 읽은 별자리 지도의 가장자리와 똑같습니다.' : ''),
+        [note]
+      );
+      button(
+        '수호자와 함께 사원을 지킨다',
+        `전투 · 굴착대 우두머리${flags.goblins ? ' · 고블린 표식의 약점으로 생명력 −20%' : ''}`,
+        () => fight('forest', mult)
+      );
+      button(
+        '사원 아래 통로로 잠입한다',
+        `민첩 판정 · 목표 ${dc}${flags.map ? ' · 별자리 지도의 기억 +2' : ''} · 실패하면 전투`,
+        () => {
+          const r = roll('agility', dc, flags.map ? 2 : 0);
+          resultLine(r, '뿌리 틈 잠입');
+          if (r.success) {
+            flags.relic = true;
+            addItem('숲의 봉인 조각');
+            conclude(
+              'forest',
+              'outwit',
+              '뿌리 사이 좁은 통로를 기어 봉인 조각을 먼저 빼냅니다. 고블린들의 주문이 끊기고, 수호자는 당신을 동료로 인정합니다.'
+            );
+          } else {
+            log('뿌리가 부러지며 고블린들이 통로를 막아섭니다.', 'system');
+            fight('forest', { ...mult, hp: 1.8 });
+          }
+        }
+      );
+      leave();
+    },
+
+    forge(note) {
+      const flags = game.flags,
+        dc = 11 + Math.ceil(level() * 0.6),
+        bonus = (flags.trust ? 2 : 0) + (game.route === 'explore' ? 2 : 0);
+      screen(
+        'forge',
+        '돌숨산맥 · 돌심장 성도',
+        '검은 연기가 피어오르는 화덕에서 드워프 장인 라그니가 금 간 룬을 고치려 애씁니다. 흑철 오크들이 연료 창고를 점령했습니다. 장인은 당신에게 룬 망치를 내밀며 선택을 묻습니다.' +
+          (flags.trust
+            ? '\n촌장이 남긴 신뢰의 평판이 먼저 도착해 있었습니다. 라그니는 처음부터 문을 활짝 열어 줍니다.'
+            : '') +
+          (game.route === 'guard'
+            ? '\n남쪽 농가를 지킨 소문을 들은 화덕지기들이 환호하며 오크의 약점을 알려 줍니다.'
+            : '') +
+          (game.route === 'explore' ? '\n돌문 아래에서 읽은 별의 기록이 룬의 배열과 닮아 보입니다.' : ''),
+        [note]
+      );
+      button(
+        '오크를 물리치고 화덕을 지킨다',
+        `전투 · 흑철 오크 대장${game.route === 'guard' ? ' · 오크와 맞서 본 경험으로 생명력 −15%' : ''}`,
+        () => fight('forge', { hp: game.route === 'guard' ? 1.6 : 1.9, attack: 1.15, xp: 3 })
+      );
+      button(
+        '금 간 룬을 직접 읽는다',
+        `지력 판정 · 목표 ${dc}${bonus ? ` · 쌓아 온 선택 +${bonus}` : ''} · 실패하면 마력이 역류한다`,
+        () => {
+          const r = roll('intelligence', dc, bonus);
+          resultLine(r, '룬 해독');
+          if (r.success) {
+            flags.relic = true;
+            addItem('산의 봉인 룬');
+            conclude(
+              'forge',
+              'outwit',
+              '룬의 순서를 바로잡자 화덕이 푸른 불꽃으로 살아납니다. 라그니는 말없이 룬 망치를 당신 어깨에 얹습니다.'
+            );
+          } else {
+            const loss = Math.max(0, Math.min(game.hp - 1, Math.ceil(game.maxHp * 0.08)));
+            game.hp -= loss;
+            addItem('깨진 봉인 룬');
+            conclude(
+              'forge',
+              'failed',
+              `룬이 손끝에서 터져 생명력 ${loss}을 잃지만, 조각 하나를 챙깁니다. 오크들은 결국 장인들이 몰아냈습니다.`
+            );
+          }
+        }
+      );
+      leave();
+    },
+
+    dragon(note) {
+      const flags = game.flags,
+        dc = 12 + Math.ceil(level() * 0.6),
+        bonus = flags.villagers ? 3 : 0,
+        mult = { hp: 2.4, attack: 1.25, defense: 1.2, xp: 5 };
+      screen(
+        'dragon',
+        '검은비탈 · 세이룬 왕도 북쪽',
+        '갈라진 바위 사이로 재비늘 용의 새끼가 몸을 웅크리고 있습니다. 한쪽 날개에 사슬이 감겨 있고, 발치에는 사람의 글씨가 적힌 오래된 명령서가 타고 있습니다. 용을 죽일 수도, 사슬을 풀 수도 있습니다.' +
+          (flags.villagers
+            ? '\n남쪽에서 구한 노인이 왕도까지 따라와 귀띔합니다. “저 사슬의 문양은 봉인 룬이야. 순서대로 짚어 가면 풀려.”'
+            : ''),
+        [note]
+      );
+      button('무기를 들고 용과 싸운다', '고위험 전투 · 용비늘 전리품', () => fight('dragon', mult, 2));
+      button(
+        '사슬의 룬을 풀어준다',
+        `지력 판정 · 목표 ${dc}${bonus ? ` · 구해 준 사람들의 조언 +${bonus}` : ''} · 실패하면 전투`,
+        () => {
+          const r = roll('intelligence', dc, bonus);
+          resultLine(r, '사슬 룬 해독');
+          if (r.success) {
+            flags.dragon = true;
+            addItem('재비늘 용의 맹세');
+            conclude(
+              'dragon',
+              'outwit',
+              '용은 사슬을 끊고 당신에게 한 번의 도움을 약속합니다. 명령서는 사람과 닮은 마족의 필체입니다.'
+            );
+          } else {
+            log('사슬이 불꽃을 튀기며 용이 포효합니다.', 'system');
+            fight('dragon', mult, 2);
+          }
+        }
+      );
+      leave();
+    }
+  };
+
+  function start(key, note = '') {
+    SCRIPTS[key](note);
+  }
+
+  function offer(town) {
+    if (!town.capital) return;
+    const key = KEY_BY_KINGDOM[town.kingdom];
+    if (!key || events()[key]) return;
+    button(
+      `✦ 주요 사건 · ${TITLES[key]}`,
+      `${town.name}의 봉인 단서 · 선택 사항 · 경험치와 상급 장비, 그리고 선택의 결과`,
+      () => start(key)
+    );
+  }
+
+  function resume(id) {
+    const [, key, step] = id.split(':');
+    if (!SCRIPTS[key]) return showTown();
+    if (step === 'fled') return start(key, '전투에서 빠져나와 숨을 고릅니다. 사건은 아직 끝나지 않았습니다.');
+    if (step === 'won')
+      return conclude(
+        key,
+        'fought',
+        {
+          forest: '수호자와 어깨를 맞대고 굴착대를 몰아냅니다. 뿌리 아래 봉인은 아직 숨을 쉬고 있습니다.',
+          forge: '오크들이 화덕에서 쫓겨납니다. 라그니는 그을린 얼굴로 웃으며 룬 망치를 두드립니다.',
+          dragon:
+            '용의 새끼는 바위틈에서 마지막 불꽃을 뱉고 쓰러집니다. 타다 남은 명령서는 사람의 필체였습니다.'
+        }[key]
+      );
+    start(key);
+  }
+
+  window.CROWN_STORY = { offer, resume, TITLES };
+})();
