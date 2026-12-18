@@ -197,12 +197,98 @@ function monsterStatsForLevel(level, mult = {}) {
 function xpForLevel(level) {
   return Math.round(15 * Math.pow(Math.max(1, level), 1.5) + 15);
 }
+/* ===== 적응형 난이도 =====
+ * 몬스터의 기본 스탯은 지역 진행도(레벨)로 정해진다. 여기에 플레이어의 실제 전투력
+ * (공격력·방어력·생명력·명중·회피를 합친 값)이 그 레벨의 기준 전투력보다 높을수록 몬스터 스탯이 함께 오른다.
+ * 오른 배율(scale)만큼 경험치·은화·드롭 확률도 비례해 늘어난다. 기준 이하의 플레이어에게는 배율 1.0(상향 없음). */
+function withGame(temp, fn) {
+  const saved = game;
+  game = temp;
+  try {
+    return fn();
+  } finally {
+    game = saved;
+  }
+}
+// 전투력 = √(기대 피해 × 유효 생명력), 상대는 같은 레벨의 몬스터
+function combatPower(enemyLevel) {
+  const d = derivedStats(),
+    enemyDefense = Math.ceil(Math.max(1, enemyLevel) * 0.5),
+    hit = accuracyVs(enemyLevel) / 100,
+    damage = Math.max(1, 3.5 + d.attack - enemyDefense) * hit * (1 + (d.critical / 100) * 0.5),
+    ehp = game.maxHp / ((1 - armorMitigation(d.defense, enemyLevel)) * (1 - d.evasion / 100));
+  return Math.sqrt(damage * ehp);
+}
+// 기준 플레이어: 인간, 보너스 포인트를 힘 40% / 민첩 30% / 체력 30%로 배분, 해당 레벨 상점 장비(진행도 −2티어)를 갖춘 상태
+function referenceGame(level) {
+  const L = Math.max(1, Math.round(level)),
+    race = DATA.races.human,
+    points = L - 1,
+    asMight = Math.round(points * 0.4),
+    asAgility = Math.round(points * 0.3),
+    t = Math.max(0, tierForLevel(L) - 2),
+    id = (family, d = 0) => `${family}-${String(Math.max(0, t - d)).padStart(2, '0')}`;
+  return {
+    level: L,
+    nature: 'might',
+    flags: {},
+    stats: {
+      might: 5 + race.stats.might + asMight + Math.floor(L / 10),
+      agility: 5 + race.stats.agility + asAgility,
+      wisdom: 5,
+      intelligence: 5 + race.stats.intelligence,
+      vitality: 5 + race.stats.vitality + (points - asMight - asAgility),
+      luck: 5
+    },
+    equipment: {
+      weapon: id('sword'),
+      armor: id('armor'),
+      helmet: id('helmet'),
+      shield: id('shield'),
+      gloves: id('gloves', 1),
+      boots: id('boots', 1)
+    },
+    baseMaxHp: 24 + race.hpGrowth * 2 + race.hpGrowth * (L - 1),
+    baseMaxMp: 10 + race.mpGrowth * 2 + race.mpGrowth * (L - 1),
+    hp: 1,
+    mp: 1
+  };
+}
+const REFERENCE_POWER = {};
+function referencePower(level) {
+  const L = Math.max(1, Math.round(level));
+  if (!REFERENCE_POWER[L])
+    REFERENCE_POWER[L] = withGame(referenceGame(L), () => {
+      syncEquipmentVitals();
+      return combatPower(L);
+    });
+  return REFERENCE_POWER[L];
+}
+function adaptiveScale(enemyLevel) {
+  if (!game) return 1;
+  const ratio = combatPower(enemyLevel) / referencePower(enemyLevel);
+  // 전투력이 기준의 r배이면 몬스터는 r^0.8배(최대 2배)가 된다. 지수가 1 미만이라 강해질수록 전투는 조금씩 쉬워지고, 보상은 배율만큼 늘어난다.
+  return Math.round(Math.min(2, Math.max(1, Math.pow(ratio, 0.8))) * 100) / 100;
+}
 function tierForLevel(level) {
   return Math.max(0, Math.min(49, Math.floor(((level - 1) * 49) / 29)));
 }
 // 자기보다 낮은 레벨 적에게서는 경험치가 줄고(−10%/레벨, 최소 25%), 높은 적에게서는 늘어난다(+10%/레벨, 최대 150%)
 function xpLevelFactor(enemyLevel, playerLevel) {
   return Math.max(0.25, Math.min(1.5, 1 + 0.1 * (enemyLevel - playerLevel)));
+}
+/* ===== 한국어 조사: 이름 뒤에 받침 유무에 따라 와/과, 을/를 등을 붙인다 ===== */
+function hasBatchim(word) {
+  const code = String(word).trim().slice(-1).charCodeAt(0) - 0xac00;
+  return code >= 0 && code <= 11171 && code % 28 !== 0;
+}
+function josa(word, pair) {
+  // 짝은 '받침 있을 때/없을 때' 순서. 와/과만 관용상 반대로 적으므로 뒤집어 받는다.
+  const [withBatchim, without] = (pair === '와/과' ? '과/와' : pair).split('/'),
+    code = String(word).trim().slice(-1).charCodeAt(0) - 0xac00,
+    rieul = code >= 0 && code <= 11171 && code % 28 === 8,
+    useFirst = pair === '으로/로' ? hasBatchim(word) && !rieul : hasBatchim(word);
+  return word + (useFirst ? withBatchim : without);
 }
 function armorMitigation(armor, enemyLevel) {
   return Math.max(0, armor) / (Math.max(0, armor) + 10 + 12 * Math.max(1, enemyLevel));
@@ -216,9 +302,9 @@ for (const [id, level, mult] of [
   ['goblin', 3, {}],
   ['orc', 3, { hp: 1.1 }],
   ['dragon', 12, { hp: 1.4, attack: 1.1 }],
-  ['demon', 30, { hp: 3.8, attack: 1.6, defense: 1.2, xp: 6 }]
+  ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }]
 ])
-  Object.assign(DATA.monsters[id], { level }, monsterStatsForLevel(level, mult));
+  Object.assign(DATA.monsters[id], { level, adaptive: false }, monsterStatsForLevel(level, mult));
 const $ = s => document.querySelector(s),
   el = (tag, cls, txt) => {
     const n = document.createElement(tag);
@@ -493,7 +579,8 @@ function bumpTier(id) {
 }
 function gainMonsterLoot(monster) {
   const names = [],
-    multiplier = monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1;
+    multiplier =
+      (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) * (monster.scale || 1);
   if (monster.loot && Math.random() < 0.1 * multiplier) {
     const base = DATA.items[monster.loot] || ITEM_BY_NAME[monster.loot];
     if (base && addItem(monster.loot)) {
@@ -587,6 +674,9 @@ function renderCalendar() {
     `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
 }
 function inventoryEffect(item) {
+  return (item.itemLevel ? `아이템 Lv.${item.itemLevel} · ` : '') + inventoryEffectCore(item);
+}
+function inventoryEffectCore(item) {
   if (item.heal) {
     const parts = [];
     if (item.heal.hp) {
@@ -1129,14 +1219,19 @@ function attackPreview() {
 }
 function startCombat(monsterId, label, after) {
   const m = DATA.monsters[monsterId],
-    level = m.level || game.level;
+    level = m.level || game.level,
+    scale = m.adaptive === false ? 1 : adaptiveScale(level),
+    scaled = v => Math.max(1, Math.ceil(v * scale));
   combat = {
     ...m,
     id: monsterId,
     level,
-    defense: m.defense ?? Math.ceil(level * 0.5),
-    hp: m.hp,
-    maxHp: m.hp,
+    scale,
+    attack: Math.max(1, Math.round(m.attack * scale)),
+    defense: scaled(m.defense ?? Math.ceil(level * 0.5)),
+    xp: Math.round(m.xp * scale),
+    hp: scaled(m.hp),
+    maxHp: scaled(m.hp),
     label,
     after
   };
@@ -1145,7 +1240,7 @@ function startCombat(monsterId, label, after) {
       { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기';
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
-  panel.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${m.name} · Lv ${level} · 공격 ${m.attack} · 방어 ${combat.defense}</small></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
+  panel.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
   panel.querySelector('#attack').onclick = () => combatTurn('attack');
   panel.querySelector('#defend').onclick = () => combatTurn('defend');
   panel.querySelector('#skill').onclick = () => combatTurn('skill');
@@ -1366,6 +1461,7 @@ function combatTurn(action) {
         ' 처치 보상 — 경험치 ' +
         xpGain +
         (xpFactor !== 1 ? ' (레벨 차 보정 ×' + xpFactor.toFixed(1) + ')' : '') +
+        (won.scale > 1 ? ' (적응형 강화 ×' + won.scale.toFixed(2) + ' 비례)' : '') +
         ' 획득 · 전리품: ' +
         (loot.length ? loot.join(' · ') : '없음') +
         ' · ' +
@@ -1556,7 +1652,9 @@ function upgradeSavedCharacter(saved) {
     // 장비는 이름 대신 아이템 ID로 저장한다. 이름으로도 찾지 못하는 장비는 비운다.
     for (const [slot, ref] of Object.entries(saved.equipment || {})) {
       if (!ref || ref === '비어 있음' || DATA.items[ref]) continue;
-      saved.equipment[slot] = ITEM_BY_NAME[ref]?.id || '비어 있음';
+      // 옛 이름 규칙으로 기록된 생성 장비는 이름 표로 새 ID를 찾는다
+      saved.equipment[slot] =
+        ITEM_BY_NAME[ref]?.id || window.CROWN_WORLD?.legacyItemNames?.()[ref] || '비어 있음';
     }
     saved.xpNext = xpForLevel(saved.level || 1);
   }

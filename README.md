@@ -32,11 +32,12 @@ Node.js 22.22 이상이 필요합니다. 처음 한 번 `npm install`을 실행�
 `npm test`가 확인하는 것
 
 - `tools/check-static.js` — 구문 오류, `index.html`의 로컬 참조, 문서가 언급한 파일 경로
-- `tools/audit-data.js` — 드롭·전리품 참조, 아이템 이름 충돌, 계열×티어×등급 누락, 도달 불가 장면, 설정되지 않는 플래그
+- `tools/audit-data.js` — 드롭·전리품 참조, 지명·아이템 이름 중복, 아이템 레벨 공식·이름 규칙, 한국어 조사, 계열×티어×등급 누락, 도달 불가 장면, 설정되지 않는 플래그
 - `tools/save-test.js` — 별의 유물 저장·불러오기, 옛 세이브 보정, 자동 저장, 저장 파일 가져오기
 - `tools/shop-test.js` — 상점(신발)·신뢰 할인·대장간 세공
 - `tools/story-test.js` — 수도 사건의 제안·판정·전투·도주 분기와 선택의 결과 반영
 - `tools/finale-test.js` — 결전에서의 플래그 효과와 결말 후일담
+- `tools/scaling-test.js` — 적응형 난이도: 강해질수록 몬스터 스탯이 오르고 경험치·은화·드롭 확률이 같은 배율로 오르는지
 - `tools/ui-test.js` — 선택지 단축키 표시·입력, 전투 패널 번호와 명중률 안내, 로그 묶음
 - `tools/simulate-combat.js --check` — 전투 밸런스 기준(승률·턴 수·HP 손실)
 - `tools/smoke-test.js` — 무작위 플레이 봇이 예외나 막다른 화면을 만나지 않는지

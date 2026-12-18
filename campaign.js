@@ -14,19 +14,7 @@
       if (text) n.textContent = text;
       return n;
     };
-  const starts = { river: '강물나루', leaf: '은잎숲', stone: '돌숨산채' },
-    terrain = [
-      '숲',
-      '늪지',
-      '골짜기',
-      '고갯길',
-      '들판',
-      '자작나무숲',
-      '갈대벌',
-      '바위협곡',
-      '폐허길',
-      '동굴입구'
-    ];
+  const starts = { river: '강물나루', leaf: '은잎숲', stone: '돌숨산채' };
   const npcNames = [
     '하넬',
     '오르반',
@@ -318,7 +306,7 @@
     $('#story-title').textContent = '은촛불 여관';
     $('#location-kicker').textContent = `${town.name} · 여관`;
     log(
-      `여관 주인 ${innkeeper}가 난롯가 자리를 권합니다. “먼 길을 떠나는 분이라면 하룻밤 쉬어 가세요. 상처와 기력을 모두 추스를 수 있답니다.”`
+      `여관 주인 ${josa(innkeeper, '이/가')} 난롯가 자리를 권합니다. “먼 길을 떠나는 분이라면 하룻밤 쉬어 가세요. 상처와 기력을 모두 추스를 수 있답니다.”`
     );
     if (note) log(note, 'system');
     const fee = innCost();
@@ -451,7 +439,7 @@
     $('#story-title').textContent = '대장장이의 세공대';
     $('#location-kicker').textContent = `${town.name} · 세공 · 전리품 ${lootTotal()}개 · 은화 ${game.gold}닢`;
     log(
-      `대장장이 ${npcFor(town, 3)}가 숫돌을 돌리며 말합니다. “전리품을 재료로 장비를 한 단계 다듬어 드리죠. 하급은 일반으로(전리품 1개), 일반은 상급으로(전리품 3개) 올립니다. 가방에 든 장비만 가능해요.”`
+      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “전리품을 재료로 장비를 한 단계 다듬어 드리죠. 하급은 일반으로(전리품 1개), 일반은 상급으로(전리품 3개) 올립니다. 가방에 든 장비만 가능해요.”`
     );
     if (note) log(note, 'system');
     const options = [];
@@ -506,7 +494,7 @@
     $('#location-kicker').textContent = `${town.name} · ${shop} · 보유 은화 ${game.gold}닢`;
     const seller = shop === '무기점' ? `대장장이 ${npcFor(town, 3)}` : `약제사 ${npcFor(town, 5)}`;
     log(
-      `${seller}가 ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '회복 물약과 모험 재료를 거래한다.'}`
+      `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '회복 물약과 모험 재료를 거래한다.'}`
     );
     if (note) log(note, 'system');
     if (game.flags.trust && !note)
@@ -551,10 +539,16 @@
     }
     button('마을 선택지로 돌아간다', '여관·무기점·잡화점·광장 선택지 보기', () => showTown());
   }
+  // 구간(마을 사이) 안에서도 필드를 지날수록 서서히 강해지도록 구간 진행도를 레벨에 반영한다
+  function fieldLevel(c, stage = c.fieldStep) {
+    const legs = Math.max(1, W.villages.length - 1),
+      progress = storyChapter(c) + Math.min(1, (stage + 1) / Math.max(1, c.fieldTarget || 10));
+    return Math.min(30, 1 + Math.floor((progress * 29) / Math.max(1, legs - 1)));
+  }
   function nextRegion(c, stage = c.fieldStep) {
     const all = W.regions.filter(r => r.kingdom === c.kingdom && r.monsters?.length),
       chapter = storyChapter(c),
-      level = storyLevel(c),
+      level = fieldLevel(c, stage),
       eligible = all
         .map(r => ({
           ...r,
@@ -577,36 +571,44 @@
       monsters: selected.monsters?.length ? selected.monsters : Object.keys(W.monsters).slice(0, 1)
     };
   }
+  // 왕국마다 360개의 고유 지명이 있고, 한 번 지나친 이름은 같은 여정에서 다시 나오지 않는다.
+  function takePlace(c) {
+    c.placeCursor ||= {};
+    const list = W.placeNames?.[c.kingdom] || [],
+      i = c.placeCursor[c.kingdom] || 0;
+    c.placeCursor[c.kingdom] = i + 1;
+    const place = list[i % Math.max(1, list.length)] || {
+      name: '왕도 옛길',
+      terrain: '길',
+      terrainClass: 'road'
+    };
+    return i < list.length ? place : { ...place, name: `${place.name} 너머` };
+  }
   function routeOptions() {
     const c = ensureCampaign(),
       dest = getLegDestinations(c);
     if (!dest) return [];
     if (c.forkOptions?.fieldStep === c.fieldStep) return c.forkOptions.options;
     const r = nextRegion(c);
-    if (!c.routeBase) c.routeBase = `${c.currentTown.name}와 ${dest.name} 사이 ${nextRegion(c, 0).name}`;
-    const base = c.routeBase,
-      shuffled = [...terrain];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
     const candidates = W.regions
       .filter(x => x.kingdom === c.kingdom && x.monsters?.length)
       .map(x => ({
         ...x,
-        monsters: x.monsters.filter(id => Math.abs((W.monsters[id]?.level || 1) - storyLevel(c)) <= 2)
+        monsters: x.monsters.filter(id => Math.abs((W.monsters[id]?.level || 1) - fieldLevel(c)) <= 2)
       }))
       .filter(x => x.monsters.length);
     const pool = candidates.length ? candidates : [r];
     const first = pool[Math.floor(Math.random() * pool.length)] || r,
       secondPool = pool.length > 1 ? pool.filter(x => x.id !== first.id) : pool,
       second = secondPool[Math.floor(Math.random() * secondPool.length)] || r,
-      variants = shuffled.slice(0, Math.random() < 0.4 ? 2 : 1).map((t, i) => ({
+      places = Array.from({ length: Math.random() < 0.4 ? 2 : 1 }, () => takePlace(c)),
+      variants = places.map((place, i) => ({
         id: i === 0 ? 'left' : 'right',
-        name: `${base}의 ${t}`,
-        baseName: base,
-        terrain: t,
-        region: { ...(i === 0 ? first : second), level: storyLevel(c) }
+        name: place.name,
+        baseName: place.name,
+        terrain: place.terrain,
+        terrainClass: place.terrainClass,
+        region: { ...(i === 0 ? first : second), level: fieldLevel(c) }
       }));
     c.forkOptions = { fieldStep: c.fieldStep, options: variants };
     return variants;
@@ -639,14 +641,14 @@
     window.autoSave?.();
     const options = routeOptions(),
       from = c.currentTown;
-    game.location = `${from.name}와 ${dest.name} 사이`;
+    game.location = `${josa(from.name, '와/과')} ${dest.name} 사이`;
     clear();
     $('#story-title').textContent =
       `필드 ${c.fieldStep + 1}/${c.fieldTarget} · 방문 필드 ${c.visitedFields} · ${options.length === 2 ? '갈림길' : '외길'}`;
     $('#location-kicker').textContent =
       `${from.name} → ${dest.name} · ${W.kingdoms.find(k => k.id === c.kingdom).name}`;
     log(
-      `${from.name}에서 ${dest.name}으로 이어지는 먼 길. ${c.fieldStep === 0 ? `파수꾼이 일러 준 길은 필드 ${c.fieldTarget}곳과 동굴을 지나야 다음 마을에 닿는다고 합니다.` : '앞서 고른 지형이 뒤로 멀어지고, 같은 지명에서 뻗은 이웃 필드의 갈림길이 나타납니다.'} 이번 길은 ${options.length === 2 ? '두 갈래로 나뉩니다. 지형을 골라 이동하세요.' : '한 갈래 길이 이어집니다.'}`
+      `${from.name}에서 ${josa(dest.name, '으로/로')} 이어지는 먼 길. ${c.fieldStep === 0 ? `파수꾼이 일러 준 길은 필드 ${c.fieldTarget}곳과 동굴을 지나야 다음 마을에 닿는다고 합니다.` : '앞서 지난 곳이 뒤로 멀어지고, 낯선 이름의 다음 길목이 나타납니다.'} 이번 길은 ${options.length === 2 ? '두 갈래로 나뉩니다. 지형을 골라 이동하세요.' : '한 갈래 길이 이어집니다.'}`
     );
     for (const o of options) {
       const marked = c.rumor?.fieldStep === c.fieldStep && c.rumor.branch === o.id;
@@ -896,7 +898,7 @@
     const n = d.floor;
     game.location = d.name + ' · 지하 ' + n + '층';
     clear();
-    $('#story-title').textContent = d.name;
+    $('#story-title').textContent = `${d.field.name}의 ${d.name}`;
     $('#location-kicker').textContent = d.field.name + ' · 지하 ' + n + '층 / 5층';
     log(
       note ||
@@ -961,13 +963,14 @@
         const level = Math.max(d.field.region.level, game.level) + 2,
           band = tierForLevel(level);
         DATA.items['cave-boss-cache'] = {
-          name: d.name + ' 보스의 봉인 궤짝',
+          name: d.field.name + ' 보스의 봉인 궤짝',
           group: '전리품',
           value: Math.max(60, level * 20),
           description: '일반 전리품보다 훨씬 값진 보스의 봉인 궤짝'
         };
         DATA.monsters.caveBoss = {
-          name: d.name + '의 ' + (d.type === 'crypt' ? dungeonTypes.crypt.boss : dungeonTypes.cave.boss),
+          name:
+            d.field.name + '의 ' + (d.type === 'crypt' ? dungeonTypes.crypt.boss : dungeonTypes.cave.boss),
           ...monsterStatsForLevel(level, { hp: 2.2, attack: 1.25, defense: 1.3, xp: 4 }),
           loot: 'cave-boss-cache',
           drops: ['sword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
@@ -1128,12 +1131,10 @@
         ' 변경지에서 ' +
         o.name +
         '에 이르렀습니다. ' +
-        o.name +
-        '에서 ' +
         o.terrain +
-        '의 지형이 길을 좁힙니다. 길잡이 ' +
-        npc +
-        '가 주변 발자국을 살핍니다.' +
+        ' 지형이 길을 좁힙니다. 길잡이 ' +
+        josa(npc, '이/가') +
+        ' 주변 발자국을 살핍니다.' +
         (field.rumor
           ? ' 광장 소문대로 ' +
             field.rumor.monster +
@@ -1270,7 +1271,10 @@
     }
     field.explored = true;
     const stat =
-        field.terrain.includes('숲') || field.terrain.includes('골짜기') ? 'agility' : 'intelligence',
+        ['forest', 'ravine', 'mountain'].includes(field.terrainClass) ||
+        (!field.terrainClass && (field.terrain.includes('숲') || field.terrain.includes('골짜기')))
+          ? 'agility'
+          : 'intelligence',
       dc = 9 + Math.floor(field.region.level * 0.55),
       r = roll(stat, dc, game.flags.map ? 2 : 0);
     showField(
@@ -1454,8 +1458,19 @@
           scaledId = dungeonMonsterId(dungeon, sourceId),
           source = DATA.monsters[scaledId],
           level = source.level || 1;
+        const k = adaptiveScale(level),
+          ofScale = v => Math.max(1, Math.ceil(v * k));
         members.push(
-          shrink({ ...source, id: scaledId, level, defense: source.defense ?? Math.ceil(level * 0.5) })
+          shrink({
+            ...source,
+            id: scaledId,
+            level,
+            scale: k,
+            hp: ofScale(source.hp),
+            attack: Math.max(1, Math.round(source.attack * k)),
+            defense: ofScale(source.defense ?? Math.ceil(level * 0.5)),
+            xp: Math.round(source.xp * k)
+          })
         );
       }
       combat.pack = members;
@@ -1464,6 +1479,7 @@
       combat.attack = Math.ceil(members.reduce((sum, enemy) => sum + enemy.attack, 0) / members.length);
       combat.defense = Math.ceil(members.reduce((sum, enemy) => sum + enemy.defense, 0) / members.length);
       combat.xp = members.reduce((sum, enemy) => sum + enemy.xp, 0);
+      combat.scale = members.reduce((sum, enemy) => sum + (enemy.scale || 1), 0) / members.length;
       combat.level = Math.max(...members.map(enemy => enemy.level || 1));
       combat.drops = members.flatMap(enemy => enemy.drops || []);
       combat.loot = members[0].loot;
@@ -1550,7 +1566,10 @@
     const region = game.campaign?.currentRegion;
     if (
       region &&
-      Math.random() < 0.055 * (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1)
+      Math.random() <
+        0.055 *
+          (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) *
+          (monster.scale || 1)
     ) {
       // 드롭은 상점(진행도 −3티어)보다 항상 같거나 높은 티어에서 나온다
       const band = tierForLevel(Math.max(region.level, monster.level || 1) + (monster.isBoss ? 4 : 0)),

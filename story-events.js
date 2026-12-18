@@ -36,7 +36,7 @@
   function fight(key, mult, levelBonus = 1) {
     const id = 'story-' + key,
       lv = level() + levelBonus;
-    DATA.monsters[id] = { ...FOES[key], level: lv, ...monsterStatsForLevel(lv, mult) };
+    DATA.monsters[id] = { ...FOES[key], level: lv, adaptive: false, ...monsterStatsForLevel(lv, mult) };
     startCombat(id, FOES[key].name, `story:${key}:won`);
   }
 

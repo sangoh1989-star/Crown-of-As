@@ -1,4 +1,7 @@
-/* Procedural setting and catalog for Crown of Ash. Generated from stable word banks. */
+/* 크라운 오브 애쉬의 절차 생성 세계: 지명, 마을, 지역, 몬스터, 장비.
+ * 모든 이름과 수치는 안정적인 어휘 목록과 공식에서 결정적으로 만들어진다(같은 코드 = 같은 세계).
+ * - 지명: 마을·지역·필드 이름은 서로 겹치지 않는다(생성기가 사용한 이름을 기록한다).
+ * - 아이템: 아이템 레벨(1~50) 하나에서 이름의 소재 단계·능력치·요구 레벨·가격이 정해진다. */
 (() => {
   const kingdoms = [
     {
@@ -26,82 +29,450 @@
       root: '돌숨·철맥·화덕'
     }
   ];
-  const nameA = [
-    '아르',
+
+  // ===== 지명 생성기 =====
+  // 한 번 쓴 이름은 다시 쓰지 않는다. 결정적 의사난수로 어휘를 섞어 같은 세계는 늘 같은 이름을 갖는다.
+  const rng = (() => {
+    let seed = 20240601;
+    return () => {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  })();
+  const shuffle = list => {
+    const a = [...list];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  const usedNames = new Set();
+  const unique = name => {
+    if (usedNames.has(name)) return false;
+    usedNames.add(name);
+    return true;
+  };
+  // 고유 이름의 어근(2~3음절). 실제 지명·욕설로 읽힐 수 있는 조합은 걸러 낸다.
+  const stemFirst =
+    '에엘오이아우카케코타테토파페포하헤호라레로마메모나네노다데도가게고사세소바베보자제조차체초미리니디시비지피히키티수루누두무부푸구후'.split(
+      ''
+    );
+  const stemSecond = [
+    '란',
+    '렌',
+    '론',
     '벨',
-    '카르',
-    '세르',
-    '엘',
-    '모르',
-    '라그',
-    '네르',
-    '오르',
-    '이르',
-    '칼',
-    '바르',
-    '테르',
-    '실',
-    '도르',
-    '루',
-    '에스',
-    '하르',
-    '미르',
-    '노르'
-  ];
-  const nameB = [
-    '벤',
-    '디아',
-    '고른',
-    '라스',
-    '메른',
-    '시아',
-    '도른',
-    '벨트',
-    '리아',
-    '카엘',
-    '모라',
-    '티르',
-    '바스',
-    '웬',
-    '가르',
+    '델',
+    '셀',
+    '넬',
+    '엔',
+    '르',
+    '리',
+    '라',
+    '로',
+    '탄',
+    '단',
+    '칸',
+    '반',
+    '슨',
+    '딘',
     '린',
-    '세트',
-    '오스',
-    '하임',
-    '나르'
+    '민',
+    '빈',
+    '신',
+    '안',
+    '온',
+    '미아',
+    '카스',
+    '로스',
+    '이안',
+    '리스',
+    '네온',
+    '도르',
+    '벤'
   ];
-  const suffix = [
-    '나루',
-    '들판',
-    '숲',
-    '고개',
-    '여울',
-    '산채',
-    '성채',
-    '재',
-    '못',
-    '골짜기',
-    '바위',
-    '샘',
-    '협곡',
-    '벌판',
-    '봉우리',
-    '늪',
-    '나루터',
-    '숲길',
+  const BLOCKED = [
+    '시신',
+    '호로',
+    '바보',
+    '구린',
+    '이란',
+    '미신',
+    '두린',
+    '조로',
+    '자린',
+    '오리',
+    '시린',
+    '카단'
+  ];
+  const stemPool = shuffle(
+    stemFirst.flatMap(a => stemSecond.map(b => a + b)).filter(s => !BLOCKED.includes(s))
+  );
+  const takeStem = () => stemPool.pop();
+
+  // 수식어는 지형 성격에 어울리는 것끼리 묶는다(“완만한 방앗간” 같은 어색한 조합을 막는다).
+  const adjUniversal = [
+    '잿빛',
+    '안개 낀',
+    '속삭이는',
+    '붉은',
+    '고요한',
+    '검은',
+    '달빛 어린',
+    '잠든',
+    '이름 없는',
+    '옛',
+    '외로운',
+    '쓸쓸한',
+    '한적한',
+    '잊힌',
+    '저주받은',
+    '축복받은',
+    '은밀한',
+    '숨은',
+    '금빛',
+    '푸른',
+    '새벽의',
+    '황혼의',
+    '저무는',
+    '길 잃은',
+    '어두운',
+    '신성한',
+    '늙은',
+    '서리 낀',
+    '눈 덮인',
+    '노래하는',
+    '별 헤는',
+    '번개 맞은',
+    '떠도는',
+    '거친',
+    '말없는',
+    '밝은'
+  ];
+  const adjByClass = {
+    water: ['맑은', '빗물 고인', '흐르는', '젖은', '얼어붙은', '반짝이는', '잔잔한', '물안개 낀'],
+    marsh: ['탁한', '눅눅한', '자욱한', '질척이는', '가라앉은', '썩은 냄새 나는', '개구리 우는', '이끼 낀'],
+    forest: [
+      '울창한',
+      '빽빽한',
+      '꽃 핀',
+      '향긋한',
+      '이끼 낀',
+      '열매 맺은',
+      '시든',
+      '되살아난',
+      '덩굴진',
+      '바람 부는'
+    ],
+    plain: ['드넓은', '바람 부는', '메마른', '풀 죽은', '꽃 핀', '황량한', '끝없는', '볕 좋은'],
+    hill: ['완만한', '구불구불한', '바람 부는', '풀 덮인', '양떼 흩어진', '볕 좋은', '가파른', '메마른'],
+    mountain: ['가파른', '험한', '높은', '메마른', '울부짖는', '뜨거운', '깎아지른', '불어닥치는'],
+    ravine: ['깊은', '좁은', '가파른', '울부짖는', '메아리치는', '그늘진', '구불구불한', '험한'],
+    road: [
+      '구불구불한',
+      '먼지 낀',
+      '쓸쓸한',
+      '오래 걷는',
+      '바퀴 자국 깊은',
+      '돌 깔린',
+      '나그네 많은',
+      '한적한'
+    ],
+    ruin: [
+      '부서진',
+      '무너진',
+      '버려진',
+      '불탄',
+      '잊힌',
+      '오래된',
+      '저주받은',
+      '텅 빈',
+      '녹슨',
+      '이끼 낀',
+      '낡은',
+      '금 간',
+      '그을린',
+      '주인 없는',
+      '비바람 맞은',
+      '허물어진'
+    ]
+  };
+  const landmarks = [
+    '두 그루 느티나무',
+    '부러진 창',
+    '검은 종탑',
+    '잠든 거인',
+    '빈 마차',
+    '푸른 등불',
+    '깨진 맷돌',
+    '세 갈래 돌탑',
+    '말라붙은 우물',
+    '녹슨 투구',
+    '외눈 허수아비',
+    '이끼 낀 비석',
+    '불 꺼진 봉화대',
+    '쓰러진 이정표',
+    '늙은 뽕나무',
+    '금 간 종',
+    '물 빠진 분수',
+    '허물어진 성벽',
+    '여섯 기둥',
+    '빛바랜 깃발',
+    '돌 사자',
+    '낡은 풍향계',
+    '외다리 까마귀',
+    '사슬 감긴 문',
+    '속 빈 참나무',
+    '은빛 돌',
+    '붉은 매듭',
+    '얼음 장미',
+    '불타는 나무',
+    '노래하는 바위',
+    '울지 않는 샘',
+    '가시 왕관',
+    '부러진 닻',
+    '눈먼 파수꾼',
+    '마른 연못',
+    '말 없는 종',
+    '새벽 제단',
+    '잿더미 탑',
+    '별 모양 우물',
+    '늑대 머리 바위',
+    '뱀 무늬 기둥',
+    '웃는 가면',
+    '잃어버린 방패',
+    '거북 등 바위',
+    '세 개의 촛대',
+    '황금 낟알',
+    '깨진 거울',
+    '하얀 천막',
+    '구리 종',
+    '까마귀 둥지',
+    '안개 등대',
+    '쌍둥이 바위',
+    '돌 문지기',
+    '서리 왕좌',
+    '맹세의 나무',
+    '마지막 이정표'
+  ];
+  const ruinSites = [
+    '수도원 터',
+    '감시탑',
+    '성채 자리',
+    '우물가',
+    '제단',
+    '공동묘지',
+    '대장간',
+    '방앗간',
+    '종탑',
+    '관문',
+    '여관 터',
+    '약방 터',
     '성문',
-    '화덕'
+    '망루',
+    '도서관 터',
+    '사당',
+    '창고',
+    '선술집 터',
+    '등대',
+    '화약고',
+    '마구간',
+    '교회 터',
+    '시장 터',
+    '교수대',
+    '석공소',
+    '온실 터',
+    '곡물 창고',
+    '세관',
+    '병영 터',
+    '왕실 별장 터',
+    '목욕탕 터',
+    '극장 터',
+    '관측소',
+    '봉화대',
+    '요새 자리',
+    '순례자 쉼터'
   ];
+  // 왕국별 지형어(지형 분류: 능력 판정에 쓰인다)
+  const features = {
+    river: [
+      ['나루', 'water'],
+      ['여울', 'water'],
+      ['늪', 'marsh'],
+      ['들', 'plain'],
+      ['둑길', 'road'],
+      ['모래톱', 'water'],
+      ['방죽', 'water'],
+      ['폭포', 'water'],
+      ['호반', 'water'],
+      ['갯벌', 'marsh'],
+      ['포구', 'water'],
+      ['수로', 'water'],
+      ['습지', 'marsh'],
+      ['갈대밭', 'marsh'],
+      ['풍차 언덕', 'hill'],
+      ['버드나무 길', 'forest'],
+      ['개울가', 'water'],
+      ['삼거리', 'road'],
+      ['장터길', 'road'],
+      ['돌다리', 'road'],
+      ['저수지', 'water'],
+      ['강어귀', 'water'],
+      ['보리밭', 'plain'],
+      ['물레길', 'road'],
+      ['삼각주', 'marsh'],
+      ['배다리', 'road'],
+      ['둔치', 'plain'],
+      ['소택지', 'marsh'],
+      ['여울목', 'water'],
+      ['제방', 'hill'],
+      ['억새밭', 'plain'],
+      ['조약돌 해변', 'water']
+    ],
+    leaf: [
+      ['숲', 'forest'],
+      ['수림', 'forest'],
+      ['공터', 'plain'],
+      ['샘', 'water'],
+      ['오솔길', 'forest'],
+      ['고목', 'forest'],
+      ['덤불', 'forest'],
+      ['둥지', 'forest'],
+      ['이끼 골', 'ravine'],
+      ['자작숲', 'forest'],
+      ['약초밭', 'plain'],
+      ['달빛 연못', 'water'],
+      ['뿌리 터', 'forest'],
+      ['능선', 'hill'],
+      ['안개 숲길', 'forest'],
+      ['잎새 터널', 'forest'],
+      ['버섯 언덕', 'hill'],
+      ['이슬 풀밭', 'plain'],
+      ['덩굴 협곡', 'ravine'],
+      ['반딧불 습지', 'marsh'],
+      ['큰키나무 군락', 'forest'],
+      ['야생화 비탈', 'hill'],
+      ['솔숲', 'forest'],
+      ['낙엽 길', 'forest'],
+      ['개암나무 숲', 'forest'],
+      ['사슴 목초지', 'plain'],
+      ['뿌리 계곡', 'ravine'],
+      ['달맞이 언덕', 'hill'],
+      ['늪가 오솔길', 'marsh'],
+      ['가시덤불', 'forest'],
+      ['송진 숲길', 'forest'],
+      ['이끼 바위', 'hill']
+    ],
+    stone: [
+      ['고개', 'mountain'],
+      ['능선', 'mountain'],
+      ['협곡', 'ravine'],
+      ['봉우리', 'mountain'],
+      ['암벽', 'mountain'],
+      ['분화구', 'mountain'],
+      ['채석장', 'mountain'],
+      ['화산재 평원', 'plain'],
+      ['철맥 골', 'ravine'],
+      ['낭떠러지', 'mountain'],
+      ['바위벌', 'plain'],
+      ['서리 고개', 'mountain'],
+      ['용암 둑', 'mountain'],
+      ['흑요석 절벽', 'mountain'],
+      ['잿길', 'road'],
+      ['광석 비탈', 'hill'],
+      ['온천 골짜기', 'ravine'],
+      ['돌무더기 길', 'road'],
+      ['굴뚝 바위', 'mountain'],
+      ['화덕 비탈', 'hill'],
+      ['얼음 협곡', 'ravine'],
+      ['검은 평원', 'plain'],
+      ['자갈 비탈', 'hill'],
+      ['석회 동굴 어귀', 'mountain'],
+      ['돌계단 길', 'road'],
+      ['화강암 능선', 'mountain'],
+      ['증기 골짜기', 'ravine'],
+      ['철광 평지', 'plain'],
+      ['눈사태 비탈', 'mountain'],
+      ['바람 고개', 'mountain'],
+      ['용광로 둑', 'hill'],
+      ['바위 숲', 'forest']
+    ]
+  };
+  const townSuffix = {
+    river: ['나루', '여울', '포구', '들', '울', '방죽', '나루터', '마을', '개', '섬', '어귀', '벌'],
+    leaf: ['숲', '샘', '골', '공터', '터', '마을', '우듬지', '잎터', '울', '못', '그늘', '뜰'],
+    stone: ['산채', '고개', '성채', '터', '화덕', '마을', '광산촌', '재', '바위', '봉', '굴뚝', '울']
+  };
+  // 필드 이름 목록: 왕국마다 360개. 패턴을 번갈아 쓰고, 같은 지형어나 수식어가 가까이 반복되지 않게 한다.
+  function buildPlaceNames(kingdomId, count) {
+    const list = [],
+      pool = features[kingdomId],
+      marks = shuffle(landmarks),
+      sites = shuffle(ruinSites),
+      featureCycle = [],
+      adjQueues = {};
+    let markIndex = 0,
+      siteIndex = 0,
+      previous = '',
+      turn = 0;
+    const nextFeature = () => {
+      if (!featureCycle.length) featureCycle.push(...shuffle(pool));
+      let f = featureCycle.shift();
+      if (f[0] === previous && featureCycle.length) {
+        const g = featureCycle.shift();
+        featureCycle.push(f);
+        f = g;
+      }
+      previous = f[0];
+      return f;
+    };
+    // 지형 분류에 어울리는 수식어(공용 + 분류 전용)를 번갈아 꺼낸다
+    const nextAdj = cls => {
+      const key = turn++ % 2 === 0 ? 'universal' : cls,
+        source = key === 'universal' ? adjUniversal : adjByClass[cls];
+      if (!adjQueues[key] || !adjQueues[key].length) adjQueues[key] = shuffle(source);
+      return adjQueues[key].shift();
+    };
+    let safety = 0;
+    while (list.length < count && safety++ < count * 30) {
+      const n = list.length,
+        pattern = n % 4;
+      let name, feature;
+      if (pattern === 0) {
+        feature = nextFeature();
+        name = `${nextAdj(feature[1])} ${feature[0]}`;
+      } else if (pattern === 1) {
+        feature = nextFeature();
+        name = `${takeStem()}의 ${feature[0]}`;
+      } else if (pattern === 2) {
+        feature = nextFeature();
+        name = `${marks[markIndex++ % marks.length]} ${feature[0]}`;
+        if (name.length > 12) continue;
+      } else {
+        feature = [sites[siteIndex++ % sites.length], 'ruin'];
+        name = `${nextAdj('ruin')} ${feature[0]}`;
+      }
+      if (unique(name)) list.push({ name, terrain: feature[0], terrainClass: feature[1] });
+    }
+    return list;
+  }
   const villages = [],
     regions = [];
   kingdoms.forEach((k, ki) => {
     const townCount = 8 + ((ki * 7 + 4) % 5),
-      capitalIndex = Math.floor(townCount / 2);
+      capitalIndex = Math.floor(townCount / 2),
+      suffixes = shuffle(townSuffix[k.id]);
+    let made = 0;
     k.townCount = townCount;
     for (let i = 0; i < townCount; i++) {
-      const generated = `${nameA[(i * 7 + ki * 5) % 20]}${nameB[(i * 11 + ki * 3) % 20]}${suffix[(i + ki * 4) % 20]}`,
-        n = i === 0 ? ['강물나루', '은잎숲', '돌숨산채'][ki] : i === capitalIndex ? k.capital : generated,
+      const fixed = i === 0 ? ['강물나루', '은잎숲', '돌숨산채'][ki] : i === capitalIndex ? k.capital : null,
+        n = fixed || `${takeStem()}${suffixes[made++ % suffixes.length]}`,
         capital = i === capitalIndex;
+      unique(n);
       villages.push({
         id: `v-${ki}-${i}`,
         name: n,
@@ -121,7 +492,6 @@
       });
     }
   });
-  const placeKinds = ['숲길', '고갯길', '잿길', '습지', '폐허', '바위벌', '강나루', '협곡', '언덕', '수림'];
   const caveKinds = [
     '동굴',
     '지하묘',
@@ -138,8 +508,11 @@
     const ki = i % 3,
       k = kingdoms[ki],
       isCave = i % 4 === 3,
-      kind = isCave ? caveKinds[(i * 7) % 10] : placeKinds[(i * 3) % 10],
-      name = `${nameA[(i * 9 + 2) % 20]}${nameB[(i * 13 + 6) % 20]}${kind}`;
+      pool = features[k.id],
+      kind = isCave ? caveKinds[(i * 7) % 10] : pool[(i * 3) % pool.length][0];
+    let name;
+    do name = `${takeStem()}의 ${kind}`;
+    while (!unique(name));
     regions.push({
       id: `r-${i}`,
       name,
@@ -151,6 +524,7 @@
       description: `${name}은(는) ${k.name}의 오래된 변경. 재의 별이 밝아진 뒤 괴물과 봉인의 기운이 번져 왔다.`
     });
   }
+  const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
   const monsterPrefixes = [
     '잿빛',
     '서리송곳니',
@@ -310,16 +684,7 @@
     '잠복자',
     '우두머리'
   ];
-  const itemName = (part, noun) => {
-    const cleaned = part
-      .replace('붉은언덕', '붉은 언덕')
-      .replace('깊은숲', '깊은 숲')
-      .replace('검은별', '검은 별')
-      .replace('일곱별', '일곱 별');
-    if (cleaned.endsWith('의')) return cleaned + ' ' + noun;
-    if (['붉은', '푸른', '휘어진', '봉인된'].includes(cleaned)) return cleaned + ' ' + noun;
-    return cleaned + '의 ' + noun;
-  };
+
   const monsters = {};
   // 종류별 성격: 체력/공격/방어 배율만 조금씩 다르게 둔다 (같은 레벨에서 전투 길이가 크게 어긋나지 않는 범위)
   const CATEGORY_STATS = {
@@ -332,6 +697,19 @@
     악마형: { attack: 1.15 },
     오크형: { hp: 1.1 },
     고블린형: { hp: 0.9 }
+  };
+  // 전리품 이름: "<몬스터 이름>의 <부위>" — 부위는 몬스터 종류에서 정해진다
+  const LOOT_PARTS = {
+    동물형: ['가죽', '송곳니', '발톱', '힘줄'],
+    고블린형: ['귀걸이', '녹슨 비수 조각', '전리품 주머니'],
+    오크형: ['뿔', '어금니', '전투 문신 천'],
+    언데드형: ['뼛가루', '수의 조각', '영혼석 파편'],
+    악마형: ['뿔', '유황 결정', '계약 문서 조각'],
+    용족: ['비늘', '발톱', '심장 조각'],
+    정령형: ['정수', '결정', '핵'],
+    구성체: ['핵', '금속 파편', '룬 조각'],
+    거인형: ['가죽 조각', '뼈', '관절석'],
+    인간형: ['소지품', '문장 조각', '낡은 주머니']
   };
   for (let i = 0; i < 320; i++) {
     const level = 1 + Math.floor((i * 29) / 319),
@@ -355,6 +733,8 @@
         'boots',
         'shield'
       ],
+      category = monsterCategory(kind),
+      parts = LOOT_PARTS[category] || LOOT_PARTS.인간형,
       drops = [];
     for (let n = 0; n < 3; n++) {
       const family = slots[(i + n * 3) % slots.length],
@@ -365,27 +745,332 @@
       level < 8 ? 'hpSmall' : level < 16 ? 'hpMedium' : level < 24 ? 'hpLarge' : 'hpHuge',
       level < 8 ? 'mpSmall' : level < 16 ? 'mpMedium' : level < 24 ? 'mpLarge' : 'mpHuge'
     );
-    const lootId = `loot-${i + 1}`;
+    const lootId = `loot-${i + 1}`,
+      lootValue = 2 + level * 2;
     DATA.items[lootId] = {
-      name: itemName(name, '전리품'),
+      name: `${name}의 ${parts[i % parts.length]}`,
       group: '전리품',
-      value: 2 + level * 2,
-      description: `${name}을(를) 쓰러뜨려 얻은 지역 특산물 · 판매가 ${2 + level * 2}닢`
+      value: lootValue,
+      itemLevel: level,
+      description: `${josa(name, '을/를')} 쓰러뜨려 얻은 ${parts[i % parts.length]} · 판매가 ${lootValue}닢`
     };
     monsters[`bestiary-${String(i + 1).padStart(3, '0')}`] = {
       name,
-      ...monsterStatsForLevel(level, CATEGORY_STATS[monsterCategory(kind)] || {}),
+      ...monsterStatsForLevel(level, CATEGORY_STATS[category] || {}),
       loot: lootId,
       lootId,
       drops,
       level,
-      ecology: monsterCategory(kind),
-      category: monsterCategory(kind),
+      ecology: category,
+      category,
       species: kind,
       regionId: region.id,
-      description: `${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${monsterCategory(kind)} ${kind} 계열의 괴물. ${level < 8 ? '사냥감이나 여행자를 노린다.' : level < 18 ? '무리를 이루어 길목을 장악한다.' : '고대 봉인의 마력에 물들어 왕국의 군대도 경계한다.'}`
+      description: `${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${category} ${kind} 계열의 괴물. ${level < 8 ? '사냥감이나 여행자를 노린다.' : level < 18 ? '무리를 이루어 길목을 장악한다.' : '고대 봉인의 마력에 물들어 왕국의 군대도 경계한다.'}`
     };
   }
+
+  // ===== 장비·물약 체계 =====
+  // 아이템 레벨(ilvl 1~50)이 모든 수치의 기준이다. 아이디 `<계열>-<ilvl−1>`은 그대로 유지한다.
+  //   이름   = <소재 단계(5 ilvl마다 바뀜)> <종류> <Ⅰ~Ⅴ(소재 안에서의 단계)>          예) 청동 검 Ⅲ · 무두가죽 장갑 Ⅰ
+  //   요구 레벨 = 1 + ⌊(ilvl−1) × 29 / 49⌋
+  //   공격력 = round((2 + 2·ilvl) × 계열 배율)               방어력 = round((1 + ⌊1.5·ilvl⌋) × 부위 가중치 × 계열 보정[중갑 1.1 · 경갑 0.9])
+  //   중갑 생명력 = round(부위 가중치 × (2 + 0.5·ilvl))      경갑 민첩 = round(부위 가중치 × (0.5 + ilvl/20))
+  //   가격   = round(3 × ilvl × 배율)                         (하급 ×0.8 · 상급 ×1.3)
+  const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
+  const MATERIALS = {
+    metal: ['구리', '청동', '철', '강철', '은강', '흑철', '월은', '성철', '용강', '별철'],
+    hide: ['삼베', '무두가죽', '강화가죽', '늑대가죽', '비늘가죽', '은사', '월사', '성사', '용린', '별사'],
+    wood: [
+      '버드나무',
+      '자작나무',
+      '참나무',
+      '물푸레나무',
+      '주목',
+      '흑단',
+      '월계수',
+      '신목',
+      '용혈목',
+      '별가지'
+    ]
+  };
+  const POTION_GRADES = [
+    '미약한',
+    '순한',
+    '맑은',
+    '진한',
+    '농축된',
+    '정제된',
+    '영험한',
+    '신비한',
+    '성스러운',
+    '별빛'
+  ];
+  const families = [
+    {
+      id: 'helmet',
+      group: '투구',
+      slot: 'helmet',
+      noun: '투구',
+      stat: 'defense',
+      armor: true,
+      armorClass: '중갑',
+      weight: 0.9
+    },
+    {
+      id: 'armor',
+      group: '갑옷',
+      slot: 'armor',
+      noun: '갑옷',
+      lightNoun: '겉옷',
+      stat: 'defense',
+      armor: true,
+      armorClass: 'alternate',
+      weight: 1.6
+    },
+    {
+      id: 'gloves',
+      group: '장갑',
+      slot: 'gloves',
+      noun: '장갑',
+      stat: 'defense',
+      armor: true,
+      armorClass: '경갑',
+      weight: 0.65
+    },
+    {
+      id: 'sword',
+      group: '검',
+      slot: 'weapon',
+      noun: '검',
+      stat: 'attack',
+      material: 'metal',
+      weaponStat: 'might',
+      attackScale: 0.9,
+      accuracyBonus: 5
+    },
+    {
+      id: 'dao',
+      group: '도',
+      slot: 'weapon',
+      noun: '도',
+      stat: 'attack',
+      material: 'metal',
+      weaponStat: 'might',
+      attackScale: 0.95,
+      accuracyBonus: 3
+    },
+    {
+      id: 'spear',
+      group: '창',
+      slot: 'weapon',
+      noun: '창',
+      stat: 'attack',
+      material: 'metal',
+      weaponStat: 'might',
+      attackScale: 1.05,
+      accuracyBonus: 0
+    },
+    {
+      id: 'axe',
+      group: '도끼',
+      slot: 'weapon',
+      noun: '도끼',
+      stat: 'attack',
+      material: 'metal',
+      weaponStat: 'might',
+      attackScale: 1.18,
+      accuracyBonus: -7
+    },
+    {
+      id: 'greatsword',
+      group: '대검',
+      slot: 'weapon',
+      noun: '대검',
+      stat: 'attack',
+      material: 'metal',
+      weaponStat: 'might',
+      attackScale: 1.28,
+      accuracyBonus: -11
+    },
+    {
+      id: 'bow',
+      group: '활',
+      slot: 'weapon',
+      noun: '활',
+      stat: 'attack',
+      material: 'wood',
+      weaponStat: 'agility',
+      attackScale: 0.88,
+      accuracyBonus: 8
+    },
+    {
+      id: 'dagger',
+      group: '단검',
+      slot: 'weapon',
+      noun: '단검',
+      stat: 'attack',
+      material: 'metal',
+      weaponStat: 'agility',
+      attackScale: 0.76,
+      accuracyBonus: 12
+    },
+    {
+      id: 'staff',
+      group: '지팡이',
+      slot: 'weapon',
+      noun: '지팡이',
+      stat: 'attack',
+      material: 'wood',
+      weaponStat: 'intelligence',
+      magic: true,
+      attackScale: 0.82,
+      accuracyBonus: 5
+    },
+    {
+      id: 'wand',
+      group: '완드',
+      slot: 'weapon',
+      noun: '완드',
+      stat: 'attack',
+      material: 'wood',
+      weaponStat: 'intelligence',
+      magic: true,
+      attackScale: 0.72,
+      accuracyBonus: 10
+    },
+    {
+      id: 'shield',
+      group: '방패',
+      slot: 'shield',
+      noun: '방패',
+      stat: 'defense',
+      armor: true,
+      armorClass: '중갑',
+      weight: 1.2
+    },
+    {
+      id: 'boots',
+      group: '신발',
+      slot: 'boots',
+      noun: '장화',
+      stat: 'defense',
+      armor: true,
+      armorClass: '경갑',
+      weight: 0.65
+    }
+  ];
+  // 하급·상급: 수치가 반드시 한 단계 이상 달라지도록 보정한다(작은 수치에서 반올림으로 같아지지 않게).
+  const qualityValue = (value, mult) => {
+    let r = Math.round(value * mult);
+    if (mult > 1 && r <= value) r = value + 1;
+    if (mult < 1 && r >= value && value > 1) r = value - 1;
+    return Math.max(1, r);
+  };
+  const generatedBases = [];
+  families.forEach(f => {
+    for (let i = 0; i < 50; i++) {
+      const ilvl = i + 1,
+        band = Math.floor(i / 5),
+        step = i % 5,
+        id = `${f.id}-${String(i).padStart(2, '0')}`,
+        levelReq = 1 + Math.floor((i * 29) / 49),
+        armorClass = f.armor
+          ? f.armorClass === 'alternate'
+            ? ilvl % 2 === 0
+              ? '중갑'
+              : '경갑'
+            : f.armorClass
+          : null,
+        material = armorClass
+          ? (armorClass === '중갑' ? MATERIALS.metal : MATERIALS.hide)[band]
+          : MATERIALS[f.material][band],
+        noun = f.lightNoun && armorClass === '경갑' ? f.lightNoun : f.noun,
+        name = `${material} ${noun} ${ROMAN[step]}`;
+      let power,
+        hpBonus = 0,
+        statBonus = {},
+        value;
+      if (f.stat === 'attack') {
+        power = Math.max(1, Math.round((2 + 2 * ilvl) * f.attackScale));
+        statBonus = { [f.weaponStat]: Math.floor(ilvl / 10) };
+        value = Math.max(3, Math.round(3 * ilvl * f.attackScale));
+      } else {
+        const raw = 1 + Math.floor(ilvl * 1.5);
+        power = Math.max(1, Math.round(raw * f.weight * (armorClass === '중갑' ? 1.1 : 0.9)));
+        if (armorClass === '중갑') hpBonus = Math.round(f.weight * (2 + 0.5 * ilvl));
+        else statBonus = { agility: Math.max(1, Math.round(f.weight * (0.5 + ilvl / 20))) };
+        value = Math.max(3, Math.round(3 * ilvl * f.weight));
+      }
+      const accuracyBonus = f.accuracyBonus || 0,
+        magicTier = f.magic ? (ilvl >= 34 ? 3 : ilvl >= 17 ? 2 : 1) : undefined;
+      generatedBases.push(id);
+      DATA.items[id] = {
+        name,
+        group: f.group,
+        slot: f.slot,
+        tier: ilvl,
+        itemLevel: ilvl,
+        levelReq,
+        [f.stat]: power,
+        ...(hpBonus ? { hpBonus } : {}),
+        statBonus,
+        family: f.id,
+        armorClass,
+        weaponStat: f.weaponStat,
+        accuracyBonus,
+        magicTier,
+        magicPower: f.magic ? 4 + ilvl * 2 : undefined,
+        value,
+        description: `아이템 레벨 ${ilvl} · ${armorClass ? armorClass + ' · ' : ''}${f.stat === 'attack' ? '공격력' : '방어력'} +${power}${accuracyBonus ? ` · 명중 ${accuracyBonus > 0 ? '+' : ''}${accuracyBonus}%` : ''}${statBonus.agility ? ` · 민첩 +${statBonus.agility}` : ''}${hpBonus ? ` · 생명력 +${hpBonus}` : ''}${f.magic ? ` · 마법 등급 ${magicTier}` : ''} · 요구 레벨 ${levelReq}`
+      };
+    }
+  });
+  for (let i = 0; i < 50; i++) {
+    const ilvl = i + 1,
+      band = Math.floor(i / 5),
+      step = i % 5,
+      heal = Math.min(80, 20 + ilvl),
+      common = { tier: ilvl, itemLevel: ilvl, levelReq: 1 + Math.floor((i * 29) / 49) },
+      nn = String(i).padStart(2, '0');
+    DATA.items[`hp-potion-${nn}`] = {
+      name: `${POTION_GRADES[band]} 생명력 영약 ${ROMAN[step]}`,
+      group: 'HP 회복제',
+      heal: { hp: heal },
+      ...common
+    };
+    DATA.items[`mp-potion-${nn}`] = {
+      name: `${POTION_GRADES[band]} 기력 영약 ${ROMAN[step]}`,
+      group: 'MP 회복제',
+      heal: { mp: heal },
+      ...common
+    };
+    generatedBases.push(`hp-potion-${nn}`, `mp-potion-${nn}`);
+  }
+  for (const id of generatedBases) {
+    const base = DATA.items[id];
+    for (const [suffix, label, mult, priceMult] of [
+      ['low', '하급', 0.9, 0.8],
+      ['high', '상급', 1.1, 1.3]
+    ]) {
+      const variant = { ...base, name: label + ' ' + base.name, quality: label };
+      for (const key of ['attack', 'defense', 'hpBonus', 'mpBonus'])
+        if (Number.isFinite(base[key])) variant[key] = qualityValue(base[key], mult);
+      variant.statBonus = Object.fromEntries(
+        Object.entries(base.statBonus || {}).map(([key, value]) => [
+          key,
+          value ? qualityValue(value, mult) : 0
+        ])
+      );
+      if (Number.isFinite(base.value)) variant.value = Math.max(2, Math.round(base.value * priceMult));
+      if (base.heal)
+        variant.heal = Object.fromEntries(
+          Object.entries(base.heal).map(([key, value]) => [key, qualityValue(value, mult)])
+        );
+      DATA.items[id + '-' + suffix] = variant;
+    }
+  }
+
+  // 옛 세이브(이름으로 장비를 기록하던 시절)를 새 ID로 옮기기 위한 이름 표. 옛 이름 규칙을 그대로 재현한다.
   const itemParts = [
     '잿바람',
     '은월',
@@ -438,213 +1123,73 @@
     '왕비의',
     '장막'
   ];
-  const families = [
-    { id: 'helmet', group: '투구', slot: 'helmet', noun: '투구', stat: 'defense', armor: true },
-    { id: 'armor', group: '갑옷', slot: 'armor', noun: '갑옷', stat: 'defense', armor: true },
-    { id: 'gloves', group: '장갑', slot: 'gloves', noun: '장갑', stat: 'defense', armor: true },
-    {
-      id: 'sword',
-      group: '검',
-      slot: 'weapon',
-      noun: '검',
-      stat: 'attack',
-      weaponStat: 'might',
-      attackScale: 0.9,
-      accuracyBonus: 5
-    },
-    {
-      id: 'dao',
-      group: '도',
-      slot: 'weapon',
-      noun: '도',
-      stat: 'attack',
-      weaponStat: 'might',
-      attackScale: 0.95,
-      accuracyBonus: 3
-    },
-    {
-      id: 'spear',
-      group: '창',
-      slot: 'weapon',
-      noun: '창',
-      stat: 'attack',
-      weaponStat: 'might',
-      attackScale: 1.05,
-      accuracyBonus: 0
-    },
-    {
-      id: 'axe',
-      group: '도끼',
-      slot: 'weapon',
-      noun: '도끼',
-      stat: 'attack',
-      weaponStat: 'might',
-      attackScale: 1.18,
-      accuracyBonus: -7
-    },
-    {
-      id: 'greatsword',
-      group: '대검',
-      slot: 'weapon',
-      noun: '대검',
-      stat: 'attack',
-      weaponStat: 'might',
-      attackScale: 1.28,
-      accuracyBonus: -11
-    },
-    {
-      id: 'bow',
-      group: '활',
-      slot: 'weapon',
-      noun: '활',
-      stat: 'attack',
-      weaponStat: 'agility',
-      attackScale: 0.88,
-      accuracyBonus: 8
-    },
-    {
-      id: 'dagger',
-      group: '단검',
-      slot: 'weapon',
-      noun: '단검',
-      stat: 'attack',
-      weaponStat: 'agility',
-      attackScale: 0.76,
-      accuracyBonus: 12
-    },
-    {
-      id: 'staff',
-      group: '지팡이',
-      slot: 'weapon',
-      noun: '지팡이',
-      stat: 'attack',
-      weaponStat: 'intelligence',
-      magic: true,
-      attackScale: 0.82,
-      accuracyBonus: 5
-    },
-    {
-      id: 'wand',
-      group: '완드',
-      slot: 'weapon',
-      noun: '완드',
-      stat: 'attack',
-      weaponStat: 'intelligence',
-      magic: true,
-      attackScale: 0.72,
-      accuracyBonus: 10
-    },
-    { id: 'shield', group: '방패', slot: 'shield', noun: '방패', stat: 'defense', armor: true },
-    { id: 'boots', group: '신발', slot: 'boots', noun: '장화', stat: 'defense', armor: true, light: true }
-  ];
-  const generatedBases = [];
-  families.forEach(f => {
-    for (let i = 0; i < 50; i++) {
-      const tier = i + 1,
-        part = itemParts[(i * 13 + families.indexOf(f) * 17) % itemParts.length],
-        noun = f.noun,
-        id = `${f.id}-${String(i).padStart(2, '0')}`,
-        armorClass = f.armor
-          ? f.light
-            ? '경갑'
-            : f.id === 'shield' || tier % 2 === 0
-              ? '중갑'
-              : '경갑'
-          : null,
-        rawPower = f.stat === 'attack' ? 2 + tier * 2 : 1 + Math.floor(tier * 1.5),
-        power =
-          f.stat === 'attack'
-            ? Math.max(1, Math.round(rawPower * (f.attackScale || 1)))
-            : Math.max(
-                1,
-                Math.round(rawPower * (armorClass === '경갑' ? 0.78 : armorClass === '중갑' ? 1.22 : 1))
-              ),
-        hpBonus = armorClass === '중갑' ? (f.id === 'armor' ? 8 + tier * 2 : 2 + Math.floor(tier / 6)) : 0,
-        accuracyBonus = f.accuracyBonus || 0,
-        statBonus =
-          armorClass === '경갑'
-            ? { agility: Math.max(1, Math.ceil(tier / 20)) }
-            : f.weaponStat
-              ? { [f.weaponStat]: Math.floor(tier / 10) }
-              : {},
-        itemNameBase = itemName(part, noun),
-        displayName = armorClass ? `${armorClass} ${itemNameBase}` : itemNameBase;
-      generatedBases.push(id);
-      DATA.items[id] = {
-        name: displayName,
-        group: f.group,
-        slot: f.slot,
-        tier,
-        levelReq: 1 + Math.floor((i * 29) / 49),
-        [f.stat]: power,
-        ...(hpBonus ? { hpBonus } : {}),
-        statBonus,
-        family: f.id,
-        armorClass,
-        weaponStat: f.weaponStat,
-        accuracyBonus,
-        magicTier: f.magic ? (tier >= 34 ? 3 : tier >= 17 ? 2 : 1) : undefined,
-        magicPower: f.magic ? 4 + tier * 2 : undefined,
-        description: `${armorClass ? armorClass + ' · ' : ''}${f.stat === 'attack' ? '공격력' : '방어력'} +${power}${accuracyBonus ? ` · 명중 ${accuracyBonus > 0 ? '+' : ''}${accuracyBonus}%` : ''}${statBonus.agility ? ` · 민첩 +${statBonus.agility}` : ''}${hpBonus ? ` · 생명력 +${hpBonus}` : ''}${f.magic ? ` · 마법 등급 ${tier >= 34 ? 3 : tier >= 17 ? 2 : 1}` : ''} · 권장 레벨 ${1 + Math.floor((i * 29) / 49)}`
+
+  const legacyItemNames = (() => {
+    let cache = null;
+    return () => {
+      if (cache) return cache;
+      const part = p =>
+        p
+          .replace('붉은언덕', '붉은 언덕')
+          .replace('깊은숲', '깊은 숲')
+          .replace('검은별', '검은 별')
+          .replace('일곱별', '일곱 별');
+      const nm = (p, noun) => {
+        const c = part(p);
+        if (c.endsWith('의')) return c + ' ' + noun;
+        if (['붉은', '푸른', '휘어진', '봉인된'].includes(c)) return c + ' ' + noun;
+        return c + '의 ' + noun;
       };
-    }
-  });
-  for (let i = 0; i < 50; i++) {
-    const tier = i + 1,
-      band = Math.min(80, 20 + tier);
-    DATA.items[`hp-potion-${String(i).padStart(2, '0')}`] = {
-      name: itemName(itemParts[(i * 7) % 50], '생명력 영약'),
-      group: 'HP 회복제',
-      heal: { hp: band },
-      tier,
-      levelReq: 1 + Math.floor((i * 29) / 49)
+      const oldFamilies = [
+        ['helmet', '투구', true],
+        ['armor', '갑옷', true],
+        ['gloves', '장갑', true],
+        ['sword', '검', false],
+        ['dao', '도', false],
+        ['spear', '창', false],
+        ['axe', '도끼', false],
+        ['greatsword', '대검', false],
+        ['bow', '활', false],
+        ['dagger', '단검', false],
+        ['staff', '지팡이', false],
+        ['wand', '완드', false],
+        ['shield', '방패', true]
+      ];
+      cache = {};
+      oldFamilies.forEach(([fid, noun, armor], fi) => {
+        for (let i = 0; i < 50; i++) {
+          const tier = i + 1,
+            cls = armor ? (fid === 'shield' || tier % 2 === 0 ? '중갑' : '경갑') : null,
+            base = nm(itemParts[(i * 13 + fi * 17) % itemParts.length], noun),
+            full = cls ? `${cls} ${base}` : base,
+            id = `${fid}-${String(i).padStart(2, '0')}`;
+          cache[full] = id;
+          cache['하급 ' + full] = id + '-low';
+          cache['상급 ' + full] = id + '-high';
+        }
+      });
+      for (let i = 0; i < 50; i++) {
+        const hp = nm(itemParts[(i * 7) % 50], '생명력 영약'),
+          mp = nm(itemParts[(i * 11 + 5) % 50], '기력 영약');
+        cache[hp] = `hp-potion-${String(i).padStart(2, '0')}`;
+        cache[mp] = `mp-potion-${String(i).padStart(2, '0')}`;
+        cache['하급 ' + hp] = `hp-potion-${String(i).padStart(2, '0')}-low`;
+        cache['상급 ' + hp] = `hp-potion-${String(i).padStart(2, '0')}-high`;
+        cache['하급 ' + mp] = `mp-potion-${String(i).padStart(2, '0')}-low`;
+        cache['상급 ' + mp] = `mp-potion-${String(i).padStart(2, '0')}-high`;
+      }
+      return cache;
     };
-    DATA.items[`mp-potion-${String(i).padStart(2, '0')}`] = {
-      name: itemName(itemParts[(i * 11 + 5) % 50], '기력 영약'),
-      group: 'MP 회복제',
-      heal: { mp: band },
-      tier,
-      levelReq: 1 + Math.floor((i * 29) / 49)
-    };
-  }
-  for (let i = 0; i < 50; i++) {
-    generatedBases.push(`hp-potion-${String(i).padStart(2, '0')}`, `mp-potion-${String(i).padStart(2, '0')}`);
-  }
-  for (const id of generatedBases) {
-    const base = DATA.items[id];
-    for (const [suffix, label, mult] of [
-      ['low', '하급', 0.9],
-      ['high', '상급', 1.1]
-    ]) {
-      const variant = {
-        ...base,
-        name: label + ' ' + base.name,
-        quality: label,
-        description: base.description || ''
-      };
-      for (const key of ['attack', 'defense', 'hpBonus', 'mpBonus'])
-        if (Number.isFinite(base[key])) variant[key] = Math.max(1, Math.round(base[key] * mult));
-      variant.statBonus = Object.fromEntries(
-        Object.entries(base.statBonus || {}).map(([key, value]) => [
-          key,
-          Math.max(1, Math.round(value * mult))
-        ])
-      );
-      if (base.heal)
-        variant.heal = Object.fromEntries(
-          Object.entries(base.heal).map(([key, value]) => [key, Math.max(1, Math.round(value * mult))])
-        );
-      DATA.items[id + '-' + suffix] = variant;
-    }
-  }
+  })();
+
   Object.assign(
     ITEM_BY_NAME,
     Object.fromEntries(Object.entries(DATA.items).map(([id, item]) => [item.name, { id, ...item }]))
   );
-  regions.forEach((r, i) => {
-    r.monsters = Object.keys(monsters).filter((id, n) => monsters[id].regionId === r.id);
+  regions.forEach(r => {
+    r.monsters = Object.keys(monsters).filter(id => monsters[id].regionId === r.id);
   });
-  window.CROWN_WORLD = { kingdoms, villages, regions, monsters, families };
+  window.CROWN_WORLD = { kingdoms, villages, regions, monsters, families, placeNames, legacyItemNames };
   Object.assign(DATA.monsters, monsters);
   for (const [id, item] of Object.entries(DATA.items)) ITEM_BY_NAME[item.name] = Object.assign({ id }, item);
 })();
