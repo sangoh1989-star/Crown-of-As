@@ -12,6 +12,60 @@
   --serif: 'Gowun Batang', serif;
   --sans: 'Noto Sans KR', sans-serif;
 }
+body[data-kingdom='river'] {
+  --bg: #101718;
+  --panel: #172426;
+  --panel2: #1d2d2d;
+  --line: #315052;
+  --gold: #79bcc1;
+  --green: #91b0a8;
+  background-image:
+    radial-gradient(ellipse at 82% 8%, #31595b55, transparent 42%),
+    linear-gradient(145deg, transparent 60%, #1b3a3e24);
+}
+body[data-kingdom='leaf'] {
+  --bg: #111712;
+  --panel: #19241b;
+  --panel2: #203126;
+  --line: #3d5141;
+  --gold: #c7b67a;
+  --green: #91ad84;
+  background-image:
+    radial-gradient(ellipse at 18% 20%, #40573b55, transparent 38%),
+    radial-gradient(ellipse at 85% 85%, #2f463124, transparent 38%);
+}
+body[data-kingdom='stone'] {
+  --bg: #171412;
+  --panel: #241f1b;
+  --panel2: #302921;
+  --line: #4c4034;
+  --gold: #d48b57;
+  --green: #a09a78;
+  background-image:
+    radial-gradient(ellipse at 78% 12%, #70452f55, transparent 38%),
+    linear-gradient(125deg, transparent 55%, #4b342126);
+}
+body[data-act='convergence'] .topbar,
+body[data-act='finale'] .topbar {
+  border-bottom-color: #d6b36a55;
+}
+body[data-act='finale'] {
+  --gold: #e5a85a;
+  --red: #b85f54;
+}
+body[data-act='finale'] .story-column {
+  border-top: 1px solid #c06d5255;
+  box-shadow: 0 -12px 40px #a94a2814;
+}
+body[data-race='human'] .setup-layout .intro-panel {
+  background: radial-gradient(circle at 75% 20%, #79bcc11a, transparent 24%);
+}
+body[data-race='elf'] .setup-layout .intro-panel {
+  background: radial-gradient(circle at 75% 20%, #91ad841c, transparent 24%);
+}
+body[data-race='dwarf'] .setup-layout .intro-panel {
+  background: radial-gradient(circle at 75% 20%, #d48b571c, transparent 24%);
+}
 * {
   box-sizing: border-box;
 }
@@ -829,6 +883,18 @@ input {
   overflow: hidden;
   border: 1px solid #c7b47a38;
   background: #151c1a;
+}
+.hero-screen:after {
+  content: '843';
+  position: absolute;
+  right: 28px;
+  top: 26px;
+  z-index: 2;
+  font: 400 46px/1 var(--serif);
+  color: #d6b36a22;
+  letter-spacing: 0.08em;
+  border-bottom: 1px solid #d6b36a33;
+  padding-bottom: 8px;
 }
 .hero-art {
   position: absolute;

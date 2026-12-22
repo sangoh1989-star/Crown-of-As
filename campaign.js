@@ -1219,7 +1219,49 @@
       return;
     }
     if (!field.monsterDefeated) {
-      button('괴물의 흔적을 따라 사냥한다', '전투 후 이 지역에 머물기', () => fightField(field));
+      if (!field.tactic) {
+        button(
+          '매복을 설치해 괴물을 기습한다',
+          '민첩 판정 · 성공 시 전투 시작 전 생명력 25% 손실',
+          () => {
+            const dc = 9 + Math.floor(o.region.level * 0.5);
+            const r = roll('agility', dc);
+            resultLine(r, '매복 준비');
+            field.tactic = r.success ? 'ambush' : 'spotted';
+            showField(
+              field,
+              r.success
+                ? '매복에 성공했습니다. 첫 공격이 유리한 위치에서 시작됩니다.'
+                : '발소리에 괴물이 눈치를 챘습니다. 매복은 들키고 전투는 정상적으로 시작됩니다.'
+            );
+          }
+        );
+        button(
+          '발자국과 흔적을 추적한다',
+          '지력 판정 · 성공 시 전리품과 경험치 보너스',
+          () => {
+            const dc = 8 + Math.floor(o.region.level * 0.45);
+            const r = roll('intelligence', dc);
+            resultLine(r, '괴물 흔적 추적');
+            field.tactic = r.success ? 'track' : 'lost';
+            showField(
+              field,
+              r.success
+                ? '흔적의 방향을 읽었습니다. 적의 습성을 알아내 전리품 보너스 기회를 얻습니다.'
+                : '흐릿한 흔적을 따랐지만 적의 위치는 잡지 못했습니다.'
+            );
+          }
+        );
+      }
+      button(
+        '괴물의 흔적을 따라 정면으로 사냥한다',
+        field.tactic === 'ambush'
+          ? '매복 성공 · 전투 시작 전 적 생명력 25% 감소'
+          : field.tactic === 'track'
+            ? '추적 성공 · 전리품 보너스 확률 상승'
+            : '전투 후 이 지역에 머물기',
+        () => fightField(field)
+      );
     } else {
       log('이 지역을 더 조사하거나, 잠시 쉬거나, 다음 지역으로 이동할 수 있습니다.', 'system');
       if (!field.explored)
@@ -1340,7 +1382,13 @@
       advanceField();
       return;
     }
-    startCombat(id, DATA.monsters[id].name, 'field-won');
+    const opening =
+      field.tactic === 'ambush'
+        ? { damage: 0.25, text: '매복이 성공해 적의 허점을 찔렀습니다.' }
+        : field.tactic === 'track'
+          ? { loot: true }
+        : null;
+    startCombat(id, DATA.monsters[id].name, 'field-won', opening);
   }
   function scoutField(field) {
     exploreField(field);

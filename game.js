@@ -396,6 +396,7 @@ const PROLOGUES = {
   }
 };
 function drawSetup() {
+  document.body.dataset.race = build.race;
   const races = $('#race-options');
   races.replaceChildren();
   for (const [id, r] of Object.entries(DATA.races)) {
@@ -580,7 +581,9 @@ function bumpTier(id) {
 function gainMonsterLoot(monster) {
   const names = [],
     multiplier =
-      (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) * (monster.scale || 1);
+      (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) *
+      (monster.trackBonus ? 1.25 : 1) *
+      (monster.scale || 1);
   if (monster.loot && Math.random() < 0.1 * multiplier) {
     const base = DATA.items[monster.loot] || ITEM_BY_NAME[monster.loot];
     if (base && addItem(monster.loot)) {
@@ -648,6 +651,7 @@ function begin() {
   game.mp = game.maxMp;
   $('#avatar').textContent = raceIcon(game.race);
   $('#setup').classList.add('hidden');
+  applyStoryTheme();
   const prologue = PROLOGUES[game.race];
   $('#prologue-title').textContent = prologue.title;
   $('#prologue-mark').textContent = prologue.mark;
@@ -672,6 +676,33 @@ function advanceMonth() {
 function renderCalendar() {
   $('#calendar-label').textContent =
     `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
+}
+function applyStoryTheme() {
+  if (!game) return;
+  const raceKingdom = { human: 'river', elf: 'leaf', dwarf: 'stone' }[game.race] || 'river';
+  const campaign = game.campaign;
+  const kingdom = campaign?.kingdom || raceKingdom;
+  const name = { river: '세이룬 왕국', leaf: '은잎 왕국', stone: '돌숨 왕국' }[kingdom];
+  let phase = 'childhood';
+  let act = '제1막 · 사라진 별의 기억';
+  if (game.startedJourney) {
+    phase = 'journey';
+    act = '제2막 · 세 왕국의 길';
+  }
+  if (campaign?.kingdom && Object.keys(campaign.completed || {}).length >= 2) {
+    phase = 'convergence';
+    act = '제3막 · 봉인의 조각';
+  }
+  if (game.node === 'finale' || game.node?.startsWith('ending')) {
+    phase = 'finale';
+    act = '최후막 · 봉인 너머';
+  }
+  document.body.dataset.kingdom = kingdom;
+  document.body.dataset.race = game.race || '';
+  document.body.dataset.act = phase;
+  document.body.dataset.actLabel = act;
+  $('#chapter-label').textContent = `${name} · ${act}`;
+  $('#location-kicker').textContent = game.location || name;
 }
 function inventoryEffect(item) {
   return (item.itemLevel ? `아이템 Lv.${item.itemLevel} · ` : '') + inventoryEffectCore(item);
@@ -832,6 +863,7 @@ function renderEquipment() {
   );
 }
 function render() {
+  applyStoryTheme();
   syncEquipmentVitals();
   const stats = $('#stats'),
     derived = derivedStats();
@@ -890,7 +922,7 @@ function render() {
   $('#calendar-label').textContent =
     `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
   $('#location-kicker').textContent = game.location;
-  $('#chapter-label').textContent = game.location;
+  applyStoryTheme();
   renderEquipment();
   renderCombatMeters();
 }
@@ -991,6 +1023,7 @@ function gainXp(n) {
 function scene(id) {
   if (game.age >= 17 && game.startedJourney && id !== 'childAfter') advanceMonth();
   game.node = id;
+  applyStoryTheme();
   combat = null;
   $('#combat-panel').classList.add('hidden');
   const feed = $('#story-feed');
@@ -1217,7 +1250,7 @@ function attackPreview() {
     damage: Math.max(1, Math.floor(3.5 + derived.attack - (combat.defense || 0)))
   };
 }
-function startCombat(monsterId, label, after) {
+function startCombat(monsterId, label, after, opening = null) {
   const m = DATA.monsters[monsterId],
     level = m.level || game.level,
     scale = m.adaptive === false ? 1 : adaptiveScale(level),
@@ -1235,6 +1268,12 @@ function startCombat(monsterId, label, after) {
     label,
     after
   };
+  if (opening?.damage) {
+    const openingDamage = Math.max(1, Math.round(combat.hp * opening.damage));
+    combat.hp = Math.max(1, combat.hp - openingDamage);
+    log(opening.text || `매복을 성공해 적의 생명력을 ${openingDamage} 깎았습니다.`, 'system');
+  }
+  combat.trackBonus = opening?.loot === true;
   const preview = attackPreview(),
     technique =
       { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기';
@@ -1800,6 +1839,7 @@ $('#enter-world').onclick = () => {
   $('#character-sub').textContent = `${DATA.races[game.race].name} · ${DATA.races[game.race].village}`;
   $('#avatar').textContent = raceIcon(game.race);
   render();
+  applyStoryTheme();
   scene('birth');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
