@@ -3461,3 +3461,31 @@ body[data-act='finale'] .story-column {
     opacity: 0 !important;
   }
 }
+
+/* 한국어 어절이 단어 중간에서 끊기지 않도록 제목·서사문에 keep-all 적용 */
+.hero-copy h1,
+.intro-panel h1,
+.prologue-card h1,
+.story-top h1,
+.section-heading h2,
+.world-map-heading strong,
+.story-entry p,
+.intro-copy,
+.prologue-copy p,
+.hero-copy > p:not(.eyebrow),
+.choice-copy strong,
+.choice-copy small,
+.trait-name,
+#nature-desc,
+.card-title,
+.field-label {
+  word-break: keep-all;
+}
+.story-entry p,
+.intro-copy,
+.prologue-copy p,
+.hero-copy > p:not(.eyebrow),
+.choice-copy strong,
+.choice-copy small {
+  overflow-wrap: anywhere;
+}
