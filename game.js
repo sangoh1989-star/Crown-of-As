@@ -134,9 +134,11 @@ const DATA = {
     luck: '행운'
   },
   spells: [
-    { id: 'ember', name: '불씨 탄환', tier: 1, cost: 3, power: 4 },
-    { id: 'frost', name: '서리창', tier: 2, cost: 6, power: 9 },
-    { id: 'starfall', name: '별빛 낙하', tier: 3, cost: 10, power: 16 }
+    // 주문 등급이 오를수록 한 방 위력(scale)이 커지지만 기력 효율은 낮아진다.
+    // 1등급은 값싼 견제기, 2·3등급은 기력이 넉넉할 때 쓰는 결정타로 쓰이도록 조정했다.
+    { id: 'ember', name: '불씨 탄환', tier: 1, cost: 3, power: 4, scale: 1 },
+    { id: 'frost', name: '서리창', tier: 2, cost: 6, power: 10, scale: 1.15 },
+    { id: 'starfall', name: '별빛 낙하', tier: 3, cost: 9, power: 20, scale: 1.3 }
   ],
   monsters: {
     hare: { name: '뿔토끼', hp: 8, attack: 7, xp: 10, loot: '뿔토끼 가죽', drops: ['hpSmall', 'wildHerbs'] },
@@ -305,6 +307,11 @@ for (const [id, level, mult] of [
   ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }]
 ])
   Object.assign(DATA.monsters[id], { level, adaptive: false }, monsterStatsForLevel(level, mult));
+/* ===== 명시적 훅 =====
+ * campaign.js가 scene · startCombat · gainMonsterLoot의 기본 구현을 감싸 확장할 수 있게 한다.
+ * 기존 전역 함수(scene(), startCombat(), gainMonsterLoot())는 그대로 호출할 수 있으며,
+ * 훅이 등록되지 않았으면 아래 기본 구현이 곧바로 실행된다. */
+const GAME_HOOKS = (window.GAME_HOOKS ||= {});
 const $ = s => document.querySelector(s),
   el = (tag, cls, txt) => {
     const n = document.createElement(tag);
@@ -466,7 +473,7 @@ function derivedStats() {
   return {
     attack: Math.max(1, Math.floor(totalStat('might') / 3) + (weapon.attack || 2)),
     defense,
-    magicAttack: Math.max(0, totalStat('intelligence') + Math.floor((weapon.magicPower || 0) * 0.85)),
+    magicAttack: Math.max(0, totalStat('intelligence') + Math.floor(weapon.magicPower || 0)),
     accuracy: accuracyVs(game.level),
     evasion: Math.min(75, Math.max(0, 5 + totalStat('agility') * 0.35)),
     critical: Math.min(75, Math.max(1, 5 + totalStat('agility') * 0.25 + totalStat('luck') * 0.25)),
@@ -579,6 +586,9 @@ function bumpTier(id) {
   return DATA.items[bumped] ? bumped : id;
 }
 function gainMonsterLoot(monster) {
+  return (GAME_HOOKS.gainMonsterLoot || gainMonsterLootImpl)(monster);
+}
+function gainMonsterLootImpl(monster) {
   const names = [],
     multiplier =
       (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) *
@@ -1021,6 +1031,9 @@ function gainXp(n) {
   render();
 }
 function scene(id) {
+  return (GAME_HOOKS.scene || sceneImpl)(id);
+}
+function sceneImpl(id) {
   if (game.age >= 17 && game.startedJourney && id !== 'childAfter') advanceMonth();
   game.node = id;
   applyStoryTheme();
@@ -1251,6 +1264,9 @@ function attackPreview() {
   };
 }
 function startCombat(monsterId, label, after, opening = null) {
+  return (GAME_HOOKS.startCombat || startCombatImpl)(monsterId, label, after, opening);
+}
+function startCombatImpl(monsterId, label, after, opening = null) {
   const m = DATA.monsters[monsterId],
     level = m.level || game.level,
     scale = m.adaptive === false ? 1 : adaptiveScale(level),
@@ -1296,6 +1312,7 @@ function startCombat(monsterId, label, after, opening = null) {
       spell.cost +
       ' 소모 · 마법 등급 ' +
       spell.tier +
+      (spell.scale > 1 ? ' · 위력 ×' + spell.scale : '') +
       '</small></span>';
     b.onclick = () => combatTurn('spell:' + spell.id);
     panel.querySelector('.choices').append(b);
@@ -1437,7 +1454,8 @@ function combatTurn(action) {
     const weapon = equippedItem('weapon'),
       critical = Math.random() * 100 < derived.critical,
       base = spell
-        ? derived.magicAttack + spell.power + Math.floor(Math.random() * 4)
+        ? Math.floor((derived.magicAttack + spell.power) * (spell.scale || 1)) +
+          Math.floor(Math.random() * 4)
         : 2 + Math.floor(Math.random() * 4) + derived.attack,
       triggered = weapon?.specialSkill && Math.random() * 100 < weapon.specialSkill.chance,
       // 어린 시절·순례에서 남긴 선택이 전투에도 되돌아온다
@@ -1469,7 +1487,9 @@ function combatTurn(action) {
             ' · 명중률 90%)'
           : ' (명중률 ' +
             Math.round(accuracy) +
-            '% · 방어력 ' +
+            '%' +
+            (spell ? ' · 주문 ' + spell.name + (spell.scale > 1 ? ' 위력 ×' + spell.scale : '') : '') +
+            ' · 방어력 ' +
             (combat.defense || 0) +
             ' 차감 · d9 보정 ' +
             (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
@@ -1633,7 +1653,14 @@ function ending(text) {
 }
 const SAVE_KEY = 'crown-of-ash-save-v1',
   AUTOSAVE_KEY = 'crown-of-ash-autosave-v1',
-  SCHEMA_VERSION = 3;
+  SCHEMA_VERSION = 3,
+  SLOT_KEYS = {
+    '1': 'crown-of-ash-save-slot-1',
+    '2': 'crown-of-ash-save-slot-2',
+    '3': 'crown-of-ash-save-slot-3'
+  },
+  MANUAL_SLOTS = ['1', '2', '3'],
+  SAVE_SLOT_LABELS = { auto: '자동 저장', '1': '슬롯 1', '2': '슬롯 2', '3': '슬롯 3' };
 /* 런타임에 만들어지는 아이템(보스 유물 등)은 세이브에 함께 저장하고, 불러올 때 다시 등록한다. */
 function registerCustomItem(id, item) {
   DATA.items[id] = item;
@@ -1701,26 +1728,107 @@ function upgradeSavedCharacter(saved) {
   grantNatureMilestones(saved);
   return saved;
 }
+function validSavePayload(data) {
+  return data?.version === 1 && data.game?.name && data.game?.campaign ? data : null;
+}
+function keyForSlot(slotId) {
+  if (slotId === 'auto') return AUTOSAVE_KEY;
+  return SLOT_KEYS[String(slotId)] || null;
+}
 function readSave(key) {
+  if (!key) return null;
   try {
-    const data = JSON.parse(localStorage.getItem(key) || 'null');
-    return data?.version === 1 && data.game?.name && data.game?.campaign ? data : null;
+    return validSavePayload(JSON.parse(localStorage.getItem(key) || 'null'));
   } catch {
     return null;
   }
 }
+function formatSaveTime(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function saveSummary(data, slotId) {
+  const c = data?.game?.campaign || {};
+  return {
+    id: slotId,
+    label: SAVE_SLOT_LABELS[slotId] || String(slotId),
+    auto: slotId === 'auto',
+    exists: Boolean(data),
+    savedAt: data?.savedAt || null,
+    name: data?.game?.name || '',
+    level: data?.game?.level || 1,
+    town: c.currentTown?.name || c.lastTown?.name || data?.game?.location || ''
+  };
+}
+/* 예전 단일 수동 저장 키(crown-of-ash-save-v1)를 빈 수동 슬롯으로 한 번 옮긴다. */
+function migrateLegacySave() {
+  try {
+    const legacy = readSave(SAVE_KEY);
+    if (!legacy) return false;
+    // 빈 수동 슬롯이 있으면 그곳으로 옮긴다. 세 슬롯이 모두 차 있으면 옛 키를 그대로 둔다.
+    const target = MANUAL_SLOTS.find(slot => !localStorage.getItem(SLOT_KEYS[slot]));
+    if (!target) return false;
+    localStorage.setItem(SLOT_KEYS[target], JSON.stringify(legacy));
+    localStorage.removeItem(SAVE_KEY);
+    return true;
+  } catch (error) {
+    console.warn('Legacy save migration failed', error);
+    return false;
+  }
+}
+function listSaves() {
+  migrateLegacySave();
+  return ['auto', ...MANUAL_SLOTS].map(slot => saveSummary(readSave(keyForSlot(slot)), slot));
+}
 function newestSave() {
-  const saves = [readSave(SAVE_KEY), readSave(AUTOSAVE_KEY)].filter(Boolean);
+  migrateLegacySave();
+  const saves = ['auto', ...MANUAL_SLOTS]
+    .map(slot => readSave(keyForSlot(slot)))
+    .filter(Boolean);
   saves.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
   return saves[0] || null;
+}
+function renderSaveSlots() {
+  const host = $('#save-slots');
+  if (!host) return;
+  host.replaceChildren();
+  for (const slot of listSaves()) {
+    const card = el('div', 'save-slot-card' + (slot.exists ? '' : ' empty'));
+    const head = el('div', 'save-slot-head');
+    head.append(el('strong', '', slot.label));
+    head.append(el('small', '', slot.exists ? formatSaveTime(slot.savedAt) : '비어 있음'));
+    card.append(head);
+    card.append(
+      el(
+        'p',
+        'save-slot-meta',
+        slot.exists
+          ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''}`
+          : slot.auto
+            ? '여정 중 마을·갈림길에서 자동으로 저장됩니다'
+            : '여관의 저장 슬롯 관리에서 이 자리에 저장할 수 있습니다'
+      )
+    );
+    if (slot.exists) {
+      const loadButton = el('button', 'save-slot-load', '불러오기');
+      loadButton.type = 'button';
+      loadButton.onclick = () => loadSlot(slot.id);
+      card.append(loadButton);
+    }
+    host.append(card);
+  }
 }
 function updateLoadButton() {
   const button = $('#load-saved');
   if (!button) return;
   button.classList.toggle('hidden', !newestSave());
+  renderSaveSlots();
 }
 function writeSave(key) {
-  if (!game?.campaign?.currentTown) return false;
+  if (!game?.campaign?.currentTown || !key) return false;
   try {
     localStorage.setItem(key, JSON.stringify({ version: 1, savedAt: new Date().toISOString(), game }));
     updateLoadButton();
@@ -1730,45 +1838,68 @@ function writeSave(key) {
     return false;
   }
 }
-function saveCurrentGame() {
-  return writeSave(SAVE_KEY);
+function writeSaveSlot(slotId) {
+  return writeSave(keyForSlot(slotId));
 }
-/* 마을 도착·전투 승리 후 자동 저장. 불러오면 마지막으로 머문 마을에서 이어진다. */
+function saveCurrentGame(slotId = '1') {
+  return writeSaveSlot(slotId);
+}
+/* 마을 도착·갈림길에서 자동 저장. 불러오면 마지막으로 머문 마을 또는 갈림길에서 이어진다. */
 function autoSave() {
   return writeSave(AUTOSAVE_KEY);
 }
-function exportSave() {
+function exportSaveData(data) {
+  if (!validSavePayload(data)) return false;
+  try {
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' }),
+      link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `crown-of-ash-${data.game.name}-Lv${data.game.level}.json`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    return true;
+  } catch (error) {
+    console.warn('Export failed', error);
+    return false;
+  }
+}
+function exportSave(slotId = null) {
+  if (slotId) {
+    const saved = readSave(keyForSlot(slotId));
+    if (saved) return exportSaveData(saved);
+  }
   if (!game?.campaign?.currentTown) return false;
-  const blob = new Blob([JSON.stringify({ version: 1, savedAt: new Date().toISOString(), game })], {
-      type: 'application/json'
-    }),
-    link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = `crown-of-ash-${game.name}-Lv${game.level}.json`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  return true;
+  return exportSaveData({ version: 1, savedAt: new Date().toISOString(), game });
+}
+function parseSaveText(text) {
+  const data = JSON.parse(text);
+  if (!validSavePayload(data)) throw new Error('형식 오류');
+  return data;
 }
 function importSaveText(text) {
   try {
-    const data = JSON.parse(text);
-    if (data?.version !== 1 || !data.game?.name || !data.game?.campaign) throw new Error('형식 오류');
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ ...data, savedAt: new Date().toISOString() }));
+    const data = parseSaveText(text);
+    const emptySlot = MANUAL_SLOTS.find(slot => !readSave(SLOT_KEYS[slot])),
+      target = emptySlot || '1';
+    localStorage.setItem(SLOT_KEYS[target], JSON.stringify({ ...data, savedAt: new Date().toISOString() }));
     updateLoadButton();
-    toast('저장 파일을 가져왔습니다. 불러옵니다.');
-    return loadSavedGame();
+    toast(
+      `저장 파일을 가져와 ${SAVE_SLOT_LABELS[target]}에 ${emptySlot ? '넣었습니다' : '덮어썼습니다'}. 불러옵니다.`
+    );
+    return loadSavedGame(data);
   } catch (error) {
     toast('저장 파일을 읽을 수 없습니다. 이 게임에서 내보낸 JSON 파일인지 확인해 주세요.');
     return false;
   }
 }
-function loadSavedGame() {
+function loadSavedGame(payload = null) {
   try {
-    const data = newestSave();
+    const data = payload || newestSave();
     if (!data) throw new Error('저장 자료를 읽을 수 없습니다.');
-    game = upgradeSavedCharacter(data.game);
+    // 읽어 온 객체를 직접 고치지 않도록 복제한 뒤 예전 저장 형식을 보정한다.
+    game = upgradeSavedCharacter(JSON.parse(JSON.stringify(data.game)));
     combat = null;
     $('#hero').classList.add('hidden');
     $('#setup').classList.add('hidden');
@@ -1791,9 +1922,32 @@ function loadSavedGame() {
     return false;
   }
 }
+function loadSlot(slotId) {
+  const data = readSave(keyForSlot(slotId));
+  if (!data) {
+    toast('이 슬롯에는 저장된 게임이 없습니다.');
+    return false;
+  }
+  return loadSavedGame(data);
+}
 window.saveCurrentGame = saveCurrentGame;
 window.autoSave = autoSave;
 window.exportSave = exportSave;
+window.GAME_HOOKS = Object.assign(window.GAME_HOOKS || {}, {
+  base: { scene: sceneImpl, startCombat: startCombatImpl, gainMonsterLoot: gainMonsterLootImpl }
+});
+window.CROWN_SAVES = {
+  list: listSaves,
+  latest: newestSave,
+  save: saveCurrentGame,
+  writeSlot: writeSaveSlot,
+  loadSlot,
+  exportSlot: exportSave,
+  exportCurrent: () => exportSave(),
+  importText: importSaveText,
+  formatTime: formatSaveTime,
+  migrate: migrateLegacySave
+};
 function reset() {
   $('#game').classList.add('hidden');
   $('#prologue').classList.add('hidden');
@@ -1806,6 +1960,7 @@ function reset() {
     .forEach(panel => panel.classList.toggle('hidden', panel.dataset.view !== 'overview'));
   game = null;
   combat = null;
+  updateLoadButton();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   drawSetup();
 }
@@ -1816,7 +1971,16 @@ function toast(s) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
 }
-$('#load-saved').onclick = loadSavedGame;
+$('#load-saved').onclick = () => loadSavedGame();
+$('#toggle-save-slots')?.addEventListener('click', () => {
+  const host = $('#save-slots'),
+    button = $('#toggle-save-slots');
+  if (!host) return;
+  const hidden = host.classList.toggle('hidden');
+  button.setAttribute('aria-expanded', String(!hidden));
+  button.textContent = hidden ? '저장 슬롯 보기' : '저장 슬롯 접기';
+  if (!hidden) renderSaveSlots();
+});
 $('#import-save').onclick = () => $('#import-file').click();
 $('#import-file').onchange = event => {
   const file = event.target.files?.[0];

@@ -6,7 +6,7 @@
     <meta name="description" content="세 종족의 성장과 선택을 따라가는 한국어 브라우저 텍스트 RPG" />
     <meta name="theme-color" content="#101714" />
     <title>크라운 오브 애쉬 — 서약의 길</title>
-    <link rel="stylesheet" href="style.css?v=19" />
+    <link rel="stylesheet" href="style.css?v=20" />
   </head>
   <body>
     <div class="shell">
@@ -27,8 +27,18 @@
             <h1>꺼진 별 아래서<br /><em>새 시대의 서약을 세워라</em></h1>
             <p>세 종족의 기억은 같은 재난으로 이어지고, 세 왕국의 길은 서로 다른 풍경과 시험을 품고 있다.</p>
             <button id="start-adventure" class="primary-button">모험을 시작한다 <span>→</span></button
-            ><button id="load-saved" class="primary-button hidden">저장된 게임 불러오기 <span>↶</span></button
-            ><button id="import-save" class="text-button hero-link" type="button">저장 파일 가져오기</button
+            ><button id="load-saved" class="primary-button hidden">최근 저장 불러오기 <span>↶</span></button
+            ><button
+              id="toggle-save-slots"
+              class="text-button hero-link hero-slot-toggle"
+              type="button"
+              aria-expanded="false"
+              aria-controls="save-slots"
+            >
+              저장 슬롯 보기
+            </button>
+            <div id="save-slots" class="save-slots hidden" aria-label="저장 슬롯 목록"></div>
+            <button id="import-save" class="text-button hero-link" type="button">저장 파일 가져오기</button
             ><input id="import-file" type="file" accept="application/json,.json" hidden /><small
               >이야기는 당신의 선택과 주사위에 따라 달라집니다</small
             >
@@ -182,9 +192,9 @@
       </main>
       <div id="toast" class="toast" role="status"></div>
     </div>
-    <script src="game.js?v=27"></script>
-    <script src="world-content.js?v=17"></script>
-    <script src="campaign.js?v=22"></script>
-    <script src="story-events.js?v=2"></script>
+    <script src="game.js?v=28"></script>
+    <script src="world-content.js?v=18"></script>
+    <script src="campaign.js?v=23"></script>
+    <script src="story-events.js?v=3"></script>
   </body>
 </html>
