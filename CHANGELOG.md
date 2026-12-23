@@ -27,8 +27,11 @@
 - 플레이어 쪽(왼쪽 24%)에서 `-N` / `방어 -N` 숫자가 떠오르고, 내 생명력·기력 막대(`.combat-player-vitals.is-hurt`)가 흔들리며 붉게 번쩍인다. 회피 시 `is-evade`와 “회피” 숫자, 푸른 막대 광채.
 
 **캐시 버스팅·문서**
-- `index.html` `?v=` 갱신: `style.css` 26→27, `game.js` 33→34 (`world-content.js` 19, `campaign.js` 26, `story-events.js` 5는 변경 없음). `V43_APP_VERSION = '0.4.6'`.
+- `index.html` `?v=` 갱신: `style.css` 26→28, `game.js` 33→35 (`world-content.js` 19, `campaign.js` 26, `story-events.js` 5는 변경 없음). `V43_APP_VERSION = '0.4.6'`.
 - `README.md`에 0.4.6 항목을 추가했다.
+
+**이펙트 정렬 (`updateCombatStageArtBox`)**
+- 전투 일러스트는 `object-fit: contain`으로 액자 가운데에 그려지므로, 실제 그림 영역을 `--art-l/t/w/h` CSS 변수로 계산해 베기·충격 섬광·발톱 자국·파편·플로팅 숫자의 기준을 그림 안(주인공 왼쪽 25%, 몬스터 오른쪽 70%)으로 맞췄다. 창 너비가 달라지거나 모바일 세로 화면에서도 이펙트가 그림을 벗어나지 않는다.
 
 ## 0.4.5 — 몬스터 등급·구간 체계 재설계 및 등급별 전투 일러스트 추가
 
