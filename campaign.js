@@ -2920,6 +2920,7 @@
   };
   window.CROWN_CAMPAIGN = {
     open: openCampaign,
+    mapHtml: buildWorldMap,
     resumeSaved() {
       const c = ensureCampaign(),
         townId = c.currentTown?.id || c.lastTown?.id,

@@ -659,7 +659,7 @@ function begin() {
   syncEquipmentVitals();
   game.hp = game.maxHp;
   game.mp = game.maxMp;
-  $('#avatar').textContent = raceIcon(game.race);
+  updateHudPortrait();
   $('#setup').classList.add('hidden');
   applyStoryTheme();
   const prologue = PROLOGUES[game.race];
@@ -2146,6 +2146,18 @@ function writeSave(key) {
 function writeSaveSlot(slotId) {
   return writeSave(keyForSlot(slotId));
 }
+function deleteSaveSlot(slotId) {
+  const key = keyForSlot(slotId);
+  if (!key) return false;
+  try {
+    localStorage.removeItem(key);
+    updateLoadButton();
+    return true;
+  } catch (error) {
+    console.warn('Delete failed', error);
+    return false;
+  }
+}
 function saveCurrentGame(slotId = '1') {
   return writeSaveSlot(slotId);
 }
@@ -2214,7 +2226,7 @@ function loadSavedGame(payload = null) {
     $('#character-title').textContent = game.name;
     $('#character-sub').textContent =
       (DATA.races[game.race]?.name || '여행자') + ' · ' + (DATA.races[game.race]?.village || '');
-    $('#avatar').textContent = raceIcon(game.race);
+    updateHudPortrait();
     render();
     if (window.CROWN_CAMPAIGN?.resumeSaved) window.CROWN_CAMPAIGN.resumeSaved();
     else scene(game.node || 'birth');
@@ -2307,7 +2319,7 @@ $('#enter-world').onclick = () => {
   $('#game').classList.remove('hidden');
   $('#character-title').textContent = game.name;
   $('#character-sub').textContent = `${DATA.races[game.race].name} · ${DATA.races[game.race].village}`;
-  $('#avatar').textContent = raceIcon(game.race);
+  updateHudPortrait();
   render();
   applyStoryTheme();
   scene('birth');
@@ -2333,7 +2345,9 @@ document.querySelectorAll('.journal-tab').forEach(tab =>
       .forEach(panel => panel.classList.toggle('hidden', panel.dataset.view !== tab.dataset.panel));
   })
 );
-$('#close-equipment').onclick = () => document.querySelector('.journal-tab[data-panel="overview"]').click();
+const v43CloseEquipment = $('#close-equipment');
+if (v43CloseEquipment)
+  v43CloseEquipment.onclick = () => document.querySelector('.journal-tab[data-panel="overview"]')?.click();
 
 /* ===== 키보드 단축키: 숫자 1~9로 선택지 고르기 ===== */
 function choiceButtons(root) {
@@ -2364,7 +2378,11 @@ function numberChoices() {
 new MutationObserver(numberChoices).observe($('#game'), { childList: true, subtree: true });
 document.addEventListener('keydown', event => {
   if (event.ctrlKey || event.metaKey || event.altKey || !/^[1-9]$/.test(event.key)) return;
-  if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || $('#game').classList.contains('hidden'))
+  if (
+    /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) ||
+    $('#game').classList.contains('hidden') ||
+    document.body.classList.contains('overlay-open')
+  )
     return;
   const button = choiceButtons(activeChoiceRoot())[Number(event.key) - 1];
   if (button && !button.disabled) {
@@ -2372,3 +2390,643 @@ document.addEventListener('keydown', event => {
     button.click();
   }
 });
+
+/* ============================================================
+   0.4.3 — 풀스크린 중세 RPG 인터페이스
+   - 장면 배경 자동 전환 · 좌상단 캐릭터 HUD · 우상단 아이콘 메뉴
+   - 상태/능력치 · 인벤토리/장비 · 퀘스트 · 지도 · 설정 통합 오버레이
+   - 기존 render()/log()를 감싸 실제 game 상태와 실시간 연동한다
+   ============================================================ */
+const V43_SCENES = {
+  hero_ruins: 'assets/scenes/hero_ruins.jpg',
+  kingdom_leaf: 'assets/scenes/kingdom_leaf.jpg',
+  kingdom_stone: 'assets/scenes/kingdom_stone.jpg',
+  finale_grave: 'assets/scenes/finale_grave.jpg'
+};
+const V43_PORTRAITS = {
+  human: 'assets/portraits/human.jpg',
+  elf: 'assets/portraits/elf.jpg',
+  dwarf: 'assets/portraits/dwarf.jpg'
+};
+const V43_APP_VERSION = '0.4.3';
+const V43_TABS = {
+  status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
+  inventory: { eyebrow: 'INVENTORY', title: '인벤토리 · 장비' },
+  quest: { eyebrow: 'QUEST JOURNAL', title: '퀘스트 · 일지' },
+  map: { eyebrow: 'WORLD MAP', title: '세이룬 대륙도' },
+  settings: { eyebrow: 'SETTINGS', title: '설정 · 저장 슬롯' }
+};
+const V43_KINGDOM_BY_RACE = { human: 'river', elf: 'leaf', dwarf: 'stone' };
+const V43_EVENT_BY_KINGDOM = { river: 'dragon', leaf: 'forest', stone: 'forge' };
+const V43_EVENT_TITLES = { forest: '잎새 아래의 문', forge: '산의 심장', dragon: '새끼 용의 둥지' };
+const V43_EVENT_PLACES = {
+  forest: '은잎 왕국 · 아르실라',
+  forge: '돌숨 왕국 · 돌심장 성도',
+  dragon: '세이룬 왕국 · 세이룬 왕도'
+};
+const V43_EVENT_RESULT = { outwit: '지략으로 해결', fought: '전투로 해결', failed: '불완전한 해결' };
+const V43_FLAGS = [
+  ['map', '별자리 지도', '어릴 적 여행자의 지도에서 봉인의 문양을 읽음 · 판정 +2'],
+  ['trust', '촌장의 신뢰', '마을 사람들과 쌓은 믿음 · 상점 우대 · 판정 +2'],
+  ['goblins', '고블린 표식', '발자국 추적 성공 · 고블린 약점 · 판정 +2'],
+  ['villagers', '구해 낸 사람들', '남쪽 농가 대피 성공 · 결전 회복 물약 · 판정 +2'],
+  ['relic', '봉인의 조각', '숲과 산의 봉인 조각 · 나르벨 생명력 −10%'],
+  ['dragon', '재비늘 용의 맹세', '용의 사슬 해방 · 결전 첫 반격 무효']
+];
+const V43_ROUTE_LABEL = { explore: '탐험 루트 · 북쪽 돌문', guard: '수호 루트 · 남쪽 마을' };
+let v43SceneKey = '';
+let v43ActiveLayer = 0;
+let v43Tab = 'status';
+let v43Log = [];
+let v43ReduceMotion = false;
+
+function updateHudPortrait() {
+  const race = game?.race && DATA.races[game.race] ? game.race : build.race;
+  const src = V43_PORTRAITS[race] || V43_PORTRAITS.human;
+  const name = DATA.races[race]?.name || '여행자';
+  for (const sel of ['#avatar', '#status-portrait']) {
+    const img = $(sel);
+    if (!img) continue;
+    if (img.tagName === 'IMG') {
+      if (img.getAttribute('src') !== src) img.src = src;
+      img.alt = `${name} 주인공 초상화`;
+    }
+  }
+}
+
+/* ---------- 장면 배경 ---------- */
+function v43SceneForState() {
+  if (!game) return 'hero_ruins';
+  const phase = document.body.dataset.act;
+  const kingdom = game.campaign?.kingdom || V43_KINGDOM_BY_RACE[game.race] || 'river';
+  if (phase === 'finale' || game.node === 'finale' || String(game.node || '').startsWith('ending'))
+    return 'finale_grave';
+  if (kingdom === 'leaf') return 'kingdom_leaf';
+  if (kingdom === 'stone') return 'kingdom_stone';
+  return 'hero_ruins';
+}
+function v43SetScene(key) {
+  if (key === v43SceneKey) return;
+  const first = !v43SceneKey;
+  v43SceneKey = key;
+  const layers = [...document.querySelectorAll('#game .scene-layer')];
+  if (layers.length) {
+    v43ActiveLayer = first ? 0 : 1 - v43ActiveLayer;
+    layers.forEach((layer, i) => {
+      if (i === v43ActiveLayer) layer.style.backgroundImage = `url("${V43_SCENES[key]}")`;
+      layer.classList.toggle('is-active', i === v43ActiveLayer);
+    });
+  }
+  const frame = $('#scene-frame-img');
+  if (frame && frame.getAttribute('src') !== V43_SCENES[key]) frame.src = V43_SCENES[key];
+}
+
+/* ---------- 손목 은빛 고리 · 에하드의 마안 ---------- */
+function v43RelicStates() {
+  const flags = game.flags || {};
+  const ending = game.endingKind || '';
+  let ringTitle, ringDesc, eyeTitle, eyeDesc;
+  if (ending === 'echad') {
+    ringTitle = '완전히 맞물린 은빛 고리';
+    ringDesc = '마안의 파편과 완전히 맞물려 심안이 열렸습니다. 다음 천 년의 에하드를 잇는 징표입니다.';
+  } else if (ending === 'seal') {
+    ringTitle = '잿빛 심장에 새긴 고리';
+    ringDesc = '은빛 고리를 잿빛 심장에 바쳐 드래곤의 알을 다시 깊은 잠에 들였습니다.';
+  } else if (ending === 'oath') {
+    ringTitle = '서약을 이은 고리';
+    ringDesc = '500년 전의 오해를 풀고 세 왕국의 서약을 잇는 열쇠가 되었습니다.';
+  } else if (flags.relic) {
+    ringTitle = '봉인의 조각에 공명하는 고리';
+    ringDesc = '숲과 산에서 모은 봉인의 조각이 가까이 오면 미지근하게 빛납니다.';
+  } else if (game.startedJourney) {
+    ringTitle = '미지근해진 은빛 고리';
+    ringDesc = '성년의 길에 들어서자 고리가 미지근해졌습니다. 마안의 파편이 당신을 깨우려는 듯합니다.';
+  } else {
+    ringTitle = '희미한 은빛 고리';
+    ringDesc = '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고 아무도 모릅니다.';
+  }
+  if (ending === 'echad') {
+    eyeTitle = '심안 개안 — 온 세상을 보는 눈';
+    eyeDesc = '두 눈에 심안이 열려 언제 어디에나 존재하는 자의 시야가 펼쳐집니다.';
+  } else if (flags.relic) {
+    eyeTitle = '마안의 파편과 공명';
+    eyeDesc = '봉인의 조각과 맞물려 마안의 파편이 깨어나고 있습니다. 심안의 기척이 눈앞을 스칩니다.';
+  } else if (flags.map || game.route === 'explore') {
+    eyeTitle = '별의 기록을 읽는 기척';
+    eyeDesc = flags.map
+      ? '어린 시절 읽은 별자리 지도와 ‘에하드의 눈’ 문양이 마안과 같은 결이었습니다.'
+      : '돌문 아래에서 읽은 별의 기록이 룬의 배열과 닮아 있습니다.';
+  } else {
+    eyeTitle = '잠들어 있음';
+    eyeDesc = '천 년 전 ‘만물의 현자’ 에하드가 남긴 마안의 파편은 아직 깨어나지 않았습니다.';
+  }
+  return { ringTitle, ringDesc, eyeTitle, eyeDesc };
+}
+
+/* ---------- 삼왕국 우호도 (실제 진행·사건·플래그에서 계산) ---------- */
+function v43StandingFor(id) {
+  const c = game.campaign || {};
+  const flags = game.flags || {};
+  const ev = flags.events || {};
+  const home = V43_KINGDOM_BY_RACE[game.race];
+  let score = 0;
+  const basis = [];
+  if (c.completed?.[id]) {
+    score += 55;
+    basis.push('왕국 순례 완료');
+  } else if (c.kingdom === id) {
+    score += 22;
+    basis.push('순례 진행 중');
+  }
+  const evv = ev[V43_EVENT_BY_KINGDOM[id]];
+  if (evv === 'outwit') {
+    score += 30;
+    basis.push(V43_EVENT_RESULT[evv]);
+  } else if (evv === 'fought') {
+    score += 22;
+    basis.push(V43_EVENT_RESULT[evv]);
+  } else if (evv === 'failed') {
+    score += 8;
+    basis.push(V43_EVENT_RESULT[evv]);
+  }
+  if (id === home) {
+    score += 8;
+    basis.push('고향의 혈통');
+    if (flags.trust) {
+      score += 6;
+      basis.push('촌장의 신뢰');
+    }
+    if (game.route === 'guard') {
+      score += 5;
+      basis.push('남쪽 농가를 지킴');
+    } else if (game.route === 'explore') {
+      score += 5;
+      basis.push('북쪽 돌문을 탐험');
+    }
+  }
+  if (id === 'river' && flags.dragon) {
+    score += 8;
+    basis.push('재비늘 용의 맹세');
+  }
+  return { score: Math.min(100, score), basis };
+}
+
+/* ---------- 퀘스트 / 일지 ---------- */
+function v43Objective() {
+  const c = game.campaign || {};
+  const W = window.CROWN_WORLD;
+  const ev = game.flags?.events || {};
+  const done = W ? W.kingdoms.filter(k => c.completed?.[k.id]).map(k => k.name) : [];
+  const remain = W ? W.kingdoms.filter(k => !c.completed?.[k.id]).map(k => k.name) : [];
+  const lines = [];
+  let title = '';
+  if (game.endingKind || String(game.node || '').startsWith('ending')) {
+    title = `결말 · ${ENDING_LABELS[game.endingKind] || '연대기의 끝'}`;
+    lines.push('새로운 인물로 다시 시작하면 다른 선택의 연대기를 쓸 수 있습니다.');
+  } else if (game.node === 'finale' || document.body.dataset.act === 'finale') {
+    title = '최후막 · 잿빛 심장의 문';
+    lines.push('태초의 산 정상 ‘신들의 무덤’ 아래에서 잿빛 심장이 고동칩니다.');
+    lines.push('문지기 마족 나르벨과 맞서 봉인 수호 · 500년 만의 서약 · 에하드의 계승 중 하나를 고릅니다.');
+  } else if (game.startedJourney && c.currentTown) {
+    const town = c.currentTown;
+    title = `제2막 · ${town.name} 순례`;
+    const left = Math.max(0, (c.fieldTarget || 10) - (c.fieldStep || 0));
+    if (c.dungeon) lines.push(`${c.dungeon.name} 지하 ${c.dungeon.floor}층 탐험 중 — 5층의 보스를 노릴 수 있습니다.`);
+    else if (c.currentField) lines.push(`『${c.currentField.name}』 탐색 중 · 다음 마을까지 필드 ${left}곳 남음`);
+    else lines.push(`『${town.name}』에서 여관 · 상점 · 광장을 이용하고, 다음 마을까지 필드 ${left}곳을 지나세요.`);
+    if (remain.length) lines.push(`남은 왕국: ${remain.join(', ')}`);
+    if (done.length) lines.push(`순례를 마친 왕국: ${done.join(', ')}`);
+    const evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
+    lines.push(`세 수도 사건 ${evDone} / 3`);
+  } else if (game.startedJourney) {
+    title = '제2막 · 세 왕국의 길';
+    lines.push('성년의 첫 길을 지나 세 왕국의 국경으로 향합니다.');
+    lines.push(`걸어온 필드 ${c.visitedFields || 0}곳 · 순례를 마친 왕국 ${done.length}개`);
+    if (!c.kingdom) lines.push('세 왕국 중 첫 순례길을 고르세요.');
+  } else {
+    title =
+      game.node === 'birth'
+        ? '유년기 · 첫 울음'
+        : game.node === 'child'
+          ? '유년기 · 다섯 살'
+          : game.node === 'child2'
+            ? '유년기 · 열두 살'
+            : '성년 · 떠나는 날';
+    const goalByNode = {
+      birth: '시간의 흐름을 받아들여 다섯 살이 됩니다.',
+      child: '우물가의 여행자와 별자리 지도 — 지도 · 신뢰 중 한 갈래를 고릅니다.',
+      child2: '갈라진 발자국을 쫓아 첫 야생의 시험을 지납니다.',
+      childAfter: '성년이 되어 탐험 루트(북쪽 돌문) 또는 수호 루트(남쪽 마을)를 고릅니다.'
+    };
+    lines.push(goalByNode[game.node] || '유년기의 기억을 따라 이야기를 이어 갑니다.');
+    lines.push(`쌓인 경험 ${game.xp} / ${game.xpNext} · 은화 ${game.gold}`);
+  }
+  return { title, lines };
+}
+
+/* ---------- 지표 갱신 ---------- */
+function v43SetText(sel, text) {
+  const node = $(sel);
+  if (node) node.textContent = text;
+}
+function v43RefreshStatus() {
+  if (!game) return;
+  const race = DATA.races[game.race] || {};
+  const nature = DATA.natures[game.nature] || {};
+  v43SetText('#status-name', game.name);
+  v43SetText('#status-identity', `${race.name || '여행자'} · ${race.village || ''} · 모험가`);
+  v43SetText('#status-gold', String(game.gold));
+  const hpBar = $('#status-hp-bar'),
+    mpBar = $('#status-mp-bar');
+  if (hpBar) hpBar.style.width = `${Math.max(0, Math.min(100, (game.hp / game.maxHp) * 100))}%`;
+  if (mpBar) mpBar.style.width = `${Math.max(0, Math.min(100, (game.mp / game.maxMp) * 100))}%`;
+  v43SetText('#status-hp-text', `${game.hp} / ${game.maxHp}`);
+  v43SetText('#status-mp-text', `${game.mp} / ${game.maxMp}`);
+  v43SetText('#status-location', game.location || race.village || '');
+  v43SetText('#status-act', document.body.dataset.actLabel || '');
+  v43SetText('#status-nature', nature.name || '');
+  v43SetText('#hud-level', `Lv. ${game.level}`);
+  v43SetText('#character-sub', `${race.name || '여행자'} · 모험가`);
+  const hxp = $('#hud-xp-bar');
+  if (hxp) hxp.style.width = `${Math.max(0, Math.min(100, (game.xp / game.xpNext) * 100))}%`;
+}
+function v43RefreshRelics() {
+  const { ringTitle, ringDesc, eyeTitle, eyeDesc } = v43RelicStates();
+  v43SetText('#ring-title', ringTitle);
+  v43SetText('#ring-desc', ringDesc);
+  v43SetText('#eye-title', eyeTitle);
+  v43SetText('#eye-desc', eyeDesc);
+  v43SetText('#inv-ring-title', ringTitle);
+  v43SetText('#inv-ring-desc', ringDesc);
+  v43SetText('#inv-eye-title', eyeTitle);
+  v43SetText('#inv-eye-desc', eyeDesc);
+}
+function v43RefreshStandings() {
+  const host = $('#kingdom-standings');
+  if (!host || !window.CROWN_WORLD) return;
+  host.replaceChildren();
+  for (const kingdom of window.CROWN_WORLD.kingdoms) {
+    const st = v43StandingFor(kingdom.id);
+    const card = el('div', 'standing-card');
+    const head = el('div', 'standing-head');
+    head.append(el('strong', '', kingdom.name), el('b', '', `우호도 ${st.score}`));
+    const track = el('div', 'standing-track');
+    const fill = el('i');
+    fill.style.width = `${st.score}%`;
+    track.append(fill);
+    card.append(
+      head,
+      track,
+      el('small', 'standing-basis', st.basis.length ? st.basis.join(' · ') : '아직 쌓인 인연이 없습니다')
+    );
+    host.append(card);
+  }
+}
+function v43RefreshCharms() {
+  const host = $('#charm-list');
+  if (!host) return;
+  const groups = ['퀘스트', '탐험품', '이야기'];
+  const items = game.inventory.filter(stack => groups.includes((DATA.items[stack.id] || stack).group));
+  host.replaceChildren();
+  if (!items.length) {
+    host.append(el('p', 'inventory-empty', '아직 지닌 상징품이 없습니다. 퀘스트 품목을 얻으면 여기에 표시됩니다.'));
+    return;
+  }
+  for (const stack of items) {
+    const item = DATA.items[stack.id] || stack;
+    const chip = el('div', 'charm-chip');
+    chip.append(el('strong', '', item.name), el('small', '', `${item.group || '상징품'} · 수량 ${stack.count}`));
+    host.append(chip);
+  }
+}
+function v43RefreshQuest() {
+  if (!game) return;
+  const obj = v43Objective();
+  const objHost = $('#quest-objective');
+  if (objHost) {
+    objHost.replaceChildren();
+    objHost.append(el('strong', 'quest-objective-title', obj.title));
+    for (const line of obj.lines) objHost.append(el('p', '', line));
+  }
+  const evHost = $('#quest-events');
+  if (evHost) {
+    const ev = game.flags?.events || {};
+    evHost.replaceChildren();
+    for (const key of ['forest', 'forge', 'dragon']) {
+      const card = el('article', 'event-card' + (ev[key] ? ' done' : ''));
+      card.append(
+        el('span', 'event-state', V43_EVENT_RESULT[ev[key]] || '미완료'),
+        el('strong', '', V43_EVENT_TITLES[key]),
+        el('small', '', V43_EVENT_PLACES[key])
+      );
+      evHost.append(card);
+    }
+  }
+  const flagHost = $('#quest-flags');
+  if (flagHost) {
+    flagHost.replaceChildren();
+    for (const [key, label, hint] of V43_FLAGS) {
+      const on = Boolean(game.flags?.[key]);
+      const chip = el('div', 'flag-chip' + (on ? ' on' : ''));
+      chip.append(el('strong', '', `${on ? '◈' : '◇'} ${label}`), el('small', '', hint));
+      flagHost.append(chip);
+    }
+    const routeChip = el('div', 'flag-chip' + (game.route ? ' on' : ''));
+    routeChip.append(
+      el('strong', '', `${game.route ? '◈' : '◇'} 루트: ${V43_ROUTE_LABEL[game.route] || '미선택'}`),
+      el('small', '', '성년의 첫 선택 — 판정 보너스와 결말 후일담에 반영됩니다')
+    );
+    flagHost.append(routeChip);
+    if (game.endingKind) {
+      const eChip = el('div', 'flag-chip on');
+      eChip.append(
+        el('strong', '', `◈ 결말: ${ENDING_LABELS[game.endingKind] || game.endingKind}`),
+        el('small', '', '세 갈래 결말 기록')
+      );
+      flagHost.append(eChip);
+    }
+  }
+  const logHost = $('#quest-log');
+  if (logHost) {
+    logHost.replaceChildren();
+    const entries = v43Log.slice(-40);
+    if (!entries.length) logHost.append(el('li', 'quest-log-empty', '아직 기록이 없습니다.'));
+    for (const entry of entries)
+      logHost.append(el('li', 'quest-log-line' + (entry.kind === 'system' ? ' system' : ''), entry.text));
+    logHost.scrollTop = logHost.scrollHeight;
+  }
+}
+function v43RefreshMap() {
+  const host = $('#overlay-map');
+  if (!host) return;
+  const html = window.CROWN_CAMPAIGN?.mapHtml?.();
+  host.innerHTML = html || '<p class="inventory-empty">세계지도를 불러올 수 없습니다.</p>';
+  v43SetText(
+    '#map-current',
+    game
+      ? `현재 위치 · ${game.location || '세이룬 대륙'}${
+          game.campaign?.currentTown ? ` (${game.campaign.currentTown.name})` : ''
+        }`
+      : ''
+  );
+}
+
+/* ---------- 설정 · 저장 슬롯 ---------- */
+function v43RenderOverlaySaves() {
+  const host = $('#overlay-save-slots');
+  if (!host || !window.CROWN_SAVES) return;
+  const saves = window.CROWN_SAVES.list();
+  host.replaceChildren();
+  for (const slot of saves) {
+    const card = el('div', 'osave-card' + (slot.exists ? '' : ' empty') + (slot.auto ? ' auto' : ''));
+    const head = el('div', 'osave-head');
+    head.append(
+      el('strong', '', slot.label),
+      el('small', '', slot.exists ? window.CROWN_SAVES.formatTime(slot.savedAt) : '비어 있음')
+    );
+    const meta = el(
+      'p',
+      'osave-meta',
+      slot.exists
+        ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''}`
+        : slot.auto
+          ? '마을 · 갈림길에서 자동으로 저장됩니다'
+          : '이 슬롯에 현재 여정을 저장할 수 있습니다'
+    );
+    const actions = el('div', 'osave-actions');
+    if (!slot.auto) {
+      const saveBtn = el('button', 'osave-btn primary', slot.exists ? '덮어쓰기 저장' : '저장');
+      saveBtn.type = 'button';
+      saveBtn.onclick = () => {
+        const ok = window.CROWN_SAVES.writeSlot(slot.id);
+        toast(
+          ok
+            ? `${slot.label}에 여정을 저장했습니다.`
+            : '저장할 수 없습니다. 마을이나 갈림길에 선 뒤 다시 시도해 주세요.'
+        );
+        v43RenderOverlaySaves();
+      };
+      actions.append(saveBtn);
+    }
+    if (slot.exists) {
+      const loadBtn = el('button', 'osave-btn', '불러오기');
+      loadBtn.type = 'button';
+      loadBtn.onclick = () => {
+        v43CloseOverlay();
+        loadSlot(slot.id);
+      };
+      const expBtn = el('button', 'osave-btn', '내보내기');
+      expBtn.type = 'button';
+      expBtn.onclick = () => {
+        const ok = window.CROWN_SAVES.exportSlot(slot.id);
+        toast(ok ? `${slot.label}의 저장 파일을 내려받았습니다.` : '내보내기에 실패했습니다.');
+      };
+      const delBtn = el('button', 'osave-btn danger', '삭제');
+      delBtn.type = 'button';
+      delBtn.dataset.confirm = '0';
+      delBtn.onclick = () => {
+        if (delBtn.dataset.confirm !== '1') {
+          delBtn.dataset.confirm = '1';
+          delBtn.textContent = '한 번 더 누르면 삭제';
+          return;
+        }
+        const ok = deleteSaveSlot(slot.id);
+        toast(ok ? `${slot.label}의 저장을 삭제했습니다.` : '삭제에 실패했습니다.');
+        v43RenderOverlaySaves();
+      };
+      actions.append(loadBtn, expBtn, delBtn);
+    }
+    card.append(head, meta, actions);
+    host.append(card);
+  }
+}
+function v43SetReduceMotion(on, silent = false) {
+  v43ReduceMotion = Boolean(on);
+  document.body.classList.toggle('reduce-motion', v43ReduceMotion);
+  if (!silent) {
+    try {
+      localStorage.setItem('crown-of-ash-reduce-motion', v43ReduceMotion ? '1' : '0');
+    } catch (error) {
+      /* 저장 공간을 쓸 수 없으면 이번 화면에만 적용한다 */
+    }
+  }
+  const toggle = $('#setting-reduce-motion');
+  if (toggle) toggle.checked = v43ReduceMotion;
+}
+function v43RefreshSettings() {
+  v43RenderOverlaySaves();
+  v43SetText(
+    '#settings-version',
+    `크라운 오브 애쉬 ${V43_APP_VERSION} · 저장 형식 v${SCHEMA_VERSION} · 모션 ${v43ReduceMotion ? '줄임' : '기본'}`
+  );
+  const toggle = $('#setting-reduce-motion');
+  if (toggle) toggle.checked = v43ReduceMotion;
+}
+
+/* ---------- 통합 오버레이 ---------- */
+function v43IsOverlayOpen() {
+  const overlay = $('#overlay');
+  return Boolean(overlay) && !overlay.hidden;
+}
+function v43ApplyTab() {
+  const meta = V43_TABS[v43Tab] || V43_TABS.status;
+  v43SetText('#overlay-title', meta.title);
+  v43SetText('#overlay-eyebrow', meta.eyebrow);
+  document.querySelectorAll('.overlay-tab').forEach(tab => {
+    const on = tab.dataset.tab === v43Tab;
+    tab.classList.toggle('is-active', on);
+    tab.setAttribute('aria-selected', String(on));
+  });
+  document.querySelectorAll('.overlay-pane').forEach(pane => {
+    pane.classList.toggle('hidden', pane.dataset.pane !== v43Tab);
+  });
+  if (v43Tab === 'quest') v43RefreshQuest();
+  else if (v43Tab === 'map') v43RefreshMap();
+  else if (v43Tab === 'settings') v43RefreshSettings();
+}
+function v43OpenOverlay(tab = 'status') {
+  const overlay = $('#overlay');
+  if (!overlay || $('#game').classList.contains('hidden')) return;
+  v43Tab = V43_TABS[tab] ? tab : 'status';
+  overlay.hidden = false;
+  document.body.classList.add('overlay-open');
+  requestAnimationFrame(() => overlay.classList.add('is-open'));
+  v43ApplyTab();
+  v43RefreshStatus();
+  v43RefreshRelics();
+  v43RefreshStandings();
+  v43RefreshCharms();
+  const closeBtn = $('#overlay-close');
+  if (closeBtn) closeBtn.focus({ preventScroll: true });
+}
+function v43CloseOverlay() {
+  const overlay = $('#overlay');
+  if (!overlay || overlay.hidden) return;
+  overlay.hidden = true;
+  overlay.classList.remove('is-open');
+  document.body.classList.remove('overlay-open');
+}
+
+/* ---------- 선택지 강조 ---------- */
+function v43SetHotChoice(button) {
+  const root = button?.parentElement;
+  if (!root) return;
+  for (const child of root.children) if (child.classList) child.classList.toggle('is-hot', child === button);
+}
+function v43InitChoices(root) {
+  if (!root) return;
+  if (root.id === 'choices') {
+    for (const child of root.children) {
+      const num = child.querySelector?.('.choice-number');
+      if (num && num.textContent !== '◈') num.textContent = '◈';
+    }
+  }
+  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button') && !node.disabled);
+  if (!root.querySelector('.is-hot')) v43SetHotChoice(buttons[0] || null);
+}
+
+/* ---------- 전체 갱신 ---------- */
+function refreshV43UI() {
+  if (!game) return;
+  updateHudPortrait();
+  v43SetScene(v43SceneForState());
+  v43RefreshStatus();
+  v43RefreshRelics();
+  v43RefreshStandings();
+  v43RefreshCharms();
+  if (v43IsOverlayOpen()) {
+    if (v43Tab === 'quest') v43RefreshQuest();
+    else if (v43Tab === 'map') v43RefreshMap();
+    else if (v43Tab === 'settings') v43RefreshSettings();
+  }
+}
+
+const v43BaseRender = render;
+render = function () {
+  v43BaseRender();
+  refreshV43UI();
+};
+const v43BaseLog = log;
+log = function (text, kind = 'story') {
+  for (const line of String(text).split('\n')) v43Log.push({ kind, text: line });
+  if (v43Log.length > 120) v43Log.splice(0, v43Log.length - 120);
+  v43BaseLog(text, kind);
+  if (v43IsOverlayOpen() && v43Tab === 'quest') v43RefreshQuest();
+};
+
+(function initV43UI() {
+  const overlay = $('#overlay');
+  const gameEl = $('#game');
+  const combatPanel = $('#combat-panel');
+  const choicesRoot = $('#choices');
+  $('#hud-portrait')?.addEventListener('click', () => v43OpenOverlay('status'));
+  document.querySelectorAll('.hud-menu-btn').forEach(btn =>
+    btn.addEventListener('click', () => v43OpenOverlay(btn.dataset.overlay))
+  );
+  document.querySelectorAll('.overlay-tab').forEach(tab =>
+    tab.addEventListener('click', () => {
+      v43Tab = V43_TABS[tab.dataset.tab] ? tab.dataset.tab : 'status';
+      v43ApplyTab();
+      v43RefreshStatus();
+    })
+  );
+  $('#overlay-close')?.addEventListener('click', v43CloseOverlay);
+  overlay?.addEventListener('click', event => {
+    if (event.target.closest?.('[data-close-overlay]')) v43CloseOverlay();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && v43IsOverlayOpen()) {
+      event.preventDefault();
+      v43CloseOverlay();
+    }
+  });
+  $('#settings-export')?.addEventListener('click', () => {
+    const ok = exportSave();
+    toast(
+      ok ? '현재 여정을 JSON 파일로 내보냈습니다.' : '내보낼 수 있는 여정이 없습니다. 마을에 도착한 뒤 저장해 주세요.'
+    );
+  });
+  $('#settings-import')?.addEventListener('click', () => $('#import-file')?.click());
+  $('#setting-reduce-motion')?.addEventListener('change', event => {
+    v43SetReduceMotion(event.target.checked);
+    v43RefreshSettings();
+  });
+  $('#restart')?.addEventListener('click', () => v43CloseOverlay());
+
+  const savedMotion = localStorage.getItem('crown-of-ash-reduce-motion');
+  if (savedMotion !== null) v43SetReduceMotion(savedMotion === '1', true);
+  else if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) v43SetReduceMotion(true, true);
+
+  if (choicesRoot)
+    new MutationObserver(() => v43InitChoices($('#choices'))).observe(choicesRoot, { childList: true });
+  if (combatPanel) {
+    new MutationObserver(() => {
+      const active = !combatPanel.classList.contains('hidden');
+      gameEl.classList.toggle('combat-active', active);
+      const root = combatPanel.querySelector('.choices');
+      if (root) v43InitChoices(root);
+    }).observe(combatPanel, { childList: true, attributes: true, attributeFilter: ['class'] });
+  }
+  new MutationObserver(() => {
+    const playing = !gameEl.classList.contains('hidden');
+    document.body.classList.toggle('is-playing', playing);
+    if (!playing) {
+      gameEl.classList.remove('combat-active');
+      v43CloseOverlay();
+    }
+  }).observe(gameEl, { attributes: true, attributeFilter: ['class'] });
+
+  const hotTarget = event =>
+    event.target?.closest?.('#choices > .choice-button, #combat-panel .choices > .choice-button');
+  document.addEventListener('mouseover', event => {
+    const btn = hotTarget(event);
+    if (btn) v43SetHotChoice(btn);
+  });
+  document.addEventListener('focusin', event => {
+    const btn = hotTarget(event);
+    if (btn) v43SetHotChoice(btn);
+  });
+
+  document.body.classList.toggle('is-playing', !gameEl.classList.contains('hidden'));
+  v43InitChoices(choicesRoot);
+})();
