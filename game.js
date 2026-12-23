@@ -381,24 +381,24 @@ const PROLOGUES = {
     title: '강물나루의 첫 새벽',
     mark: '✦',
     copy: [
-      '강물나루의 종은 새벽마다 안개를 가릅니다. 당신이 태어난 밤, 강물 위로 잿빛 별 하나가 되살아났고 나루의 늙은 뱃사공은 그것을 오래된 맹세의 징조라 불렀습니다.',
-      '열일곱 해 뒤, 북쪽 길에서 피란민을 태운 배가 돌아옵니다. 그들은 숲과 산의 봉인이 흔들리고 있다고 전합니다. 당신의 손목에는 태어날 때부터 희미한 은빛 고리가 남아 있습니다.'
+      '강물나루의 종은 새벽마다 안개를 가릅니다. 당신이 태어난 밤, 북쪽 하늘에서 잿빛 별 하나가 되살아났고 나루의 늙은 뱃사공은 그것을 천 년 전 ‘만물의 현자’ 에하드가 잠재운 잿빛 심장이 다시 고동치기 시작한 징조라 불렀습니다.',
+      '열일곱 해 뒤, 북쪽 길에서 피란민을 태운 배가 돌아옵니다. 그들은 숲과 산의 봉인이 흔들리고 오크·놀·오우거·트롤이 잇달아 늘고 있다고 전합니다. 당신의 손목에는 태어날 때부터 희미한 은빛 고리가 남아 있습니다 — 선대 에하드가 남긴 마안의 파편과 맞물린 징표라고, 어머니는 꿈결에서 들었습니다.'
     ]
   },
   elf: {
     title: '은잎숲에 내린 별빛',
     mark: '❋',
     copy: [
-      '은잎숲의 나무들은 태어난 아이의 첫 울음을 기억합니다. 당신이 세상에 온 밤, 오래 잠들었던 별샘이 은빛으로 빛났고 숲의 수호자들은 뿌리 아래서 깨어난 옛 노래를 들었습니다.',
-      '열일곱 해가 흐른 지금, 숲의 가장자리에서 낯선 발자국과 검은 재가 발견됩니다. 장로는 별샘의 물 한 병을 건네며 말합니다. “숲 밖에도 우리의 맹세가 닿아야 할 때가 왔다.”'
+      '은잎숲의 나무들은 태어난 아이의 첫 울음을 기억합니다. 당신이 세상에 온 밤, 오래 잠들었던 별샘이 은빛으로 빛났고 숲의 수호자들은 뿌리 아래서 깨어난 옛 노래를 들었습니다. 그 노래는 천 년 전 에하드가 드래곤을 잠재울 때 남긴 자장가였습니다.',
+      '열일곱 해가 흐른 지금, 숲의 가장자리에서 낯선 발자국과 검은 재가 발견됩니다. 장로는 별샘의 물 한 병을 건네며 말합니다. “500년 전 세 왕국이 에하드의 흔적을 두고 서로를 배신이라 오해한 뒤, 숲 밖의 맹세는 끊겨 있었다. 이제 그 오해를 풀 때가 왔다.”'
     ]
   },
   dwarf: {
     title: '돌숨산채의 맹세',
     mark: '⬟',
     copy: [
-      '돌숨산채 깊은 화덕에서 당신이 태어난 날, 꺼져 있던 룬 하나가 다시 붉게 타올랐습니다. 대장장이들은 그것을 산의 심장이 보낸 신호라 여겼고, 어른들은 아이의 손에 작은 철 조각을 쥐여 주었습니다.',
-      '열일곱 해 뒤, 산을 울리던 화덕이 한밤중에 푸른 불꽃을 토합니다. 오래된 봉인 룬에 금이 간 것입니다. 산채의 장로는 조상의 망치와 함께 당신을 바깥세상으로 보냅니다.'
+      '돌숨산채 깊은 화덕에서 당신이 태어난 날, 꺼져 있던 룬 하나가 다시 붉게 타올랐습니다. 대장장이들은 그것을 산의 심장이 보낸 신호라 여겼고, 어른들은 아이의 손에 작은 철 조각을 쥐여 주었습니다. 그 룬은 땅속 드워프 왕국을 잠글 때 걸어 잠근 ‘용화염 문’의 자물쇠와 같은 결이었습니다.',
+      '열일곱 해 뒤, 산을 울리던 화덕이 한밤중에 푸른 불꽃을 토합니다. 오래된 봉인 룬에 금이 간 것입니다. 게다가 누군가 금지된 전승 술식의 파편을 훔쳐 가고일과 골렘을 깨워 용화염 문을 노린다는 소문이 돕니다. 산채의 장로는 조상의 망치와 함께 당신을 바깥세상으로 보냅니다.'
     ]
   }
 };
@@ -701,11 +701,11 @@ function applyStoryTheme() {
   }
   if (campaign?.kingdom && Object.keys(campaign.completed || {}).length >= 2) {
     phase = 'convergence';
-    act = '제3막 · 봉인의 조각';
+    act = '제3막 · 봉인의 조각과 잿빛 심장';
   }
   if (game.node === 'finale' || game.node?.startsWith('ending')) {
     phase = 'finale';
-    act = '최후막 · 봉인 너머';
+    act = '최후막 · 잿빛 심장의 문';
   }
   document.body.dataset.kingdom = kingdom;
   document.body.dataset.race = game.race || '';
@@ -1054,7 +1054,7 @@ function sceneImpl(id) {
     birth() {
       title.textContent = '첫 울음, 오래된 별';
       log(
-        `${game.name}이(가) ${game.location}의 작은 집에서 태어났습니다. 그날 밤, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐습니다. 마을의 현자들은 그것을 ‘재의 별’이라 불렀고, 오래된 봉인의 징조라 수군거렸습니다.\n어머니는 아이의 손목에서 희미한 은빛 고리를 보았습니다. 고리는 새벽이면 사라졌고, 누구에게도 말하지 않았습니다.`
+        `${game.name}이(가) ${game.location}의 작은 집에서 태어났습니다. 그날 밤, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐습니다. 마을의 현자들은 그것을 ‘재의 별’이라 불렀고, 옛 왕도 드라고니아가 페르소스로 이름을 바꾸고 타락한 왕 모데우스가 드래곤의 알을 ‘신들의 무덤’에 던지던 날의 봉인이 다시 흔들린 징조라 수군거렸습니다.\n어머니는 아이의 손목에서 희미한 은빛 고리를 보았습니다. 고리는 새벽이면 사라졌고, 누구에게도 말하지 않았습니다. 다만 천 년 전 ‘만물의 현자’ 에하드가 선대의 마안을 이어받아 드래곤을 잠재웠다는 전설만큼은, 아이가 자랄 때까지 마을의 자장가로 남았습니다.`
       );
       add('시간의 흐름을 받아들인다', '유년기의 기억으로', () => {
         game.age = 5;
@@ -1067,7 +1067,7 @@ function sceneImpl(id) {
       title.textContent = '다섯 살, 숲 가장자리';
       game.location = DATA.races[game.race].village;
       log(
-        `다섯 해가 흘렀습니다. ${game.location} 바깥에서 가축이 사라지고, 밤마다 낯선 울음이 들렸습니다. 어른들이 대책을 논하는 동안 당신은 우물가의 낯선 여행자와 마주쳤습니다. 여행자는 손에 별자리 지도를 쥐고 있었습니다.`
+        `다섯 해가 흘렀습니다. ${game.location} 바깥에서 가축이 사라지고, 밤마다 낯선 울음이 들렸습니다. 어른들이 대책을 논하는 동안 당신은 우물가의 낯선 여행자와 마주쳤습니다. 여행자는 손에 별자리 지도를 쥐고 있었고, 지도 가장자리에는 드라고니아 시대의 별자리와 ‘에하드의 눈’이라 불리는 은빛 문양이 희미하게 새겨져 있었습니다.`
       );
       add('여행자의 지도를 몰래 살펴본다', '지력 판정 · 숨은 별자리 단서', () => {
         const r = roll('intelligence', 8);
@@ -1095,7 +1095,7 @@ function sceneImpl(id) {
       game.age = 12;
       advanceYears(7);
       log(
-        '일곱 해 뒤, 마을 바깥의 흔적은 선명해졌습니다. 짐승의 발자국 옆에 작고 날카로운 발톱 자국이 섞여 있었습니다. 숲길에서 다친 뿔토끼 한 마리가 당신의 앞을 가로막습니다. 뒤쪽 수풀에 무언가 웅크리고 있습니다.'
+        '일곱 해 뒤, 마을 바깥의 흔적은 선명해졌습니다. 짐승의 발자국 옆에 작고 날카로운 발톱 자국이 섞여 있었습니다. 오크와 놀, 오우거와 트롤의 자취가 남쪽으로 내려온다는 소문도 들려옵니다. 숲길에서 다친 뿔토끼 한 마리가 당신의 앞을 가로막습니다. 뒤쪽 수풀에 무언가 웅크리고 있습니다.'
       );
       add('수풀을 살피며 토끼를 구한다', '민첩 판정 · 첫 야생의 위협', () => {
         const r = roll('agility', 8);
@@ -1131,7 +1131,7 @@ function sceneImpl(id) {
     childAfter() {
       title.textContent = '떠나는 날';
       log(
-        `성년이 되는 날, 마을의 장로는 당신에게 오래된 소식을 전합니다. 북쪽의 별이 깜박일 때마다 숲과 산의 봉인이 약해지고 있다는 것. 초록 무리가 남쪽으로 내려오고, 길 끝에서 검은 연기가 피어납니다. 당신은 무기를 익히며 첫 여정을 나섭니다.`
+        `성년이 되는 날, 마을의 장로는 당신에게 오래된 소식을 전합니다. 북쪽의 별이 깜박일 때마다 숲과 산의 봉인이 약해지고 있다는 것. 태초의 산 정상 ‘신들의 무덤’ 용암 속에서 ‘잿빛 심장’이라 불리는 드래곤의 알이 고동친다는 소문과 함께, 오크·놀·오우거·트롤이 잇달아 남쪽으로 내려오고 길 끝에서 검은 연기가 피어납니다. 손목의 은빛 고리가 어느새 미지근해진 것은, 천 년 전 에하드가 남긴 마안의 파편이 당신을 깨우려는 듯합니다. 당신은 무기를 익히며 첫 여정을 나섭니다.`
       );
       game.age = 17;
       advanceYears(5);
@@ -1190,18 +1190,18 @@ function sceneImpl(id) {
       });
     },
     finale() {
-      game.location = '별빛이 닿지 않는 틈';
-      title.textContent = '봉인 너머의 목소리';
+      game.location = '신들의 무덤 · 잿빛 심장 앞';
+      title.textContent = '에하드의 문, 잿빛 심장';
       log(
-        '세 길에서 모은 단서가 하나로 이어집니다. 별을 다시 밝힌 존재는 하늘의 별이 아니라, 세상의 밑바닥에 묶인 옛 마족의 문지기였습니다. 문 너머의 나르벨이 당신의 이름을 부릅니다. “문을 열어라. 그러면 모든 잃은 것을 돌려주마.”'
+        '세 길에서 모은 단서가 하나로 이어집니다. 태초의 산 정상 ‘신들의 무덤’ 아래 용암 속에서 드래곤의 알 ‘잿빛 심장’이 고동치고, 누군가 훔친 금지된 전승 술식의 파편이 가고일과 골렘을 깨워 드워프의 ‘용화염 문’과 신들의 무덤을 노립니다. 500년 전 세 왕국이 ‘에하드의 흔적 — 마안의 유물’을 두고 서로를 배신이라 오해했던 그 균열을 파고든 것은 문 너머의 나르벨이었습니다. “평범한 마법으로는 드래곤도 잠재우지 못하지. 문을 열어라. 그러면 모든 잃은 것을 돌려주마.”'
       );
-      add('봉인을 다시 묶는다', '전투 · 문지기 마족과의 결전', () => startFinaleFight('ending-seal'));
-      add('나르벨의 제안을 듣는다', '다른 결말 · 진실을 묻는다', () => {
+      add('봉인을 다시 묶는다', '결전 · 봉인 수호 · 문지기 마족과의 싸움', () => startFinaleFight('ending-seal'));
+      add('나르벨의 제안을 듣는다', '지력 판정 · 진실을 묻고 세 갈래 결말 중 하나를 고른다', () => {
         const r = roll('intelligence', 15);
         resultLine(r, '마족의 거짓 간파');
         if (r.success) {
           log(
-            '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리임을 인정합니다. 선택할 시간입니다.'
+            '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리 — 선대 에하드가 남긴 마안의 파편과 맞물린 징표임을 인정합니다. 동시에 500년 전 세 왕국의 배신은 에하드의 흔적을 둘러싼 오해에 불과했다는 진실도 드러납니다. 선택할 시간입니다.'
           );
           addEndingChoice();
         } else {
@@ -1239,22 +1239,29 @@ function startFinaleFight(after) {
 function addEndingChoice() {
   const c = $('#choices');
   c.replaceChildren();
-  const b = el('button', 'choice-button');
-  b.innerHTML =
-    '<span class="choice-number">✧</span><span class="choice-copy"><strong>고리를 바쳐 문을 닫는다</strong><small>희생 결말 · 세계를 지키는 선택</small></span>';
-  b.onclick = () =>
-    ending(
-      '당신은 은빛 고리를 봉인의 심장에 바칩니다. 별은 다시 빛나고 문은 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다.'
-    );
-  c.append(b);
-  const d = el('button', 'choice-button');
-  d.innerHTML =
-    '<span class="choice-number">✧</span><span class="choice-copy"><strong>나르벨과 새로운 맹약을 맺는다</strong><small>공존 결말 · 위험을 감수하는 선택</small></span>';
-  d.onclick = () =>
-    ending(
-      '당신은 문을 열되, 나르벨에게 세상의 법을 따르겠다는 맹약을 받아냅니다. 인간과 요정, 드워프는 처음으로 마족의 사절을 맞이합니다. 평화는 위태롭지만, 새로운 시대의 첫 장이 열렸습니다.'
-    );
-  c.append(d);
+  const endings = [
+    [
+      '봉인 수호 · 고리를 잿빛 심장에 새긴다',
+      '봉인 결말 · 만물의 현자처럼 다시 잠재운다',
+      () => ending(ENDING_TEXTS.seal, 'seal')
+    ],
+    [
+      '500년 만의 서약 · 용화염 문을 연다',
+      '연합 결말 · 배신의 오해를 풀고 세 왕국이 손을 잡는다',
+      () => ending(ENDING_TEXTS.oath, 'oath')
+    ],
+    [
+      '에하드의 계승 · 마안을 온전히 이어받는다',
+      '계승 결말 · 심안을 열고 다음 천 년의 감시자가 된다',
+      () => ending(ENDING_TEXTS.echad, 'echad')
+    ]
+  ];
+  for (const [label, sub, fn] of endings) {
+    const b = el('button', 'choice-button');
+    b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${label}</strong><small>${sub}</small></span>`;
+    b.onclick = fn;
+    c.append(b);
+  }
 }
 function attackPreview() {
   const derived = derivedStats();
@@ -1746,7 +1753,8 @@ function combatTurn(action) {
     gainXp(xpGain);
     combat = null;
     $('#combat-panel').classList.add('hidden');
-    if (won.after.startsWith('ending')) ending(endingFightText(won.after));
+    if (won.after.startsWith('ending'))
+      ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
     else scene(won.after);
     log(
       won.name +
@@ -1847,14 +1855,26 @@ function combatTurn(action) {
     combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed })
   );
 }
+const ENDING_TEXTS = {
+  seal: '당신은 은빛 고리를 봉인의 심장 — 잿빛 심장에 바칩니다. ‘만물의 현자’라 불리던 선대 에하드가 그러했듯, 드래곤의 알은 다시 깊은 잠에 듭니다. 별은 다시 빛나고 용화염 문은 굳게 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다.',
+  oath: '당신은 500년 전의 오해를 풀고, 재비늘 용의 맹세와 펠쿠노스의 옛 불꽃으로 ‘용화염 문’을 엽니다. 드라고니아 — 페르소스를 잇는 옛 왕도에 인간·요정·드워프 세 왕국의 사절이 다시 모입니다. 세 왕국은 에하드의 흔적을 나누어 품고, 잿빛 심장 앞에 어깨를 나란히 섭니다. 500년 만의 서약이 새로운 시대의 첫 장을 열었습니다.',
+  echad: '당신은 은빛 고리와 선대 에하드가 남긴 마안의 파편을 온전히 이어받습니다. 두 눈에 심안이 열리는 순간, 온 세상에 하나되어 언제 어디에나 존재하는 자의 시야가 펼쳐집니다. 당신은 다음 천 년의 ‘에하드’로서 잿빛 심장과 신들의 무덤을 지켜보는 감시자가 됩니다. 아무도 당신의 얼굴을 실제로 본 적이 없다는 전설이 오늘 다시 시작됩니다.'
+};
+const ENDING_LABELS = {
+  seal: '봉인 수호',
+  oath: '500년 만의 서약',
+  echad: '에하드의 계승',
+  dark: '검은 문의 유혹을 꺾은 자'
+};
 function endingFightText(after) {
   return after === 'ending-seal'
-    ? '당신은 마족의 검은 불꽃을 견뎌내고 봉인의 심장에 은빛 고리를 새깁니다. 별들이 다시 빛나고, 세 마을은 오랜 적대 대신 함께 복구의 서약을 맺습니다. 당신의 여정은 끝났지만 새로운 연대기가 시작됩니다.'
-    : '검은 문 너머로부터 세계를 지켜냈습니다. 상처 입은 마을은 살아남았고, 당신의 이름은 세 종족이 함께 부르는 노래가 됩니다.';
+    ? ENDING_TEXTS.seal
+    : '검은 문 너머의 유혹을 꺾고 세계를 지켜냈습니다. 상처 입은 마을은 살아남았고, 당신의 이름은 세 종족이 함께 부르는 노래가 됩니다. 다만 잿빛 심장은 아직 용암 속에서 고동치고, 500년 전의 오해도 풀리지 않은 채 남아 있습니다.';
 }
-function ending(text) {
+function ending(text, kind = '') {
+  game.endingKind = kind;
   game.location = '새 연대기의 첫 장';
-  $('#story-title').textContent = '당신의 결말';
+  $('#story-title').textContent = `당신의 결말${ENDING_LABELS[kind] ? ' · ' + ENDING_LABELS[kind] : ''}`;
   $('#story-feed').replaceChildren();
   log(text);
   const echoes = [],
@@ -1864,7 +1884,9 @@ function ending(text) {
   if (game.route === 'guard')
     echoes.push('성년의 첫 걸음으로 남쪽 농가를 지켜 낸 일은 변경 사람들 사이에 오래 회자되었습니다.');
   if (game.flags.map)
-    echoes.push('어린 시절 읽어 둔 별자리 지도가 세 봉인의 위치를 잇는 기록으로 보존되었습니다.');
+    echoes.push(
+      '어린 시절 읽어 둔 별자리 지도가 세 봉인의 위치를 잇는 기록으로 보존되었습니다. 그 가장자리의 은빛 문양은 에하드의 마안과 같은 결이었습니다.'
+    );
   if (game.flags.trust)
     echoes.push('마을 사람들과 쌓은 신뢰는 전후의 피란민을 돌보는 상호부조의 약속으로 이어졌습니다.');
   if (game.flags.goblins)
@@ -1883,8 +1905,41 @@ function ending(text) {
     echoes.push('장인 라그니와 함께 바로잡은 룬 순서는 산맥의 모든 화덕에 전해졌습니다.');
   if (ev.dragon === 'fought')
     echoes.push('세이룬 왕도 밖에서 용의 새끼를 쓰러뜨린 전투는 왕실 연대기에 한 줄 기록되었습니다.');
-  if (game.flags.relic) echoes.push('숲과 산에서 모은 봉인의 흔적은 무너진 경계의 복구를 도왔습니다.');
-  if (game.flags.dragon) echoes.push('재비늘 용은 맹세를 지켜 봉인에서 흘러나온 마지막 불꽃을 거두었습니다.');
+  if (game.flags.relic)
+    echoes.push('숲과 산에서 모은 봉인의 조각은 에하드의 흔적이 잿빛 심장을 잠재우는 열쇠였음을 증명했습니다.');
+  if (game.flags.dragon)
+    echoes.push('재비늘 용은 맹세를 지켜 봉인에서 흘러나온 마지막 불꽃을 거두었습니다. 그 불꽃은 펠쿠노스의 옛 피를 이은 용화염 문의 열쇠가 되었습니다.');
+  if (kind === 'oath' && game.flags.trust)
+    echoes.push('고향에서 쌓은 신뢰의 평판은 500년 만의 서약에 첫 번째 인장을 찍었습니다.');
+  if (kind === 'oath' && game.flags.villagers)
+    echoes.push('남쪽 농가에서 구한 사람들은 세 왕국의 사절을 잇는 첫 다리가 되었습니다.');
+  if (kind === 'oath' && ev.forest && ev.forge && ev.dragon)
+    echoes.push('세 수도의 주요 사건을 모두 겪은 순례자로서, 당신은 세 왕국의 서명을 직접 이끌어 냈습니다.');
+  if (kind === 'seal' && game.flags.relic)
+    echoes.push('모은 봉인의 조각은 잿빛 심장에 은빛 고리를 새기는 데 쓰였습니다.');
+  if (kind === 'seal' && game.flags.dragon)
+    echoes.push('재비늘 용의 맹세가 잿빛 심장의 마지막 불꽃을 거두는 데 힘을 보탰습니다.');
+  if (kind === 'echad' && game.flags.map)
+    echoes.push('어린 시절의 별자리 지도는 심안이 처음으로 읽어 낸 별의 궤적이 되었습니다.');
+  if (kind === 'echad' && game.flags.goblins)
+    echoes.push('돌문에서 익힌 발자국 읽기는 심안의 첫 시험이 되었습니다.');
+  if (kind === 'echad' && game.flags.relic)
+    echoes.push('숲과 산의 봉인 조각은 마안의 파편과 맞물려 심안을 온전히 깨웠습니다.');
+  const kindEchoes = {
+    seal: [
+      '‘만물의 현자’의 길을 따라, 당신은 잿빛 심장을 다시 잠재웠습니다. 천 년 전 에하드가 그러했듯, 세상은 당신의 이름을 모른 채 평화를 누립니다.'
+    ],
+    oath: [
+      '500년 전 에하드의 흔적을 둘러싸고 갈라섰던 세 왕국은 용화염 문 앞에서 다시 하나의 서약을 맺었습니다.',
+      '드라고니아 — 페르소스의 옛 왕도에 울린 종소리는 세 왕국이 함께 부르는 새 노래가 되었습니다.'
+    ],
+    echad: [
+      '은빛 고리가 마안의 파편과 완전히 맞물려, 당신의 두 눈에 심안이 열렸습니다.',
+      '온 세상에 하나되어 언제 어디에나 존재하는 자 — 다음 천 년의 에하드는 오늘, 아무도 모르는 채 시작되었습니다.'
+    ],
+    dark: ['잿빛 심장은 아직 잠들지 않았습니다. 누군가는 다시 용화염 문 앞에 서야 할 것입니다.']
+  };
+  for (const line of kindEchoes[kind] || []) echoes.push(line);
   if (echoes.length) {
     log('당신의 선택이 남긴 흔적', 'system');
     for (const echo of echoes) log(echo);
