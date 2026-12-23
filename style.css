@@ -3101,19 +3101,26 @@ body[data-act='finale'] .story-column {
   pointer-events: none;
 }
 .fx-slash,
+.fx-skill,
 .fx-cast,
+.fx-arcane,
 .fx-shield,
 .fx-hit,
-.fx-burst {
+.fx-burst,
+.fx-enemy-hit,
+.fx-claw,
+.fx-shatter,
+.fx-oneshot {
   position: absolute;
   opacity: 0;
   pointer-events: none;
 }
+/* ---------- 플레이어 공격 계열 (일러스트: 주인공 왼쪽 ~25%, 몬스터 오른쪽 ~70%) ---------- */
 .fx-slash {
-  left: 48%;
-  top: 8%;
-  width: 28%;
-  height: 84%;
+  left: 46%;
+  top: 6%;
+  width: 32%;
+  height: 88%;
   background: linear-gradient(
     115deg,
     transparent 40%,
@@ -3125,41 +3132,100 @@ body[data-act='finale'] .story-column {
   filter: drop-shadow(0 0 8px rgba(255, 230, 170, 0.9));
   transform-origin: 70% 50%;
 }
+.fx-skill {
+  left: 20%;
+  top: 18%;
+  width: 58%;
+  height: 64%;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 236, 170, 0) 6%,
+    rgba(255, 226, 130, 0.88) 42%,
+    rgba(255, 190, 80, 0.5) 58%,
+    rgba(255, 236, 170, 0) 84%
+  );
+  clip-path: polygon(0 42%, 100% 0, 100% 58%, 0 100%, 18% 50%);
+  filter: drop-shadow(0 0 10px rgba(255, 208, 110, 0.85));
+  transform-origin: 10% 50%;
+}
 .fx-cast {
-  left: 24%;
-  top: 10%;
-  width: 36%;
-  height: 78%;
+  left: 14%;
+  top: 12%;
+  width: 40%;
+  height: 74%;
   background: radial-gradient(
-    circle at 50% 55%,
-    rgba(255, 240, 190, 0.9) 0%,
-    rgba(190, 220, 255, 0.55) 28%,
-    rgba(120, 160, 255, 0.18) 52%,
+    circle at 52% 56%,
+    rgba(255, 244, 200, 0.92) 0%,
+    rgba(170, 214, 255, 0.62) 28%,
+    rgba(110, 150, 255, 0.26) 52%,
     transparent 70%
   );
   filter: blur(1px);
 }
+.fx-arcane {
+  left: 28%;
+  top: 40%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.95) 0 18%,
+    rgba(150, 220, 255, 0.9) 35%,
+    rgba(80, 140, 255, 0.45) 60%,
+    transparent 74%
+  );
+  filter: drop-shadow(0 0 10px rgba(120, 200, 255, 0.9));
+}
 .fx-shield {
-  left: 27%;
-  top: 16%;
-  width: 25%;
-  height: 68%;
+  left: 24%;
+  top: 14%;
+  width: 28%;
+  height: 72%;
   border: 3px solid rgba(255, 226, 160, 0.85);
   border-radius: 50%;
   box-shadow:
     0 0 18px rgba(255, 214, 130, 0.75),
     inset 0 0 18px rgba(255, 226, 160, 0.45);
 }
-.fx-hit {
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 55%, transparent 38%, rgba(190, 40, 30, 0.55) 100%);
+.fx-heal {
+  left: 8%;
+  top: 12%;
+  width: 38%;
+  height: 74%;
+  border: 2px solid rgba(150, 255, 220, 0.78);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 60%,
+    rgba(140, 255, 220, 0.38),
+    rgba(120, 230, 255, 0.12) 55%,
+    transparent 72%
+  );
+  box-shadow:
+    0 0 22px rgba(120, 255, 215, 0.55),
+    inset 0 0 20px rgba(120, 255, 215, 0.35);
+}
+/* ---------- 적 피격 · 치명타 ---------- */
+.fx-enemy-hit {
+  left: 46%;
+  top: 6%;
+  width: 46%;
+  height: 88%;
+  background: radial-gradient(
+    ellipse at 55% 52%,
+    rgba(255, 255, 255, 0.96) 0 9%,
+    rgba(255, 150, 120, 0.86) 22%,
+    rgba(196, 46, 34, 0.55) 46%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
 }
 .fx-burst {
-  left: 60%;
-  top: 48%;
-  width: 120px;
-  height: 120px;
-  margin: -60px 0 0 -60px;
+  left: 68%;
+  top: 50%;
+  width: 132px;
+  height: 132px;
+  margin: -66px 0 0 -66px;
   background: radial-gradient(
     circle,
     rgba(255, 250, 220, 0.95) 0 10%,
@@ -3168,16 +3234,161 @@ body[data-act='finale'] .story-column {
     transparent 72%
   );
   clip-path: polygon(50% 0, 60% 38%, 100% 50%, 60% 62%, 50% 100%, 40% 62%, 0 50%, 40% 38%);
+  filter: drop-shadow(0 0 8px rgba(255, 210, 120, 0.8));
+}
+/* ---------- 적 공격 · 플레이어 피격 ---------- */
+.fx-claw {
+  left: 2%;
+  top: 12%;
+  width: 46%;
+  height: 76%;
+  background:
+    linear-gradient(118deg, transparent 40%, rgba(255, 236, 220, 0.95) 46%, rgba(255, 126, 96, 0.85) 50%, transparent 56%) 0% 4% / 100% 30% no-repeat,
+    linear-gradient(118deg, transparent 40%, rgba(255, 236, 220, 0.95) 46%, rgba(255, 126, 96, 0.85) 50%, transparent 56%) 10% 34% / 100% 30% no-repeat,
+    linear-gradient(118deg, transparent 40%, rgba(255, 236, 220, 0.95) 46%, rgba(255, 126, 96, 0.85) 50%, transparent 56%) 20% 64% / 100% 30% no-repeat;
+  filter: drop-shadow(0 0 7px rgba(255, 110, 80, 0.85));
+}
+.fx-hit {
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, transparent 34%, rgba(196, 38, 28, 0.66) 100%);
+  box-shadow: inset 0 0 46px rgba(220, 50, 36, 0.65);
+}
+/* ---------- 적 처치 ---------- */
+.fx-shatter {
+  left: 40%;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background:
+    repeating-linear-gradient(92deg, transparent 0 7%, rgba(255, 236, 200, 0.55) 7.5%, transparent 8.4% 17%),
+    radial-gradient(ellipse at 62% 54%, rgba(255, 210, 150, 0.4) 0%, transparent 58%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%);
+}
+/* ---------- 플로팅 숫자 ---------- */
+.combat-stage-floaters {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+}
+.combat-floater {
+  position: absolute;
+  display: block;
+  transform: translate(-50%, -50%);
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(17px, 2.1vw, 26px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: #ffe9c9;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 12px rgba(0, 0, 0, 0.8);
+  animation: floater-rise 0.95s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.combat-floater.floater-enemy {
+  left: calc(68% + var(--fx-jitter, 0px));
+  top: 40%;
+}
+.combat-floater.floater-player {
+  left: calc(24% + var(--fx-jitter, 0px));
+  top: 42%;
+}
+.combat-floater.floater-crit {
+  font-size: clamp(20px, 2.6vw, 32px);
+  color: #ffcb6b;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 16px rgba(255, 150, 40, 0.85);
+}
+.combat-floater.floater-skill {
+  color: #ffe08a;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 14px rgba(255, 200, 80, 0.8);
+}
+.combat-floater.floater-spell {
+  color: #b9e8ff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 14px rgba(110, 190, 255, 0.85);
+}
+.combat-floater.floater-miss {
+  font-size: clamp(14px, 1.7vw, 19px);
+  color: #d6e4f7;
+}
+.combat-floater.floater-guard {
+  color: #bcd4ff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 14px rgba(120, 170, 255, 0.8);
+}
+.combat-floater.floater-heal {
+  color: #9ff5cf;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 14px rgba(90, 240, 190, 0.85);
+}
+.combat-floater.floater-player.floater-damage {
+  color: #ff9b87;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.95),
+    0 0 14px rgba(230, 70, 50, 0.8);
+}
+/* ---------- 체력 막대 반동 ---------- */
+.combat-player-vitals.is-hurt,
+.combat-enemy-meter.is-hurt {
+  animation:
+    meter-hurt 0.42s ease,
+    meter-glow-red 0.48s ease;
+}
+.combat-player-vitals.is-guarded,
+.combat-player-vitals.is-evaded {
+  animation: meter-glow-blue 0.46s ease;
+}
+.combat-player-vitals.is-healed {
+  animation: meter-glow-green 0.52s ease;
+}
+#combat-panel.is-animating .choices .choice-button {
+  cursor: progress;
+  filter: saturate(0.86) brightness(0.96);
 }
 @keyframes stage-art-lunge {
   0% {
     transform: translateX(0) scale(1);
   }
-  30% {
-    transform: translateX(10px) scale(1.015);
+  22% {
+    transform: translateX(-7px) scale(0.992);
+  }
+  46% {
+    transform: translateX(15px) scale(1.03);
+  }
+  72% {
+    transform: translateX(7px) scale(1.012);
   }
   100% {
     transform: translateX(0) scale(1);
+  }
+}
+@keyframes stage-art-skill {
+  0% {
+    transform: translateX(0) scale(1);
+    filter: brightness(1);
+  }
+  26% {
+    transform: translateX(-6px) scale(0.995);
+    filter: brightness(1.16) sepia(0.25);
+  }
+  52% {
+    transform: translateX(16px) scale(1.035);
+    filter: brightness(1.2) sepia(0.15);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+    filter: brightness(1);
   }
 }
 @keyframes stage-art-cast {
@@ -3187,7 +3398,7 @@ body[data-act='finale'] .story-column {
   }
   40% {
     transform: scale(1.02);
-    filter: brightness(1.25);
+    filter: brightness(1.24) saturate(1.1);
   }
   100% {
     transform: scale(1);
@@ -3199,78 +3410,200 @@ body[data-act='finale'] .story-column {
     transform: scale(1);
   }
   40% {
-    transform: scale(1.015);
+    transform: scale(1.016);
   }
   100% {
     transform: scale(1);
-  }
-}
-@keyframes stage-art-dodge {
-  0% {
-    transform: translateX(0);
-  }
-  35% {
-    transform: translateX(-12px);
-  }
-  100% {
-    transform: translateX(0);
   }
 }
 @keyframes stage-enemy-lunge {
   0% {
     transform: translateX(0) scale(1);
   }
-  35% {
-    transform: translateX(-10px) scale(1.015);
+  28% {
+    transform: translateX(10px) scale(1.02);
+  }
+  56% {
+    transform: translateX(-20px) scale(1.075);
+    filter: brightness(1.08);
   }
   100% {
     transform: translateX(0) scale(1);
+    filter: brightness(1);
   }
 }
-@keyframes stage-art-shake {
-  0%,
+@keyframes stage-art-recoil {
+  0% {
+    transform: translateX(0) scale(1);
+    filter: brightness(1);
+  }
+  22% {
+    transform: translateX(16px) scale(1.012) rotate(0.5deg);
+    filter: brightness(1.55) contrast(1.15);
+  }
+  50% {
+    transform: translateX(9px) scale(1.004) rotate(0.25deg);
+    filter: brightness(1.12);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+    filter: brightness(1);
+  }
+}
+@keyframes stage-art-hurt {
+  0% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+  22% {
+    transform: translateX(-9px) scale(0.994);
+    filter: brightness(0.82) saturate(0.78);
+  }
+  55% {
+    transform: translateX(3px);
+  }
   100% {
     transform: translateX(0);
+    filter: brightness(1);
   }
-  20% {
-    transform: translateX(-8px) rotate(-0.4deg);
+}
+@keyframes stage-art-dodge {
+  0% {
+    transform: translateX(0);
+    filter: brightness(1);
   }
-  45% {
-    transform: translateX(7px) rotate(0.35deg);
+  35% {
+    transform: translateX(-14px);
+    filter: brightness(0.9);
+  }
+  100% {
+    transform: translateX(0);
+    filter: brightness(1);
+  }
+}
+@keyframes stage-art-defeat {
+  0% {
+    transform: translateY(0) scale(1) rotate(0deg);
+    opacity: 1;
+    filter: brightness(1);
+  }
+  22% {
+    transform: translateY(-5px) scale(1.025);
+    opacity: 1;
+    filter: brightness(1.5) saturate(0.5);
+  }
+  100% {
+    transform: translateY(42px) scale(0.84) rotate(1.5deg);
+    opacity: 0;
+    filter: brightness(0.3) grayscale(1) blur(2px);
+  }
+}
+@keyframes stage-defeat-dim {
+  0% {
+    filter: blur(13px) brightness(0.5) saturate(0.85);
+  }
+  100% {
+    filter: blur(13px) brightness(0.2) saturate(0.4);
+  }
+}
+@keyframes stage-frame-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  15% {
+    transform: translate(-4px, 2px) rotate(-0.3deg);
+  }
+  32% {
+    transform: translate(4px, -2px) rotate(0.3deg);
+  }
+  50% {
+    transform: translate(-3px, 1px) rotate(-0.2deg);
   }
   70% {
-    transform: translateX(-4px);
+    transform: translate(2px, 0) rotate(0.15deg);
+  }
+  85% {
+    transform: translate(-1px, 0);
   }
 }
 @keyframes stage-slash {
   0% {
     opacity: 0;
-    transform: translateX(34px) rotate(-8deg) scale(0.85);
+    transform: translate(26px, -10px) rotate(-14deg) scale(0.72);
   }
-  25% {
+  28% {
     opacity: 1;
   }
   55% {
     opacity: 1;
-    transform: translateX(-10px) rotate(3deg) scale(1.03);
+    transform: translate(-6px, 2px) rotate(2deg) scale(1.04);
   }
   100% {
     opacity: 0;
-    transform: translateX(-26px) rotate(6deg) scale(1.05);
+    transform: translate(-24px, 8px) rotate(6deg) scale(1.06);
+  }
+}
+@keyframes stage-slash-miss {
+  0% {
+    opacity: 0;
+    transform: translate(26px, -10px) rotate(-14deg) scale(0.72);
+  }
+  30% {
+    opacity: 0.75;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-60px, 26px) rotate(16deg) scale(1.08);
+  }
+}
+@keyframes stage-skill {
+  0% {
+    opacity: 0;
+    transform: translateX(-12%) scaleX(0.55) skewX(-10deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.95;
+    transform: translateX(4%) scaleX(1.06) skewX(-4deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(16%) scaleX(1.12) skewX(0deg);
   }
 }
 @keyframes stage-cast {
   0% {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.55);
   }
   35% {
     opacity: 1;
-    transform: scale(1.05);
+    transform: scale(1.04);
   }
   100% {
     opacity: 0;
     transform: scale(1.25);
+  }
+}
+@keyframes stage-arcane {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(0.6);
+  }
+  18% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: translateX(310%) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(360%) scale(1.35);
   }
 }
 @keyframes stage-shield {
@@ -3287,15 +3620,36 @@ body[data-act='finale'] .story-column {
     transform: scale(1.3);
   }
 }
-@keyframes stage-hit {
+@keyframes stage-heal {
   0% {
     opacity: 0;
+    transform: scale(0.62) translateY(8px);
   }
-  25% {
-    opacity: 1;
+  35% {
+    opacity: 0.95;
+    transform: scale(1);
   }
   100% {
     opacity: 0;
+    transform: scale(1.18) translateY(-8px);
+  }
+}
+@keyframes stage-enemy-hit {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  55% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
   }
 }
 @keyframes stage-burst {
@@ -3305,53 +3659,211 @@ body[data-act='finale'] .story-column {
   }
   35% {
     opacity: 1;
-    transform: scale(1.15) rotate(18deg);
+    transform: scale(1.18) rotate(18deg);
   }
   100% {
     opacity: 0;
-    transform: scale(1.6) rotate(40deg);
+    transform: scale(1.65) rotate(40deg);
   }
 }
-/* CSS 규칙 순서가 곧 우선순위: 피격(is-hit)이 가장 마지막에 덮어쓴다. */
+@keyframes stage-claw {
+  0% {
+    opacity: 0;
+    transform: translate(26px, -14px) scale(1.08);
+  }
+  22% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.9;
+    transform: translate(-6px, 4px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-18px, 10px) scale(0.98);
+  }
+}
+@keyframes stage-hit {
+  0% {
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes stage-shatter {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+@keyframes meter-hurt {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px);
+  }
+  45% {
+    transform: translateX(4px);
+  }
+  70% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes meter-glow-red {
+  0% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 120, 100, 0),
+      inset 0 0 0 rgba(255, 90, 70, 0);
+  }
+  30% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 130, 105, 0.85),
+      inset 0 0 22px rgba(255, 80, 60, 0.4);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 120, 100, 0),
+      inset 0 0 0 rgba(255, 90, 70, 0);
+  }
+}
+@keyframes meter-glow-blue {
+  0% {
+    box-shadow:
+      inset 0 0 0 1px rgba(150, 200, 255, 0),
+      inset 0 0 0 rgba(120, 180, 255, 0);
+  }
+  30% {
+    box-shadow:
+      inset 0 0 0 1px rgba(170, 215, 255, 0.85),
+      inset 0 0 20px rgba(120, 180, 255, 0.36);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(150, 200, 255, 0),
+      inset 0 0 0 rgba(120, 180, 255, 0);
+  }
+}
+@keyframes meter-glow-green {
+  0% {
+    box-shadow:
+      inset 0 0 0 1px rgba(140, 255, 210, 0),
+      inset 0 0 0 rgba(120, 255, 210, 0);
+  }
+  30% {
+    box-shadow:
+      inset 0 0 0 1px rgba(150, 255, 220, 0.85),
+      inset 0 0 20px rgba(110, 255, 210, 0.36);
+  }
+  100% {
+    box-shadow:
+      inset 0 0 0 1px rgba(140, 255, 210, 0),
+      inset 0 0 0 rgba(120, 255, 210, 0);
+  }
+}
+@keyframes floater-rise {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(6px) scale(0.72);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(-2px) scale(1.14);
+  }
+  34% {
+    transform: translate(-50%, -50%) translateY(-8px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(-38px) scale(0.94);
+  }
+}
+/* CSS 규칙 순서가 곧 우선순위: 뒤에 오는 상태(적 피격 → 플레이어 피격 → 처치)가 앞선 모션을 덮어쓴다. */
 .combat-stage.is-attack .combat-stage-art {
-  animation: stage-art-lunge 0.42s ease;
+  animation: stage-art-lunge 0.36s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .combat-stage.is-attack .fx-slash {
-  animation: stage-slash 0.44s ease-out;
+  animation: stage-slash 0.38s ease-out 0.1s both;
+}
+.combat-stage.is-skill .combat-stage-art {
+  animation: stage-art-skill 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+.combat-stage.is-skill .fx-skill {
+  animation: stage-skill 0.44s ease-out 0.04s both;
+}
+.combat-stage.is-skill .fx-burst {
+  animation: stage-burst 0.4s ease-out 0.2s both;
 }
 .combat-stage.is-cast .combat-stage-art {
-  animation: stage-art-cast 0.5s ease;
+  animation: stage-art-cast 0.44s ease;
 }
 .combat-stage.is-cast .fx-cast {
-  animation: stage-cast 0.52s ease-out;
+  animation: stage-cast 0.46s ease-out both;
+}
+.combat-stage.is-cast .fx-arcane {
+  animation: stage-arcane 0.42s ease-in 0.08s both;
 }
 .combat-stage.is-guard .combat-stage-art {
   animation: stage-art-guard 0.42s ease;
 }
 .combat-stage.is-guard .fx-shield {
-  animation: stage-shield 0.46s ease-out;
+  animation: stage-shield 0.46s ease-out both;
 }
 .combat-stage.is-enemy-turn .combat-stage-art {
-  animation: stage-enemy-lunge 0.42s ease;
+  animation: stage-enemy-lunge 0.42s cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+.combat-stage.is-enemy-turn .fx-claw {
+  animation: stage-claw 0.36s ease-out 0.06s both;
 }
 .combat-stage.is-evade .combat-stage-art {
-  animation: stage-art-dodge 0.42s ease;
+  animation: stage-art-dodge 0.4s ease;
 }
-.combat-stage.is-hit .combat-stage-art {
-  animation: stage-art-shake 0.44s ease;
+.combat-stage.is-enemy-hit .combat-stage-art {
+  animation: stage-art-recoil 0.34s ease;
 }
-.combat-stage.is-hit .fx-hit {
-  animation: stage-hit 0.46s ease-out;
+.combat-stage.is-enemy-hit .fx-enemy-hit {
+  animation: stage-enemy-hit 0.4s ease-out;
 }
 .combat-stage.is-critical .fx-burst {
-  animation: stage-burst 0.5s ease-out;
+  animation: stage-burst 0.48s ease-out;
+}
+.combat-stage.is-hit {
+  animation: stage-frame-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+.combat-stage.is-hit .combat-stage-art {
+  animation: stage-art-hurt 0.38s ease;
+}
+.combat-stage.is-hit .fx-hit {
+  animation: stage-hit 0.48s ease-out;
 }
 .combat-stage.is-missed .fx-slash {
-  animation: stage-slash 0.4s ease-out;
+  animation: stage-slash-miss 0.4s ease-out both;
+}
+.combat-stage.is-defeated .combat-stage-art {
+  animation: stage-art-defeat 0.6s cubic-bezier(0.3, 0, 0.6, 1) forwards;
+}
+.combat-stage.is-defeated .combat-stage-backdrop {
+  animation: stage-defeat-dim 0.6s ease forwards;
+}
+.combat-stage.is-defeated .fx-shatter {
+  animation: stage-shatter 0.6s ease-out forwards;
 }
 .combat-stage.is-fallback .combat-stage-art,
 .combat-stage.is-fallback .combat-stage-backdrop,
-.combat-stage.is-fallback .combat-stage-fx {
+.combat-stage.is-fallback .combat-stage-fx,
+.combat-stage.is-fallback .combat-stage-floaters {
   display: none;
 }
 .combat-stage-fallback {
@@ -3442,22 +3954,45 @@ body[data-act='finale'] .story-column {
   .creation-panel::before {
     inset: 3px;
   }
+  .combat-floater {
+    font-size: 17px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .combat-stage .combat-stage-art,
+  .combat-stage .combat-stage-backdrop,
   .combat-stage .fx-slash,
+  .combat-stage .fx-skill,
   .combat-stage .fx-cast,
+  .combat-stage .fx-arcane,
   .combat-stage .fx-shield,
   .combat-stage .fx-hit,
-  .combat-stage .fx-burst {
+  .combat-stage .fx-burst,
+  .combat-stage .fx-enemy-hit,
+  .combat-stage .fx-claw,
+  .combat-stage .fx-shatter,
+  .combat-stage .fx-oneshot,
+  .combat-stage-floaters .combat-floater,
+  .combat-player-vitals,
+  .combat-enemy-meter {
     animation: none !important;
     transition: none !important;
   }
   .combat-stage .fx-slash,
+  .combat-stage .fx-skill,
   .combat-stage .fx-cast,
+  .combat-stage .fx-arcane,
   .combat-stage .fx-shield,
   .combat-stage .fx-hit,
-  .combat-stage .fx-burst {
+  .combat-stage .fx-burst,
+  .combat-stage .fx-enemy-hit,
+  .combat-stage .fx-claw,
+  .combat-stage .fx-shatter,
+  .combat-stage .fx-oneshot,
+  .combat-stage-floaters .combat-floater {
+    opacity: 0 !important;
+  }
+  .combat-stage.is-defeated .combat-stage-art {
     opacity: 0 !important;
   }
 }
@@ -5234,10 +5769,17 @@ body.reduce-motion *::after {
   scroll-behavior: auto !important;
 }
 body.reduce-motion .combat-stage .fx-slash,
+body.reduce-motion .combat-stage .fx-skill,
 body.reduce-motion .combat-stage .fx-cast,
+body.reduce-motion .combat-stage .fx-arcane,
 body.reduce-motion .combat-stage .fx-shield,
 body.reduce-motion .combat-stage .fx-hit,
-body.reduce-motion .combat-stage .fx-burst {
+body.reduce-motion .combat-stage .fx-burst,
+body.reduce-motion .combat-stage .fx-enemy-hit,
+body.reduce-motion .combat-stage .fx-claw,
+body.reduce-motion .combat-stage .fx-shatter,
+body.reduce-motion .combat-stage .fx-oneshot,
+body.reduce-motion .combat-stage-floaters .combat-floater {
   opacity: 0 !important;
 }
 

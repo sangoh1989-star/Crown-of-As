@@ -1144,6 +1144,7 @@ function sceneImpl(id) {
   if (game.age >= 17 && game.startedJourney && id !== 'childAfter') advanceMonth();
   game.node = id;
   applyStoryTheme();
+  resetCombatAnimState();
   combat = null;
   $('#combat-panel').classList.add('hidden');
   const feed = $('#story-feed');
@@ -1527,16 +1528,23 @@ const WEAPON_STAGE_LABELS = {
 };
 const COMBAT_STAGE_ANIM_CLASSES = [
   'is-attack',
+  'is-skill',
   'is-cast',
   'is-critical',
   'is-hit',
   'is-guard',
   'is-evade',
   'is-missed',
-  'is-enemy-turn'
+  'is-enemy-turn',
+  'is-enemy-hit',
+  'is-defeated'
 ];
 let combatStageTimer = null,
-  combatArtPreloaded = false;
+  combatArtPreloaded = false,
+  combatBusy = false,
+  combatSequenceToken = 0,
+  combatSequenceTimers = [],
+  combatClassTimers = new Map();
 function combatEsc(value) {
   return String(value ?? '').replace(
     /[&<>"']/g,
@@ -1682,7 +1690,7 @@ function buildCombatStage(enemies) {
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
     alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category}) 적과 겨루는 장면. 배경: ${backdropLabel}.`,
     src = `${COMBAT_ART_DIR}${art.file}`,
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-slash"></span><span class="fx-cast"></span><span class="fx-shield"></span><span class="fx-hit"></span><span class="fx-burst"></span></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-slash"></span><span class="fx-skill"></span><span class="fx-cast"></span><span class="fx-arcane"></span><span class="fx-shield"></span><span class="fx-hit"></span><span class="fx-burst"></span><span class="fx-enemy-hit"></span><span class="fx-claw"></span><span class="fx-shatter"></span></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -1712,6 +1720,8 @@ function syncCombatStage(force = false) {
   stage.classList.toggle('is-pack', enemies.length > 1);
   stage.classList.remove('is-fallback');
   for (const cls of COMBAT_STAGE_ANIM_CLASSES) stage.classList.remove(cls);
+  for (const id of combatClassTimers.values()) clearTimeout(id);
+  combatClassTimers.clear();
   stage.setAttribute('aria-label', built.ariaLabel);
   stage.innerHTML = built.html;
   const img = stage.querySelector('.combat-stage-art');
@@ -1724,6 +1734,7 @@ function syncCombatStage(force = false) {
 function combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed }) {
   const classes = [];
   if (action === 'defend') classes.push('is-guard');
+  else if (action === 'skill') classes.push('is-skill');
   else if (spell) classes.push('is-cast');
   else classes.push('is-attack');
   if (action !== 'defend' && !didHit) classes.push('is-missed');
@@ -1733,17 +1744,143 @@ function combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvad
   if (enemyActed) classes.push('is-enemy-turn');
   return classes;
 }
-function playCombatAnimation(classes) {
+/* 0.4.6 — 모션 줄이기(OS 설정 또는 설정 창 토글)이면 시퀀스를 즉시 실행하고 연출을 건너뛴다. */
+function combatMotionReduced() {
+  return !!(
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    document.body.classList.contains('reduce-motion')
+  );
+}
+function setStageAnimClass(cls, duration = 560) {
+  const stage = $('#combat-stage');
+  if (!stage || !COMBAT_STAGE_ANIM_CLASSES.includes(cls) || combatMotionReduced()) return;
+  stage.classList.remove(cls);
+  void stage.offsetWidth;
+  stage.classList.add(cls);
+  const prev = combatClassTimers.get(cls);
+  if (prev) clearTimeout(prev);
+  combatClassTimers.set(
+    cls,
+    setTimeout(() => {
+      $('#combat-stage')?.classList.remove(cls);
+      combatClassTimers.delete(cls);
+    }, duration)
+  );
+}
+function clearStageAnimClasses() {
+  const stage = $('#combat-stage');
+  if (stage) for (const cls of COMBAT_STAGE_ANIM_CLASSES) stage.classList.remove(cls);
+  for (const id of combatClassTimers.values()) clearTimeout(id);
+  combatClassTimers.clear();
+  clearTimeout(combatStageTimer);
+}
+function playCombatAnimation(classes, duration = 620) {
   const stage = $('#combat-stage');
   if (!stage || !classes?.length || !combat) return;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (combatMotionReduced()) return;
   clearTimeout(combatStageTimer);
   for (const cls of COMBAT_STAGE_ANIM_CLASSES) stage.classList.remove(cls);
   void stage.offsetWidth;
   for (const cls of classes) stage.classList.add(cls);
   combatStageTimer = setTimeout(() => {
     for (const cls of classes) stage.classList.remove(cls);
-  }, 660);
+  }, duration);
+}
+function combatFloatLayer() {
+  const stage = $('#combat-stage');
+  if (!stage) return null;
+  let layer = stage.querySelector('.combat-stage-floaters');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'combat-stage-floaters';
+    layer.setAttribute('aria-hidden', 'true');
+    stage.append(layer);
+  }
+  return layer;
+}
+function spawnCombatFloater(text, opts = {}) {
+  if (!text || combatMotionReduced()) return;
+  const layer = combatFloatLayer();
+  if (!layer) return;
+  const node = document.createElement('span');
+  const side = opts.side === 'player' ? 'player' : 'enemy';
+  node.className = `combat-floater floater-${side} floater-${opts.kind || 'damage'}`;
+  node.textContent = text;
+  node.style.setProperty('--fx-jitter', `${(Math.random() * 12 - 6).toFixed(1)}px`);
+  layer.append(node);
+  while (layer.children.length > 6) layer.firstElementChild.remove();
+  setTimeout(() => node.remove(), 1050);
+}
+function spawnCombatOneshotFx(kind, duration = 560) {
+  const fx = $('#combat-stage .combat-stage-fx');
+  if (!fx || combatMotionReduced()) return;
+  const node = document.createElement('span');
+  node.className = `fx-oneshot fx-${kind}`;
+  fx.append(node);
+  setTimeout(() => node.remove(), duration + 80);
+}
+function pulseCombatHud(selector, cls, duration = 460) {
+  const node = $(selector);
+  if (!node || combatMotionReduced()) return;
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+  clearTimeout(node['_combatPulseTimer']);
+  node['_combatPulseTimer'] = setTimeout(() => node.classList.remove(cls), duration);
+}
+function setCombatBusy(busy) {
+  combatBusy = busy;
+  const panel = $('#combat-panel');
+  if (!panel) return;
+  panel.classList.toggle('is-animating', busy);
+  panel.querySelectorAll('.choices > .choice-button').forEach(btn => {
+    if (busy) {
+      if (!btn.disabled) {
+        btn.disabled = true;
+        btn.dataset.animLocked = '1';
+      }
+    } else if (btn.dataset.animLocked) {
+      btn.disabled = false;
+      delete btn.dataset.animLocked;
+    }
+  });
+}
+function resetCombatAnimState() {
+  combatSequenceToken++;
+  for (const id of combatSequenceTimers) clearTimeout(id);
+  combatSequenceTimers = [];
+  clearStageAnimClasses();
+  setCombatBusy(false);
+}
+/* 한 턴의 연출 순서를 예약한다. 모션 줄이기면 모두 즉시 실행되어 기존처럼 한 번에 끝난다. */
+function startCombatSequence() {
+  combatSequenceToken++;
+  const token = combatSequenceToken;
+  for (const id of combatSequenceTimers) clearTimeout(id);
+  combatSequenceTimers = [];
+  clearStageAnimClasses();
+  setCombatBusy(true);
+  const reduced = combatMotionReduced();
+  const at = (delay, fn) => {
+    if (token !== combatSequenceToken) return;
+    if (reduced) {
+      fn();
+      return;
+    }
+    const id = setTimeout(() => {
+      if (token === combatSequenceToken) fn();
+    }, Math.max(0, delay));
+    combatSequenceTimers.push(id);
+  };
+  const finish = fn => {
+    if (token !== combatSequenceToken) return;
+    for (const id of combatSequenceTimers) clearTimeout(id);
+    combatSequenceTimers = [];
+    clearStageAnimClasses();
+    setCombatBusy(false);
+    fn?.();
+  };
+  return { at, finish };
 }
 function preloadCombatArt() {
   if (combatArtPreloaded) return;
@@ -1757,6 +1894,7 @@ function startCombat(monsterId, label, after, opening = null) {
   return (GAME_HOOKS.startCombat || startCombatImpl)(monsterId, label, after, opening);
 }
 function startCombatImpl(monsterId, label, after, opening = null) {
+  resetCombatAnimState();
   const m = DATA.monsters[monsterId],
     level = m.level || game.level,
     scale = m.adaptive === false ? 1 : adaptiveScale(level),
@@ -1854,7 +1992,7 @@ function renderCombatMeters() {
   syncCombatStage();
 }
 function combatTurn(action) {
-  if (!combat) return;
+  if (!combat || combatBusy) return;
   const c = combat,
     enemyLevel = c.level || game.level;
   if (action === 'flee') {
@@ -1873,6 +2011,7 @@ function combatTurn(action) {
           '%)',
         'system'
       );
+      resetCombatAnimState();
       combat = null;
       $('#combat-panel').classList.add('hidden');
       scene(
@@ -1946,7 +2085,8 @@ function combatTurn(action) {
     didCrit = false,
     didEvade = false,
     tookDamage = false,
-    enemyActed = false;
+    enemyActed = false,
+    dealtDamage = 0;
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
       critical = Math.random() * 100 < derived.critical,
@@ -1972,6 +2112,7 @@ function combatTurn(action) {
         action === 'skill' ? Math.max(1, Math.floor(afterDefense * 1.3 * diceMultiplier)) : ordinaryDamage;
     didHit = true;
     didCrit = critical;
+    dealtDamage = damage;
     applyCombatDamage(damage);
     log(
       combat.name +
@@ -2001,100 +2142,71 @@ function combatTurn(action) {
     );
   } else if (action !== 'defend')
     log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
-  if (combat.hp <= 0) {
-    const won = combat,
-      loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
-      wonTierForGold = monsterTierOf(won),
-      tierGoldMult = 1 + 0.12 * (wonTierForGold - 1),
-      coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1) * tierGoldMult,
-      coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
-    game.gold += coins;
-    const xpFactor = xpLevelFactor(won.level || game.level, game.level),
-      xpGain = Math.max(1, Math.round(won.xp * xpFactor));
-    gainXp(xpGain);
-    combat = null;
-    $('#combat-panel').classList.add('hidden');
-    if (won.after.startsWith('ending'))
-      ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
-    else scene(won.after);
-    log(
-      won.name +
-        ' 처치 보상 — 경험치 ' +
-        xpGain +
-        (xpFactor !== 1 ? ' (레벨 차 보정 ×' + xpFactor.toFixed(1) + ')' : '') +
-        (won.scale > 1 ? ' (적응형 강화 ×' + won.scale.toFixed(2) + ' 비례)' : '') +
-        ' 획득 · 전리품: ' +
-        (loot.length ? loot.join(' · ') : '없음') +
-        ' · ' +
-        (coins ? '은화 ' + coins + '닢' : '은화 없음'),
-      'system'
-    );
-    return;
+  /* ---------- 0.4.6 전투 모션: 계산된 결과를 비트별로 나누어 연출한다 ----------
+     플레이어 공격(약 520~620ms) → 적 피격 → 적 공격(약 500ms) → 플레이어 피격 → (승리/패배/해제)
+     연출이 도는 동안에는 버튼을 잠가 두 번 눌러도 같은 턴이 두 번 처리되지 않는다. */
+  const won = combat.hp <= 0 ? combat : null;
+  const kind = action === 'defend' ? 'guard' : action === 'skill' ? 'skill' : spell ? 'spell' : 'attack';
+  const impactAt = { attack: 210, skill: 250, spell: 300, guard: 0 }[kind];
+  const playerBeatEnd = { attack: 520, skill: 560, spell: 620, guard: 440 }[kind];
+  const enemyHits = [];
+  let noCounter = false;
+  if (!won) {
+    if (combat.freeTurns > 0) {
+      combat.freeTurns--;
+      log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 막혔습니다.', 'system');
+      noCounter = true;
+    } else {
+      const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat];
+      for (let i = 0; i < attackers.length; i++) {
+        const enemy = attackers[i],
+          eLevel = enemy.level || enemyLevel,
+          enemyDie = i === 0 ? monsterDie : 1 + Math.floor(Math.random() * 9),
+          enemyHasAdvantage = enemyDie > playerDie,
+          enemyBonus = Math.abs(playerDie - enemyDie) * 0.05,
+          incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1),
+          reducedDamage = mitigatedDamage(incoming, armor, eLevel),
+          damage =
+            action === 'defend'
+              ? Math.random() < 0.2
+                ? 0
+                : Math.max(1, Math.ceil(reducedDamage * 0.2))
+              : Math.random() * 100 < derived.evasion
+                ? 0
+                : reducedDamage;
+        game.hp -= damage;
+        enemyActed = true;
+        enemyHits.push({ name: enemy.name, damage, guarded: action === 'defend' });
+        if (damage) tookDamage = true;
+        else if (action !== 'defend') didEvade = true;
+        if (action === 'defend' && !damage)
+          log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다. (20%)', 'system');
+        else if (damage)
+          log(
+            enemy.name +
+              '의 공격에 ' +
+              damage +
+              ' 피해를 입었습니다. (방어력 ' +
+              armor +
+              '로 ' +
+              Math.round(armorMitigation(armor, eLevel) * 100) +
+              '% 감소 · d9 보정 ' +
+              (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
+              (action === 'defend' ? ' · 피해 20%만 받음' : '') +
+              ')',
+            'system'
+          );
+        else
+          log(
+            enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)',
+            'system'
+          );
+        if (game.hp <= 0) break;
+      }
+    }
   }
-  if (combat.freeTurns > 0) {
-    combat.freeTurns--;
-    log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 막혔습니다.', 'system');
-    renderCombatMeters();
-    render();
-    playCombatAnimation(
-      combatAnimClasses({
-        action,
-        spell,
-        didHit,
-        didCrit,
-        tookDamage: false,
-        didEvade: false,
-        enemyActed: false
-      })
-    );
-    return;
-  }
-  const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat];
-  for (let i = 0; i < attackers.length; i++) {
-    const enemy = attackers[i],
-      eLevel = enemy.level || enemyLevel,
-      enemyDie = i === 0 ? monsterDie : 1 + Math.floor(Math.random() * 9),
-      enemyHasAdvantage = enemyDie > playerDie,
-      enemyBonus = Math.abs(playerDie - enemyDie) * 0.05,
-      incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1),
-      reducedDamage = mitigatedDamage(incoming, armor, eLevel),
-      damage =
-        action === 'defend'
-          ? Math.random() < 0.2
-            ? 0
-            : Math.max(1, Math.ceil(reducedDamage * 0.2))
-          : Math.random() * 100 < derived.evasion
-            ? 0
-            : reducedDamage;
-    game.hp -= damage;
-    enemyActed = true;
-    if (damage) tookDamage = true;
-    else if (action !== 'defend') didEvade = true;
-    if (action === 'defend' && !damage)
-      log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다. (20%)', 'system');
-    else if (damage)
-      log(
-        enemy.name +
-          '의 공격에 ' +
-          damage +
-          ' 피해를 입었습니다. (방어력 ' +
-          armor +
-          '로 ' +
-          Math.round(armorMitigation(armor, eLevel) * 100) +
-          '% 감소 · d9 보정 ' +
-          (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
-          (action === 'defend' ? ' · 피해 20%만 받음' : '') +
-          ')',
-        'system'
-      );
-    else
-      log(
-        enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)',
-        'system'
-      );
-    if (game.hp <= 0) break;
-  }
-  if (game.hp <= 0) {
+  const playerDied = !won && game.hp <= 0;
+  if (playerDied) {
     game.hp = 1;
     const loss = Math.min(game.gold, Math.max(2, Math.ceil(game.gold * 0.1)));
     log(
@@ -2104,18 +2216,134 @@ function combatTurn(action) {
       'system'
     );
     game.gold -= loss;
-    combat = null;
-    $('#combat-panel').classList.add('hidden');
-    scene('death-return');
-    render();
+  }
+
+  const seq = startCombatSequence();
+  const playerActionClass = {
+    attack: 'is-attack',
+    skill: 'is-skill',
+    spell: 'is-cast',
+    guard: 'is-guard'
+  }[kind];
+  const hasRegen = regenHp > 0 || regenMp > 0;
+
+  /* 비트 1 — 플레이어 행동 */
+  seq.at(0, () => {
+    if (hasRegen) {
+      renderCombatMeters();
+      render();
+      spawnCombatOneshotFx('heal', 560);
+      spawnCombatFloater(`+${regenHp || regenMp}`, { side: 'player', kind: 'heal' });
+      pulseCombatHud('.combat-player-vitals', 'is-healed', 560);
+    }
+    setStageAnimClass(playerActionClass, playerBeatEnd + 40);
+  });
+
+  if (kind !== 'guard') {
+    seq.at(impactAt, () => {
+      renderCombatMeters();
+      render();
+      if (didHit) {
+        const hitKind = didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'damage';
+        setStageAnimClass('is-enemy-hit', 420);
+        if (didCrit) setStageAnimClass('is-critical', 460);
+        spawnCombatFloater((didCrit ? '치명타 -' : '-') + dealtDamage, { side: 'enemy', kind: hitKind });
+        pulseCombatHud('.combat-enemy-meter', 'is-hurt', 460);
+      } else {
+        setStageAnimClass('is-missed', 420);
+        spawnCombatFloater('빗나감', { side: 'enemy', kind: 'miss' });
+      }
+    });
+  }
+
+  /* 적 처치: 잠깐의 쓰러짐 연출 뒤 보상·장면 전환 */
+  if (won) {
+    seq.at(impactAt + 200, () => setStageAnimClass('is-defeated', 760));
+    seq.at(impactAt + 200 + 640, () =>
+      seq.finish(() => {
+        const loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
+          wonTierForGold = monsterTierOf(won),
+          tierGoldMult = 1 + 0.12 * (wonTierForGold - 1),
+          coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1) * tierGoldMult,
+          coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
+        game.gold += coins;
+        const xpFactor = xpLevelFactor(won.level || game.level, game.level),
+          xpGain = Math.max(1, Math.round(won.xp * xpFactor));
+        gainXp(xpGain);
+        combat = null;
+        $('#combat-panel').classList.add('hidden');
+        if (won.after.startsWith('ending'))
+          ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
+        else scene(won.after);
+        log(
+          won.name +
+            ' 처치 보상 — 경험치 ' +
+            xpGain +
+            (xpFactor !== 1 ? ' (레벨 차 보정 ×' + xpFactor.toFixed(1) + ')' : '') +
+            (won.scale > 1 ? ' (적응형 강화 ×' + won.scale.toFixed(2) + ' 비례)' : '') +
+            ' 획득 · 전리품: ' +
+            (loot.length ? loot.join(' · ') : '없음') +
+            ' · ' +
+            (coins ? '은화 ' + coins + '닢' : '은화 없음'),
+          'system'
+        );
+      })
+    );
     return;
   }
-  renderCombatMeters();
-  render();
-  playCombatAnimation(
-    combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed })
+
+  /* 막힌 반격: 플레이어 비트만 마치고 끝 */
+  if (noCounter) {
+    seq.at(playerBeatEnd, () =>
+      seq.finish(() => {
+        renderCombatMeters();
+        render();
+      })
+    );
+    return;
+  }
+
+  /* 비트 2 — 적 공격과 플레이어 피격 */
+  const enemyBeatStart = playerBeatEnd;
+  const enemyImpactAt = enemyBeatStart + 170;
+  seq.at(enemyBeatStart, () => setStageAnimClass('is-enemy-turn', 430));
+  enemyHits.forEach((hit, i) => {
+    seq.at(enemyImpactAt + i * 90, () => {
+      renderCombatMeters();
+      render();
+      if (hit.damage > 0) {
+        setStageAnimClass('is-hit', 470);
+        spawnCombatFloater((hit.guarded ? '방어 -' : '-') + hit.damage, {
+          side: 'player',
+          kind: hit.guarded ? 'guard' : 'damage'
+        });
+        pulseCombatHud('.combat-player-vitals', 'is-hurt', 480);
+      } else if (hit.guarded) {
+        setStageAnimClass('is-guard', 440);
+        spawnCombatFloater('완전 방어', { side: 'player', kind: 'guard' });
+        pulseCombatHud('.combat-player-vitals', 'is-guarded', 460);
+      } else {
+        setStageAnimClass('is-evade', 420);
+        spawnCombatFloater('회피', { side: 'player', kind: 'miss' });
+        pulseCombatHud('.combat-player-vitals', 'is-evaded', 420);
+      }
+    });
+  });
+  const lastImpact = enemyImpactAt + Math.max(0, enemyHits.length - 1) * 90;
+  seq.at(lastImpact + 330, () =>
+    seq.finish(() => {
+      renderCombatMeters();
+      render();
+      if (playerDied) {
+        combat = null;
+        $('#combat-panel').classList.add('hidden');
+        scene('death-return');
+        render();
+      }
+    })
   );
 }
+
 const ENDING_TEXTS = {
   seal: '당신은 은빛 고리를 봉인의 심장 — 잿빛 심장에 바칩니다. ‘만물의 현자’라 불리던 선대 에하드가 그러했듯, 드래곤의 알은 다시 깊은 잠에 듭니다. 별은 다시 빛나고 용화염 문은 굳게 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다.',
   oath: '당신은 500년 전의 오해를 풀고, 재비늘 용의 맹세와 펠쿠노스의 옛 불꽃으로 ‘용화염 문’을 엽니다. 드라고니아 — 페르소스를 잇는 옛 왕도에 인간·요정·드워프 세 왕국의 사절이 다시 모입니다. 세 왕국은 에하드의 흔적을 나누어 품고, 잿빛 심장 앞에 어깨를 나란히 섭니다. 500년 만의 서약이 새로운 시대의 첫 장을 열었습니다.',
@@ -2478,6 +2706,7 @@ function loadSavedGame(payload = null) {
     if (!data) throw new Error('저장 자료를 읽을 수 없습니다.');
     // 읽어 온 객체를 직접 고치지 않도록 복제한 뒤 예전 저장 형식을 보정한다.
     game = upgradeSavedCharacter(JSON.parse(JSON.stringify(data.game)));
+    resetCombatAnimState();
     combat = null;
     $('#hero').classList.add('hidden');
     $('#setup').classList.add('hidden');
@@ -2538,6 +2767,7 @@ function reset() {
     .querySelectorAll('.journal-panel')
     .forEach(panel => panel.classList.toggle('hidden', panel.dataset.view !== 'overview'));
   game = null;
+  resetCombatAnimState();
   combat = null;
   updateLoadButton();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2679,7 +2909,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.5';
+const V43_APP_VERSION = '0.4.6';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
