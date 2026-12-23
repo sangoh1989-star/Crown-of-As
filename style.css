@@ -7000,3 +7000,83 @@ body.reduce-motion .game-layout .bottom-nav-btn {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ===== 몬스터 등급 배지 (0.4.5) — 일반 / 정예 / 위험 / 재앙 / 보스 ===== */
+.grade-badge {
+  display: inline-block;
+  padding: 1px 7px 2px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font: 700 11px/1.4 var(--sans);
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.grade-badge.grade-normal {
+  color: #b9c7b4;
+  background: rgba(60, 78, 58, 0.55);
+  border-color: rgba(167, 196, 158, 0.65);
+}
+.grade-badge.grade-elite {
+  color: #9fd0ff;
+  background: rgba(26, 58, 92, 0.6);
+  border-color: rgba(120, 185, 245, 0.7);
+}
+.grade-badge.grade-danger {
+  color: #ffc37a;
+  background: rgba(94, 52, 16, 0.62);
+  border-color: rgba(240, 163, 84, 0.8);
+}
+.grade-badge.grade-calamity {
+  color: #ff9c8f;
+  background: rgba(96, 22, 20, 0.65);
+  border-color: rgba(255, 122, 105, 0.85);
+}
+.grade-badge.grade-boss {
+  color: #ffe6a3;
+  background: linear-gradient(120deg, rgba(84, 30, 96, 0.8), rgba(116, 28, 34, 0.8));
+  border-color: rgba(255, 205, 120, 0.9);
+  box-shadow: 0 0 8px rgba(214, 120, 255, 0.35);
+}
+.stage-tag-enemy .grade-badge {
+  display: inline-block;
+  margin: 0 0 2px;
+  font-size: 11px;
+}
+.stage-tag-enemy .stage-tag-copy {
+  display: block;
+}
+.combat-head .grade-badge {
+  margin-right: 4px;
+  font-size: 10.5px;
+}
+.combat-enemy-meter .grade-badge {
+  margin-right: 4px;
+}
+.codex-beast-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.codex-beast-head strong {
+  flex: 1;
+  margin-bottom: 0;
+}
+.codex-beast-head .grade-badge {
+  flex: none;
+  font-size: 10.5px;
+}
+.codex-beast-stage {
+  display: block;
+  margin-top: 2px;
+  color: #8fb0c9 !important;
+}
+@media (max-width: 720px) {
+  .stage-tag-enemy .grade-badge {
+    padding: 0 5px 1px;
+    font-size: 10px;
+  }
+}

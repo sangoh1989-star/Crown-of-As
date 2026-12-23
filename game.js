@@ -196,6 +196,94 @@ function monsterStatsForLevel(level, mult = {}) {
     xp: Math.round((8 + 5 * L) * (mult.xp || 1))
   };
 }
+/* ===== 몬스터 4단계 등급(티어) =====
+ * 1티어 일반(Lv.1~4) · 2티어 정예(Lv.4~8) · 3티어 위험(Lv.8~13) · 4티어 재앙(Lv.12+)
+ * 경계 레벨은 인접 티어와 겹치며, 생성·스폰 시에는 1–4 / 5–8 / 9–12 / 13–30으로 나눈다.
+ * 보스(던전 보스·나르벨·수도 사건 우두머리)는 등급 배지가 '보스'로 표시된다. */
+function monsterTierForLevel(level) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  return L <= 4 ? 1 : L <= 8 ? 2 : L <= 12 ? 3 : 4;
+}
+const MONSTER_GRADE_LABELS = { 1: '일반', 2: '정예', 3: '위험', 4: '재앙', 5: '보스' };
+const MONSTER_GRADE_KEYS = {
+  일반: 'normal',
+  정예: 'elite',
+  위험: 'danger',
+  재앙: 'calamity',
+  보스: 'boss'
+};
+function monsterTierInfo(tier) {
+  return (
+    window.CROWN_WORLD?.MONSTER_TIERS?.[tier] ||
+    {
+      1: {
+        tier: 1,
+        gradeLabel: '일반',
+        title: '1티어 · 일반',
+        minLevel: 1,
+        maxLevel: 4,
+        stage: 'early',
+        stageLabel: '초반 · 변경지와 첫 번째 왕국 초입'
+      },
+      2: {
+        tier: 2,
+        gradeLabel: '정예',
+        title: '2티어 · 정예',
+        minLevel: 4,
+        maxLevel: 8,
+        stage: 'mid',
+        stageLabel: '초중반 · 깊은 숲·늪·산맥·마을 외곽'
+      },
+      3: {
+        tier: 3,
+        gradeLabel: '위험',
+        title: '3티어 · 위험',
+        minLevel: 8,
+        maxLevel: 13,
+        stage: 'late',
+        stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변'
+      },
+      4: {
+        tier: 4,
+        gradeLabel: '재앙',
+        title: '4티어 · 재앙',
+        minLevel: 12,
+        maxLevel: 30,
+        stage: 'endgame',
+        stageLabel: '후반 · 용화염 문·신들의 무덤'
+      }
+    }[tier] || {
+      tier,
+      gradeLabel: MONSTER_GRADE_LABELS[tier] || '일반',
+      title: tier + '티어 · ' + (MONSTER_GRADE_LABELS[tier] || '일반'),
+      minLevel: 1,
+      maxLevel: 30,
+      stage: 'early',
+      stageLabel: '변경지'
+    }
+  );
+}
+function monsterTierOf(enemy) {
+  const t = Number(enemy?.tier);
+  if (t >= 1 && t <= 4) return t;
+  const source = enemy?.id ? window.CROWN_WORLD?.monsters?.[enemy.id] : null;
+  if (source?.tier) return source.tier;
+  return monsterTierForLevel(enemy?.level || 1);
+}
+function monsterGradeLabelOf(enemy) {
+  if (enemy?.gradeLabel) return enemy.gradeLabel;
+  if (enemy?.isBoss) return '보스';
+  return MONSTER_GRADE_LABELS[monsterTierOf(enemy)] || '일반';
+}
+function monsterGradeKeyOf(enemy) {
+  return MONSTER_GRADE_KEYS[monsterGradeLabelOf(enemy)] || 'normal';
+}
+function monsterGradeBadgeHtml(enemy) {
+  const label = monsterGradeLabelOf(enemy),
+    key = MONSTER_GRADE_KEYS[label] || 'normal',
+    tier = monsterTierOf(enemy);
+  return `<span class="grade-badge grade-${key}" data-tier="${tier}" data-grade="${combatEsc(label)}">${combatEsc(label)}</span>`;
+}
 function xpForLevel(level) {
   return Math.round(15 * Math.pow(Math.max(1, level), 1.5) + 15);
 }
@@ -298,15 +386,34 @@ function armorMitigation(armor, enemyLevel) {
 function mitigatedDamage(rawDamage, armor, enemyLevel) {
   return Math.max(1, Math.round(rawDamage * (1 - armorMitigation(armor, enemyLevel))));
 }
-for (const [id, level, mult] of [
-  ['hare', 1, {}],
-  ['wolf', 2, {}],
-  ['goblin', 3, {}],
-  ['orc', 3, { hp: 1.1 }],
-  ['dragon', 12, { hp: 1.4, attack: 1.1 }],
-  ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }]
-])
-  Object.assign(DATA.monsters[id], { level, adaptive: false }, monsterStatsForLevel(level, mult));
+for (const [id, level, mult, category, species] of [
+  ['hare', 1, {}, '동물형', '뿔토끼'],
+  ['wolf', 2, {}, '동물형', '늑대'],
+  ['goblin', 3, {}, '고블린형', '고블린'],
+  ['orc', 3, { hp: 1.1 }, '오크형', '오크'],
+  ['dragon', 12, { hp: 1.4, attack: 1.1 }, '용족', '화염룡'],
+  ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }, '악마형', '상급 마족']
+]) {
+  const tier = id === 'demon' ? 4 : monsterTierForLevel(level),
+    info = monsterTierInfo(tier);
+  Object.assign(
+    DATA.monsters[id],
+    {
+      level,
+      adaptive: false,
+      tier,
+      gradeLabel: id === 'demon' ? '보스' : info.gradeLabel,
+      tierName: info.title,
+      minLevel: info.minLevel,
+      maxLevel: info.maxLevel,
+      stage: info.stage,
+      stageLabel: info.stageLabel,
+      category,
+      species
+    },
+    monsterStatsForLevel(level, mult)
+  );
+}
 /* ===== 명시적 훅 =====
  * campaign.js가 scene · startCombat · gainMonsterLoot의 기본 구현을 감싸 확장할 수 있게 한다.
  * 기존 전역 함수(scene(), startCombat(), gainMonsterLoot())는 그대로 호출할 수 있으며,
@@ -1281,20 +1388,130 @@ const COMBAT_ART_THEMES = {
   cave: '수상한 동굴',
   crypt: '잊힌 왕릉 석실'
 };
-const COMBAT_ART_BY_CATEGORY = {
-  동물형: { file: 'beast.jpg', scene: '달빛 아래 강가 평원에서 검을 든 모험가와 굶주린 야수의 대치' },
-  고블린형: { file: 'goblin_orc.jpg', scene: '횃불이 비치는 폐허 돌문 앞에서 고블린 무리와 맞선 모험가' },
-  오크형: { file: 'goblin_orc.jpg', scene: '횃불이 비치는 폐허 돌문 앞에서 고블린 무리와 오크 전사의 습격' },
-  인간형: { file: 'rogue.jpg', scene: '등불이 켜진 중세 골목에서 쌍단검을 든 두건 도적과 맞선 모험가' },
-  언데드형: { file: 'undead.jpg', scene: '푸른 유령빛이 감도는 왕릉 석실에서 해골 기사와 맞선 모험가' },
-  악마형: { file: 'demon_boss.jpg', scene: '금이 간 봉인진 위에서 검은 불꽃의 대검을 든 유각 마족 군주와 맞선 모험가' },
-  용족: { file: 'dragon.jpg', scene: '용암이 흐르는 화산 암봉에서 날개를 펼친 재비늘 용과 맞선 모험가' },
-  거인형: { file: 'giant.jpg', scene: '철맥 산길에서 거대한 몽둥이를 든 거인과 맞선 모험가' },
-  구성체: { file: 'construct.jpg', scene: '횃불이 흔들리는 동굴에서 금빛 룬 핵이 빛나는 돌 골렘과 맞선 모험가' },
-  정령형: { file: 'spirit.jpg', scene: '달빛 스며드는 은잎 숲에서 청록빛 정령과 맞선 모험가' },
-  기타: { file: 'spirit.jpg', scene: '달빛 스며드는 은잎 숲에서 정체 모를 영체와 맞선 모험가' }
+// 일러스트 파일별 장면 설명(alt·fallback용)
+const COMBAT_ART_SCENES = {
+  'beast.jpg': '달빛 아래 강가 평원에서 검을 든 모험가와 굶주린 야수의 대치',
+  'goblin_scout.jpg':
+    '해 질 녘 숲길에서 낡은 단검과 가죽 차림의 고블린 정찰병·산적 무리에게 맞선 모험가',
+  'goblin_orc.jpg': '횃불이 비치는 폐허 돌문 앞에서 고블린 무리와 오크 전사의 습격',
+  'orc_gnoll.jpg':
+    '무너진 석조 성채 앞에서 쇠도끼와 방패를 든 오크 전사와 놀 사냥꾼에게 맞선 모험가',
+  'ogre_troll.jpg':
+    '황혼의 산길에서 거대한 몽둥이를 든 오우거와 돌 도끼를 든 트롤에게 맞선 모험가',
+  'gargoyle.jpg':
+    '금지된 술식의 룬이 새겨진 폐예배당에서 석조 날개를 펼친 가고일과 맞선 모험가',
+  'wyvern_drake.jpg': '화산재가 날리는 협곡을 가르며 날아드는 중형 와이번·비룡과 맞선 모험가',
+  'rogue.jpg': '등불이 켜진 중세 골목에서 쌍단검을 든 두건 도적과 맞선 모험가',
+  'undead.jpg': '푸른 유령빛이 감도는 왕릉 석실에서 해골 기사와 맞선 모험가',
+  'demon_boss.jpg': '금이 간 봉인진 위에서 검은 불꽃의 대검을 든 유각 마족 군주와 맞선 모험가',
+  'dragon.jpg': '용암이 흐르는 화산 암봉에서 날개를 펼친 재비늘 고대 드래곤과 맞선 모험가',
+  'giant.jpg': '철맥 산길에서 거대한 몽둥이를 든 거인과 맞선 모험가',
+  'construct.jpg': '횃불이 흔들리는 동굴에서 금빛 룬 핵이 빛나는 돌 골렘과 맞선 모험가',
+  'spirit.jpg': '달빛 스며드는 은잎 숲에서 청록빛 정령과 맞선 모험가'
 };
-const COMBAT_ART_FILES = [...new Set(Object.values(COMBAT_ART_BY_CATEGORY).map(art => art.file))];
+// 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
+const COMBAT_ART_BY_CATEGORY = {
+  동물형: 'beast.jpg',
+  식물형: 'beast.jpg',
+  고블린형: 'goblin_orc.jpg',
+  오크형: 'goblin_orc.jpg',
+  인간형: 'rogue.jpg',
+  언데드형: 'undead.jpg',
+  악마형: 'demon_boss.jpg',
+  용족: 'dragon.jpg',
+  거인형: 'giant.jpg',
+  구성체: 'construct.jpg',
+  정령형: 'spirit.jpg',
+  기타: 'spirit.jpg'
+};
+// 티어(등급) + 카테고리별 전투 일러스트 — 초반과 중후반·후반이 눈으로 확 구분되게 한다.
+const COMBAT_ART_BY_TIER = {
+  1: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'goblin_scout.jpg',
+    인간형: 'goblin_scout.jpg',
+    오크형: 'goblin_scout.jpg'
+  },
+  2: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'orc_gnoll.jpg',
+    오크형: 'orc_gnoll.jpg',
+    인간형: 'rogue.jpg',
+    언데드형: 'undead.jpg',
+    정령형: 'spirit.jpg',
+    구성체: 'construct.jpg'
+  },
+  3: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'orc_gnoll.jpg',
+    오크형: 'orc_gnoll.jpg',
+    인간형: 'rogue.jpg',
+    언데드형: 'undead.jpg',
+    악마형: 'demon_boss.jpg',
+    용족: 'wyvern_drake.jpg',
+    거인형: 'ogre_troll.jpg',
+    구성체: 'gargoyle.jpg',
+    정령형: 'spirit.jpg'
+  },
+  4: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'orc_gnoll.jpg',
+    오크형: 'orc_gnoll.jpg',
+    인간형: 'rogue.jpg',
+    언데드형: 'undead.jpg',
+    악마형: 'demon_boss.jpg',
+    용족: 'dragon.jpg',
+    거인형: 'giant.jpg',
+    구성체: 'gargoyle.jpg',
+    정령형: 'spirit.jpg'
+  }
+};
+const COMBAT_ART_FILES = [
+  ...new Set([
+    ...Object.values(COMBAT_ART_BY_CATEGORY),
+    ...Object.values(COMBAT_ART_BY_TIER).flatMap(byCategory => Object.values(byCategory))
+  ])
+];
+function combatArtFor(enemy, category, tier, gradeLabel) {
+  const text = `${enemy?.name || ''} ${enemy?.species || ''} ${enemy?.label || ''}`;
+  // 최종 보스 나르벨과 악마급 적은 마족 군주 일러스트
+  if (enemy?.id === 'demon' || category === '악마형') return 'demon_boss.jpg';
+  // 용족: 새끼·유체·아종(와이번·비룡·드레이크)은 중형 wyvern_drake.jpg,
+  // 고대 드래곤·화염룡·히드라·키메라·스핑크스는 dragon.jpg
+  if (category === '용족') {
+    const draconicLegend = /고대 드래곤|화염룡|히드라|키메라|스핑크스/.test(text);
+    const youngDrake = /새끼|유체|아종|와이번|비룡|드레이크/.test(text);
+    if (tier >= 4 && draconicLegend) return 'dragon.jpg';
+    if (tier >= 4 && !youngDrake) return 'dragon.jpg';
+    if (youngDrake) return 'wyvern_drake.jpg';
+    return tier >= 4 ? 'dragon.jpg' : 'wyvern_drake.jpg';
+  }
+  // 3티어 위험: 오우거·트롤(거인형) → ogre_troll.jpg, 가고일·골렘(구성체) → gargoyle.jpg
+  if (tier === 3 && category === '거인형') return 'ogre_troll.jpg';
+  if (tier === 3 && category === '구성체') return 'gargoyle.jpg';
+  if (tier >= 4) {
+    if (category === '거인형') return 'giant.jpg';
+    if (category === '구성체') return 'gargoyle.jpg';
+  }
+  // 보스(던전 보스 등)는 이름·종족으로 유추되는 유형의 일러스트를 쓴다
+  if (gradeLabel === '보스') {
+    if (/가고일|골렘|파수자|룬/.test(text)) return 'gargoyle.jpg';
+    if (/오크|고블린|놀/.test(text)) return 'orc_gnoll.jpg';
+    if (/용|와이번|비룡/.test(text)) return tier >= 4 ? 'dragon.jpg' : 'wyvern_drake.jpg';
+    if (/거인|트롤|오우거/.test(text)) return 'giant.jpg';
+    if (/악마|마족|지옥/.test(text)) return 'demon_boss.jpg';
+    if (/망령|해골|구울|리치|언데드/.test(text)) return 'undead.jpg';
+  }
+  return (
+    COMBAT_ART_BY_TIER[tier]?.[category] ||
+    COMBAT_ART_BY_CATEGORY[category] ||
+    COMBAT_ART_BY_CATEGORY['기타']
+  );
+}
 const WEAPON_STAGE_LABELS = {
   sword: '검',
   dao: '도',
@@ -1380,13 +1597,47 @@ function guessEnemyCategory(enemy) {
   if (/도적|산적|인간|용병|광신도|소매치기/.test(text)) return '인간형';
   return '기타';
 }
+function guessEnemyCategory(enemy) {
+  if (!enemy) return '기타';
+  if (enemy.category) return enemy.category;
+  if (enemy.ecology) return enemy.ecology;
+  const text = `${enemy.id || ''} ${enemy.species || ''} ${enemy.name || ''} ${enemy.label || ''}`;
+  if (enemy.id === 'caveBoss') return /망령|왕릉|해골|기사/.test(text) ? '언데드형' : '구성체';
+  if (enemy.id === 'demon' || /나르벨|마족|악마|임프|서큐버스|지옥/.test(text)) return '악마형';
+  if (enemy.id === 'dragon' || /와이번|드래곤|비룡|그리핀|바실리스크|용(?!병)|룡|히드라|만티코어|키메라|스핑크스/.test(text))
+    return '용족';
+  if (enemy.id === 'orc' || /오크/.test(text)) return '오크형';
+  if (enemy.id === 'goblin' || /고블린|코볼트|놀|도깨비/.test(text)) return '고블린형';
+  if (enemy.id === 'hare' || enemy.id === 'wolf' || /토끼|늑대|동물|멧돼지|곰|여우|거미|박쥐|전갈|들개|표범|슬라임|문어/.test(text))
+    return '동물형';
+  if (/만드라고라|식인 식물|버섯/.test(text)) return '식물형';
+  if (/언데드|망령|해골|구울|유령|좀비|리치|미라|듀라한/.test(text)) return '언데드형';
+  if (/정령/.test(text)) return '정령형';
+  if (/골렘|가고일|구성체|파수자|룬 수호자/.test(text)) return '구성체';
+  if (/거인|오우거|트롤|사이클롭스|미노타우로스/.test(text)) return '거인형';
+  if (/도적|산적|인간|용병|광신도|소매치기|암살자|밀수꾼/.test(text)) return '인간형';
+  return '기타';
+}
 function enemyStageProfile(enemy) {
   const name = enemy?.name || '괴물',
     label = enemy?.label || '',
     category = guessEnemyCategory(enemy),
+    tier = monsterTierOf(enemy),
+    gradeLabel = monsterGradeLabelOf(enemy),
+    gradeKey = MONSTER_GRADE_KEYS[gradeLabel] || 'normal',
     isBoss = !!(enemy?.isBoss || enemy?.id === 'demon' || /나르벨|보스/.test(`${name} ${label}`)),
-    isRare = !!(enemy?.isRare || /희귀/.test(`${name} ${label}`));
-  return { category, name, isBoss, isRare };
+    isRare = !!(enemy?.isRare || /희귀/.test(`${name} ${label}`)),
+    artFile = combatArtFor(enemy, category, tier, gradeLabel);
+  return {
+    category,
+    name,
+    tier,
+    gradeLabel,
+    gradeKey,
+    isBoss,
+    isRare,
+    art: { file: artFile, scene: COMBAT_ART_SCENES[artFile] || COMBAT_ART_SCENES['spirit.jpg'] }
+  };
 }
 function combatBackdropKey() {
   const dungeon = game?.campaign?.dungeon;
@@ -1407,6 +1658,9 @@ function combatStageSignature(enemies) {
         enemy.id || enemy.name || '',
         prof.category,
         prof.name,
+        prof.tier,
+        prof.gradeLabel,
+        prof.art.file,
         prof.isBoss ? 1 : 0,
         prof.isRare ? 1 : 0,
         (enemy.hp ?? 1) > 0 ? 1 : 0
@@ -1419,20 +1673,23 @@ function buildCombatStage(enemies) {
   const hero = heroStageProfile(),
     main = enemies[0] || combat,
     prof = enemyStageProfile(main),
-    art = COMBAT_ART_BY_CATEGORY[prof.category] || COMBAT_ART_BY_CATEGORY['기타'],
+    art = prof.art,
     backdropLabel = COMBAT_ART_THEMES[combatBackdropKey()] || COMBAT_ART_THEMES.river,
     heroName = game?.name || '여행자',
     enemyTitle = `${prof.name}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''}`,
     heroTag = `${heroName} · ${hero.raceName} · ${hero.weaponLabel}${hero.shield ? ' · 방패' : ''}`,
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
-    alt = `${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category}) 적과 겨루는 장면. 배경: ${backdropLabel}.`,
+    gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
+    alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category}) 적과 겨루는 장면. 배경: ${backdropLabel}.`,
     src = `${COMBAT_ART_DIR}${art.file}`,
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-slash"></span><span class="fx-cast"></span><span class="fx-shield"></span><span class="fx-hit"></span><span class="fx-burst"></span></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${combatEsc(enemyTag)}</span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-slash"></span><span class="fx-cast"></span><span class="fx-shield"></span><span class="fx-hit"></span><span class="fx-burst"></span></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
     isBoss: prof.isBoss,
     isRare: prof.isRare,
+    tier: prof.tier,
+    gradeLabel: prof.gradeLabel,
     ariaLabel: `${josa(heroName, '와/과')} ${enemyTitle}의 전투 장면`,
     alt
   };
@@ -1448,6 +1705,8 @@ function syncCombatStage(force = false) {
   stage.dataset.sig = sig;
   const built = buildCombatStage(enemies);
   stage.dataset.art = built.file;
+  stage.dataset.tier = String(built.tier);
+  stage.dataset.grade = built.gradeLabel;
   stage.classList.toggle('is-boss', built.isBoss);
   stage.classList.toggle('is-rare', built.isRare);
   stage.classList.toggle('is-pack', enemies.length > 1);
@@ -1526,7 +1785,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
       { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기';
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
-  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
+  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
   panel.querySelector('#attack').onclick = () => combatTurn('attack');
   panel.querySelector('#defend').onclick = () => combatTurn('defend');
   panel.querySelector('#skill').onclick = () => combatTurn('skill');
@@ -1745,7 +2004,9 @@ function combatTurn(action) {
   if (combat.hp <= 0) {
     const won = combat,
       loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
-      coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1),
+      wonTierForGold = monsterTierOf(won),
+      tierGoldMult = 1 + 0.12 * (wonTierForGold - 1),
+      coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1) * tierGoldMult,
       coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
     game.gold += coins;
     const xpFactor = xpLevelFactor(won.level || game.level, game.level),
@@ -2418,7 +2679,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.4';
+const V43_APP_VERSION = '0.4.5';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -2898,11 +3159,15 @@ function v44SaveCodex() {
 function v44RecordBeast() {
   if (!combat?.name) return;
   v44LoadCodex();
+  const tier = monsterTierOf(combat),
+    gradeLabel = monsterGradeLabelOf(combat);
   const entry = {
     name: combat.name,
     category: combat.category || '기타',
-    boss: Boolean(combat.isBoss),
-    level: combat.level || game?.level || 1
+    boss: Boolean(combat.isBoss) || gradeLabel === '보스',
+    level: combat.level || game?.level || 1,
+    tier,
+    gradeLabel
   };
   const existing = v44Codex.beasts.find(b => b.name === entry.name);
   if (existing) {
@@ -2910,6 +3175,8 @@ function v44RecordBeast() {
     existing.level = Math.max(existing.level || 1, entry.level);
     existing.boss = existing.boss || entry.boss;
     existing.category = entry.category || existing.category;
+    existing.tier = Math.max(existing.tier || 1, tier);
+    existing.gradeLabel = existing.boss ? '보스' : existing.gradeLabel || gradeLabel;
   } else {
     v44Codex.beasts.push({ ...entry, seen: 1 });
   }
@@ -2992,10 +3259,20 @@ function v44RefreshCodex() {
     else {
       const grid = el('div', 'codex-beast-grid');
       for (const beast of beasts) {
-        const chip = el('div', 'codex-beast' + (beast.boss ? ' boss' : ''));
+        const tier = beast.tier >= 1 && beast.tier <= 4 ? beast.tier : monsterTierForLevel(beast.level || 1),
+          gradeLabel = beast.gradeLabel || (beast.boss ? '보스' : MONSTER_GRADE_LABELS[tier] || '일반'),
+          gradeKey = MONSTER_GRADE_KEYS[gradeLabel] || 'normal',
+          stageLabel = monsterTierInfo(tier).stageLabel,
+          chip = el('div', 'codex-beast' + (beast.boss ? ' boss' : '') + ` tier-${tier}`),
+          head = el('div', 'codex-beast-head'),
+          badge = el('span', `grade-badge grade-${gradeKey}`, gradeLabel);
+        badge.dataset.tier = String(tier);
+        badge.dataset.grade = gradeLabel;
+        head.append(el('strong', '', (beast.boss ? '☠ ' : '') + beast.name), badge);
         chip.append(
-          el('strong', '', (beast.boss ? '☠ ' : '') + beast.name),
-          el('small', '', `${beast.category || '기타'} · Lv ${beast.level || 1} · ${beast.seen || 1}회 조우`)
+          head,
+          el('small', '', `${beast.category || '기타'} · Lv ${beast.level || 1} · ${beast.seen || 1}회 조우`),
+          el('small', 'codex-beast-stage', `출현 구간 · ${tier}티어 ${gradeLabel} — ${stageLabel}`)
         );
         grid.append(chip);
       }

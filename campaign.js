@@ -6,9 +6,31 @@
     baseStartCombat = HOOKS.base?.startCombat || startCombat,
     baseLoot = HOOKS.base?.gainMonsterLoot || gainMonsterLoot;
   const dungeonTypes = {
-    cave: { name: '수상한 동굴', boss: '고대 파수자' },
-    crypt: { name: '잊힌 왕릉', boss: '왕릉의 망령 기사' }
+    cave: { name: '수상한 동굴' },
+    crypt: { name: '잊힌 왕릉' }
   };
+  // ===== 몬스터 등급·구간 스폰 규칙 =====
+  // 진행 레벨과 몬스터 레벨 차이는 ±1까지만, 티어는 현재 레벨의 티어를 넘지 못한다.
+  // → Lv.1~4에는 1티어(일반)만, Lv.5~8에는 2티어(정예)까지, Lv.9~12에는 3티어(위험)까지, Lv.13+에는 4티어(재앙)까지.
+  //   초반에 드래곤·상위 악마·거인·가고일·골렘·오우거·트롤이 등장할 수 없다.
+  function monsterSpawnAllowed(m, level) {
+    if (!m) return false;
+    const lv = m.level || 1,
+      tier = m.tier || monsterTierForLevel(lv),
+      cap = monsterTierForLevel(level);
+    return Math.abs(lv - level) <= 1 && tier <= cap;
+  }
+  function filterSpawnableMonsters(ids, level) {
+    return (ids || []).filter(id => monsterSpawnAllowed(W.monsters[id], level));
+  }
+  function spawnableMonsterIds(level) {
+    return Object.keys(W.monsters).filter(id => monsterSpawnAllowed(W.monsters[id], level));
+  }
+  function pickFieldMonster(region, level) {
+    const pool = filterSpawnableMonsters(region?.monsters, level),
+      list = pool.length ? pool : spawnableMonsterIds(level);
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  }
   const $ = s => document.querySelector(s),
     el = (tag, cls, text) => {
       const n = document.createElement(tag);
@@ -599,13 +621,14 @@
     const all = W.regions.filter(r => r.kingdom === c.kingdom && r.monsters?.length),
       chapter = storyChapter(c),
       level = fieldLevel(c, stage),
-      eligible = all
-        .map(r => ({
-          ...r,
-          monsters: r.monsters.filter(id => Math.abs((W.monsters[id]?.level || 1) - level) <= 2)
-        }))
+      withSpawn = r => ({ ...r, monsters: filterSpawnableMonsters(r.monsters, level) }),
+      eligible = all.map(withSpawn).filter(r => r.monsters.length),
+      nearest = all
+        .map(r => ({ r, gap: Math.abs((r.level || 1) - level) }))
+        .sort((a, b) => a.gap - b.gap || a.r.id.localeCompare(b.r.id))
+        .map(x => withSpawn(x.r))
         .filter(r => r.monsters.length),
-      pool = eligible.length ? eligible : all,
+      pool = eligible.length ? eligible : nearest,
       index = pool.length ? (c.townIndex * 12 + stage + chapter) % pool.length : 0,
       selected = pool[index] || {
         id: 'road-' + c.kingdom + '-' + stage,
@@ -613,12 +636,12 @@
         kingdom: c.kingdom,
         kingdomName: W.kingdoms.find(k => k.id === c.kingdom)?.name,
         level,
-        monsters: Object.keys(W.monsters).slice(0, 1)
+        monsters: spawnableMonsterIds(level).slice(0, 4)
       };
     return {
       ...selected,
       level,
-      monsters: selected.monsters?.length ? selected.monsters : Object.keys(W.monsters).slice(0, 1)
+      monsters: selected.monsters?.length ? selected.monsters : spawnableMonsterIds(level).slice(0, 4)
     };
   }
   // 왕국마다 360개의 고유 지명이 있고, 한 번 지나친 이름은 같은 여정에서 다시 나오지 않는다.
@@ -639,14 +662,15 @@
       dest = getLegDestinations(c);
     if (!dest) return [];
     if (c.forkOptions?.fieldStep === c.fieldStep) return c.forkOptions.options;
-    const r = nextRegion(c);
-    const candidates = W.regions
-      .filter(x => x.kingdom === c.kingdom && x.monsters?.length)
-      .map(x => ({
-        ...x,
-        monsters: x.monsters.filter(id => Math.abs((W.monsters[id]?.level || 1) - fieldLevel(c)) <= 2)
-      }))
-      .filter(x => x.monsters.length);
+    const r = nextRegion(c),
+      level = fieldLevel(c),
+      candidates = W.regions
+        .filter(x => x.kingdom === c.kingdom && x.monsters?.length)
+        .map(x => ({
+          ...x,
+          monsters: filterSpawnableMonsters(x.monsters, level)
+        }))
+        .filter(x => x.monsters.length);
     const pool = candidates.length ? candidates : [r];
     const first = pool[Math.floor(Math.random() * pool.length)] || r,
       secondPool = pool.length > 1 ? pool.filter(x => x.id !== first.id) : pool,
@@ -1035,7 +1059,11 @@
             name: '골목의 소매치기',
             ...monsterStatsForLevel(level, { hp: 0.8, attack: 0.9, xp: 0.6 }),
             drops: [],
-            level
+            level,
+            tier: Math.min(2, monsterTierForLevel(level)),
+            gradeLabel: MONSTER_GRADE_LABELS[Math.min(2, monsterTierForLevel(level))],
+            category: '인간형',
+            species: '도적'
           };
           startCombat('plazaThief', '소녀의 주머니를 되찾는다', 'town-thief-won');
         });
@@ -1134,11 +1162,13 @@
     button('마을 사람들과 이야기한다', '일정 확률로 괴물 전리품 의뢰를 받는다', () => {
       if (!c.request && Math.random() < 0.38) {
         const candidates = options
-          .flatMap(o => o.region.monsters.map(mid => ({ mid, monster: W.monsters[mid] })))
+          .flatMap(o => filterSpawnableMonsters(o.region.monsters, o.region.level || storyLevel(c)).map(mid => ({ mid, monster: W.monsters[mid] })))
           .filter(x => x.monster?.drops?.length);
         if (!candidates.length)
-          for (const [mid, monster] of Object.entries(W.monsters))
-            if (monster.drops?.length) candidates.push({ mid, monster });
+          for (const mid of spawnableMonsterIds(storyLevel(c))) {
+            const monster = W.monsters[mid];
+            if (monster?.drops?.length) candidates.push({ mid, monster });
+          }
         const pick = candidates[Math.floor(Math.random() * candidates.length)];
         if (pick) {
           const ids = pick.monster.drops.filter(id => DATA.items[id] && !DATA.items[id].heal),
@@ -1167,7 +1197,9 @@
   function enterField(o) {
     const c = ensureCampaign(),
       dest = getLegDestinations(c),
+      level = fieldLevel(c),
       rumor = c.rumor?.fieldStep === c.fieldStep && c.rumor.branch === o.id ? c.rumor : null,
+      rumorMonster = rumor?.monsterId ? W.monsters[rumor.monsterId] : null,
       field = {
         ...o,
         stepKey: c.kingdom + '-' + c.townIndex + '-' + c.fieldStep,
@@ -1175,7 +1207,9 @@
         explored: false,
         monsterDefeated: false,
         monsterId:
-          rumor?.monsterId || o.region.monsters[Math.floor(Math.random() * o.region.monsters.length)],
+          rumorMonster && monsterSpawnAllowed(rumorMonster, level)
+            ? rumor.monsterId
+            : pickFieldMonster(o.region, level),
         dungeonAvailable: Math.random() < 0.24,
         dungeonType: Math.random() < 0.5 ? 'cave' : 'crypt',
         dungeonVisited: false
@@ -1197,30 +1231,40 @@
     d.bossRolled = false;
   }
   function dungeonMonsterPool(d) {
-    const local = d.field.region.monsters || [],
+    const local = filterSpawnableMonsters(d.field.region.monsters, d.field.region.level || 1),
       level = d.field.region.level || 1,
-      all = Object.keys(W.monsters).filter(
-        id => Math.abs((W.monsters[id].level || 1) - level) <= Math.max(4, Math.floor(level * 0.35))
-      );
+      all = spawnableMonsterIds(level);
     if (d.type === 'crypt') {
       const undead = all.filter(id => W.monsters[id].category === '언데드형');
       if (undead.length >= 3) return undead;
+      const localUndead = local.filter(id => W.monsters[id].category === '언데드형');
+      if (localUndead.length >= 1) return localUndead;
     }
-    return all.length >= 5 ? all : local;
+    return all.length >= 5 ? all : local.length ? local : all;
   }
   function dungeonMonsterId(d, id) {
     const source = W.monsters[id];
     if (!source) return id;
     const floor = d.floor,
       scale = 1 + (floor - 1) * 0.1,
-      scaledId = (d.type === 'crypt' ? 'crypt-floor-' : 'cave-floor-') + floor + '-' + id;
+      scaledId = (d.type === 'crypt' ? 'crypt-floor-' : 'cave-floor-') + floor + '-' + id,
+      scaledLevel = (source.level || 1) + floor - 1,
+      scaledTier = source.gradeLabel === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
+      tierInfo = monsterTierInfo(scaledTier);
     DATA.monsters[scaledId] = {
       ...source,
       hp: Math.ceil(source.hp * scale),
       attack: Math.ceil(source.attack * (1 + (floor - 1) * 0.06)),
       defense: Math.ceil((source.defense || 0) * (1 + (floor - 1) * 0.06)),
       xp: Math.ceil(source.xp * (1 + (floor - 1) * 0.15)),
-      level: (source.level || 1) + floor - 1,
+      level: scaledLevel,
+      tier: scaledTier,
+      gradeLabel: source.gradeLabel === '보스' ? '보스' : tierInfo.gradeLabel,
+      tierName: tierInfo.title,
+      minLevel: tierInfo.minLevel,
+      maxLevel: tierInfo.maxLevel,
+      stage: tierInfo.stage,
+      stageLabel: tierInfo.stageLabel,
       isBoss: false,
       isRare: false,
       isDungeon: true
@@ -1308,7 +1352,24 @@
       if (Math.random() < 0.35) {
         d.event = 'boss';
         const level = Math.max(d.field.region.level, game.level) + 2,
-          band = tierForLevel(level);
+          band = tierForLevel(level),
+          bossTier = Math.max(2, monsterTierForLevel(level)),
+          bossInfo = monsterTierInfo(bossTier),
+          caveBossTable = {
+            cave: {
+              2: { name: '동굴의 산적 두목', category: '인간형', species: '산적' },
+              3: { name: '석조 파수자', category: '구성체', species: '골렘' },
+              4: { name: '고대 파수자', category: '구성체', species: '골렘' }
+            },
+            crypt: {
+              2: { name: '무덤의 구울 대장', category: '언데드형', species: '구울' },
+              3: { name: '왕릉의 망령 기사', category: '언데드형', species: '망령 기사' },
+              4: { name: '왕릉의 리치 군주', category: '언데드형', species: '리치' }
+            }
+          },
+          bossDef =
+            caveBossTable[d.type === 'crypt' ? 'crypt' : 'cave'][bossTier] ||
+            caveBossTable.cave[3];
         DATA.items['cave-boss-cache'] = {
           name: d.field.name + ' 보스의 봉인 궤짝',
           group: '전리품',
@@ -1316,14 +1377,22 @@
           description: '일반 전리품보다 훨씬 값진 보스의 봉인 궤짝'
         };
         DATA.monsters.caveBoss = {
-          name:
-            d.field.name + '의 ' + (d.type === 'crypt' ? dungeonTypes.crypt.boss : dungeonTypes.cave.boss),
+          name: d.field.name + '의 ' + bossDef.name,
           ...monsterStatsForLevel(level, { hp: 2.2, attack: 1.25, defense: 1.3, xp: 4 }),
           loot: 'cave-boss-cache',
           drops: ['sword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
             gearId(type, band + 4)
           ),
           level,
+          tier: bossTier,
+          gradeLabel: '보스',
+          tierName: bossInfo.title,
+          minLevel: bossInfo.minLevel,
+          maxLevel: bossInfo.maxLevel,
+          stage: bossInfo.stage,
+          stageLabel: bossInfo.stageLabel,
+          category: bossDef.category,
+          species: bossDef.species,
           isBoss: true
         };
         startCombat('caveBoss', d.name + ' · 지하 5층 보스 몬스터', 'dungeon-boss');
@@ -1556,8 +1625,8 @@
             render();
           } else {
             showField(field, '룬이 반응해 주변 괴물이 달려듭니다.');
-            const id = o.region.monsters[Math.floor(Math.random() * o.region.monsters.length)];
-            startCombat(id, DATA.monsters[id].name, 'field-rest');
+            const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c));
+            if (id) startCombat(id, DATA.monsters[id].name, 'field-rest');
           }
         });
         button('제단을 건드리지 않고 떠난다', '안전을 택한다', () => {
@@ -1621,7 +1690,11 @@
         );
       button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 기력 5% 회복', () => {
         if (Math.random() < 0.4) {
-          const id = o.region.monsters[Math.floor(Math.random() * o.region.monsters.length)];
+          const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c));
+          if (!id) {
+            showField(field, '조용한 밤이 지나갔습니다. 생명력과 기력이 조금 회복되었습니다.');
+            return;
+          }
           log(
             '휴식 중 ' +
               DATA.monsters[id].name +
@@ -2732,8 +2805,11 @@
       $('#combat-panel').append(
         el('p', 'monster-lore', '동시 출현 · ' + members.map(enemy => enemy.name).join(' · '))
       );
-      $('#combat-enemy-meta').textContent =
-        `Lv ${combat.level} · 공격 ${combat.attack} · 방어 ${combat.defense} · 무리 ${count}마리`;
+      const topMember = [combat, ...members].reduce((best, enemy) =>
+        (enemy.tier || 0) > (best.tier || 0) ? enemy : best
+      );
+      $('#combat-enemy-meta').innerHTML =
+        `${monsterGradeBadgeHtml(topMember)} Lv ${combat.level} · 공격 ${combat.attack} · 방어 ${combat.defense} · 무리 ${count}마리`;
       const preview = $('#attack-preview');
       if (preview) {
         const p = attackPreview();
@@ -2944,7 +3020,7 @@
         } else showTown('저장된 여정을 불러왔습니다. 마지막 마을에서 계속합니다.');
       } else openCampaign();
     },
-    // story-events.js가 사용하는 좁은 인터페이스
+    // story-events.js가 사용하는 좁은 인터페이스 (0.4.5: 몬스터 등급·구간 스폰 검증용 도우미 포함)
     api: {
       W,
       ensureCampaign,
@@ -2956,6 +3032,12 @@
       gearId,
       createStarRelic,
       dungeonMonsterId,
+      dungeonMonsterPool,
+      fieldLevel,
+      nextRegion,
+      monsterSpawnAllowed,
+      filterSpawnableMonsters,
+      pickFieldMonster,
       GEAR_FAMILIES
     }
   };
