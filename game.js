@@ -1702,6 +1702,26 @@ function buildCombatStage(enemies) {
     alt
   };
 }
+function updateCombatStageArtBox() {
+  /* object-fit: contain으로 가운데 그려지는 일러스트의 실제 영역을 CSS 변수로 넘겨 이펙트·숫자를 그림 안에 맞춘다. */
+  const stage = $('#combat-stage');
+  if (!stage) return;
+  const img = stage.querySelector('.combat-stage-art');
+  const sw = stage.clientWidth,
+    sh = stage.clientHeight;
+  if (!img || !sw || !sh) return;
+  const nw = img.naturalWidth || 16,
+    nh = img.naturalHeight || 9;
+  let dw = sw,
+    dh = sh;
+  if (sw / sh > nw / nh) dw = (sh * nw) / nh;
+  else dh = (sw * nh) / nw;
+  stage.style.setProperty('--art-l', ((sw - dw) / 2 / sw).toFixed(4));
+  stage.style.setProperty('--art-t', ((sh - dh) / 2 / sh).toFixed(4));
+  stage.style.setProperty('--art-w', (dw / sw).toFixed(4));
+  stage.style.setProperty('--art-h', (dh / sh).toFixed(4));
+}
+window.addEventListener('resize', () => updateCombatStageArtBox());
 function syncCombatStage(force = false) {
   const stage = $('#combat-stage');
   if (!stage || !combat) return;
@@ -1728,8 +1748,10 @@ function syncCombatStage(force = false) {
   if (img) {
     const fallback = () => stage.classList.add('is-fallback');
     img.addEventListener('error', fallback);
+    img.addEventListener('load', updateCombatStageArtBox);
     if (img.complete && img.naturalWidth === 0) fallback();
   }
+  updateCombatStageArtBox();
 }
 function combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed }) {
   const classes = [];
