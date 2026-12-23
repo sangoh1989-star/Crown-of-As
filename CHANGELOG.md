@@ -1,5 +1,38 @@
 # 변경 기록
 
+## 0.4.4 — 고딕 다크 판타지 텍스트 RPG 인터페이스 개편과 지역 일러스트 10종
+
+**지역 일러스트 10종 추가 (`assets/scenes/`, 총 14종)**
+- 새 고딕 다크 판타지 텍스트 RPG 레퍼런스의 스타일·분위기에 맞춰 어두운 중세 회화풍 지역 일러스트 10종을 `images`로 생성하고 PIL로 1280×720 JPEG(약 187~200KB)로 압축했다(텍스트·UI·워터마크 없음).
+- 추가 파일: `village_river.jpg`(안개 낀 강변 마을과 등불 켜진 목조 다리), `plains_road.jpg`(구름 낀 평원과 먼 성채로 이어지는 길), `forest_deep.jpg`(이끼 낀 고목의 깊은 숲 갈림길), `ruins_chapel.jpg`(덩굴 감긴 무너진 석조 예배당), `mountain_pass.jpg`(눈발 날리는 바위 협곡 고갯길), `marsh_mist.jpg`(갈대와 고목, 안개 자욱한 늪지), `dungeon_cave.jpg`(푸른 광맥과 횃불의 지하 동굴), `dungeon_crypt.jpg`(룬 새긴 석관과 촛불의 고대 왕릉), `capital_human.jpg`(강변 성채와 대성당이 선 세이룬 왕도), `capital_elf.jpg`(은빛 수목 위 흰 대리석 첨탑의 아르실라).
+- 기존 4종(`hero_ruins`·`kingdom_leaf`·`kingdom_stone`·`finale_grave`)은 그대로 보존했다.
+
+**장면 매칭 확장 (`game.js` `v43SceneForState`, `v43SetScene`)**
+- 가장 구체적인 장면을 먼저 고른다: ① 최후막·결말(`finale`, `ending*`, `endingKind`, ‘신들의 무덤·잿빛 심장’) → `finale_grave` ② 던전(‘지하 N층’) → `dungeon_crypt`/`dungeon_cave` ③ 세 수도 주요 사건(forest→`ruins_chapel`, forge→`kingdom_stone`, dragon→`mountain_pass`; 사건 장소 문자열도 매칭) ④ 마을·수도(수도: 세이룬 왕도→`capital_human`, 아르실라→`capital_elf`, 돌심장 성도→`kingdom_stone`; 일반 마을: 세이룬→`village_river`, 은잎→`kingdom_leaf`, 돌숨→`kingdom_stone`) ⑤ 현재 필드의 지형 분류(숲→`forest_deep`, 늪·물가→`marsh_mist`, 산·협곡→`mountain_pass`, 유적→`ruins_chapel`, 평원·언덕·길→`plains_road`) ⑥ 왕국 순례 완료·지도·국경(`hero_ruins`) ⑦ 유년기·고향 마을 ⑧ 돌문(`ruins_chapel`)·잿길(`plains_road`) ⑨ 갈림길·이동 중인 길은 왕국 기본 풍경(세이룬 `plains_road`, 은잎 `forest_deep`, 돌숨 `mountain_pass`).
+- 같은 장면이 중앙 장면 액자(`#scene-frame-img`)와 전체 배경(`.scene-layer`)에 함께 적용되고, 지역명은 액자 좌하단 라벨(`#scene-location`)과 서사 상단(`#location-kicker`)에 표시된다.
+
+**고딕 다크 판타지 인터페이스 (`index.html`, `style.css`)**
+- 상단 1줄 상태 바: 작은 마름모 초상화 + `이름` · `종족` · `직업` · `골드` · `레벨` + 보라색 XP 게이지(`현재 / 필요 XP`) + `⚙ 설정` 버튼. `#character-race`·`#hud-gold`·`#hud-xp-text` 요소를 추가했다.
+- 중앙 메인 컬럼: 안개 낀 장면 배경 위에 ① 찢긴 양피지 테두리(지터 클립패스)의 장면 액자 + 이탤릭 세리프 지역명 라벨 ② 어두운 반투명 슬레이트 + 은백색 필리그리 모서리 장식 이중 테두리의 서사 창(내부 스크롤) ③ 서사 창 안의 번호 선택지(`#story-choices`, 클릭으로 바로 진행) ④ 슬림 게이지 1줄(생명력 · 마나 · 심안) ⑤ 은백색 테두리 번호 버튼 `[1]` `[2]` `[3]` … (`#choices`, 선택지 텍스트는 위 번호 선택지에 있고 버튼에는 `title`/`aria-label`).
+- 전투 중에는 장면 액자가 `#combat-panel`로 바뀌어 기존 9종 전투 일러스트와 타격·피격 모션·체력 막대·3열 전투 선택지가 액자 영역에 표시되고, 서사 창은 전투 기록만 보여 준다.
+- 하단 5버튼 내비게이션 바: `상태·능력치` / `장비·인벤토리` / `퀘스트` / `지도` / `도감·일지`. 클릭 시 0.4.3의 통합 오버레이가 열리고, 오버레이 프레임·탭·카드·버튼도 슬레이트+은백색 필리그리로 통일했다. 상단 `⚙ 설정`은 설정 탭을 바로 연다.
+- 퀘스트·장비·능력치 패널은 상시로 띄우지 않는다(레퍼런스의 좌·우 고정 패널을 오버레이로 옮김).
+
+**도감 · 일지 탭과 심안 게이지 (`game.js`)**
+- 오버레이에 `도감·일지` 탭(`codex`)을 추가했다: 세계 연대기 8항목(진행에 따라 해금), 마주친 괴물 도감(`localStorage` `crown-of-ash-codex-v1`에 누적), 세 왕국 안내(통치자·수도·풍경·순례 상태), 여정의 발자취(레벨·경험·은화·걸어온 필드·도감 수·현재 위치·연대기).
+- 슬림 게이지의 세 번째 막대 ‘심안’은 별자리 지도 · 고블린 표식(또는 탐험 루트) · 봉인의 조각 · 에하드의 계승 4단계의 각성도(0/4~4/4)를 보여 준다.
+- `log()` 래퍼도 `refreshV43UI()`를 불러 장면·라벨이 항상 실제 위치와 동기화된다(왕국 순례 시작 화면 등).
+
+**캐시 버스팅·문서**
+- `index.html` `?v=` 갱신: `style.css` 24→25, `game.js` 31→32 (`world-content.js` 18, `campaign.js` 25, `story-events.js` 4는 변경 없음).
+- `README.md`·`설계서.md`에 0.4.4 인터페이스·장면 14종·도감을 기록했다.
+
+**검증 및 한계**
+- python3 정적 점검: HTML 중복 id 0, 로컬 참조/CSS url() 누락 0, CSS 중괄호 균형(1203/1203), JS 4파일 괄호 균형, `?v=` 갱신 확인. 보존 확인: `window.GAME_HOOKS`·`opening` 전달·저장 슬롯 키(`crown-of-ash-save-slot-1~3`, `crown-of-ash-autosave-v1`)·`SCHEMA_VERSION = 3`·전투 일러스트 9종·장면 배경 14종·초상화 3종·지형 사건 40종·마을 재회 9종·몬스터 320종·3갈래 결말.
+- 원격 Chrome(1920×945, 1280×720 iframe, 390×844 iframe)에서 raw.githack의 최종 `main` 커밋을 열어 실제 클릭으로 확인: 상단 ⚙ 설정, 하단 5버튼, 서사 창 번호 선택지 클릭·번호 버튼 클릭·키보드 `1`, 전투 턴 진행(공격·승리·레벨업), 오버레이 5종, `Esc`·배경 클릭·`×` 닫기. 콘솔 에러 0건. 32개 상태(유년기·마을·수도·필드 지형 8종·동굴/왕릉·수도 사건·최후막·결말·지도·국경·갈림길)의 장면 매칭 결과가 모두 기대한 키와 일치함을 확인했다. 모바일 390×844에서 `scrollWidth == clientWidth`, 가로 스크롤 없음 확인.
+- 스크린샷: `downloads/crown_v044_desktop.png`(1280×720), `crown_v044_inventory.png`, `crown_v044_status.png`, `crown_v044_combat.png`, `crown_v044_mobile.png`(390×844), `crown_v044_codex.png`, `crown_v044_quest.png`, `crown_v044_map.png`, `crown_v044_settings.png`.
+- 한계: 실제 iOS/Android 기기와 `file://` 더블클릭 실행은 직접 확인하지 못했다. 셸에 `node`가 없어 JS 문법 검사기는 돌리지 못하고 브라우저 실행으로 대신 확인했다.
+
 ## 0.4.3 — 풀스크린 중세 RPG 인터페이스와 상태·인벤토리·장비 연동
 
 **분위기용 배경·초상화 일러스트 (`assets/scenes/`, `assets/portraits/`)**

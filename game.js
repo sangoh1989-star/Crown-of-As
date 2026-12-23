@@ -2399,6 +2399,16 @@ document.addEventListener('keydown', event => {
    ============================================================ */
 const V43_SCENES = {
   hero_ruins: 'assets/scenes/hero_ruins.jpg',
+  village_river: 'assets/scenes/village_river.jpg',
+  plains_road: 'assets/scenes/plains_road.jpg',
+  forest_deep: 'assets/scenes/forest_deep.jpg',
+  ruins_chapel: 'assets/scenes/ruins_chapel.jpg',
+  mountain_pass: 'assets/scenes/mountain_pass.jpg',
+  marsh_mist: 'assets/scenes/marsh_mist.jpg',
+  dungeon_cave: 'assets/scenes/dungeon_cave.jpg',
+  dungeon_crypt: 'assets/scenes/dungeon_crypt.jpg',
+  capital_human: 'assets/scenes/capital_human.jpg',
+  capital_elf: 'assets/scenes/capital_elf.jpg',
   kingdom_leaf: 'assets/scenes/kingdom_leaf.jpg',
   kingdom_stone: 'assets/scenes/kingdom_stone.jpg',
   finale_grave: 'assets/scenes/finale_grave.jpg'
@@ -2408,12 +2418,13 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.3';
+const V43_APP_VERSION = '0.4.4';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
-  inventory: { eyebrow: 'INVENTORY', title: '인벤토리 · 장비' },
+  inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
   quest: { eyebrow: 'QUEST JOURNAL', title: '퀘스트 · 일지' },
   map: { eyebrow: 'WORLD MAP', title: '세이룬 대륙도' },
+  codex: { eyebrow: 'CODEX & JOURNAL', title: '도감 · 일지' },
   settings: { eyebrow: 'SETTINGS', title: '설정 · 저장 슬롯' }
 };
 const V43_KINGDOM_BY_RACE = { human: 'river', elf: 'leaf', dwarf: 'stone' };
@@ -2454,16 +2465,93 @@ function updateHudPortrait() {
   }
 }
 
-/* ---------- 장면 배경 ---------- */
+/* ---------- 장면 배경: 지역·지형·수도·던전·막에 따른 매칭 ---------- */
+function v44TerrainClassOf(field) {
+  if (!field) return '';
+  const known = ['water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin'];
+  if (known.includes(field.terrainClass)) return field.terrainClass;
+  const t = `${field.terrain || ''} ${field.name || ''}`;
+  if (/숲|수림|고목|덤불|낙엽|솔숲/.test(t)) return 'forest';
+  if (/늪|습지|소택|갈대|삼각주|갯벌|연못|반딧불/.test(t)) return 'marsh';
+  if (/골|협곡|계곡|골짜기/.test(t)) return 'ravine';
+  if (/산|봉|고개|능선|암벽|절벽|비탈|분화구|화덕|화강암|낭떠러지/.test(t)) return 'mountain';
+  if (/언덕|둑|제방/.test(t)) return 'hill';
+  if (/길|다리|삼거리|장터/.test(t)) return 'road';
+  if (/들|평원|평지|밭|벌|둔치|목초지/.test(t)) return 'plain';
+  if (/물|여울|호반|개울|폭포|저수지|포구|수로|샘|못|나루|해변|어귀|방죽|모래톱/.test(t)) return 'water';
+  if (/유적|폐허|수도원|예배당|성채|감시탑|제단|사당|교회|관문|성문|종탑|탑|터/.test(t)) return 'ruin';
+  return '';
+}
+function v44SceneForTerrain(cls, kingdom = 'river') {
+  if (cls === 'forest') return 'forest_deep';
+  if (cls === 'marsh' || cls === 'water') return 'marsh_mist';
+  if (cls === 'mountain' || cls === 'ravine') return 'mountain_pass';
+  if (cls === 'ruin') return 'ruins_chapel';
+  if (cls === 'plain' || cls === 'hill' || cls === 'road') return 'plains_road';
+  return kingdom === 'leaf' ? 'forest_deep' : kingdom === 'stone' ? 'mountain_pass' : 'plains_road';
+}
+function v44TownScene(kingdom = 'river', capital = false) {
+  if (capital)
+    return kingdom === 'river' ? 'capital_human' : kingdom === 'leaf' ? 'capital_elf' : 'kingdom_stone';
+  if (kingdom === 'river') return 'village_river';
+  if (kingdom === 'leaf') return 'kingdom_leaf';
+  return 'kingdom_stone';
+}
 function v43SceneForState() {
   if (!game) return 'hero_ruins';
-  const phase = document.body.dataset.act;
-  const kingdom = game.campaign?.kingdom || V43_KINGDOM_BY_RACE[game.race] || 'river';
-  if (phase === 'finale' || game.node === 'finale' || String(game.node || '').startsWith('ending'))
+  const c = game.campaign || {};
+  const node = String(game.node || '');
+  const loc = String(game.location || '');
+  const act = document.body.dataset.act || '';
+  const raceKingdom = V43_KINGDOM_BY_RACE[game.race] || 'river';
+  const kingdom = c.kingdom || raceKingdom;
+  // 최후막 · 결말
+  if (
+    act === 'finale' ||
+    node === 'finale' ||
+    node.startsWith('ending') ||
+    game.endingKind ||
+    /신들의 무덤|잿빛 심장/.test(loc)
+  )
     return 'finale_grave';
-  if (kingdom === 'leaf') return 'kingdom_leaf';
-  if (kingdom === 'stone') return 'kingdom_stone';
-  return 'hero_ruins';
+  // 던전 (수상한 동굴 / 잊힌 왕릉)
+  if (c.dungeon && (/지하/.test(loc) || node.startsWith('dungeon')))
+    return c.dungeon.type === 'crypt' ? 'dungeon_crypt' : 'dungeon_cave';
+  // 세 수도 주요 사건
+  if (node.startsWith('story:')) {
+    const key = node.split(':')[1];
+    if (key === 'forest') return 'ruins_chapel';
+    if (key === 'forge') return 'kingdom_stone';
+    if (key === 'dragon') return 'mountain_pass';
+  }
+  if (/아르실라 사원|속삭임의 숲/.test(loc)) return 'ruins_chapel';
+  if (/돌심장 성도|돌숨산맥/.test(loc)) return 'kingdom_stone';
+  if (/세이룬 왕도 북쪽|검은비탈/.test(loc)) return 'mountain_pass';
+  // 마을 · 수도
+  const town = c.currentTown;
+  if (town && (loc === town.name || loc.startsWith(town.name + ' ·'))) {
+    return v44TownScene(town.kingdom || kingdom, Boolean(town.capital));
+  }
+  // 현재 필드의 지형
+  const field = c.currentField;
+  if (field && (loc === field.name || loc.startsWith(field.name + ' ·'))) {
+    return v44SceneForTerrain(v44TerrainClassOf(field), field.region?.kingdom || kingdom);
+  }
+  // 왕국 순례 완료 · 지도 · 국경
+  if (/세이룬 왕국/.test(loc)) return 'capital_human';
+  if (/은잎 왕국/.test(loc)) return 'capital_elf';
+  if (/돌숨 왕국/.test(loc)) return 'kingdom_stone';
+  if (/세이룬 대륙도|세 왕국의 경계/.test(loc)) return 'hero_ruins';
+  // 유년기 · 서막: 고향 마을
+  if (!game.startedJourney) return v44TownScene(raceKingdom, false);
+  // 초기 이야기 장소 · 고향 마을 이름
+  if (/강물나루/.test(loc)) return 'village_river';
+  if (/은잎숲/.test(loc)) return 'kingdom_leaf';
+  if (/돌숨산채/.test(loc)) return 'kingdom_stone';
+  if (/돌문/.test(loc)) return 'ruins_chapel';
+  if (/잿길/.test(loc)) return 'plains_road';
+  // 갈림길 · 이동 중인 길: 왕국 기본 풍경
+  return v44SceneForTerrain('', kingdom);
 }
 function v43SetScene(key) {
   if (key === v43SceneKey) return;
@@ -2645,10 +2733,39 @@ function v43RefreshStatus() {
   v43SetText('#status-location', game.location || race.village || '');
   v43SetText('#status-act', document.body.dataset.actLabel || '');
   v43SetText('#status-nature', nature.name || '');
+  v43SetText('#character-race', race.name || '여행자');
+  v43SetText('#hud-gold', String(game.gold));
   v43SetText('#hud-level', `Lv. ${game.level}`);
   v43SetText('#character-sub', `${race.name || '여행자'} · 모험가`);
   const hxp = $('#hud-xp-bar');
   if (hxp) hxp.style.width = `${Math.max(0, Math.min(100, (game.xp / game.xpNext) * 100))}%`;
+  v43SetText('#hud-xp-text', `${game.xp} / ${game.xpNext} XP`);
+  const xpBox = $('.hud-xp');
+  if (xpBox) {
+    xpBox.setAttribute('aria-valuemin', '0');
+    xpBox.setAttribute('aria-valuemax', String(game.xpNext));
+    xpBox.setAttribute('aria-valuenow', String(game.xp));
+  }
+  v43SetText('#scene-location', game.location || race.village || '세이룬 대륙');
+  const eye = v44EyeSteps();
+  const eyeCount = eye.filter(step => step.on).length;
+  const eyeBar = $('#eye-gauge-bar');
+  if (eyeBar) eyeBar.style.width = `${(eyeCount / eye.length) * 100}%`;
+  v43SetText('#eye-gauge-text', `${eyeCount}/${eye.length}`);
+  const eyeBox = $('.cgauge.eye');
+  if (eyeBox)
+    eyeBox.title = `마안(심안) 각성도 ${eyeCount}/${eye.length} — ${eye
+      .map(step => `${step.on ? '◈' : '◇'} ${step.label}`)
+      .join(' · ')}`;
+}
+function v44EyeSteps() {
+  const flags = game.flags || {};
+  return [
+    { on: Boolean(flags.map), label: '별자리 지도' },
+    { on: Boolean(game.route === 'explore' || flags.goblins), label: '고블린 표식' },
+    { on: Boolean(flags.relic), label: '봉인의 조각' },
+    { on: Boolean(game.endingKind === 'echad'), label: '에하드의 계승' }
+  ];
 }
 function v43RefreshRelics() {
   const { ringTitle, ringDesc, eyeTitle, eyeDesc } = v43RelicStates();
@@ -2756,6 +2873,198 @@ function v43RefreshQuest() {
     logHost.scrollTop = logHost.scrollHeight;
   }
 }
+/* ---------- 도감 · 일지 ---------- */
+const V44_CODEX_KEY = 'crown-of-ash-codex-v1';
+let v44Codex = { beasts: [] };
+let v44CodexLoaded = false;
+function v44LoadCodex() {
+  if (v44CodexLoaded) return;
+  v44CodexLoaded = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem(V44_CODEX_KEY) || 'null');
+    if (saved && Array.isArray(saved.beasts))
+      v44Codex.beasts = saved.beasts.filter(b => b && b.name).slice(0, 400);
+  } catch (error) {
+    v44Codex = { beasts: [] };
+  }
+}
+function v44SaveCodex() {
+  try {
+    localStorage.setItem(V44_CODEX_KEY, JSON.stringify(v44Codex));
+  } catch (error) {
+    /* 저장 공간을 쓸 수 없으면 이번 화면에만 남긴다 */
+  }
+}
+function v44RecordBeast() {
+  if (!combat?.name) return;
+  v44LoadCodex();
+  const entry = {
+    name: combat.name,
+    category: combat.category || '기타',
+    boss: Boolean(combat.isBoss),
+    level: combat.level || game?.level || 1
+  };
+  const existing = v44Codex.beasts.find(b => b.name === entry.name);
+  if (existing) {
+    existing.seen = (existing.seen || 1) + 1;
+    existing.level = Math.max(existing.level || 1, entry.level);
+    existing.boss = existing.boss || entry.boss;
+    existing.category = entry.category || existing.category;
+  } else {
+    v44Codex.beasts.push({ ...entry, seen: 1 });
+  }
+  v44SaveCodex();
+}
+const V44_LORE = [
+  {
+    title: '재의 별',
+    body: '수백 년 동안 빛을 잃었던 북쪽 하늘의 별. 다시 타오른 날, 태초의 산 용암 속 잿빛 심장의 봉인이 흔들리기 시작했습니다.',
+    unlocked: () => true
+  },
+  {
+    title: '은빛 고리',
+    body: '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고, 선대 에하드가 남긴 마안의 파편과 맞물린 징표입니다.',
+    unlocked: () => true
+  },
+  {
+    title: '에하드와 마안(심안)',
+    body: '천 년 전 ‘만물의 현자’ 에하드가 선대의 마안을 이어받아 드래곤을 잠재웠습니다. 마안은 만물을 꿰뚫는 제3의 눈입니다.',
+    unlocked: g =>
+      Boolean(g.flags?.map || g.route === 'explore' || g.flags?.relic || g.flags?.events?.forest)
+  },
+  {
+    title: '드라고니아에서 페르소스로',
+    body: '최초의 인간 칼루소스 핸드릭이 어린 드래곤 펠쿠노스를 길들인 옛 왕도. 후손들이 페르소스로 이름을 바꿨습니다.',
+    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+  },
+  {
+    title: '잿빛 심장과 신들의 무덤',
+    body: '타락한 왕 모데우스가 드래곤의 알을 던진 태초의 산 용암. 그 알은 ‘잿빛 심장’이라 불리며 다시 고동칩니다.',
+    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+  },
+  {
+    title: '용화염 문',
+    body: '드워프가 땅속 왕국을 세우고 걸어 잠근 석문. 오직 드래곤의 화염만이 이 문을 녹일 수 있습니다.',
+    unlocked: g =>
+      Boolean(
+        g.campaign?.kingdom === 'stone' ||
+          g.campaign?.completed?.stone ||
+          g.flags?.events?.forge ||
+          /돌심장|돌숨|용화염/.test(g.location || '')
+      )
+  },
+  {
+    title: '500년 전의 오해',
+    body: '세 왕국은 ‘에하드의 흔적 — 마안의 유물’을 두고 서로 등을 돌렸다고 믿었습니다. 그러나 그날의 기록은 누군가에 의해 뒤틀려 있었습니다.',
+    unlocked: g =>
+      Boolean(Object.keys(g.flags?.events || {}).length || Object.keys(g.campaign?.completed || {}).length)
+  },
+  {
+    title: '세 갈래 결말',
+    body: '봉인 수호 · 500년 만의 서약 · 에하드의 계승. 잿빛 심장 앞에서 내린 선택이 새로운 시대의 첫 장을 씁니다.',
+    unlocked: g => Boolean(g.endingKind)
+  }
+];
+function v44RefreshCodex() {
+  if (!game) return;
+  v44LoadCodex();
+  const loreHost = $('#codex-lore');
+  if (loreHost) {
+    loreHost.replaceChildren();
+    for (const entry of V44_LORE) {
+      const open = Boolean(entry.unlocked(game));
+      const card = el('article', 'codex-card' + (open ? '' : ' locked'));
+      card.append(el('strong', 'codex-card-title', open ? entry.title : '？？？'));
+      card.append(
+        el('p', 'codex-card-body', open ? entry.body : '아직 밝혀지지 않은 기록입니다. 여정을 이어가면 드러납니다.')
+      );
+      loreHost.append(card);
+    }
+  }
+  const beastHost = $('#codex-beasts');
+  if (beastHost) {
+    beastHost.replaceChildren();
+    const beasts = [...v44Codex.beasts].sort(
+      (a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0) || a.name.localeCompare(b.name, 'ko')
+    );
+    if (!beasts.length)
+      beastHost.append(el('p', 'pane-note', '아직 마주친 괴물이 없습니다. 전투를 치르면 도감에 기록됩니다.'));
+    else {
+      const grid = el('div', 'codex-beast-grid');
+      for (const beast of beasts) {
+        const chip = el('div', 'codex-beast' + (beast.boss ? ' boss' : ''));
+        chip.append(
+          el('strong', '', (beast.boss ? '☠ ' : '') + beast.name),
+          el('small', '', `${beast.category || '기타'} · Lv ${beast.level || 1} · ${beast.seen || 1}회 조우`)
+        );
+        grid.append(chip);
+      }
+      beastHost.append(grid);
+    }
+  }
+  const kingdomHost = $('#codex-kingdoms');
+  if (kingdomHost && window.CROWN_WORLD) {
+    kingdomHost.replaceChildren();
+    const c = game.campaign || {};
+    for (const k of window.CROWN_WORLD.kingdoms) {
+      const state = c.completed?.[k.id] ? '순례 완료' : c.kingdom === k.id ? '순례 중' : '미방문';
+      const card = el(
+        'article',
+        'codex-kingdom' + (c.completed?.[k.id] ? ' done' : c.kingdom === k.id ? ' current' : '')
+      );
+      const head = el('div', 'codex-kingdom-head');
+      head.append(el('strong', '', k.name), el('b', '', state));
+      card.append(head, el('p', '', `통치자 ${k.ruler} · 수도 ${k.capital} · ${k.biome}`));
+      kingdomHost.append(card);
+    }
+  }
+  const statsHost = $('#codex-stats');
+  if (statsHost) {
+    statsHost.replaceChildren();
+    const c = game.campaign || {};
+    const rows = [
+      ['이름', `${game.name || '여행자'} · ${DATA.races[game.race]?.name || ''}`],
+      ['레벨 · 경험', `Lv. ${game.level} · ${game.xp} / ${game.xpNext} XP`],
+      ['은화', `${game.gold}`],
+      ['걸어온 필드', `${c.visitedFields || 0}곳`],
+      ['순례를 마친 왕국', `${Object.keys(c.completed || {}).length} / 3`],
+      ['도감에 남긴 괴물', `${v44Codex.beasts.length}종`],
+      ['현재 위치', game.location || '—'],
+      ['연대기', document.body.dataset.actLabel || '—']
+    ];
+    for (const [label, value] of rows) {
+      const row = el('div', 'codex-stat');
+      row.append(el('span', '', label), el('b', '', value));
+      statsHost.append(row);
+    }
+  }
+}
+
+/* ---------- 번호 선택지 미러 ---------- */
+function v44SyncStoryChoices() {
+  const host = $('#story-choices');
+  const root = $('#choices');
+  if (!host || !root) return;
+  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button'));
+  host.replaceChildren();
+  buttons.forEach((btn, i) => {
+    const title = btn.querySelector('.choice-copy strong')?.textContent?.trim() || btn.textContent.trim();
+    const sub = btn.querySelector('.choice-copy small')?.textContent?.trim() || '';
+    const line = el('button', 'story-choice-line');
+    line.type = 'button';
+    line.tabIndex = -1;
+    const body = el('span', 'sc-body');
+    body.append(el('strong', '', title));
+    if (sub) body.append(el('small', '', sub));
+    line.append(el('span', 'sc-num', `${i + 1}.`), body);
+    line.onclick = () => {
+      if (!btn.disabled) btn.click();
+    };
+    host.append(line);
+  });
+  host.classList.toggle('is-empty', !buttons.length);
+}
+
 function v43RefreshMap() {
   const host = $('#overlay-map');
   if (!host) return;
@@ -2882,6 +3191,7 @@ function v43ApplyTab() {
   });
   if (v43Tab === 'quest') v43RefreshQuest();
   else if (v43Tab === 'map') v43RefreshMap();
+  else if (v43Tab === 'codex') v44RefreshCodex();
   else if (v43Tab === 'settings') v43RefreshSettings();
 }
 function v43OpenOverlay(tab = 'status') {
@@ -2915,14 +3225,19 @@ function v43SetHotChoice(button) {
 }
 function v43InitChoices(root) {
   if (!root) return;
+  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button'));
   if (root.id === 'choices') {
-    for (const child of root.children) {
-      const num = child.querySelector?.('.choice-number');
-      if (num && num.textContent !== '◈') num.textContent = '◈';
-    }
+    buttons.forEach((btn, i) => {
+      const num = btn.querySelector('.choice-number');
+      if (num) num.textContent = String(i + 1);
+      const title = btn.querySelector('.choice-copy strong')?.textContent?.trim() || '';
+      const sub = btn.querySelector('.choice-copy small')?.textContent?.trim() || '';
+      btn.setAttribute('aria-label', `${i + 1}. ${title}${sub ? ' — ' + sub : ''}`);
+      btn.title = `${title}${sub ? '\n' + sub : ''}`;
+    });
+    v44SyncStoryChoices();
   }
-  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button') && !node.disabled);
-  if (!root.querySelector('.is-hot')) v43SetHotChoice(buttons[0] || null);
+  if (!root.querySelector('.is-hot')) v43SetHotChoice(buttons.find(node => !node.disabled) || null);
 }
 
 /* ---------- 전체 갱신 ---------- */
@@ -2934,9 +3249,11 @@ function refreshV43UI() {
   v43RefreshRelics();
   v43RefreshStandings();
   v43RefreshCharms();
+  v44RecordBeast();
   if (v43IsOverlayOpen()) {
     if (v43Tab === 'quest') v43RefreshQuest();
     else if (v43Tab === 'map') v43RefreshMap();
+    else if (v43Tab === 'codex') v44RefreshCodex();
     else if (v43Tab === 'settings') v43RefreshSettings();
   }
 }
@@ -2951,7 +3268,11 @@ log = function (text, kind = 'story') {
   for (const line of String(text).split('\n')) v43Log.push({ kind, text: line });
   if (v43Log.length > 120) v43Log.splice(0, v43Log.length - 120);
   v43BaseLog(text, kind);
-  if (v43IsOverlayOpen() && v43Tab === 'quest') v43RefreshQuest();
+  refreshV43UI();
+  if (v43IsOverlayOpen()) {
+    if (v43Tab === 'quest') v43RefreshQuest();
+    else if (v43Tab === 'codex') v44RefreshCodex();
+  }
 };
 
 (function initV43UI() {
@@ -2960,7 +3281,7 @@ log = function (text, kind = 'story') {
   const combatPanel = $('#combat-panel');
   const choicesRoot = $('#choices');
   $('#hud-portrait')?.addEventListener('click', () => v43OpenOverlay('status'));
-  document.querySelectorAll('.hud-menu-btn').forEach(btn =>
+  document.querySelectorAll('[data-overlay]').forEach(btn =>
     btn.addEventListener('click', () => v43OpenOverlay(btn.dataset.overlay))
   );
   document.querySelectorAll('.overlay-tab').forEach(tab =>
