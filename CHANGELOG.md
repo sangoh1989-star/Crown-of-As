@@ -1,5 +1,24 @@
 # 변경 기록
 
+## 0.4.1 — 중세 판타지 UI · 전투 대치 일러스트
+
+**중세 판타지 UI (`style.css`, `index.html`)**
+- 모던한 대시보드 느낌을 고풍스러운 중세 연대기 분위기로 재디자인했다. 다크 스톤·오크우드 바탕에 CSS 그라데이션만으로 양피지·직물 질감을 얹고, 패널·카드는 낡은 황동빛 이중 테두리와 모서리 금빛 장식(금속 못)으로 석판·현판 느낌을 냈다.
+- 버튼·선택지는 양피지 리본과 밀랍 인장 감각의 금빛 그라데이션, 탭은 가죽 장정 느낌으로 바꿨다. 제목·챕터는 Gowun Batang → `Georgia, Batang, AppleMyungjo, serif` 계열 세리프, 본문은 `Pretendard, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic` 고딕 조합으로 오프라인에서도 읽기 좋다.
+- 왕국별(`data-kingdom`: 세이룬·은잎·돌숨)과 막별(`data-act`: childhood·journey·convergence·finale) 테마 색조는 CSS 변수와 `--edge` 프레임 색으로 중세 톤 위에 은은하게 유지된다.
+- 모든 글자 크기는 기존 가독성 기준(12px 기본, 상태 탭 11.5px)을 그대로 지켰다(11.5px 미만 0건).
+- 상단바에 작은 문장(⚜)을 더하고 `meta theme-color`를 중세 톤(#14110d)으로 맞췄다. `?v=`는 style 21, game 29로 올렸다.
+
+**전투 대치 일러스트 (`game.js`, `style.css`, `assets/combat/`)**
+- 전투가 열릴 때 `#combat-panel` 맨 위에 중세 다크 판타지 일러스트를 보여준다. 생성 이미지는 일관된 수채화·잉크 판화 화풍이며, 960×540 JPEG(약 140~160KB) 9종으로 압축해 `assets/combat/`에 저장했다.
+- 몬스터 유형별 매칭: `동물형` → `beast.jpg`, `고블린형`·`오크형` → `goblin_orc.jpg`, `인간형` → `rogue.jpg`, `언데드형` → `undead.jpg`, `악마형`(최종 보스 나르벨 포함) → `demon_boss.jpg`, `용족` → `dragon.jpg`, `거인형` → `giant.jpg`, `구성체` → `construct.jpg`, `정령형`·`기타` → `spirit.jpg`. 보스·희귀 개체는 금빛/보랏빛 테두리와 라벨로 구분한다.
+- 전투 행동 직후 `is-attack`, `is-cast`, `is-critical`, `is-hit`, `is-guard`, `is-evade`, `is-missed`, `is-enemy-turn` 클래스로 짧은 프레임 모션(돌진·주문 광휘·치명타 섬광·피격 흔들림·방패 결계·회피 이동)을 재생한다. `prefers-reduced-motion: reduce`에서는 애니메이션을 완전히 끈다.
+- 이미지는 `./assets/combat/...` 상대 경로만 사용해 `file://` 더블클릭과 GitHub Pages 모두에서 동작한다. 이미지 로드 실패 시에는 CSS 그라데이션 기반 fallback(전투 문장·적 이름·유형)이 표시된다.
+- 좌우에는 현재 선택한 종족·무기·방패와 적 이름·유형(무리 수·보스/희귀 여부)을 12px 라벨로 표시하고, `img alt`와 그룹 `aria-label`로 장면을 설명한다.
+
+**검증 한계**
+- 셸에 `node`가 없어 브라우저 자동 점검 도구(`npm test`, `tools/*.js`)는 돌리지 못했다. `python3`로 JS 괄호·따옴표/템플릿 균형, CSS 중괄호·주석·글자 크기(11.5px 미만 0건), HTML id 중복, 이미지 경로·규격(960×540, 250KB 이하)을 점검했다. 실제 브라우저·모바일 실기기 확인은 별도로 필요하다.
+
 ## 0.4.0 — 필드 지형 사건 · 마을 재회 · 다중 저장 슬롯 · 밸런스 점검
 
 **버그 수정과 구조 정리**
