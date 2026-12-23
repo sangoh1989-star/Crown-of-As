@@ -525,28 +525,85 @@
     });
   }
   const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
-  const monsterPrefixes = [
+  // 몬스터 이름 = <접두어> <종> <역할>
+  // 접두어는 보통 형용사형(잿빛·굶주린 …)을 기본으로 하고, 종류별 전용 접두어를 섞는다.
+  // 역할은 종류에 어울리는 것만 쓰고, 종 이름에 이미 들어 있는 역할어(예: '오크 광전사')는 겹치지 않게 건너뛴다.
+  const universalMonsterPrefixes = [
     '잿빛',
-    '서리송곳니',
     '핏빛',
-    '검은뿔',
-    '달그늘',
-    '룬에 물든',
-    '황혼',
-    '무덤의',
-    '갈퀴',
-    '철가죽',
-    '독안개',
-    '별먹는',
-    '뿌리잠복',
-    '화산',
-    '비명',
-    '뼈갑옷',
-    '황금눈',
-    '재비늘',
-    '늪지',
-    '밤의'
+    '검은',
+    '붉은',
+    '썩은',
+    '그을린',
+    '굶주린',
+    '사나운',
+    '분노한',
+    '뒤틀린',
+    '타락한',
+    '저주받은',
+    '봉인된',
+    '고대의',
+    '밤의',
+    '황혼의',
+    '떠도는',
+    '싸늘한'
   ];
+  const monsterPrefixesByCategory = {
+    동물형: ['서리송곳니', '검은뿔', '달그늘', '황금눈', '철가죽', '갈퀴'],
+    고블린형: ['갈퀴', '독안개 낀', '검은깃발의', '무쇠의'],
+    오크형: ['전쟁의', '검은깃발의', '무쇠의', '갈퀴'],
+    인간형: ['검은깃발의', '전쟁의', '속삭이는', '떠도는'],
+    언데드형: ['무덤의', '비명의', '뼈갑옷의', '썩은'],
+    용족: ['재비늘', '비늘갑옷의', '서리숨결의', '화산의', '검은날개'],
+    정령형: ['룬에 물든', '달그늘의', '별먹는', '폭풍의', '화산의'],
+    구성체: ['룬에 물든', '무쇠의', '봉인된', '고대의'],
+    거인형: ['화산의', '서리 내린', '돌갑옷의', '산의'],
+    악마형: ['별먹는', '속삭이는', '타락한', '핏빛']
+  };
+  const monsterRolesByCategory = {
+    동물형: ['우두머리', '어미', '새끼', '수컷', '외톨이'],
+    고블린형: ['정찰병', '약탈자', '주술사', '두목', '덫꾼'],
+    오크형: ['정찰병', '광전사', '주술사', '두목', '방패막이'],
+    인간형: ['약탈자', '밀수꾼', '용병', '정찰병', '광신도'],
+    언데드형: ['무덤지기', '비명꾼', '파수꾼', '뼈 수집가', '저주받은 자'],
+    용족: ['성체', '어미', '포효자', '날개지기', '비늘지기'],
+    정령형: ['폭주체', '파수꾼', '메아리', '수호자'],
+    구성체: ['문지기', '파수꾼', '거상', '봉인자'],
+    거인형: ['우두머리', '파수꾼', '산지기', '전사'],
+    악마형: ['사냥꾼', '계약자', '유혹자', '파수꾼', '정찰병']
+  };
+  const defaultMonsterRoles = ['추적자', '약탈자', '감시자', '파수꾼', '잠복자'];
+  function monsterNameFor(i, kind, category, used) {
+    const prefixPool = [
+        ...(monsterPrefixesByCategory[category] || []),
+        ...universalMonsterPrefixes
+      ],
+      rolePool = monsterRolesByCategory[category] || defaultMonsterRoles,
+      kindKey = kind.replace(/\s/g, '');
+    // 종 이름에 이미 수식어가 붙은 경우(예: '저주받은 기사', '부패한 시체')에는 접두어를 겹쳐 쓰지 않는다.
+    const kindHasModifier = /저주받은|부패한|고대의?|상급|하급|거대|검은|붉은|수정|진흙|강철|얼음|화염|심연|유령/.test(
+      kind
+    );
+    for (let attempt = 0; attempt < 96; attempt++) {
+      const prefix = kindHasModifier ? '' : prefixPool[(i * 11 + 3 + attempt * 5) % prefixPool.length],
+        role = rolePool[(i * 3 + Math.floor(i / 5) + attempt) % rolePool.length];
+      if (!role) continue;
+      // 종 이름에 이미 들어 있는 역할어(오크 광전사 + 광전사)나 겹치는 첫 글자(룬에 물든 + 룬 수호자)는 피한다.
+      if (role.includes(kind) || kind.includes(role)) continue;
+      if (prefix) {
+        const prefixKey = prefix.replace(/[의\s]/g, '').slice(0, 2);
+        if (prefixKey.length >= 2 && kindKey.includes(prefixKey)) continue;
+      }
+      const candidate = prefix ? `${prefix} ${kind} ${role}` : `${kind} ${role}`;
+      if (used.has(candidate)) continue;
+      return candidate;
+    }
+    // 모든 조합이 겹치는 예외적 경우를 위한 안전망(중복 불가)
+    let fallback = `${kind} ${rolePool[i % rolePool.length]}`.trim();
+    let suffix = 2;
+    while (used.has(fallback)) fallback = `${kind} ${rolePool[i % rolePool.length]} ${suffix++}`.trim();
+    return fallback;
+  }
   const monsterKinds = [
     '늑대',
     '멧돼지',
@@ -672,20 +729,8 @@
                     : /거인|오우거|트롤|사이클롭스/.test(kind)
                       ? '거인형'
                       : '인간형';
-  const monsterSuffix = [
-    '추적자',
-    '약탈자',
-    '사냥꾼',
-    '감시자',
-    '파수꾼',
-    '어미',
-    '광전사',
-    '주술사',
-    '잠복자',
-    '우두머리'
-  ];
-
   const monsters = {};
+  const usedMonsterNames = new Set();
   // 종류별 성격: 체력/공격/방어 배율만 조금씩 다르게 둔다 (같은 레벨에서 전투 길이가 크게 어긋나지 않는 범위)
   const CATEGORY_STATS = {
     용족: { hp: 1.25, attack: 1.1 },
@@ -714,7 +759,8 @@
   for (let i = 0; i < 320; i++) {
     const level = 1 + Math.floor((i * 29) / 319),
       kind = monsterKinds[(i * 7 + Math.floor(i / 10)) % monsterKinds.length],
-      name = `${monsterPrefixes[(i * 11 + 3) % monsterPrefixes.length]} ${kind}${monsterSuffix[(i * 3 + Math.floor(i / 5)) % monsterSuffix.length]}`,
+      categoryForName = monsterCategory(kind),
+      name = monsterNameFor(i, kind, categoryForName, usedMonsterNames),
       region = regions[Math.min(79, Math.floor((i * 80) / 320))],
       itemBand = Math.min(49, Math.floor(((level - 1) * 49) / 30)),
       slots = [
@@ -736,6 +782,7 @@
       category = monsterCategory(kind),
       parts = LOOT_PARTS[category] || LOOT_PARTS.인간형,
       drops = [];
+    usedMonsterNames.add(name);
     for (let n = 0; n < 3; n++) {
       const family = slots[(i + n * 3) % slots.length],
         itemId = `${family}-${String(itemBand).padStart(2, '0')}`;
@@ -1019,7 +1066,8 @@
         weaponStat: f.weaponStat,
         accuracyBonus,
         magicTier,
-        magicPower: f.magic ? 4 + ilvl * 2 : undefined,
+        // 지팡이는 마법 위력이 높고, 완드는 조금 낮은 대신 명중 보정(+10)과 가격에서 앞선다.
+        magicPower: f.magic ? Math.round(4 + ilvl * (f.id === 'wand' ? 1.5 : 2)) : undefined,
         value,
         description: `아이템 레벨 ${ilvl} · ${armorClass ? armorClass + ' · ' : ''}${f.stat === 'attack' ? '공격력' : '방어력'} +${power}${accuracyBonus ? ` · 명중 ${accuracyBonus > 0 ? '+' : ''}${accuracyBonus}%` : ''}${statBonus.agility ? ` · 민첩 +${statBonus.agility}` : ''}${hpBonus ? ` · 생명력 +${hpBonus}` : ''}${f.magic ? ` · 마법 등급 ${magicTier}` : ''} · 요구 레벨 ${levelReq}`
       };

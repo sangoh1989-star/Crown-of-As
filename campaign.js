@@ -1,8 +1,10 @@
 /* Kingdom roads, village services, rumors, and level-scaled encounters. */
 (() => {
   const W = window.CROWN_WORLD,
-    baseScene = scene,
-    baseLoot = gainMonsterLoot;
+    HOOKS = (window.GAME_HOOKS ||= {}),
+    baseScene = HOOKS.base?.scene || scene,
+    baseStartCombat = HOOKS.base?.startCombat || startCombat,
+    baseLoot = HOOKS.base?.gainMonsterLoot || gainMonsterLoot;
   const dungeonTypes = {
     cave: { name: '수상한 동굴', boss: '고대 파수자' },
     crypt: { name: '잊힌 왕릉', boss: '왕릉의 망령 기사' }
@@ -54,6 +56,11 @@
     if (!game.campaign.completed) game.campaign.completed = {};
     if (!Number.isFinite(game.campaign.visitedFields)) game.campaign.visitedFields = 0;
     if (!Array.isArray(game.campaign.completedFieldKeys)) game.campaign.completedFieldKeys = [];
+    // 최근 겹친 필드 사건 ID(중복 방지). 옛 세이브에는 없으므로 불러올 때 채워 준다.
+    if (!Array.isArray(game.campaign.recentFieldEvents)) game.campaign.recentFieldEvents = [];
+    // 마을 광장에서 완료한 재회 사건(마을 id -> 사건 id).
+    if (!game.campaign.townEncounters || typeof game.campaign.townEncounters !== 'object')
+      game.campaign.townEncounters = {};
     const c = game.campaign;
     if (c.kingdom && c.currentTown && !Number.isFinite(c.fieldTarget)) c.fieldTarget = randomFieldCount();
     return c;
@@ -169,6 +176,7 @@
     );
     if (note) log(note, 'system');
     window.CROWN_STORY?.offer(town);
+    const encounter = availableTownEncounter(town);
     button('여관 · 은촛불 여관', `주인 ${npcFor(town, 0)} · 숙박으로 생명력·기력 회복`, () => showInn(town));
     button('무기점 · 모루와 별', `대장장이 ${npcFor(town, 3)} · 무기와 갑옷 구입·판매`, () =>
       showShop(town, '무기점')
@@ -179,6 +187,12 @@
     button('광장 · 왕실 공고판', `${npcFor(town, 6)} 촌장과 주민들에게 주변 필드 소문을 듣는다`, () =>
       showSquare(town, '', Math.random() < 0.05)
     );
+    if (encounter)
+      button(
+        `✦ 광장의 재회 · ${encounter.title}`,
+        encounter.subtitle || '마을 사람과 다시 만나는 사연',
+        () => showTownEncounter(town)
+      );
     button('세계 지도 펼쳐보기', '현재 위치와 세 왕국의 마을 배치 확인', showWorldMap);
     if (dest)
       button(
@@ -321,29 +335,65 @@
       render();
       showInn(town, `숙박비 ${fee}닢을 내고 생명력 ${game.maxHp}, 기력 ${game.maxMp}까지 회복했습니다.`);
     });
-    button('현재 여정을 저장한다', '이 기기에 직접 저장 · 첫 화면에서 불러오기 (자동 저장과 별개)', () => {
-      const ok = window.saveCurrentGame();
-      showInn(
-        town,
-        ok
-          ? '여정을 저장했습니다. 첫 화면에서 저장된 게임을 불러올 수 있습니다.'
-          : '저장에 실패했습니다. 브라우저의 저장 공간을 확인해 주세요.'
-      );
-    });
-    button('저장 파일로 내보낸다', '진행 상황을 JSON 파일로 내려받아 다른 기기·브라우저로 옮긴다', () => {
-      const ok = window.exportSave();
-      showInn(
-        town,
-        ok
-          ? '저장 파일을 내려받았습니다. 첫 화면의 “저장 파일 가져오기”로 불러올 수 있습니다.'
-          : '내보내기에 실패했습니다.'
-      );
-    });
+    button(
+      '저장 슬롯 관리 · 저장·불러오기·내보내기',
+      '수동 슬롯 3개 + 자동 저장 1개 · 슬롯을 골라 저장하거나 불러오고 JSON으로 내보낸다',
+      () => showSaveSlots(town)
+    );
     button('주인과 이야기한다', '최근 길을 오간 손님들의 소식', () => {
       const [field, monster] = showRumorPreview();
       log(`${innkeeper}: “${field} 쪽에서 ${monster} 흔적을 보았다는 사냥꾼이 있었어요.”`);
     });
     button('마을 거리로 나간다', '상점과 광장 보기', showTown);
+  }
+  function showSaveSlots(town, note = '') {
+    window.autoSave?.();
+    const saves = window.CROWN_SAVES?.list?.() || [],
+      format = window.CROWN_SAVES?.formatTime || (s => s || '');
+    game.location = `${town.name} · 은촛불 여관`;
+    clear();
+    $('#story-title').textContent = '여관 · 저장 슬롯';
+    $('#location-kicker').textContent = `${town.name} · 수동 슬롯 3개 + 자동 저장 1개`;
+    render();
+    log(
+      '여관 주인이 낡은 장부를 펼칩니다. 수동 저장 슬롯 세 곳과 자동 저장 한 곳 중에서 고르세요. 저장·불러오기·내보내기를 모두 여기서 할 수 있습니다.'
+    );
+    if (note) log(note, 'system');
+    for (const slot of saves) {
+      const meta = slot.exists
+        ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''} · ${format(slot.savedAt)}`
+        : '아직 저장된 게임이 없습니다';
+      if (!slot.auto)
+        button(
+          `${slot.label}${slot.exists ? '에 덮어쓰기 저장' : '에 저장'}`,
+          meta,
+          () => {
+            const ok = window.CROWN_SAVES?.writeSlot?.(slot.id);
+            showSaveSlots(
+              town,
+              ok
+                ? `${slot.label}에 여정을 저장했습니다. 이 화면에서 불러오기와 내보내기도 할 수 있습니다.`
+                : '저장에 실패했습니다. 브라우저의 저장 공간을 확인해 주세요.'
+            );
+          }
+        );
+      if (slot.exists) {
+        button(`${slot.label} 불러오기`, `이 슬롯에서 이어 간다 · ${meta}`, () => {
+          window.CROWN_SAVES?.loadSlot?.(slot.id);
+        });
+        button(`${slot.label} 내보내기`, '이 슬롯의 진행을 JSON 파일로 내려받는다', () => {
+          const ok = window.CROWN_SAVES?.exportSlot?.(slot.id);
+          showSaveSlots(
+            town,
+            ok
+              ? `${slot.label}의 저장 파일을 내려받았습니다. 첫 화면의 “저장 파일 가져오기”로 불러올 수 있습니다.`
+              : '내보내기에 실패했습니다.'
+          );
+        });
+      }
+    }
+    button('여관으로 돌아간다', '숙박과 대화 선택지로', () => showInn(town));
+    button('마을 선택지로 돌아간다', '여관·무기점·잡화점·광장 보기', () => showTown());
   }
   function innCost() {
     return 3 + Math.floor(game.level * 0.8);
@@ -675,6 +725,273 @@
       item: DATA.items[itemId]?.name || itemId
     };
   }
+  // ===== 마을 광장의 재회 사건 =====
+  // 어린 시절·성년의 출발·수도 사건에서 남긴 선택(flags·route)이 중간 마을 광장에서 NPC 재등장으로 되돌아온다.
+  // 마을마다 한 번씩 겪을 수 있고, 완료한 마을은 game.campaign.townEncounters에 기록된다(옛 세이브 호환).
+  const TOWN_ENCOUNTERS = [
+    {
+      id: 'encounter-map',
+      title: '별을 읽던 아이',
+      subtitle: '어릴 적 별자리 지도를 함께 본 아이가 순례 소문을 듣고 찾아온다',
+      requires: flags => Boolean(flags.map),
+      stat: 'intelligence',
+      checkLabel: '별자리 지도 맞춰 보기',
+      action: '아이와 함께 지도를 펼쳐 다음 길을 살핀다',
+      text: town =>
+        `${town.name} 광장에서 어른이 된 아이 하나가 당신을 알아봅니다. “어릴 때 별자리 지도를 같이 봐 주셨죠? 순례 소문을 듣고 여기까지 왔어요.” 아이는 낡은 지도의 사본을 펼쳐 보이며 다음 길의 별자리를 짚어 줍니다.`,
+      bonus: flags => (flags.map ? 2 : 0),
+      success: {
+        text: '지도의 가장자리와 하늘의 별을 맞춰 보니 다음 길의 윤곽이 또렷해졌습니다. 아이는 붕대를 건네고 웃으며 돌아갑니다.',
+        xp: level => 9 + level * 2,
+        item: 'bandage',
+        rumor: true
+      },
+      failure: {
+        text: '아이도 기억이 가물가물한지 지도가 잘 맞지 않았습니다. 그래도 밤하늘을 함께 올려다본 시간이 작은 위로가 됩니다.',
+        xp: level => 3 + Math.floor(level / 2)
+      }
+    },
+    {
+      id: 'encounter-trust',
+      title: '촌장의 편지',
+      subtitle: '신뢰를 쌓았던 마을의 소식이 먼 마을 여관까지 닿았다',
+      requires: flags => Boolean(flags.trust),
+      stat: 'wisdom',
+      checkLabel: '촌장의 편지 읽기',
+      action: '촌장의 편이 전한 부탁을 들어준다',
+      text: town =>
+        `${town.name} 광장에서 촌장이 봉한 편지를 꺼내 보입니다. “자네 고향 촌장의 서찰이 먼 길을 돌아 여기까지 왔소. 자네가 마을 사람들과 신뢰를 쌓았다는 소문은 이미 이 길목까지 퍼졌지.”`,
+      bonus: flags => (flags.trust ? 2 : 0),
+      success: {
+        text: '편지에 적힌 부탁을 처리해 주자 마을 사람들이 정성껏 대접합니다. 여관에 전해 둔 따뜻한 식사와 은화를 받았습니다.',
+        xp: level => 8 + level * 2,
+        gold: level => 2 + Math.floor(level / 3),
+        healHp: 0.1,
+        healMp: 0.1
+      },
+      failure: {
+        text: '편지의 부탁은 여러 사람이 나눠 맡기로 했습니다. 기대했던 대접은 없었지만, 마음은 놓았습니다.',
+        xp: level => 3 + Math.floor(level / 2)
+      }
+    },
+    {
+      id: 'encounter-goblins',
+      title: '피란민의 증언',
+      subtitle: '남쪽에서 올라온 피란민이 품에 찬 고블린 표식을 알아본다',
+      requires: flags => Boolean(flags.goblins),
+      stat: 'intelligence',
+      checkLabel: '증언 살펴보기',
+      action: '피란민의 증언에서 길의 단서를 캐낸다',
+      text: town =>
+        `${town.name} 광장 한쪽, 남쪽에서 올라온 피란민이 당신을 가리키며 소리칩니다. “그 표식! 고블린 무리가 길목에 남긴 표식입니다.” 피란민은 떨리는 목소리로 그들이 숨은 곳을 일러 줍니다.`,
+      bonus: flags => (flags.goblins ? 2 : 0),
+      success: {
+        text: '피란민의 증언을 발자국과 맞춰 보니 다음 길의 고블린 흔적이 정확히 짚였습니다. 감사의 뜻으로 붕대를 받았습니다.',
+        xp: level => 9 + level * 2,
+        item: 'bandage',
+        rumor: true
+      },
+      failure: {
+        text: '피란민의 기억은 흐릿했고, 당신도 단서를 완성하지 못했습니다. 고맙다는 인사만 주고받았습니다.',
+        xp: level => 3 + Math.floor(level / 2)
+      }
+    },
+    {
+      id: 'encounter-villagers',
+      title: '남쪽 마을의 정찰꾼',
+      subtitle: '남쪽 농가를 지켜 냈던 정찰꾼이 이 마을에서 다시 만난다',
+      requires: flags => Boolean(flags.villagers),
+      stat: 'agility',
+      checkLabel: '정찰꾼과 지형 익히기',
+      action: '정찰꾼과 함께 주변 지형을 익힌다',
+      text: town =>
+        `${town.name} 광장에서 낯익은 얼굴이 손을 흔듭니다. 남쪽 농가에서 함께 대피했던 정찰꾼입니다. “그때 받은 부적 덕에 마을이 살았습니다. 이 길목 지형은 제가 잘 알아요.” 정찰꾼은 보급품 가방을 엽니다.`,
+      bonus: flags => (flags.villagers ? 2 : 0),
+      success: {
+        text: '정찰꾼과 지형을 익히고 보급품을 나눠 받았습니다. 다음 길의 소문도 귀띔받았습니다.',
+        xp: level => 9 + level * 2,
+        items: ['hpSmall', 'mpSmall'],
+        rumor: true
+      },
+      failure: {
+        text: '정찰꾼의 설명이 빨라 다 따라가지 못했지만, 물 한 병을 건네받았습니다.',
+        xp: level => 3 + Math.floor(level / 2),
+        item: 'mpSmall'
+      }
+    },
+    {
+      id: 'encounter-relic',
+      title: '순례의 장인',
+      subtitle: '봉인의 조각을 모았다는 소문을 들은 장인이 손을 내민다',
+      requires: flags => Boolean(flags.relic),
+      stat: 'intelligence',
+      checkLabel: '봉인의 조각 감정하기',
+      action: '장인에게 봉인의 조각을 보여준다',
+      text: town =>
+        `${town.name} 광장의 대장간 앞, 장인 하나가 당신을 불러 세웁니다. “봉인의 조각을 모은 순례자가 있다는 소문을 들었습니다. 제 눈으로 한번 보고 싶군요.” 장인은 손때 묻은 돋보기를 꺼냅니다.`,
+      bonus: flags => (flags.relic ? 2 : 0),
+      success: {
+        text: '장인은 조각의 문양을 오래 살피더니 순례자에게 답례라며 다듬어 둔 물약을 건넵니다.',
+        xp: level => 9 + level * 2,
+        item: () => (Math.random() < 0.5 ? 'hpMedium' : 'mpMedium')
+      },
+      failure: {
+        text: '장인도 문양을 다 읽지는 못했습니다. 대신 여행에 쓸 약초를 챙겨 주었습니다.',
+        xp: level => 3 + Math.floor(level / 2),
+        item: 'wildHerbs'
+      }
+    },
+    {
+      id: 'encounter-dragon',
+      title: '용의 맹세를 기리는 노래',
+      subtitle: '재비늘 용의 맹세를 전해 들은 음유시인이 당신을 찾는다',
+      requires: flags => Boolean(flags.dragon),
+      stat: 'wisdom',
+      checkLabel: '맹세의 노래 듣기',
+      action: '음유시인의 노래에 화답한다',
+      text: town =>
+        `${town.name} 광장에서 음유시인이 노래를 멈추고 당신을 향해 고개를 숙입니다. “용의 맹세를 세상에 남긴 순례자가 이 길을 지난다고 들었습니다. 오늘은 그 맹세를 노래하고 싶군요.”`,
+      bonus: flags => (flags.dragon ? 2 : 0),
+      success: {
+        text: '노래가 끝나자 광장의 사람들이 은화를 던졌습니다. 음유시인은 그 절반을 당신의 손에 쥐여 주며 다음 길의 노랫말을 귀띔합니다.',
+        xp: level => 8 + level * 2,
+        gold: level => 2 + Math.floor(level / 3),
+        healMp: 0.06,
+        rumor: true
+      },
+      failure: {
+        text: '노래는 흥이 나지 않았지만, 음유시인은 그래도 고개를 숙였습니다.',
+        xp: level => 3 + Math.floor(level / 2)
+      }
+    },
+    {
+      id: 'encounter-route-explore',
+      title: '돌문의 옛 벗',
+      subtitle: '돌문 아래에서 읽어 낸 별의 기록을 나눌 학자가 기다린다',
+      requires: (flags, route) => route === 'explore',
+      stat: 'intelligence',
+      checkLabel: '별의 기록 나누기',
+      action: '당신이 읽은 별의 기록을 풀어 놓는다',
+      text: town =>
+        `${town.name} 광장에서 낯선 학자가 말을 겁니다. “북쪽 돌문 아래에서 별의 기록을 읽고 나온 순례자가 있다더군요. 그 기록을 조금만 나눠 주시겠습니까?”`,
+      bonus: () => 2,
+      success: {
+        text: '학자는 기록의 한 구절을 해석해 주고, 답례로 약초와 붕대를 건넵니다. 다음 길의 소문도 함께 들었습니다.',
+        xp: level => 8 + level * 2,
+        items: ['wildHerbs', 'bandage'],
+        rumor: true
+      },
+      failure: {
+        text: '학자는 고개를 갸웃하며 기록을 되돌려 주었습니다. 기억을 더듬느라 기력이 조금 빠졌습니다.',
+        xp: level => 3 + Math.floor(level / 2),
+        mpLoss: 0.04
+      }
+    },
+    {
+      id: 'encounter-route-guard',
+      title: '남쪽 농가의 부름',
+      subtitle: '남쪽 농가를 지켜 냈던 기억이 이 마을에서도 통한다',
+      requires: (flags, route) => route === 'guard',
+      stat: 'might',
+      checkLabel: '짐 나르기',
+      action: '마을의 무거운 짐을 함께 나른다',
+      text: town =>
+        `${town.name} 광장에서 농부 하나가 당신을 알아보고 반갑게 맞습니다. “남쪽 길에서 농가를 지켜 냈다는 이야기는 여기까지 닿았소. 오늘은 우리가 보답할 차례이지요.”`,
+      bonus: () => 2,
+      success: {
+        text: '농부들의 보따리를 옮겨 주자, 고맙다며 회복 물약과 은화를 건넵니다.',
+        xp: level => 8 + level * 2,
+        gold: level => 2 + Math.floor(level / 3),
+        items: ['hpSmall', 'mpSmall']
+      },
+      failure: {
+        text: '보따리가 무거워 도중에 내려놓았지만, 농부들은 괜찮다며 물 한 병만 건넸습니다.',
+        xp: level => 3 + Math.floor(level / 2),
+        item: 'mpSmall'
+      }
+    },
+    {
+      id: 'encounter-traveler',
+      title: '길손들의 수다',
+      subtitle: '광장 구석의 길손들이 먼 길의 소문을 나누고 있다',
+      requires: () => true,
+      stat: 'wisdom',
+      checkLabel: '길손의 이야기 듣기',
+      action: '길손들과 한자리 앉는다',
+      text: town =>
+        `${town.name} 광장 구석, 먼 길을 온 길손들이 모여 앉아 있습니다. 당신을 보더니 자리를 내주며 오늘 지나온 길의 이야기를 꺼냅니다.`,
+      bonus: () => 0,
+      success: {
+        text: '길손들의 이야기 속에서 다음 길의 소문을 찾았습니다. 한 잔의 차와 함께 기력도 돌아옵니다.',
+        xp: level => 7 + level * 2,
+        healMp: 0.05,
+        rumor: true
+      },
+      failure: {
+        text: '이야기가 길어지기만 하고 쓸 만한 소문은 없었습니다. 잠시 쉬었다는 것으로 만족합니다.',
+        xp: level => 3 + Math.floor(level / 2)
+      }
+    }
+  ];
+  function encounterEligible(encounter) {
+    try {
+      return Boolean(encounter.requires(game.flags || {}, game.route));
+    } catch {
+      return false;
+    }
+  }
+  function availableTownEncounter(town) {
+    const c = ensureCampaign();
+    if (c.townEncounters[town.id]) return null;
+    const eligible = TOWN_ENCOUNTERS.filter(encounterEligible);
+    if (!eligible.length) return null;
+    // 마을 순번에 따라 우선 사건을 돌려, 같은 사건만 연달아 나오지 않게 한다.
+    const index = Math.max(
+      0,
+      W.villages.findIndex(v => v.id === town.id)
+    );
+    const offset = index % eligible.length;
+    return eligible[offset];
+  }
+  function applyTownOutcome(outcome, town, level, c) {
+    const parts = [];
+    const gained = applyFieldOutcome(outcome, { region: { level } });
+    if (gained) parts.push(gained);
+    if (outcome.rumor) {
+      const o = routeOptions()[0];
+      if (o) {
+        c.rumor = rumorFor(o);
+        parts.push(`다음 길 소문 확인 (${o.name})`);
+      }
+    }
+    return parts.join(' · ');
+  }
+  function showTownEncounter(town, note = '') {
+    const c = ensureCampaign(),
+      encounter = availableTownEncounter(town);
+    if (!encounter) return showTown(note);
+    const level = storyLevel(c),
+      dc = Math.max(7, 9 + Math.floor(level * 0.5) + (encounter.dcMod || 0)),
+      bonus = encounter.bonus ? encounter.bonus(game.flags || {}, game.route) : 0,
+      statLabel = DATA.stats[encounter.stat];
+    game.location = town.name + ' · 광장';
+    clear();
+    $('#story-title').textContent = encounter.title;
+    $('#location-kicker').textContent = `${town.name} · 광장의 재회`;
+    render();
+    log(typeof encounter.text === 'function' ? encounter.text(town, level) : encounter.text);
+    if (note) log(note, 'system');
+    button(encounter.action, `${statLabel} 판정 · 목표 ${dc}${bonus ? ` · 남긴 선택 +${bonus}` : ''}`, () => {
+      const r = roll(encounter.stat, dc, bonus);
+      c.townEncounters[town.id] = encounter.id;
+      const outcome = r.success ? encounter.success : encounter.failure,
+        gained = applyTownOutcome(outcome, town, level, c);
+      render();
+      showTown(`${rollOutcomeLine(r, encounter.checkLabel || encounter.title)}${gained ? ' · ' + gained : ''}`);
+      log(outcome.text);
+    });
+    button('다음에 들르기로 한다', '마을 광장으로 돌아간다', () => showTown());
+  }
   function showSquare(town, note = '', special = false) {
     const c = ensureCampaign(),
       people = [npcFor(town, 6), npcFor(town, 1), npcFor(town, 2)];
@@ -734,6 +1051,13 @@
       }
       return;
     }
+    const squareEncounter = availableTownEncounter(town);
+    if (squareEncounter)
+      button(
+        `✦ 광장의 재회 · ${squareEncounter.title}`,
+        squareEncounter.subtitle || '낯익은 얼굴을 찾아간다',
+        () => showTownEncounter(town)
+      );
     if (c.request) {
       const q = c.request,
         item = DATA.items[q.itemId];
@@ -1306,26 +1630,861 @@
     }
     button('세계 지도 펼쳐보기', '현재 필드와 마을 위치 확인', showWorldMap);
   }
+  // ===== 지형별 필드 사건 =====
+  // 지형 분류 10종마다 4개씩. 모든 사건은 stat(능력치)과 checkLabel(화면 라벨)을 일치시키고
+  // 성공·실패 모두 경험치와 함께 서사·보상·비용을 남긴다. 최근 겪은 사건 ID는 game.campaign.recentFieldEvents에 기록된다.
+  const TERRAIN_EVENT_POOLS = {
+    water: [
+      {
+        id: 'water-ford',
+        title: '무너진 여울길',
+        stat: 'agility',
+        checkLabel: '여울 건너기',
+        action: '디딤돌을 밟아 여울을 건넌다',
+        text: '개울이 불어나 디딤돌이 잠겼습니다. 건너편 모래톱에 떠내려온 꾸러미 하나가 걸려 있습니다.',
+        success: {
+          text: '발을 헛디디지 않고 여울을 건너 꾸러미를 열었습니다. 마른 약초와 붕대가 물에 젖지 않았습니다.',
+          xp: level => 8 + level * 2,
+          items: ['wildHerbs', 'bandage']
+        },
+        failure: {
+          text: '디딤돌에서 미끄러져 개울에 빠졌습니다. 꾸러미는 물살을 타 사라졌지만, 물길을 읽는 법을 배웠습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      },
+      {
+        id: 'water-mist',
+        title: '물안개 낀 물가',
+        stat: 'intelligence',
+        checkLabel: '안개 속 형체 읽기',
+        action: '안개 속 형체를 살핀다',
+        text: '물안개가 자욱한 물가에서 무언가 번뜩입니다. 안개 너머로 옛 뱃사공의 노랫소리가 들리는 듯합니다.',
+        success: {
+          text: '안개 속에 버려진 그물과 행인이 흘린 은화를 찾았습니다. 물길의 흐름도 눈에 익었습니다.',
+          xp: level => 7 + level * 2,
+          gold: level => 1 + Math.floor(level / 4)
+        },
+        failure: {
+          text: '안갯속에서 길을 잃어 한참을 헤맸습니다. 정신을 차리자 기력이 쏙 빠져 있었습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.06
+        }
+      },
+      {
+        id: 'water-tide',
+        title: '물살이 데려가려는 돌조각',
+        stat: 'agility',
+        checkLabel: '물살 앞의 손놀림',
+        action: '재빨리 손을 뻗어 조각을 낚아챈다',
+        text: '발밑 자갈 사이로 낯선 문양의 돌조각이 드러났습니다. 물살이 조각을 데려가려 합니다.',
+        success: {
+          text: '물살에 젖기 전에 조각을 낚아챘습니다. 조각은 오래된 부적 조각처럼 미지근했습니다.',
+          xp: level => 8 + level * 2,
+          item: () => (Math.random() < 0.5 ? 'hpSmall' : 'mpSmall')
+        },
+        failure: {
+          text: '손이 미끄러져 조각이 물살에 휩쓸렸습니다. 허리를 삐끗해 몸이 무겁습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      },
+      {
+        id: 'water-echo',
+        title: '물결이 전하는 속삭임',
+        stat: 'wisdom',
+        checkLabel: '물결의 소리 듣기',
+        action: '바위에 귀를 대고 물결의 소리를 듣는다',
+        text: '물가 바위에 귀를 대면 물결 소리 사이로 지나간 이들의 속삭임이 들립니다.',
+        success: {
+          text: '물결의 리듬에 마음을 맞추자 지친 기력이 천천히 되살아났습니다.',
+          xp: level => 6 + level,
+          healMp: 0.08
+        },
+        failure: {
+          text: '소리가 머리를 울려 집중이 흐트러졌습니다. 기력이 부쩍 줄었습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.07
+        }
+      }
+    ],
+    marsh: [
+      {
+        id: 'marsh-firefly',
+        title: '반딧불이 그린 길',
+        stat: 'intelligence',
+        checkLabel: '반딧불의 길 읽기',
+        action: '반딧불의 움직임을 따라간다',
+        text: '습지 위로 반딧불이 길을 그립니다. 불빛을 따라가면 안전한 발자국이 보이지만, 젖은 수렁이 곁을 지킵니다.',
+        success: {
+          text: '반딧불이 가리킨 마른 땅을 따라 습지를 가로질렀습니다. 도중에 귀한 약초를 건졌습니다.',
+          xp: level => 8 + level * 2,
+          item: 'wildHerbs'
+        },
+        failure: {
+          text: '불빛을 잘못 따라 수렁에 발이 빠졌습니다. 겨우 빠져나왔지만 옷과 기력이 축축해졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.06,
+          mpLoss: 0.04
+        }
+      },
+      {
+        id: 'marsh-trap',
+        title: '수렁 위 가짜 디딤돌',
+        stat: 'agility',
+        checkLabel: '수렁 건너기',
+        action: '나뭇조각을 차례로 밟고 건넌다',
+        text: '오래된 나뭇조각이 수렁 위를 잇습니다. 한 칸만 잘못 디디면 빠질 것 같습니다.',
+        success: {
+          text: '나뭇조각의 썩은 곳을 피해 반대편에 섰습니다. 버려진 행인의 꾸러미에서 붕대를 챙겼습니다.',
+          xp: level => 8 + level * 2,
+          item: 'bandage'
+        },
+        failure: {
+          text: '나뭇조각이 부러지며 무릎까지 빠졌습니다. 간신히 기어 나와 숨을 돌렸습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.07
+        }
+      },
+      {
+        id: 'marsh-reed',
+        title: '갈대밭의 갈라진 발자국',
+        stat: 'intelligence',
+        checkLabel: '갈대밭 발자국 읽기',
+        action: '발자국의 주인을 헤아려 본다',
+        text: '갈대가 무성한 속에서 짐승 발자국과 사람 발자국이 엇갈립니다. 누군가 이 길을 급히 지나갔습니다.',
+        success: {
+          text: '발자국의 깊이와 간격을 읽어 짐승이 지나간 길을 찾았습니다. 발밑에서 흉물스러운 흔적도 확인했습니다.',
+          xp: level => 10 + level * 2,
+          item: field => {
+            const mon = W.monsters[field.monsterId],
+              drops = (mon?.drops || []).filter(id => DATA.items[id] && !DATA.items[id].heal);
+            return drops[Math.floor(Math.random() * drops.length)] || 'wildHerbs';
+          }
+        },
+        failure: {
+          text: '괴물 발자국을 사람 발자국으로 착각해 한참을 헛돌았습니다. 다리만 지쳤습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.05
+        }
+      },
+      {
+        id: 'marsh-bog',
+        title: '독안개 낀 물길',
+        stat: 'vitality',
+        checkLabel: '독안개 버티기',
+        action: '숨을 참고 독안개를 가른다',
+        text: '썩은 냄새가 짙은 독안개가 습지를 덮었습니다. 숨을 참고 빠져나가는 것이 상책입니다.',
+        success: {
+          text: '숨을 참고 독안개를 지나왔습니다. 정신이 맑아지며 기력이 조금 솟구쳤습니다.',
+          xp: level => 7 + level * 2,
+          healMp: 0.05
+        },
+        failure: {
+          text: '독기를 조금 마셨는지 속이 울렁입니다. 서둘러 물길을 벗어났습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.06
+        }
+      }
+    ],
+    forest: [
+      {
+        id: 'forest-track',
+        title: '이끼 낀 나무뿌리 틈',
+        stat: 'agility',
+        checkLabel: '뿌리 틈 통과',
+        action: '뿌리 틈을 조심히 기어 들어간다',
+        text: '나무뿌리가 만든 좁은 굴이 이어집니다. 안쪽에서 무언가의 숨소리와 발자국이 보입니다.',
+        success: {
+          text: '뿌리를 헤치고 안쪽까지 들어갔습니다. 짐승이 버리고 간 전리품 조각을 건졌습니다.',
+          xp: level => 8 + level * 2,
+          item: field => {
+            const mon = W.monsters[field.monsterId],
+              drops = (mon?.drops || []).filter(id => DATA.items[id] && !DATA.items[id].heal);
+            return drops[Math.floor(Math.random() * drops.length)] || 'wildHerbs';
+          }
+        },
+        failure: {
+          text: '굴이 좁아 어깨가 끼었습니다. 간신히 빠져나오느라 생명력이 조금 줄었습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.04
+        }
+      },
+      {
+        id: 'forest-herb',
+        title: '햇살이 드는 약초밭',
+        stat: 'intelligence',
+        checkLabel: '약초 가려내기',
+        action: '잎맥을 살펴 약초를 고른다',
+        text: '햇살이 든 공터에 약초와 닮은 독초가 섞여 자랍니다. 잎맥과 향을 살펴야 합니다.',
+        success: {
+          text: '독초를 피해 약초만 골라 담았습니다. 뿌리가 단단한 것들이었습니다.',
+          xp: level => 7 + level * 2,
+          items: ['wildHerbs', 'wildHerbs']
+        },
+        failure: {
+          text: '독초를 잘못 골라 손끝이 저립니다. 고른 것들은 모두 버려야 했습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.03
+        }
+      },
+      {
+        id: 'forest-owl',
+        title: '고목 위 부엉이의 경고',
+        stat: 'wisdom',
+        checkLabel: '숲의 징조 읽기',
+        action: '부엉이 울음의 뜻을 헤아린다',
+        text: '고목 위 부엉이가 낯선 방향을 향해 울음을 옮깁니다. 숲의 어딘가가 술렁입니다.',
+        success: {
+          text: '부엉이의 울음이 가리킨 방향에서 숨은 샘을 찾았습니다. 몸이 가볍게 상쾌해집니다.',
+          xp: level => 6 + level,
+          healHp: 0.05,
+          healMp: 0.05
+        },
+        failure: {
+          text: '울음은 그저 메아리였습니다. 귀를 기울이다 발을 헛디뎌 발목이 욱신거립니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.04
+        }
+      },
+      {
+        id: 'forest-vine',
+        title: '덩굴진 오솔길',
+        stat: 'might',
+        checkLabel: '덩굴 걷어내기',
+        action: '굵은 덩굴을 힘으로 잡아뜯는다',
+        text: '굵은 덩굴이 오솔길을 막아섰습니다. 억센 줄기를 벗겨 내야 지나갈 수 있습니다.',
+        success: {
+          text: '덩굴을 걷어내 길을 열었습니다. 덩굴 사이에 걸려 있던 붕대 한 뭉치를 챙겼습니다.',
+          xp: level => 8 + level * 2,
+          item: 'bandage'
+        },
+        failure: {
+          text: '덩굴이 손등을 갈아 놓고 풀리지 않았습니다. 다른 길로 돌아가야 했습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.04
+        }
+      }
+    ],
+    plain: [
+      {
+        id: 'plain-harvest',
+        title: '길가의 밀밭',
+        stat: 'intelligence',
+        checkLabel: '낟알 자국 읽기',
+        action: '낟알이 흩어진 자국을 살핀다',
+        text: '바람에 밀 이삭이 물결칩니다. 누군가 급히 지나간 듯 낟알과 발자국이 흩어져 있습니다.',
+        success: {
+          text: '낟알 자국을 따라가자 밭 모퉁이에서 주인이 버린 곡식 자루와 은화를 찾았습니다.',
+          xp: level => 7 + level * 2,
+          gold: level => 1 + Math.floor(level / 4)
+        },
+        failure: {
+          text: '자국이 밭둑에서 끊겼습니다. 헛걸음에 다리만 지쳤습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.04
+        }
+      },
+      {
+        id: 'plain-wind',
+        title: '바람 부는 벌판',
+        stat: 'vitality',
+        checkLabel: '모래바람 버티기',
+        action: '바람을 맞으며 버드나무 그늘까지 간다',
+        text: '모래바람이 얼굴을 때립니다. 멀지 않은 곳에 버드나무 그늘이 보입니다.',
+        success: {
+          text: '고개를 숙이고 버텨 그늘에 닿았습니다. 숨을 고르자 몸에 힘이 돌아옵니다.',
+          xp: level => 6 + level * 2,
+          healHp: 0.05
+        },
+        failure: {
+          text: '모래바람에 눈을 감고 주저앉았습니다. 정신을 차리자 온몸이 뻐근합니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      },
+      {
+        id: 'plain-horse',
+        title: '짐을 잃은 짐말',
+        stat: 'wisdom',
+        checkLabel: '짐말 달래기',
+        action: '겁먹은 짐말을 천천히 진정시킨다',
+        text: '짐을 잃은 짐말이 풀밭을 서성입니다. 안장에는 작은 자루가 매달려 있습니다.',
+        success: {
+          text: '말의 숨을 맞춰 주자 짐말이 고개를 숙였습니다. 자루에서 회복 물약을 꺼냈습니다.',
+          xp: level => 7 + level,
+          item: 'hpSmall'
+        },
+        failure: {
+          text: '말이 갑자기 앞발을 들며 달아났습니다. 발길에 채여 뒤로 나자빠졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      },
+      {
+        id: 'plain-mirage',
+        title: '아지랑이 너머의 우물',
+        stat: 'intelligence',
+        checkLabel: '아지랑이 판별',
+        action: '지형의 결을 살펴 진짜 우물을 찾는다',
+        text: '수평선에 우물이 아른거립니다. 진짜 우물인지 아지랑이인지 살펴야 합니다.',
+        success: {
+          text: '아지랑이를 가려내자 마른 우물의 샘물이 아직 남아 있었습니다. 목을 적시고 물을 채웠습니다.',
+          xp: level => 7 + level * 2,
+          healHp: 0.06,
+          healMp: 0.05
+        },
+        failure: {
+          text: '아지랑이를 쫓아 한참을 걸었습니다. 모래 위에 주저앉아 숨을 돌렸습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.06
+        }
+      }
+    ],
+    hill: [
+      {
+        id: 'hill-watch',
+        title: '능선의 무너진 봉화대',
+        stat: 'intelligence',
+        checkLabel: '봉화대에서 지형 읽기',
+        action: '봉화대에 올라 주변 지형을 살핀다',
+        text: '무너진 봉화대에서 주변을 내려다볼 수 있습니다. 멀리 깃발이 움직이고, 아래 풀숲에 길이 보입니다.',
+        success: {
+          text: '봉화대에서 주변을 살핀 덕에 길을 미리 익혔습니다. 버려진 화덕 속에서 은화도 나왔습니다.',
+          xp: level => 8 + level * 2,
+          gold: level => 1 + Math.floor(level / 3)
+        },
+        failure: {
+          text: '봉화대의 돌이 무너져 내려 다리에 멍이 들었습니다. 멀리까지 보지는 못했습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.04
+        }
+      },
+      {
+        id: 'hill-sheep',
+        title: '벼랑 끝의 어린 양',
+        stat: 'agility',
+        checkLabel: '벼랑 끝 양 이끌기',
+        action: '조심히 다가가 안전한 곳으로 이끈다',
+        text: '양떼에서 떨어진 어린 양이 벼랑 끝에서 풀을 뜯고 있습니다. 발밑이 미끄럽습니다.',
+        success: {
+          text: '양을 품에 안아 안전한 목초지로 옮겼습니다. 멀리서 지켜보던 목동이 회복 물약을 건넵니다.',
+          xp: level => 8 + level,
+          item: 'hpSmall'
+        },
+        failure: {
+          text: '양이 놀라 달아나고 당신은 비탈을 굴렀습니다. 양은 무사했지만 몸 곳곳이 쑤십니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      },
+      {
+        id: 'hill-stone',
+        title: '바람에 깎인 돌탑',
+        stat: 'might',
+        checkLabel: '돌탑 세우기',
+        action: '기울어진 돌탑을 힘껏 일으켜 세운다',
+        text: '돌탑이 한쪽으로 기울어져 있습니다. 바로 세우면 오래전 순례자가 숨긴 동전 꾸러미가 나올지도 모릅니다.',
+        success: {
+          text: '돌탑을 바로 세우자 밑에서 낡은 동전 꾸러미가 굴러나왔습니다.',
+          xp: level => 7 + level * 2,
+          gold: level => 2 + Math.floor(level / 3)
+        },
+        failure: {
+          text: '돌탑이 무너지며 돌 하나가 발등을 내려찍었습니다. 돈은 나오지 않았습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      },
+      {
+        id: 'hill-cloud',
+        title: '구름이 스치는 언덕',
+        stat: 'wisdom',
+        checkLabel: '바람결 맞추기',
+        action: '바람결을 따라 숨을 고른다',
+        text: '구름 그림자가 언덕을 빠르게 가로지릅니다. 잠시 숨을 고르기 좋은 곳입니다.',
+        success: {
+          text: '바람의 흐름에 숨을 맞추자 지친 기력이 조금씩 차오릅니다.',
+          xp: level => 6 + level,
+          healMp: 0.07,
+          healHp: 0.03
+        },
+        failure: {
+          text: '갑자기 몰아친 돌풍에 균형을 잃고 풀밭에 넘어졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.03
+        }
+      }
+    ],
+    mountain: [
+      {
+        id: 'mountain-climb',
+        title: '가파른 바위 비탈',
+        stat: 'might',
+        checkLabel: '암벽 오르기',
+        action: '바위를 힘껏 붙잡고 오른다',
+        text: '손발을 디딜 틈이 드문 암벽이 앞을 막습니다. 위쪽 바위틈에 오래된 꾸러미 같은 것이 보입니다.',
+        success: {
+          text: '암벽을 힘으로 올라 꾸러미를 건졌습니다. 안에는 여행자가 두고 간 붕대가 들어 있었습니다.',
+          xp: level => 8 + level * 2,
+          item: 'bandage'
+        },
+        failure: {
+          text: '바위가 부서지며 미끄러졌습니다. 겨우 발을 붙였지만 손바닥이 찢어졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.06
+        }
+      },
+      {
+        id: 'mountain-snow',
+        title: '서리 낀 고갯길',
+        stat: 'vitality',
+        checkLabel: '칼바람 버티기',
+        action: '이를 악물고 고갯길을 넘는다',
+        text: '칼바람이 불어 신발이 얼어붙습니다. 오래 버티면 체온이 빠집니다.',
+        success: {
+          text: '고갯길을 넘고 바위 그늘에서 동상을 피했습니다. 버려진 배낭에서 은화를 찾았습니다.',
+          xp: level => 8 + level * 2,
+          gold: level => 1 + Math.floor(level / 3)
+        },
+        failure: {
+          text: '칼바람을 견디지 못하고 바위 뒤에 주저앉았습니다. 몸이 얼어붙어 한참 후에야 일어났습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.07
+        }
+      },
+      {
+        id: 'mountain-echo',
+        title: '룬 바위가 우는 능선',
+        stat: 'intelligence',
+        checkLabel: '바람 소리 읽기',
+        action: '바람 소리의 결을 읽는다',
+        text: '바람이 룬이 새겨진 바위를 울립니다. 소리의 방향이 오래된 광맥 어귀를 가리키는 듯합니다.',
+        success: {
+          text: '울림의 결을 읽어 숨은 광맥 어귀를 찾았습니다. 안에서 약초가 자라고 있었습니다.',
+          xp: level => 10 + level * 2,
+          item: 'wildHerbs'
+        },
+        failure: {
+          text: '울림이 머릿속을 맴돌아 정신이 멍해졌습니다. 기력이 흐트러졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.07
+        }
+      },
+      {
+        id: 'mountain-goat',
+        title: '산양의 발자국',
+        stat: 'agility',
+        checkLabel: '자갈길 발놀림',
+        action: '미끄러운 자갈을 피해 발자국을 따른다',
+        text: '가느다란 산길에 신선한 산양 발자국이 이어집니다. 길바닥엔 작은 자갈이 잔뜩 깔려 있습니다.',
+        success: {
+          text: '자갈을 피해 발자국을 따라 내려가자 산양이 버리고 간 전리품 조각을 주웠습니다.',
+          xp: level => 8 + level * 2,
+          item: field => {
+            const mon = W.monsters[field.monsterId],
+              drops = (mon?.drops || []).filter(id => DATA.items[id] && !DATA.items[id].heal);
+            return drops[Math.floor(Math.random() * drops.length)] || 'wildHerbs';
+          }
+        },
+        failure: {
+          text: '자갈에 발을 헛디뎌 산길에 미끄러졌습니다. 발목이 욱신거립니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      }
+    ],
+    ravine: [
+      {
+        id: 'ravine-bridge',
+        title: '끊어진 나무다리',
+        stat: 'agility',
+        checkLabel: '협곡 다리 건너기',
+        action: '남은 기둥만 밟고 협곡을 건넌다',
+        text: '협곡 위로 반쯤 부서진 나무다리가 걸려 있습니다. 맞은편 바위에 누군가 두고 간 꾸러미가 있습니다.',
+        success: {
+          text: '서 있는 기둥만 골라 밟아 건넜습니다. 꾸러미에는 회복 물약이 들어 있었습니다.',
+          xp: level => 8 + level * 2,
+          item: 'hpSmall'
+        },
+        failure: {
+          text: '기둥 하나가 꺾이며 다리 사이로 떨어질 뻔했습니다. 간신히 바위를 붙잡았지만 옷이 찢어졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.07
+        }
+      },
+      {
+        id: 'ravine-runes',
+        title: '메아리치는 협곡 벽',
+        stat: 'intelligence',
+        checkLabel: '협곡 룬 해독',
+        action: '벽면의 룬 표식을 해독한다',
+        text: '협곡 벽에 낯선 표식이 새겨져 있습니다. 오래된 룬의 조각입니다.',
+        success: {
+          text: '룬의 뜻을 풀어내자 길이 어디로 이어지는지 환히 보였습니다. 모퉁이에서 붕대도 주웠습니다.',
+          xp: level => 10 + level * 2,
+          item: 'bandage'
+        },
+        failure: {
+          text: '룬이 비틀린 빛을 뿜으며 눈을 찔렀습니다. 한동안 앞이 뿌옇습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.07
+        }
+      },
+      {
+        id: 'ravine-nest',
+        title: '절벽의 큰 새 둥지',
+        stat: 'agility',
+        checkLabel: '절벽 둥지 접근',
+        action: '새가 없는 틈을 타 둥지 곁을 살핀다',
+        text: '절벽 틈에 커다란 새 둥지가 있습니다. 반짝이는 물건이 섞여 있지만 어미 새가 순찰 중입니다.',
+        success: {
+          text: '어미 새가 자리를 비운 사이 둥지 곁에서 반짝이는 은화와 붕대를 챙겼습니다.',
+          xp: level => 8 + level * 2,
+          gold: level => 2 + Math.floor(level / 3),
+          item: 'bandage'
+        },
+        failure: {
+          text: '어미 새가 날카롭게 쪼아대며 달려들었습니다. 겨우 절벽을 벗어났습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.06
+        }
+      },
+      {
+        id: 'ravine-fog',
+        title: '안개가 가득 찬 골짜기',
+        stat: 'intelligence',
+        checkLabel: '안개 속 길 찾기',
+        action: '물소리를 따라 골짜기를 벗어난다',
+        text: '안개가 계곡을 가득 채워 앞이 보이지 않습니다. 멀리서 물 떨어지는 소리가 들립니다.',
+        success: {
+          text: '물소리를 따라가자 안개가 걷히며 골짜기 입구가 드러났습니다. 맑은 물을 마시고 기력을 채웠습니다.',
+          xp: level => 7 + level * 2,
+          healMp: 0.06
+        },
+        failure: {
+          text: '물소리를 잘못 짚어 안개 속을 한참을 헤맸습니다. 숨이 차고 기력이 빠졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.06
+        }
+      }
+    ],
+    road: [
+      {
+        id: 'road-caravan',
+        title: '멈춰 선 상인 마차',
+        stat: 'might',
+        checkLabel: '마차 들어올리기',
+        action: '바퀴에 걸린 마차를 힘으로 들어 올린다',
+        text: '바퀴가 돌에 걸린 상인 마차가 곤란해하고 있습니다. 상인이 당신을 보며 도움을 청합니다.',
+        success: {
+          text: '마차를 들어 올려 바퀴를 뺐습니다. 상인이 고맙다며 은화를 쥐여 줍니다.',
+          xp: level => 7 + level * 2,
+          gold: level => 2 + Math.floor(level / 3)
+        },
+        failure: {
+          text: '마차가 무거워 들어 올리지 못했습니다. 상인은 어깨를 으쓱하고 다른 길을 찾았습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.04
+        }
+      },
+      {
+        id: 'road-signpost',
+        title: '쓰러진 이정표',
+        stat: 'intelligence',
+        checkLabel: '이정표 읽기',
+        action: '흐릿한 이정표의 글자를 읽어 옮긴다',
+        text: '비바람에 쓰러진 이정표가 길을 가리지 못합니다. 글자가 흐릿해진 지 오래입니다.',
+        success: {
+          text: '이정표를 일으켜 세우고 글자를 읽었습니다. 덤으로 기둥에 매달린 낡은 붕대도 챙겼습니다.',
+          xp: level => 8 + level * 2,
+          item: 'bandage'
+        },
+        failure: {
+          text: '이정표가 부러져 흙을 한참 파헤쳤습니다. 손이 시리고 기력이 빠졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.05
+        }
+      },
+      {
+        id: 'road-peddler',
+        title: '낯익은 떠돌이 행상',
+        stat: 'wisdom',
+        checkLabel: '행상의 이야기 듣기',
+        action: '행상과 마주 앉아 이야기를 나눈다',
+        text: '수레를 끄는 떠돌이 행상이 길가에 앉아 낡은 물건을 정리하고 있습니다.',
+        success: {
+          text: '행상은 귀한 정보 대신 값싼 회복 물약을 건넸습니다. 오늘은 장사가 잘 풀렸다며 웃습니다.',
+          xp: level => 6 + level,
+          item: () => (Math.random() < 0.5 ? 'hpSmall' : 'mpSmall')
+        },
+        failure: {
+          text: '행상은 오늘은 이야기할 기분이 아니라며 등을 돌렸습니다.',
+          xp: level => 2 + Math.floor(level / 2)
+        }
+      },
+      {
+        id: 'road-puddle',
+        title: '빗물 고인 수레바퀴 자국',
+        stat: 'luck',
+        checkLabel: '행운을 빌어 뒤지기',
+        action: '수레바퀴 자국의 고인 물을 뒤져본다',
+        text: '수레바퀴 자국에 물이 고여 무언가 반짝입니다. 길 위를 지나간 이들이 흘린 물건 같습니다.',
+        success: {
+          text: '진흙을 헤치자 귀금속이 반짝이는 은화 주머니가 나왔습니다.',
+          xp: level => 6 + level,
+          gold: level => 2 + Math.floor(level / 3)
+        },
+        failure: {
+          text: '고인 물만 튀었습니다. 진흙탕이 된 장화를 털며 길을 이어갑니다.',
+          xp: level => 2 + Math.floor(level / 2)
+        }
+      }
+    ],
+    ruin: [
+      {
+        id: 'ruin-chapel',
+        title: '버려진 예배당 터',
+        stat: 'intelligence',
+        checkLabel: '기록판 해독',
+        action: '제단 아래 기록판의 글을 읽는다',
+        text: '무너진 제단 아래 오래된 기록판이 박혀 있습니다. 흙먼지가 쌓여 있지만 글씨는 남아 있습니다.',
+        success: {
+          text: '기록판의 옛 글을 읽어 냈습니다. 제단 틈에서 순례자가 남긴 약초도 나왔습니다.',
+          xp: level => 10 + level * 2,
+          item: 'wildHerbs'
+        },
+        failure: {
+          text: '먼지가 눈에 들어와 한참을 헤맸습니다. 기록은 읽지 못했습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.05
+        }
+      },
+      {
+        id: 'ruin-vault',
+        title: '금 간 석문',
+        stat: 'might',
+        checkLabel: '석문 밀기',
+        action: '내려앉은 석문을 힘으로 밀어 연다',
+        text: '반쯤 내려앉은 석문 뒤로 오래된 궤짝이 보입니다.',
+        success: {
+          text: '석문을 밀어 열자 궤짝에서 은화와 낡은 잔이 나왔습니다.',
+          xp: level => 8 + level * 2,
+          gold: level => 3 + Math.floor(level / 2)
+        },
+        failure: {
+          text: '석문이 조금 열리다 돌이 떨어졌습니다. 팔과 어깨가 얼얼합니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.06
+        }
+      },
+      {
+        id: 'ruin-ghost',
+        title: '주인 없는 묘비',
+        stat: 'wisdom',
+        checkLabel: '침묵 속의 경청',
+        action: '묘비 앞에 조용히 인사를 올린다',
+        text: '무너진 묘비 앞에 찬 바람이 머뭅니다. 오래 잠든 이의 목소리가 들리는 듯합니다.',
+        success: {
+          text: '묘비 앞에 고개를 숙이자 마음이 가라앉았습니다. 지친 기력이 조용히 차오릅니다.',
+          xp: level => 6 + level,
+          healMp: 0.08
+        },
+        failure: {
+          text: '등골이 오싹해져 발길을 돌렸습니다. 이유 없이 가슴이 두근거립니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.05
+        }
+      },
+      {
+        id: 'ruin-trap',
+        title: '녹슨 함정 자국',
+        stat: 'agility',
+        checkLabel: '함정 피하기',
+        action: '눈치를 살피며 돌을 피해간다',
+        text: '바닥 돌이 반쯤 내려앉아 있습니다. 오래된 함정의 흔적입니다.',
+        success: {
+          text: '함정의 선을 읽고 안전한 디딤돌만 밟았습니다. 꺼진 함정 속에서 붕대를 건졌습니다.',
+          xp: level => 8 + level * 2,
+          item: 'bandage'
+        },
+        failure: {
+          text: '함정이 철컥 하고 눌렸습니다. 튀어나온 쇠꼬챙이에 팔을 긁혔습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.07
+        }
+      }
+    ],
+    other: [
+      {
+        id: 'other-puddle',
+        title: '이상한 발자국',
+        stat: 'intelligence',
+        checkLabel: '발자국 읽기',
+        action: '발자국의 주인을 헤아린다',
+        text: '낯선 지형 한가운데 오래된 발자국이 이어집니다. 주변 괴물의 것과는 모양이 다릅니다.',
+        success: {
+          text: '발자국을 따라가자 누군가 버리고 간 붕대와 약초를 찾았습니다.',
+          xp: level => 8 + level * 2,
+          items: ['bandage', 'wildHerbs']
+        },
+        failure: {
+          text: '발자국이 흙에 묻혀 흔적을 잃었습니다. 헛걸음에 기력이 빠졌습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.05
+        }
+      },
+      {
+        id: 'other-wind',
+        title: '낯선 바람이 부는 곳',
+        stat: 'vitality',
+        checkLabel: '거친 바람 버티기',
+        action: '몸을 낮추고 바람을 버틴다',
+        text: '낯선 냄새가 섞인 바람이 거세게 붑니다. 잠시 몸을 낮춰야 합니다.',
+        success: {
+          text: '바람을 버텨 내고 숨을 고르자 몸에 힘이 돌아옵니다.',
+          xp: level => 6 + level * 2,
+          healHp: 0.05
+        },
+        failure: {
+          text: '바람에 밀려 넘어졌습니다. 잠시 정신이 아득했습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.04
+        }
+      },
+      {
+        id: 'other-cache',
+        title: '바위 틈의 작은 꾸러미',
+        stat: 'luck',
+        checkLabel: '꾸러미 살피기',
+        action: '바위 틈에 끼인 꾸러미를 꺼낸다',
+        text: '바위 틈에 오래전 여행자가 끼워 둔 듯한 꾸러미가 있습니다. 무엇이 들었을지 모릅니다.',
+        success: {
+          text: '꾸러미에서 은화와 회복 물약을 찾았습니다.',
+          xp: level => 6 + level,
+          gold: level => 1 + Math.floor(level / 4),
+          item: 'hpSmall'
+        },
+        failure: {
+          text: '꾸러미가 바위 틈 깊숙이 미끄러져 손이 닿지 않았습니다.',
+          xp: level => 2 + Math.floor(level / 2)
+        }
+      },
+      {
+        id: 'other-echo',
+        title: '멀리서 들리는 메아리',
+        stat: 'wisdom',
+        checkLabel: '메아리의 뜻 읽기',
+        action: '메아리에 귀를 기울인다',
+        text: '발밑에서 들리는 메아리가 어딘가의 물소리인지 바람인지 헷갈립니다.',
+        success: {
+          text: '메아리의 방향을 읽어 안전한 길을 찾았습니다. 마음이 가라앉으며 기력이 돌아옵니다.',
+          xp: level => 6 + level,
+          healMp: 0.05
+        },
+        failure: {
+          text: '메아리를 따라 걷다 같은 자리를 맴돌았습니다. 기력이 조금 줄었습니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          mpLoss: 0.04
+        }
+      }
+    ]
+  };
+  function terrainClassOf(field) {
+    const known = ['water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin'];
+    if (known.includes(field.terrainClass)) return field.terrainClass;
+    const t = field.terrain || '';
+    if (/숲|수림|고목|덤불|낙엽|솔숲/.test(t)) return 'forest';
+    if (/늪|습지|소택|갈대|삼각주|갯벌/.test(t)) return 'marsh';
+    if (/골|협곡|계곡|골짜기/.test(t)) return 'ravine';
+    if (/산|봉|고개|능선|암벽|절벽|비탈|분화구|화덕/.test(t)) return 'mountain';
+    if (/언덕|둑|제방/.test(t)) return 'hill';
+    if (/길|다리|삼거리|장터/.test(t)) return 'road';
+    if (/들|평원|평지|밭|벌|둔치/.test(t)) return 'plain';
+    if (/물|여울|호반|개울|폭포|저수지|포구|수로|샘|못|연못|나루/.test(t)) return 'water';
+    return 'other';
+  }
+  function pickFieldEvent(terrainClass) {
+    const c = ensureCampaign(),
+      pool = TERRAIN_EVENT_POOLS[terrainClass] || TERRAIN_EVENT_POOLS.other,
+      recent = c.recentFieldEvents || [];
+    let available = pool.filter(e => !recent.includes(e.id));
+    if (!available.length) {
+      // 이 지형의 사건을 다 겪었으면 그 지형 기록만 지워 다시 돌 수 있게 한다.
+      c.recentFieldEvents = recent.filter(id => !pool.some(e => e.id === id));
+      available = pool;
+    }
+    const next = available[Math.floor(Math.random() * available.length)];
+    c.recentFieldEvents = [...(c.recentFieldEvents || []).filter(id => id !== next.id), next.id].slice(-6);
+    return next;
+  }
+  function applyFieldOutcome(outcome, field) {
+    const level = field.region?.level || 1,
+      parts = [],
+      value = v => (typeof v === 'function' ? v(level, field) : v);
+    const xp = Math.max(0, Math.round(value(outcome.xp) || 0));
+    if (xp > 0) {
+      gainXp(xp);
+      parts.push(`경험치 ${xp}`);
+    }
+    const gold = Math.round(value(outcome.gold) || 0);
+    if (gold > 0) {
+      game.gold += gold;
+      parts.push(`은화 ${gold}닢`);
+    }
+    const goldLoss = Math.min(game.gold, Math.max(0, Math.round(value(outcome.goldLoss) || 0)));
+    if (goldLoss > 0) {
+      game.gold -= goldLoss;
+      parts.push(`은화 ${goldLoss}닢 손실`);
+    }
+    const items = [];
+    if (Array.isArray(outcome.items)) items.push(...outcome.items.map(value));
+    if (outcome.item) items.push(value(outcome.item));
+    for (const id of items) {
+      if (!id) continue;
+      if (addItem(id)) parts.push(`${DATA.items[id]?.name || id} 획득`);
+    }
+    if (outcome.hpLoss) {
+      const loss = Math.max(0, Math.min(game.hp - 1, Math.ceil(game.maxHp * outcome.hpLoss)));
+      if (loss > 0) {
+        game.hp -= loss;
+        parts.push(`생명력 ${loss} 손실`);
+      }
+    }
+    if (outcome.mpLoss) {
+      const loss = Math.max(0, Math.min(game.mp, Math.ceil(game.maxMp * outcome.mpLoss)));
+      if (loss > 0) {
+        game.mp -= loss;
+        parts.push(`기력 ${loss} 손실`);
+      }
+    }
+    if (outcome.healHp) {
+      const gain = Math.min(Math.ceil(game.maxHp * outcome.healHp), game.maxHp - game.hp);
+      if (gain > 0) {
+        game.hp += gain;
+        parts.push(`생명력 ${gain} 회복`);
+      }
+    }
+    if (outcome.healMp) {
+      const gain = Math.min(Math.ceil(game.maxMp * outcome.healMp), game.maxMp - game.mp);
+      if (gain > 0) {
+        game.mp += gain;
+        parts.push(`기력 ${gain} 회복`);
+      }
+    }
+    return parts.join(' · ');
+  }
+  function rollOutcomeLine(r, label) {
+    return `${label} · d20 ${r.die} + 능력 ${r.total - r.die} = ${r.total} / 목표 ${r.dc} · ${r.die === 20 ? '대성공!' : r.die === 1 ? '대실패' : r.success ? '성공' : '실패'}`;
+  }
   function exploreField(field) {
     if (field.explored) {
       showField(field, '이미 이 필드를 충분히 살펴보았습니다.');
       return;
     }
-    field.explored = true;
-    const stat =
-        ['forest', 'ravine', 'mountain'].includes(field.terrainClass) ||
-        (!field.terrainClass && (field.terrain.includes('숲') || field.terrain.includes('골짜기')))
-          ? 'agility'
-          : 'intelligence',
-      dc = 9 + Math.floor(field.region.level * 0.55),
-      r = roll(stat, dc, game.flags.map ? 2 : 0);
-    showField(
-      field,
-      '발자국과 풀숲을 살피며 이동을 멈춥니다.' +
-        (game.flags.map ? ' 어린 시절 읽어 둔 별자리 지도의 기억이 길잡이가 됩니다. (판정 +2)' : '')
-    );
-    resultLine(r, '필드 탐색');
+    // 5% 확률로 희귀 개체가 먼저 모습을 드러낸다(기존 필드 탐험의 위험 요소 유지).
     if (Math.random() < 0.05) {
+      field.explored = true;
       const source = W.monsters[field.monsterId],
         rareId = 'rare-' + (field.stepKey || Date.now());
       DATA.monsters[rareId] = {
@@ -1347,33 +2506,40 @@
       startCombat(rareId, '희귀 몬스터 · ' + source.name, 'field-stay');
       return;
     }
-    if (!r.success) {
-      log(
-        '바위 뒤에 숨은 괴물이 먼저 덮쳐 옵니다. 전투에서 이겨도 이 필드에 남아 계속 길을 살필 수 있습니다.',
-        'system'
-      );
-      startCombat(field.monsterId, DATA.monsters[field.monsterId].name, 'field-stay');
-      return;
-    }
-    const monster = W.monsters[field.monsterId],
-      drops = monster?.drops || [],
-      hinted = field.rumor && !field.rumorUsed,
-      found = Math.random() < 0.1,
-      itemId = found
-        ? hinted
-          ? field.rumor.itemId
-          : drops[Math.floor(Math.random() * drops.length)] || 'wildHerbs'
-        : null;
-    if (hinted) field.rumorUsed = true;
-    if (itemId) addItem(itemId);
-    const xp = 4 + field.region.level;
-    gainXp(xp);
+    const event = pickFieldEvent(terrainClassOf(field)),
+      level = field.region.level || 1,
+      dc = Math.max(6, 9 + Math.floor(level * 0.5) + (event.dcMod || 0)),
+      bonus = game.flags.map ? 2 : 0,
+      statLabel = DATA.stats[event.stat] || event.stat;
+    clear();
+    game.location = field.name;
+    $('#story-title').textContent = event.title;
+    $('#location-kicker').textContent = `${field.name} · ${field.terrain} 지형 조사`;
     render();
+    log(event.text);
     log(
-      itemId
-        ? `아무 데도 이동하지 않고 ${DATA.items[itemId]?.name || itemId}을(를) 찾아냈습니다. 경험치 ${xp}를 얻었습니다. 이 필드에 더 머물 수 있습니다.`
-        : `주변을 뒤졌지만 쓸 만한 물건을 찾지 못했습니다. 경험치 ${xp}를 얻었습니다. 이동하지 않고 계속 머무를 수 있습니다.`,
+      `${event.terrainNote || field.terrain + ' 지형의 사건이 기다립니다.'} ${statLabel} 판정에 성공하면 보상을, 실패하면 작은 대가를 치릅니다.` +
+        (bonus ? ' 어린 시절 별자리 지도의 기억이 길잡이가 됩니다. (판정 +2)' : ''),
       'system'
+    );
+    button(
+      event.action,
+      `${statLabel} 판정 · 목표 ${dc}${bonus ? ' · 별자리 지도 +2' : ''} · 성공 시 보상, 실패 시 대가`,
+      () => {
+        const r = roll(event.stat, dc, bonus);
+        field.explored = true;
+        const outcome = r.success ? event.success : event.failure,
+          gained = applyFieldOutcome(outcome, field);
+        render();
+        showField(
+          field,
+          `${rollOutcomeLine(r, event.checkLabel || event.title)}${gained ? ' · ' + gained : ''}`
+        );
+        log(outcome.text);
+      }
+    );
+    button('조사를 미루고 물러난다', '이 필드의 조사 기회를 남겨 두고 돌아간다', () =>
+      showField(field, '발자국을 다시 살피기로 하고 이번 조사는 미뤘습니다.')
     );
   }
   function fightField(field) {
@@ -1471,12 +2637,12 @@
     const r = rumorFor(o);
     return [o.name, r.monster];
   }
-  const originalStart = startCombat;
-  startCombat = function (id, label, after) {
+  // GAME_HOOKS를 통해 기본 전투 구현을 감싼다. opening(매복 선제 피해 · 추적 전리품 보너스)을 그대로 넘긴다.
+  HOOKS.startCombat = function (id, label, after, opening = null) {
     const field = game.campaign?.currentField,
       dungeon = game.campaign?.dungeon,
       m = DATA.monsters[id];
-    originalStart(id, label, after);
+    baseStartCombat(id, label, after, opening);
     if (!combat) return;
     if (field) $('#choices').replaceChildren();
     if (m.description) $('#combat-panel').append(el('p', 'monster-lore', m.description));
@@ -1531,6 +2697,8 @@
       combat.level = Math.max(...members.map(enemy => enemy.level || 1));
       combat.drops = members.flatMap(enemy => enemy.drops || []);
       combat.loot = members[0].loot;
+      // 매복 선제 피해·추적 전리품 보너스가 무리 구성원에게도 그대로 이어지게 한다
+      for (const enemy of members) enemy.trackBonus = combat.trackBonus;
       combat.name = '괴물 무리';
       const heading = $('#combat-panel .combat-head strong');
       if (heading) heading.textContent = '⚔ ' + label + ' · ' + count + '마리 동시 출현';
@@ -1601,7 +2769,7 @@
     addItem(id);
     return name;
   }
-  gainMonsterLoot = function (monster) {
+  HOOKS.gainMonsterLoot = function (monster) {
     const names = baseLoot(monster),
       field = game.campaign?.currentField;
     if (field?.rumor && !field.rumorUsed) {
@@ -1629,7 +2797,7 @@
       names.push(createStarRelic(Math.max(region?.level || 1, monster.level || 1)));
     return names;
   };
-  scene = function (id) {
+  HOOKS.scene = function (id) {
     if (id === 'route-next') {
       advanceField();
       return;
