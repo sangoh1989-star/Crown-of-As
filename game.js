@@ -595,31 +595,118 @@ const PROLOGUES = {
     ]
   }
 };
+/* 0.5.1 — 인물 생성 대표 일러스트: 종족 3 × 천성 6 = 18장(assets/characters/{race}_{nature}.jpg) */
+const CHARACTER_ART_DIR = 'assets/characters/';
+function characterArtFile(race, nature) {
+  const r = DATA.races[race] ? race : 'human';
+  const n = DATA.natures[nature] ? nature : 'might';
+  return `${r}_${n}.jpg`;
+}
+function characterArtSrc(race, nature) {
+  return `${CHARACTER_ART_DIR}${characterArtFile(race, nature)}`;
+}
+function characterArtFiles() {
+  return Object.keys(DATA.races).flatMap(race => Object.keys(DATA.natures).map(nature => characterArtFile(race, nature)));
+}
+function preloadCharacterArt() {
+  if (typeof Image === 'undefined') return;
+  for (const file of characterArtFiles()) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = `${CHARACTER_ART_DIR}${file}`;
+  }
+}
 function drawSetup() {
   document.body.dataset.race = build.race;
   const races = $('#race-options');
-  races.replaceChildren();
-  for (const [id, r] of Object.entries(DATA.races)) {
-    const b = el('button', 'choice-card' + (build.race === id ? ' selected' : ''));
-    b.innerHTML = `<strong>${r.name}</strong><small>${r.village} · ${r.desc}</small>`;
-    b.onclick = () => {
-      build.race = id;
-      drawSetup();
-    };
-    races.append(b);
+  if (races) {
+    races.replaceChildren();
+    for (const [id, r] of Object.entries(DATA.races)) {
+      const chosen = build.race === id;
+      const b = el('button', 'choice-card' + (chosen ? ' selected' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(chosen));
+      b.innerHTML = `<strong>${r.name}</strong><small>${r.village} · ${r.desc}</small>`;
+      b.onclick = () => {
+        if (build.race === id) return;
+        build.race = id;
+        drawSetup();
+      };
+      races.append(b);
+    }
   }
   const natures = $('#nature-options');
-  natures.replaceChildren();
-  for (const [id, n] of Object.entries(DATA.natures)) {
-    const b = el('button', 'choice-card' + (build.nature === id ? ' selected' : ''));
-    b.innerHTML = `<strong>${n.name}</strong><small>${n.label} 판정 보너스 · 10레벨마다 ${n.label} +1</small>`;
-    b.onclick = () => {
-      build.nature = id;
-      drawSetup();
-    };
-    natures.append(b);
+  if (natures) {
+    natures.replaceChildren();
+    for (const [id, n] of Object.entries(DATA.natures)) {
+      const chosen = build.nature === id;
+      const b = el('button', 'choice-card' + (chosen ? ' selected' : ''));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(chosen));
+      b.innerHTML = `<strong>${n.name}</strong><small>${n.label} 판정 +1 · 10레벨마다 ${n.label} +1</small>`;
+      b.onclick = () => {
+        if (build.nature === id) return;
+        build.nature = id;
+        drawSetup();
+      };
+      natures.append(b);
+    }
   }
+  updateCreationShowcase();
   $('#compat-note')?.remove();
+}
+function updateCreationShowcase() {
+  const raceId = DATA.races[build.race] ? build.race : 'human';
+  const natureId = DATA.natures[build.nature] ? build.nature : 'might';
+  const race = DATA.races[raceId],
+    nature = DATA.natures[natureId],
+    weapon = DATA.items[race.weapon] || {};
+  const src = characterArtSrc(raceId, natureId);
+  const portrait = $('#creation-portrait');
+  if (portrait) {
+    const current = portrait.getAttribute('src') || '';
+    if (current !== src && current !== `./${src}`) {
+      portrait.setAttribute('src', src);
+      portrait.src = src;
+      portrait.classList?.remove('is-swapping');
+      void portrait.offsetWidth;
+      portrait.classList?.add('is-swapping');
+    }
+    portrait.alt = `${race.name} · ${nature.name} 대표 인물 일러스트`;
+  }
+  const title = $('#creation-hero-title');
+  if (title) title.textContent = `${race.name} · ${nature.name}`;
+  const village = $('#creation-village');
+  if (village) village.textContent = `${race.village} · ${weapon.name || '여행자의 무기'}`;
+  const desc = $('#creation-desc');
+  if (desc) desc.textContent = `${race.desc}. ${nature.desc}`;
+  const tags = $('#creation-tags');
+  if (tags) {
+    tags.replaceChildren();
+    const hp = 24 + race.hpGrowth * 2,
+      mp = 10 + race.mpGrowth * 2;
+    for (const text of [
+      `시작 마을 ${race.village}`,
+      `시작 무기 ${weapon.name || '낡은 철검'}`,
+      `생명력 ${hp} · 기력 ${mp}`
+    ]) {
+      tags.append(el('span', 'creation-tag', text));
+    }
+  }
+  const statsHost = $('#creation-stats');
+  if (statsHost) {
+    statsHost.replaceChildren();
+    for (const key of STAT_KEYS) {
+      const base = 5 + (race.stats[key] || 0);
+      const chip = el('span', 'creation-stat' + (nature.stat === key ? ' is-nature' : ''));
+      chip.innerHTML = `<small>${DATA.stats[key] || key}</small><b>${base}</b>${
+        nature.stat === key ? '<i>+1 판정</i>' : ''
+      }`;
+      statsHost.append(chip);
+    }
+  }
+  const note = $('#creation-nature-note');
+  if (note) note.textContent = `${nature.name} — ${nature.label} 판정 +1 · 10레벨마다 ${nature.label} +1`;
 }
 function raceIcon(race) {
   return race === 'elf' ? '🏹 ➶' : race === 'dwarf' ? '🪓 🛡️' : '⚔️ 🛡️';
@@ -1658,7 +1745,44 @@ const COMBAT_ART_SCENES = {
   'red_dragon.jpg': '불타는 전장 위로 날개를 펼친 진홍 비늘의 레드 드래곤과 맞선 모험가',
   'gold_dragon.jpg': '잿빛 구름 사이 새벽빛이 드는 산 위 폐허에서 황금 비늘의 골드 드래곤과 맞선 모험가',
   'death_dragon.jpg': '폐허 묘지 위로 영혼불이 타오르는 해골 날개의 데스 드래곤과 맞선 모험가',
-  'titan.jpg': '황혼의 산길에 우뚝 선 룬 새김 바위와 쇠의 거대 타이탄을 올려다보는 모험가'
+  'titan.jpg': '황혼의 산길에 우뚝 선 룬 새김 바위와 쇠의 거대 타이탄을 올려다보는 모험가',
+  // 0.5.1 추가 36종 — 59종 전수 육안 검토 후 이름과 1:1로 맞춘 전용 일러스트
+  'hungry_goblin.jpg': '해 질 녘 안개 숲길에서 헝클어진 누더기 차림의 굶주린 고블린과 마주한 모험가',
+  'dire_wolf.jpg': '달빛 내린 소나무 숲에서 이빨을 드러낸 거대한 회색 늑대와 마주한 모험가',
+  'wild_boar.jpg': '안개 낀 검은 숲 공터에서 긴 엄니를 세운 거대 멧돼지에게 맞선 모험가',
+  'giant_bat.jpg': '달빛 드는 폐허 왕릉 회랑에서 떼 지어 내려오는 거대 박쥐 무리에게 맞선 모험가',
+  'kobold.jpg': '횃불이 흔들리는 갱도 입구에서 창을 든 비늘 피부의 코볼트와 마주한 모험가',
+  'feral_dog.jpg': '황혼 안개 낀 시골 길에서 떼 지어 달려드는 사나운 들개 무리에게 맞선 모험가',
+  'goblin_archer.jpg': '해 질 녘 숲길에서 녹슨 단궁을 당겨 조준하는 고블린 궁수와 마주한 모험가',
+  'cobra.jpg': '안개 낀 늪에서 목을 세우고 후드를 활짝 편 거대 코브라와 마주한 모험가',
+  'hyena.jpg': '황혼의 메마른 바위 평원에서 웃음소리처럼 이빨을 드러낸 하이에나 무리에게 맞선 모험가',
+  'ghost.jpg': '푸른 달빛 드는 폐성당에서 창백한 영혼불로 떠도는 두건 쓴 유령과 마주한 모험가',
+  'bandit.jpg': '불탄 수레가 타오르는 숲길에서 피 묻은 도끼를 든 산적과 맞선 모험가',
+  'scorpion.jpg': '어둠의 바위 동굴에서 독침을 세운 거대 전갈과 마주한 모험가',
+  'orc_brute.jpg': '횃불 드는 폐성 문루에서 철퇴를 든 거대 오크 투사와 마주한 모험가',
+  'ghoul.jpg': '푸른 달빛 드는 묘지에서 갈고리 발톱을 뻗는 야윈 구울과 마주한 모험가',
+  'giant_venom_spider.jpg': '거미줄이 가득한 고대 동굴에서 초록 독을 흘리는 거대 독거미와 마주한 모험가',
+  'orc_warrior.jpg': '불타는 폐성 요새의 안뜰에서 뿔 투구와 전투 도끼를 든 오크 전사와 맞선 모험가',
+  'ghoul_warrior.jpg': '횃불 드는 왕릉 회랑에서 피 묻은 발톱을 휘두르는 구울 전사와 맞선 모험가',
+  'troll.jpg': '안개 낀 산길에서 돌 몽둥이를 든 초록 트롤과 마주한 모험가',
+  'ogre.jpg': '황혼의 협곡에서 거대한 나무 몽둥이를 든 살찐 오우거와 맞선 모험가',
+  'cyclops.jpg': '횃불 드는 폐허 미궁에서 외눈을 번뜩이는 철퇴 든 사이클롭스와 맞선 모험가',
+  'ice_golem.jpg': '눈보라 휘몰아치는 빙하 협곡에서 푸른 얼음 몸체의 아이스 골렘과 마주한 모험가',
+  'minotaur.jpg': '결투 도끼를 든 소머리 미노타우로스와 마주한 모험가',
+  'hellhound.jpg': '불씨 날리는 검은 협곡에서 사슬을 끊고 불꽃을 뿜는 머리 하나의 헬하운드와 마주한 모험가',
+  'basilisk.jpg': '안개 낀 늪에서 볏을 세운 거대 바실리스크와 마주한 모험가',
+  'griffin.jpg': '해 질 녘 절벽 폐허에서 날개를 펼친 독수리 머리 사자 몸의 그리핀과 맞선 모험가',
+  'banshee.jpg': '푸른 영혼불이 감도는 폐허 왕릉에서 비명을 지르는 밴시와 마주한 모험가',
+  'dullahan.jpg': '푸른 달빛 드는 묘지 길에서 검은 망령마를 몰고 머리를 든 듀라한과 마주한 모험가',
+  'succubus.jpg': '붉은 마기 드는 폐허 사원에서 박쥐 날개를 펼친 서큐버스와 마주한 모험가',
+  'manticore.jpg': '연기가 피어오르는 불모지 산길에서 전갈 꼬리를 세운 맨티코어와 마주한 모험가',
+  'doom_demon.jpg': '용암이 흐르는 심연에서 불꽃 대검을 든 거대한 파멸의 데몬과 맞선 모험가',
+  'chimera.jpg': '불타는 바위산에서 사자·염소·뱀 머리와 날개를 가진 키메라와 맞선 모험가',
+  'hydra.jpg': '안개 낀 늪에서 다섯 개의 목을 세운 거대 히드라와 맞선 모험가',
+  'death_knight.jpg': '달빛 드는 폐허 전장에서 흑갑마를 몰고 룬검을 든 데스나이트와 맞선 모험가',
+  'archdemon.jpg': '불길 드는 지하 대성당에서 검은 날개를 펼친 대악마와 맞선 모험가',
+  'balrog.jpg': '용암 협곡의 무너지는 다리 위에서 불꽃 채찍을 휘두르는 발록과 맞선 모험가',
+  'ancient_lich.jpg': '푸른 영혼불 드는 거대한 폐허 옥좌의 전당에서 왕관을 띄운 고대 리치와 맞선 모험가'
 };
 // 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
 const COMBAT_ART_BY_CATEGORY = {
@@ -1726,66 +1850,99 @@ const COMBAT_ART_BY_TIER = {
  * 위에서부터 먼저 걸리는 규칙이 이기므로, 좁은 이름(강철 골렘·박쥐 귀족·악마견)을 넓은 이름보다 앞에 둔다.
  * 값이 함수면 tier를 받아 파일을 돌려준다. */
 const COMBAT_ART_NAME_RULES = [
-  // 0.5.0 — 고정 로스터 59종의 이름에 맞춘 전용 일러스트(좁은 이름을 먼저)
+  // 0.5.1 — 59종 전수 육안 검토: 이름마다 실제 그림이 1:1로 맞도록 전용 일러스트(좁은 이름을 먼저)
+  // 드래곤 5색 + 고대 드래곤
   [/데스 드래곤/, 'death_dragon.jpg'],
   [/블랙 드래곤/, 'black_dragon.jpg'],
   [/화이트 드래곤/, 'white_dragon.jpg'],
   [/레드 드래곤/, 'red_dragon.jpg'],
   [/골드 드래곤/, 'gold_dragon.jpg'],
   [/고대의? 드래곤|화염룡/, 'dragon.jpg'],
-  [/케르베로스|헬하운드/, 'cerberus.jpg'],
-  [/파멸의 데몬|데몬 로드|타락한 대악마|심연의 발록|대악마|발록|악마|마족|지옥 기사/, 'demon_lord.jpg'],
+  // 악마 계열 — 머리 하나 헬하운드와 머리 셋 케르베로스, 발록·대악마·데몬 로드·서큐버스를 각각 구분
+  [/케르베로스/, 'cerberus.jpg'],
+  [/헬하운드|지옥견/, 'hellhound.jpg'],
+  [/데몬 로드/, 'demon_lord.jpg'],
+  [/파멸의 데몬/, 'doom_demon.jpg'],
+  [/대악마/, 'archdemon.jpg'],
+  [/발록/, 'balrog.jpg'],
+  [/서큐버스/, 'succubus.jpg'],
   [/임프/, 'imp.jpg'],
-  [/서큐버스/, 'demon_boss.jpg'],
+  [/악마견|사냥개/, 'beast.jpg'],
+  [/악마|마족|지옥 기사/, 'demon_lord.jpg'],
   [/늑대인간/, 'werewolf.jpg'],
-  [/늑대|들개|하이에나/, 'wolf_hound.jpg'],
   [/네크로맨서/, 'necromancer.jpg'],
   [/스톰 엘리멘탈|폭풍의|폭풍 정령|번개 정령/, 'storm_elemental.jpg'],
   [/파이어 엘리멘탈|불타는|불의 정령/, 'fire_elemental.jpg'],
   [/파멸의 골렘/, 'iron_golem.jpg'],
+  [/아이스 골렘|얼음 골렘|얼어붙은/, 'ice_golem.jpg'],
   [/타이탄|영겁의/, 'titan.jpg'],
-  // 언데드 — 살이 썩은 좀비·미라·망령·흡혈귀·해골을 각각 구분
-  [/좀비|구울|부패한 시체/, 'zombie.jpg'],
+  // 언데드 — 듀라한·데스나이트·리치·밴시·유령·구울·좀비·미라·흡혈귀·해골을 각각 구분
+  [/듀라한/, 'dullahan.jpg'],
+  [/데스나이트/, 'death_knight.jpg'],
+  [/심연의 고대 리치|고대 리치/, 'ancient_lich.jpg'],
+  [/밴시/, 'banshee.jpg'],
+  [/리치|망령|리퍼/, 'lich_wraith.jpg'],
+  [/유령/, 'ghost.jpg'],
+  [/구울 전사/, 'ghoul_warrior.jpg'],
+  [/구울/, 'ghoul.jpg'],
+  [/좀비|부패한 시체/, 'zombie.jpg'],
   [/미라/, 'mummy.jpg'],
   [/흡혈귀|뱀파이어|박쥐 귀족/, 'vampire.jpg'],
-  [/해골|스켈레톤|듀라한/, 'undead.jpg'],
-  [/리치|밴시|망령|리퍼|유령선 선원|유령/, 'lich_wraith.jpg'],
+  [/해골|스켈레톤/, 'undead.jpg'],
   // 구성체 — 가고일(석조 날개) / 강철 골렘·룬 수호자(철갑) / 돌·진흙 골렘(construct) / 미믹
   [/가고일/, 'gargoyle.jpg'],
   [/강철 골렘|룬 수호자/, 'iron_golem.jpg'],
   [/골렘/, 'construct.jpg'],
   [/미믹/, 'mimic.jpg'],
-  // 동물·벌레·파충류
+  // 동물·벌레·파충류 — 종마다 전용 일러스트
   [/슬라임/, 'slime.jpg'],
-  [/거미|전갈|지네|벌레/, 'spider_insect.jpg'],
-  [/독사|코브라|악어|바실리스크|리자드맨/, 'snake_reptile.jpg'],
-  [/(?:^|\s)곰(?:\s|$)|멧돼지/, 'bear_boar.jpg'],
-  [/큰까마귀|박쥐|하피|그리핀|콕카트리스|(?:^|\s)매(?:\s|$)/, 'bird_harpy.jpg'],
+  [/맹독의 거대 거미|거대 거미/, 'giant_venom_spider.jpg'],
+  [/전갈/, 'scorpion.jpg'],
+  [/거미|지네|벌레/, 'spider_insect.jpg'],
+  [/코브라/, 'cobra.jpg'],
+  [/바실리스크/, 'basilisk.jpg'],
+  [/독사|악어|리자드맨/, 'snake_reptile.jpg'],
+  [/멧돼지/, 'wild_boar.jpg'],
+  [/(?:^|\s)곰(?:\s|$)/, 'bear_boar.jpg'],
+  [/박쥐/, 'giant_bat.jpg'],
+  [/그리핀/, 'griffin.jpg'],
+  [/하피/, 'bird_harpy.jpg'],
+  [/큰까마귀|콕카트리스|(?:^|\s)매(?:\s|$)/, 'bird_harpy.jpg'],
   [/만드라고라|식인 식물|들버섯|뿌리 정령/, 'plant_monster.jpg'],
   [/문어|늪 괴물|켈피/, 'tentacle_abyss.jpg'],
-  [/미노타우로스|사이클롭스/, 'minotaur_cyclops.jpg'],
-  [/히드라|키메라|[만맨]티코어|스핑크스/, 'hydra_chimera.jpg'],
-  // 정령 — 불·서리는 전용 일러스트, 나머지 정령은 spirit
+  [/사이클롭스/, 'cyclops.jpg'],
+  [/미노타우로스/, 'minotaur.jpg'],
+  [/히드라/, 'hydra.jpg'],
+  [/키메라/, 'chimera.jpg'],
+  [/맨티코어/, 'manticore.jpg'],
+  [/스핑크스/, 'hydra_chimera.jpg'],
   [/불의 정령/, 'fire_elemental.jpg'],
   [/서리 정령/, 'frost_elemental.jpg'],
   // 인간형 — 광신도·수도사·심문관·용병·저주받은 기사는 가면 기사단
   [/광신도|검은 수도사|이단 심문관|용병|저주받은 기사/, 'cultist_knight.jpg'],
   // 용족
-  [/고대 드래곤|화염룡/, 'dragon.jpg'],
   [/와이번|비룡/, 'wyvern_drake.jpg'],
   // 거인형
-  [/오우거|트롤/, 'ogre_troll.jpg'],
+  [/트롤/, 'troll.jpg'],
+  [/오우거/, 'ogre.jpg'],
   [/거인/, 'giant.jpg'],
-  // 악마형 — 지옥 사냥개는 야수, 나머지 악마는 마족 군주
-  [/악마견|사냥개/, 'beast.jpg'],
-  [/임프|서큐버스|악마|마족|지옥 기사/, 'demon_boss.jpg'],
-  // 고블린·오크 — 1티어는 정찰병, 2티어 이상은 오크·놀 전사
-  [/고블린|코볼트|도깨비|놀|오크/, tier => (Number(tier) <= 1 ? 'goblin_scout.jpg' : 'orc_gnoll.jpg')],
-  // 인간형 도적·산적·암살자 등 — 1티어는 고블린 정찰병 무리, 그 이상은 두건 도적
-  [/도적|산적|암살자|밀수꾼|사티로스|켄타우로스|소매치기/, tier => (Number(tier) <= 1 ? 'goblin_scout.jpg' : 'rogue.jpg')],
+  // 고블린·오크 — 고블린 궁수·코볼트·오크 전사를 각각 구분
+  [/고블린 궁수/, 'goblin_archer.jpg'],
+  [/코볼트/, 'kobold.jpg'],
+  [/고블린/, 'hungry_goblin.jpg'],
+  [/오크 전사/, 'orc_warrior.jpg'],
+  [/오크/, 'orc_brute.jpg'],
+  [/놀|도깨비/, 'orc_gnoll.jpg'],
+  [/정찰병/, 'goblin_scout.jpg'],
+  // 인간형 — 산적·도적
+  [/산적/, 'bandit.jpg'],
+  [/도적|암살자|밀수꾼|소매치기|사티로스|켄타우로스/, 'rogue.jpg'],
   // 남은 정령·야생동물
   [/그림자정령|번개 정령|대지 정령|폭풍 정령|정령/, 'spirit.jpg'],
-  [/늑대|들개|여우|살쾡이|하이에나|표범|버그베어|뿔토끼|토끼/, 'beast.jpg']
+  [/들개/, 'feral_dog.jpg'],
+  [/하이에나/, 'hyena.jpg'],
+  [/늑대/, 'dire_wolf.jpg'],
+  [/여우|살쾡이|표범|버그베어|뿔토끼|토끼/, 'beast.jpg']
 ];
 // 모든 전투 일러스트 파일(32종) — 검증·문서용 목록
 const COMBAT_ART_FILES = Object.keys(COMBAT_ART_SCENES);
@@ -3612,6 +3769,7 @@ updateLoadButton();
 $('#start-adventure').onclick = () => {
   $('#hero').classList.add('hidden');
   $('#setup').classList.remove('hidden');
+  preloadCharacterArt();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   $('#hero-name').focus();
 };
@@ -3722,7 +3880,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.0';
+const V43_APP_VERSION = '0.5.1';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -4454,6 +4612,7 @@ function v44SyncStoryChoices() {
     host.append(line);
   });
   host.classList.toggle('is-empty', !buttons.length);
+  host.classList.toggle('is-many', buttons.length >= 5);
 }
 
 function v43RefreshMap() {

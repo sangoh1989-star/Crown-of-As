@@ -6,7 +6,7 @@
     <meta name="description" content="세 종족의 성장과 선택을 따라가는 한국어 브라우저 텍스트 RPG" />
     <meta name="theme-color" content="#0b0e11" />
     <title>크라운 오브 애쉬 — 서약의 길</title>
-    <link rel="stylesheet" href="style.css?v=39" />
+    <link rel="stylesheet" href="style.css?v=40" />
   </head>
   <body>
     <div class="shell">
@@ -45,38 +45,73 @@
           </div>
           <div class="hero-credit">크라운 오브 애쉬 · 여정의 시작</div>
         </section>
-        <section id="setup" class="setup-layout hidden">
-          <div class="intro-panel">
-            <p class="eyebrow">인터랙티브 판타지 연대기</p>
-            <h1>별이 꺼진 밤,<br /><em>너의 이야기가</em><br />시작된다.</h1>
-            <p class="intro-copy">
-              세 종족의 삶은 저마다 다른 마을에서 시작됩니다. 작은 선택과 굴림이 쌓여, 언젠가 세계의 운명을
-              바꿀 서약이 됩니다.
-            </p>
-            <div class="intro-bottom">
-              <span>✧ 선택은 길을 바꾸고</span><span>⚄ 주사위는 운명을 흔든다</span>
-            </div>
-          </div>
-          <div class="creation-panel">
-            <div class="section-heading">
-              <div>
-                <p class="eyebrow">CHARACTER CHRONICLE</p>
-                <h2>너의 첫 페이지</h2>
+        <section id="setup" class="setup-layout hidden" aria-label="인물 생성">
+          <div class="creation-scroll">
+            <span class="scroll-roller scroll-roller-top" aria-hidden="true"></span>
+            <header class="creation-scroll-head">
+              <div class="creation-scroll-title">
+                <p class="eyebrow">CHARACTER CHRONICLE · 인물 연대기</p>
+                <h1>너의 첫 페이지</h1>
               </div>
+              <p class="creation-lede">
+                혈통과 천성을 고르면 그 길에 어울리는 대표 인물의 모습이 드러납니다.<br />작은 선택과 굴림이 쌓여
+                언젠가 세계의 운명을 바꿀 서약이 됩니다.
+              </p>
               <span class="step-count">01 — 03</span>
+            </header>
+            <div class="creation-layout">
+              <div class="creation-showcase">
+                <figure class="creation-portrait-frame">
+                  <span class="portrait-screw portrait-screw-tl" aria-hidden="true"></span>
+                  <span class="portrait-screw portrait-screw-tr" aria-hidden="true"></span>
+                  <span class="portrait-screw portrait-screw-bl" aria-hidden="true"></span>
+                  <span class="portrait-screw portrait-screw-br" aria-hidden="true"></span>
+                  <img
+                    id="creation-portrait"
+                    class="creation-portrait-img"
+                    src="assets/characters/human_might.jpg"
+                    alt="인간 · 불꽃 같은 용기의 대표 인물 일러스트"
+                    decoding="async"
+                  />
+                  <figcaption class="creation-portrait-caption">
+                    <span class="creation-wax" aria-hidden="true">⚜</span>
+                    <div>
+                      <span class="creation-village" id="creation-village">강물나루</span>
+                      <strong id="creation-hero-title">인간 · 불꽃 같은 용기</strong>
+                    </div>
+                  </figcaption>
+                </figure>
+                <div class="creation-sheet" aria-live="polite">
+                  <p class="creation-desc" id="creation-desc"></p>
+                  <div class="creation-tags" id="creation-tags"></div>
+                  <div class="creation-stats" id="creation-stats" aria-label="초기 능력치 미리보기"></div>
+                  <p class="creation-nature-note" id="creation-nature-note"></p>
+                </div>
+              </div>
+              <div class="creation-panel">
+                <label class="field-label" for="hero-name">이름 <span>이야기 속에서 불릴 이름</span></label>
+                <input id="hero-name" maxlength="12" placeholder="이름을 지어주세요" value="아린" autocomplete="off" />
+                <div class="field-label" id="race-label">
+                  태어난 혈통 <span>출신 마을과 시작 무기가 달라집니다</span>
+                </div>
+                <div class="choice-grid race-grid" id="race-options" role="group" aria-labelledby="race-label"></div>
+                <div class="field-label nature-label" id="nature-label">
+                  타고난 천성 <span>고른 천성과 맞는 판정 +1 · 10레벨마다 해당 능력치 +1</span>
+                </div>
+                <div
+                  class="choice-grid nature-grid"
+                  id="nature-options"
+                  role="group"
+                  aria-labelledby="nature-label"
+                ></div>
+                <button id="begin" class="primary-button creation-begin" type="button">
+                  <span class="begin-seal" aria-hidden="true">✦</span>
+                  <span class="begin-copy"><strong>인물 만들기 완료</strong><small>종족 서막 보기 →</small></span>
+                </button>
+                <p class="fine-print">언어·탐험·전투 판정은 d20 주사위와 능력치로 결정됩니다.</p>
+              </div>
             </div>
-            <label class="field-label" for="hero-name">이름 <span>이야기 속에서 불릴 이름</span></label>
-            <input id="hero-name" maxlength="12" placeholder="이름을 지어주세요" value="아린" />
-            <div class="field-label">태어난 혈통 <span>출신 마을과 시작 장면이 달라집니다</span></div>
-            <div class="choice-grid race-grid" id="race-options"></div>
-            <div class="field-label nature-label">
-              타고난 천성 <span>선택한 천성과 맞는 판정에 작은 보너스를 줍니다</span>
-            </div>
-            <div class="choice-grid nature-grid" id="nature-options"></div>
-            <button id="begin" class="primary-button">
-              인물 만들기 완료 · 종족 서막 보기 <span>→</span>
-            </button>
-            <p class="fine-print">언어·탐험·전투 판정은 d20 주사위와 능력치로 결정됩니다.</p>
+            <span class="scroll-roller scroll-roller-bottom" aria-hidden="true"></span>
           </div>
         </section>
 
@@ -183,7 +218,7 @@
               <div class="story-window">
                 <div class="story-feed" id="story-feed" aria-live="polite"></div>
                 <div id="story-choices" class="story-choices" aria-label="번호 선택지"></div>
-                <p class="story-prompt">&gt; 무엇을 하시겠습니까?</p>
+                <p class="story-prompt">무엇을 하시겠습니까?</p>
               </div>
               <div class="compact-gauges" aria-label="생명력 · 마나 · 심안">
                 <div class="cgauge hp" title="생명력">
@@ -448,9 +483,9 @@
 
       <div id="toast" class="toast" role="status"></div>
     </div>
-    <script src="game.js?v=40"></script>
-    <script src="world-content.js?v=22"></script>
-    <script src="campaign.js?v=31"></script>
-    <script src="story-events.js?v=6"></script>
+    <script src="game.js?v=41"></script>
+    <script src="world-content.js?v=23"></script>
+    <script src="campaign.js?v=32"></script>
+    <script src="story-events.js?v=7"></script>
   </body>
 </html>

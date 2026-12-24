@@ -322,21 +322,23 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     if (!artFiles.has(art)) missingArt.push(`${name}→${art}`);
   }
   check(missingArt.length === 0, '로스터 59종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
-  check(artFiles.size === 45, '전투 일러스트 45종(0.4.9 32 + 0.5.0 추가 13)', String(artFiles.size));
-  check(rosterArt['사나운 늑대'] === 'wolf_hound.jpg' && rosterArt['흉포한 들개'] === 'wolf_hound.jpg' && rosterArt['사나운 하이에나'] === 'wolf_hound.jpg', '늑대·들개·하이에나 → wolf_hound.jpg');
+  check(artFiles.size === 81, '전투 일러스트 81종(0.5.0 45 + 0.5.1 추가 36)', String(artFiles.size));
+  check(new Set(Object.values(rosterArt)).size === 59, '로스터 59종 전부 1:1 전용 일러스트(공유 0)', String(new Set(Object.values(rosterArt)).size));
+  check(rosterArt['사나운 늑대'] === 'dire_wolf.jpg' && rosterArt['흉포한 들개'] === 'feral_dog.jpg' && rosterArt['사나운 하이에나'] === 'hyena.jpg', '늑대·들개·하이에나 → 각자 전용');
+  check(rosterArt['야생 멧돼지'] === 'wild_boar.jpg' && rosterArt['사나운 박쥐'] === 'giant_bat.jpg', '멧돼지·박쥐 → 전용');
   check(rosterArt['광폭한 늑대인간'] === 'werewolf.jpg', '늑대인간 → werewolf.jpg');
-  check(rosterArt['사악한 임프'] === 'imp.jpg' && rosterArt['심연의 서큐버스'] === 'demon_boss.jpg', '임프 → imp.jpg · 서큐버스 → demon_boss.jpg');
+  check(rosterArt['사악한 임프'] === 'imp.jpg' && rosterArt['심연의 서큐버스'] === 'succubus.jpg', '임프 → imp.jpg · 서큐버스 → succubus.jpg');
   check(rosterArt['사악한 네크로맨서'] === 'necromancer.jpg', '네크로맨서 → necromancer.jpg');
   check(rosterArt['폭풍의 스톰 엘리멘탈'] === 'storm_elemental.jpg' && rosterArt['불타는 파이어 엘리멘탈'] === 'fire_elemental.jpg', '파이어/스톰 엘리멘탈 → 전용 일러스트');
-  check(rosterArt['지옥의 케르베로스'] === 'cerberus.jpg' && rosterArt['지옥의 헬하운드'] === 'cerberus.jpg', '헬하운드·케르베로스 → cerberus.jpg');
-  check(['파멸의 데몬', '타락한 대악마', '심연의 발록', '파멸의 데몬 로드'].every(n => rosterArt[n] === 'demon_lord.jpg'), '재앙급 악마 → demon_lord.jpg');
+  check(rosterArt['지옥의 케르베로스'] === 'cerberus.jpg' && rosterArt['지옥의 헬하운드'] === 'hellhound.jpg', '헬하운드(머리 1)→hellhound · 케르베로스(머리 3)→cerberus');
+  check(rosterArt['파멸의 데몬'] === 'doom_demon.jpg' && rosterArt['타락한 대악마'] === 'archdemon.jpg' && rosterArt['심연의 발록'] === 'balrog.jpg' && rosterArt['파멸의 데몬 로드'] === 'demon_lord.jpg', '재앙급 악마 4종 → 각자 전용');
   check(['종말의 블랙 드래곤', '심판의 화이트 드래곤', '혼돈의 레드 드래곤', '태초의 골드 드래곤', '절망의 데스 드래곤'].every(n => ['black_dragon.jpg', 'white_dragon.jpg', 'red_dragon.jpg', 'gold_dragon.jpg', 'death_dragon.jpg'].includes(rosterArt[n])) && new Set(['종말의 블랙 드래곤', '심판의 화이트 드래곤', '혼돈의 레드 드래곤', '태초의 골드 드래곤', '절망의 데스 드래곤'].map(n => rosterArt[n])).size === 5, '전설 드래곤 5종 → 각자 전용 일러스트');
-  check(rosterArt['고대의 드래곤'] === 'dragon.jpg' && rosterArt['영겁의 타이탄'] === 'titan.jpg' && rosterArt['파멸의 골렘'] === 'iron_golem.jpg' && rosterArt['얼어붙은 아이스 골렘'] === 'construct.jpg', '고대의 드래곤·타이탄·골렘 일러스트 구분');
-  check(['독니의 코브라', '고대의 바실리스크'].every(n => rosterArt[n] === 'snake_reptile.jpg') && ['독을 품은 거미', '독을 품은 전갈', '맹독의 거대 거미'].every(n => rosterArt[n] === 'spider_insect.jpg'), '코브라·바실리스크·거미·전갈 일러스트');
-  check(['굶주린 좀비', '사악한 구울', '피에 굶주린 구울 전사'].every(n => rosterArt[n] === 'zombie.jpg') && ['흉포한 스켈레톤', '피의 듀라한'].every(n => rosterArt[n] === 'undead.jpg') && rosterArt['저주받은 미라'] === 'mummy.jpg' && rosterArt['피의 뱀파이어'] === 'vampire.jpg', '언데드 계열 세분화 매핑');
-  check(['저주받은 유령', '저주의 밴시', '광기의 리치', '심연의 고대 리치'].every(n => rosterArt[n] === 'lich_wraith.jpg'), '유령·밴시·리치 → lich_wraith.jpg');
-  check(['난폭한 오크', '흉포한 오크 전사'].every(n => rosterArt[n] === 'orc_gnoll.jpg') && ['굶주린 고블린', '교활한 고블린 궁수', '난폭한 코볼트'].every(n => rosterArt[n] === 'goblin_scout.jpg'), '오크·고블린 매핑');
-  check(['굶주린 트롤', '흉포한 오우거'].every(n => rosterArt[n] === 'ogre_troll.jpg') && ['광기의 사이클롭스', '흉포한 미노타우로스'].every(n => rosterArt[n] === 'minotaur_cyclops.jpg') && ['고대의 키메라', '잔혹한 히드라', '맹독의 맨티코어'].every(n => rosterArt[n] === 'hydra_chimera.jpg') && rosterArt['흉포한 와이번'] === 'wyvern_drake.jpg' && rosterArt['잔혹한 그리핀'] === 'bird_harpy.jpg', '거인·미궁·키메라 계열 매핑');
+  check(rosterArt['고대의 드래곤'] === 'dragon.jpg' && rosterArt['영겁의 타이탄'] === 'titan.jpg' && rosterArt['파멸의 골렘'] === 'iron_golem.jpg' && rosterArt['얼어붙은 아이스 골렘'] === 'ice_golem.jpg', '고대의 드래곤·타이탄·골렘(아이스 골렘 포함) 일러스트 구분');
+  check(rosterArt['독니의 코브라'] === 'cobra.jpg' && rosterArt['고대의 바실리스크'] === 'basilisk.jpg' && rosterArt['독을 품은 거미'] === 'spider_insect.jpg' && rosterArt['맹독의 거대 거미'] === 'giant_venom_spider.jpg' && rosterArt['독을 품은 전갈'] === 'scorpion.jpg', '코브라·바실리스크·거미·전갈 전용');
+  check(rosterArt['굶주린 좀비'] === 'zombie.jpg' && rosterArt['사악한 구울'] === 'ghoul.jpg' && rosterArt['피에 굶주린 구울 전사'] === 'ghoul_warrior.jpg' && ['흉포한 스켈레톤'].every(n => rosterArt[n] === 'undead.jpg') && rosterArt['피의 듀라한'] === 'dullahan.jpg' && rosterArt['피의 데스나이트'] === 'death_knight.jpg' && rosterArt['저주받은 미라'] === 'mummy.jpg' && rosterArt['피의 뱀파이어'] === 'vampire.jpg', '언데드 계열 세분화 매핑');
+  check(rosterArt['저주받은 유령'] === 'ghost.jpg' && rosterArt['저주의 밴시'] === 'banshee.jpg' && rosterArt['광기의 리치'] === 'lich_wraith.jpg' && rosterArt['심연의 고대 리치'] === 'ancient_lich.jpg', '유령·밴시·리치 전용 구분');
+  check(rosterArt['난폭한 오크'] === 'orc_brute.jpg' && rosterArt['흉포한 오크 전사'] === 'orc_warrior.jpg' && rosterArt['굶주린 고블린'] === 'hungry_goblin.jpg' && rosterArt['교활한 고블린 궁수'] === 'goblin_archer.jpg' && rosterArt['난폭한 코볼트'] === 'kobold.jpg' && rosterArt['광폭한 산적'] === 'bandit.jpg', '오크·고블린·코볼트·산적 전용 매핑');
+  check(rosterArt['굶주린 트롤'] === 'troll.jpg' && rosterArt['흉포한 오우거'] === 'ogre.jpg' && rosterArt['광기의 사이클롭스'] === 'cyclops.jpg' && rosterArt['흉포한 미노타우로스'] === 'minotaur.jpg' && rosterArt['고대의 키메라'] === 'chimera.jpg' && rosterArt['잔혹한 히드라'] === 'hydra.jpg' && rosterArt['맹독의 맨티코어'] === 'manticore.jpg' && rosterArt['흉포한 와이번'] === 'wyvern_drake.jpg' && rosterArt['잔혹한 그리핀'] === 'griffin.jpg', '거인·미궁·키메라·그리핀 전용 매핑');
 
   // (b) 단일 회복제 2종(HP 25% / MP 25%), 상점 진열대·가격
   const hpP = DATA.items.hpPotion, mpP = DATA.items.mpPotion;

@@ -455,6 +455,7 @@ function loadGame() {
     readEndingChronicle, recordEndingSeen, endingMemorySummary, updateEndingMemoryUI,
     upgradeSavedCharacter, writeSave, writeSaveSlot, readSave, loadSavedGame, loadSlot,
     autoSave, listSaves, saveCurrentGame, exportSave, reset, drawSetup, updateLoadButton,
+    characterArtFile, characterArtSrc, characterArtFiles, updateCreationShowcase,
     syncEquipmentVitals, derivedStats, totalStat, accuracyVs, monsterStatsForLevel, xpForLevel,
     tierForLevel, adaptiveScale, referencePower, combatPower, referenceGame, withGame,
     equipmentComparison, equipmentComparisonHtml, renderInventory, renderEquipment,
