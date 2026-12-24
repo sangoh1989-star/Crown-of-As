@@ -4,6 +4,8 @@
  * 사용: node tools/audit-data.js */
 'use strict';
 const { loadGame } = require('./lib/load-game.js');
+const fs = require('node:fs');
+const path = require('node:path');
 
 const problems = [];
 let checks = 0;
@@ -257,6 +259,225 @@ check(mapHtml.includes('방문한 마을 1/32'), '지도 방문 마을 집계');
 check(mapHtml.includes('수도 사건 3/3'), '지도 수도 사건 집계');
 check(mapHtml.includes('map-event-mark'), '지도 수도 사건 완료 표시');
 check(G.SCHEMA_VERSION === 3, 'SCHEMA_VERSION 3 유지', String(G.SCHEMA_VERSION));
+
+section('7) 0.4.9 — 몬스터 일러스트 전수 매핑·회복제·상점 가격·세공·조제·납품 의뢰');
+{
+  // (a) 모든 기본 몬스터 종이 실제로 존재하는 assets/combat/*.jpg로 매핑되는지 전수 확인
+  const combatArtFor = h.run('combatArtFor');
+  const combatDir = path.join(__dirname, '..', 'assets', 'combat');
+  const artFiles = new Set(fs.readdirSync(combatDir).filter(f => f.endsWith('.jpg')));
+  const legendKinds = ['고대 드래곤', '화염룡', '잿빛 비룡', '서리 비룡'];
+  const allKinds = [...new Set([...Object.values(W.TIER_MONSTER_KINDS).flat(), ...legendKinds])];
+  const kindArt = {};
+  const missingArt = [];
+  for (const kind of allKinds) {
+    const monster = Object.values(W.monsters).find(m => m.species === kind);
+    if (!monster) {
+      missingArt.push(`${kind}(개체 없음)`);
+      continue;
+    }
+    const art = combatArtFor(
+      { species: kind, name: kind, category: monster.category },
+      monster.category,
+      monster.tier,
+      monster.gradeLabel
+    );
+    kindArt[kind] = art;
+    if (!artFiles.has(art)) missingArt.push(`${kind}→${art}`);
+  }
+  check(allKinds.length >= 100, '기본 몬스터 종 전수 수집', `${allKinds.length}종`);
+  check(missingArt.length === 0, '모든 종이 존재하는 전투 일러스트(.jpg)로 매핑', missingArt.slice(0, 5).join(', '));
+  check(artFiles.size === 32, '전투 일러스트 32종(기존 14 + 0.4.9 추가 18)', String(artFiles.size));
+  check(
+    kindArt['골렘'] === 'construct.jpg' && kindArt['진흙 골렘'] === 'construct.jpg',
+    '골렘·진흙 골렘 → construct.jpg(돌 골렘)',
+    `${kindArt['골렘']} / ${kindArt['진흙 골렘']}`
+  );
+  check(
+    kindArt['강철 골렘'] === 'iron_golem.jpg' && kindArt['룬 수호자'] === 'iron_golem.jpg',
+    '강철 골렘·룬 수호자 → iron_golem.jpg',
+    `${kindArt['강철 골렘']} / ${kindArt['룬 수호자']}`
+  );
+  check(kindArt['가고일'] === 'gargoyle.jpg', '가고일만 → gargoyle.jpg', String(kindArt['가고일']));
+  check(
+    ['좀비', '구울', '부패한 시체'].every(k => kindArt[k] === 'zombie.jpg'),
+    '좀비·구울·부패한 시체 → zombie.jpg',
+    ['좀비', '구울', '부패한 시체'].map(k => kindArt[k]).join(' / ')
+  );
+  check(
+    ['해골 궁수', '해골기사', '듀라한'].every(k => kindArt[k] === 'undead.jpg'),
+    '해골 계열 → undead.jpg(좀비와 분리)',
+    ['해골 궁수', '해골기사', '듀라한'].map(k => kindArt[k]).join(' / ')
+  );
+  check(
+    ['리치', '밴시', '망령', '망령 기사', '핏빛 망령', '리퍼', '유령선 선원'].every(k => kindArt[k] === 'lich_wraith.jpg'),
+    '리치·밴시·망령 계열 → lich_wraith.jpg',
+    ['리치', '밴시', '망령', '망령 기사', '핏빛 망령', '리퍼', '유령선 선원'].map(k => kindArt[k]).join(' / ')
+  );
+  check(
+    ['흡혈귀', '박쥐 귀족'].every(k => kindArt[k] === 'vampire.jpg'),
+    '흡혈귀·박쥐 귀족 → vampire.jpg'
+  );
+  check(kindArt['미라'] === 'mummy.jpg', '미라 → mummy.jpg', String(kindArt['미라']));
+  check(kindArt['슬라임'] === 'slime.jpg', '슬라임 → slime.jpg', String(kindArt['슬라임']));
+  check(kindArt['미믹'] === 'mimic.jpg', '미믹 → mimic.jpg', String(kindArt['미믹']));
+  check(
+    ['광신도', '검은 수도사', '이단 심문관', '용병', '저주받은 기사'].every(k => kindArt[k] === 'cultist_knight.jpg'),
+    '광신도·수도사·심문관·용병·저주받은 기사 → cultist_knight.jpg'
+  );
+  check(
+    kindArt['불의 정령'] === 'fire_elemental.jpg' && kindArt['서리 정령'] === 'frost_elemental.jpg',
+    '불의 정령·서리 정령 → 전용 정령 일러스트'
+  );
+  check(
+    ['거미', '수정 거미', '전갈', '거대 지네', '거대 벌레', '벌레 군주'].every(k => kindArt[k] === 'spider_insect.jpg'),
+    '거미·전갈·지네·벌레 → spider_insect.jpg'
+  );
+  check(
+    ['독사', '악어', '바실리스크', '리자드맨'].every(k => kindArt[k] === 'snake_reptile.jpg'),
+    '독사·악어·바실리스크·리자드맨 → snake_reptile.jpg'
+  );
+  check(
+    ['곰', '멧돼지'].every(k => kindArt[k] === 'bear_boar.jpg'),
+    '곰·멧돼지 → bear_boar.jpg'
+  );
+  check(
+    ['큰까마귀', '매', '박쥐떼', '하피', '그리핀', '콕카트리스'].every(k => kindArt[k] === 'bird_harpy.jpg'),
+    '큰까마귀·매·박쥐떼·하피·그리핀·콕카트리스 → bird_harpy.jpg'
+  );
+  check(
+    ['만드라고라', '식인 식물', '들버섯', '뿌리 정령'].every(k => kindArt[k] === 'plant_monster.jpg'),
+    '만드라고라·식인 식물·들버섯·뿌리 정령 → plant_monster.jpg'
+  );
+  check(
+    ['문어 괴물', '심연 문어', '늪 괴물', '켈피'].every(k => kindArt[k] === 'tentacle_abyss.jpg'),
+    '문어·늪 괴물·켈피 → tentacle_abyss.jpg'
+  );
+  check(
+    ['미노타우로스', '사이클롭스'].every(k => kindArt[k] === 'minotaur_cyclops.jpg'),
+    '미노타우로스·사이클롭스 → minotaur_cyclops.jpg'
+  );
+  check(
+    ['히드라', '키메라', '만티코어', '스핑크스'].every(k => kindArt[k] === 'hydra_chimera.jpg'),
+    '히드라·키메라·만티코어·스핑크스 → hydra_chimera.jpg'
+  );
+  check(
+    ['와이번', '잿빛 비룡', '서리 비룡'].every(k => kindArt[k] === 'wyvern_drake.jpg') &&
+      ['고대 드래곤', '화염룡'].every(k => kindArt[k] === 'dragon.jpg'),
+    '용족 기존 일러스트 유지(와이번·비룡 / 고대 드래곤·화염룡)'
+  );
+  check(
+    ['오우거', '트롤', '숲 트롤', '바다 트롤'].every(k => kindArt[k] === 'ogre_troll.jpg') &&
+      ['거대 거인', '얼음 거인', '화염 거인', '돌 거인'].every(k => kindArt[k] === 'giant.jpg'),
+    '거인형 기존 일러스트 유지(오우거·트롤 / 거인)'
+  );
+  check(
+    ['그림자정령', '번개 정령', '대지 정령', '폭풍 정령'].every(k => kindArt[k] === 'spirit.jpg'),
+    '나머지 정령 → spirit.jpg'
+  );
+  check(
+    ['임프', '서큐버스', '상급 마족', '고대 악마', '지옥 기사'].every(k => kindArt[k] === 'demon_boss.jpg'),
+    '악마형 → demon_boss.jpg'
+  );
+  check(
+    ['악마견', '지옥의 사냥개'].every(k => kindArt[k] === 'beast.jpg'),
+    '악마견·지옥의 사냥개 → beast.jpg'
+  );
+  check(
+    ['늑대', '들개', '여우', '살쾡이', '하이에나', '숲표범', '그림자 늑대', '버그베어', '뿔토끼'].every(
+      k => kindArt[k] === 'beast.jpg'
+    ),
+    '야생동물 → beast.jpg'
+  );
+  check(kindArt['도적'] === 'goblin_scout.jpg' && kindArt['암살자'] === 'rogue.jpg', '도적 1티어 정찰병 / 2티어 이상 두건 도적');
+  check(
+    ['고블린', '코볼트', '요정 도깨비'].every(k => kindArt[k] === 'goblin_scout.jpg') &&
+      ['오크', '오크 광전사', '오크 주술사', '놀', '홉고블린'].every(k => kindArt[k] === 'orc_gnoll.jpg'),
+    '고블린·오크 기존 일러스트 유지'
+  );
+
+  // (b) 단일 회복제 2종(HP 25% / MP 25%), 상점 진열대·가격
+  const hpP = DATA.items.hpPotion,
+    mpP = DATA.items.mpPotion;
+  check(hpP?.heal?.hp === 25 && !hpP?.heal?.mp && hpP.group === 'HP 회복제', '생명력 회복제 = HP 25% 단일', JSON.stringify(hpP?.heal));
+  check(mpP?.heal?.mp === 25 && !mpP?.heal?.hp && mpP.group === 'MP 회복제', '기력 회복제 = MP 25% 단일', JSON.stringify(mpP?.heal));
+  check(Boolean(DATA.items.hpSmall && DATA.items['hp-potion-00'] && DATA.items['mp-potion-49']), '옛 물약 정의 보존(세이브 호환)');
+  const shop = dbg.storeItems(dummyTown, '잡화점');
+  check(shop.includes('hpPotion') && shop.includes('mpPotion'), '잡화점 진열대 = 생명력·기력 회복제', shop.join(', '));
+  check(
+    !shop.some(id => /^(hpSmall|hpMedium|mpSmall|mpMedium|hp-potion|mp-potion)/.test(id)),
+    '잡화점에서 옛 등급 물약 미판매'
+  );
+  const weaponShop = dbg.storeItems(dummyTown, '무기점');
+  check(weaponShop.length >= 3 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성');
+  check(dbg.price(hpP) === 30 && dbg.price(mpP) === 30, '회복제 고정 기본가 30닢', `${dbg.price(hpP)} / ${dbg.price(mpP)}`);
+  check(
+    [...weaponShop, ...shop].every(id => dbg.buyCost(DATA.items[id]) > dbg.sellValue(DATA.items[id])),
+    '모든 상점 품목 buyCost > sellValue(무한 차익 방지)'
+  );
+  const sample = weaponShop[0];
+  check(
+    dbg.price(DATA.items[sample]) === Math.round(DATA.items[sample].value * 2.75),
+    '장비 가격 ×2.75 상향',
+    `${sample}: ${DATA.items[sample].value} → ${dbg.price(DATA.items[sample])}`
+  );
+
+  // (c) 대장간 세공 레시피 — 부위·유형·단계별 특정 전리품 요구
+  const forgeCases = [
+    ['sword-00-low', 'sword-00', 1],
+    ['sword-10', 'sword-10-high', 2],
+    ['bow-20', 'bow-20-high', 2],
+    ['armor-05', 'armor-05-high', 2],
+    ['helmet-33', 'helmet-33-high', 2],
+    ['staff-15', 'staff-15-high', 2],
+    ['wand-40', 'wand-40-high', 2]
+  ];
+  const forgeProblems = [];
+  for (const [fromId, targetId, stage] of forgeCases) {
+    const item = DATA.items[fromId],
+      target = DATA.items[targetId];
+    if (!item || !target) {
+      forgeProblems.push(`${fromId}→${targetId} 아이템 없음`);
+      continue;
+    }
+    const recipe = dbg.forgeRecipe(item, targetId, stage);
+    if (!recipe.needs.length) forgeProblems.push(`${fromId} 재료 없음`);
+    for (const n of recipe.needs) {
+      const it = DATA.items[n.id];
+      if (!it || !n.count) forgeProblems.push(`${fromId}: ${n.id} 없음`);
+      else if (!['전리품', '재료'].includes(it.group)) forgeProblems.push(`${fromId}: ${n.id}는 전리품/재료가 아님(${it.group})`);
+    }
+    if (stage === 2 && recipe.needs.length < 2) forgeProblems.push(`${fromId}: +2는 주+보조 2종이어야 함`);
+    if (!(recipe.fee > 0)) forgeProblems.push(`${fromId}: 수수료 0`);
+  }
+  check(forgeProblems.length === 0, '세공 레시피 7종 — 실제 전리품/재료 id·수량·수수료', forgeProblems.slice(0, 4).join(' / '));
+
+  // (d) 잡화점 전리품 조제 레시피
+  const brewProblems = [];
+  for (const id of ['hpPotion', 'mpPotion']) {
+    const r = dbg.brewRecipe(id, 5);
+    if (!r || !r.needs.length) brewProblems.push(`${id} 레시피 없음`);
+    else
+      for (const n of r.needs) {
+        const it = DATA.items[n.id];
+        if (!it || !n.count) brewProblems.push(`${id}: ${n.id} 없음`);
+      }
+  }
+  check(brewProblems.length === 0, '조제 레시피 2종 — 실제 아이템 id', brewProblems.join(' / '));
+
+  // (e) 마을 납품 의뢰 — 실제로 드롭되는 특정 전리품·보상
+  const gameRef = G.getGame();
+  const offer = dbg.makeDeliveryOffer(dummyTown, gameRef.campaign);
+  check(Boolean(offer), '납품 의뢰 생성');
+  if (offer) {
+    check(
+      DATA.items[offer.itemId]?.group === '전리품' && W.monsters[offer.monsterId]?.lootId === offer.itemId,
+      '납품 의뢰 품목 = 실제 몬스터 전리품(lootId)',
+      `${offer.itemId} / ${W.monsters[offer.monsterId]?.name}`
+    );
+    check(offer.count >= 1 && offer.rewardGold > 0 && offer.rewardXp > 0 && Boolean(DATA.items[offer.rewardId]), '납품 의뢰 수량·보상(은화·경험치·장비)', `×${offer.count} · ${offer.rewardGold}닢 · XP ${offer.rewardXp}`);
+  }
+}
 
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);
 if (problems.length) {

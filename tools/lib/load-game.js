@@ -458,7 +458,7 @@ function loadGame() {
     syncEquipmentVitals, derivedStats, totalStat, accuracyVs, monsterStatsForLevel, xpForLevel,
     tierForLevel, adaptiveScale, referencePower, combatPower, referenceGame, withGame,
     equipmentComparison, equipmentComparisonHtml, renderInventory, renderEquipment,
-    v43StandingFor, v43RelicStates, v43Objective,
+    v43StandingFor, v43RelicStates, v43Objective, v43RefreshQuest, combatArtFor,
     setCompactCombatLog, compactCombatLines, syncRepeatActionButton,
     roll, rollLuckyD9, gainMonsterLoot, startFinaleFight, showInn: null
   };`;
