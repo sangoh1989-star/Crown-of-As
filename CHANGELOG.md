@@ -35,6 +35,16 @@
 - `index.html` `?v=` 갱신: `style.css` 28→32, `game.js` 36→37, `world-content.js` 19→20, `campaign.js` 26→28 (`story-events.js` 5는 변경 없음). `V43_APP_VERSION = '0.4.7'`.
 - `README.md`에 0.4.7 항목과 새 자산을 기록했다.
 
+**검증 (실페이지 · 실제 클릭)**
+- 정적 점검(python3·quickjs): JS 4파일 구문 OK, CSS 괄호 1353/1353, `?v=`(style 32·game 37·world-content 20·campaign 28) 확인. 320종 몬스터 이름 고유 320/320, 외톨이·정찰병·약탈자·두목 같은 역할어 접미 0건(종명 자체인 `오크 광전사`·`룬 수호자`만 남음).
+- GitHub Pages 배포 뒤 원격 Chrome으로 확인. 콘솔·런타임 에러 0건.
+- 전투: `돌문 보초` 전투에서 실제 클릭으로 공격→적 피격→적 공격→플레이어 피격 순서를 확인. 타임라인 예: is-attack → +229ms hit_slash.webp·`-11` → +530ms is-enemy-turn → +702ms hit_claw.webp·`-5` → +1074ms 해제. 턴 중 `document.getAnimations()`에는 stage-art-lunge·stage-art-recoil·stage-enemy-lunge·stage-frame-shake·stage-art-hurt·hitimg-in·floater-rise·meter-hurt만 돌았고 섬광·밝기 애니메이션은 0건이었으며, 일러스트의 computed filter도 턴 내내 고정이었다.
+- 타격 이미지: 기본 공격에 hit_slash, 치명타 `치명타 -19`에 hit_crit, 서리창 `-75`에 hit_magic, 몬스터 공격 `-5`에 hit_claw가 대상 위에 약 0.46초 표시됨을 DOM·스크린샷으로 확인. 빗나감은 타격 이미지 없이 문구만 띄운다. 내 생명력은 피격 전까지 직전 값(`119/124`)을 유지하고 적중 비트에 `114/124`로 줄어든다.
+- 무기별 일러스트: ironSword→silverBow→starStaff로 바꾸며 전투 장면 주인공이 player_sword.jpg→player_bow.jpg→player_staff.jpg로 바뀌고 라벨이 검·활·지팡이로 바뀜(실제 클릭으로 새 전투 시작하며 확인). 무기 없음은 player_unarmed.jpg·‘맨손’.
+- 양피지 지도: 오버레이 지도 탭에서 마을 32·수도 3(★)·시작 마을 3·지형지물 3·왕국 3·현재 위치(강물나루, 금빛 고리)를 확인. 1280×720 iframe에서 지도 966×543, 390×844 iframe에서 318×179, 가로 넘침 0(375=375).
+- 선택지 창: 1280×720에서 강물나루의 7개 선택지가 `.story-window` 290px·`.story-choices` 189px(한 번에 4줄, 줄 높이 42px, 번호 버튼 54×48px)로 보이고, 390×844에서는 줄 높이 60px·버튼 48×48px로 7개 모두 스크롤 없이 보인다(가로 넘침 0).
+- 스크린샷: `downloads/crown_v047_map_desktop.png`(1280×720), `crown_v047_map_mobile.png`(390×844), `crown_v047_choices_desktop.png`, `crown_v047_choices_mobile.png`, `crown_v047_hit_crit.png`, `crown_v047_hit_claw.png`, `crown_v047_hit_magic.png`, `crown_v047_staff_crit.png`, `crown_v047_miss.png`, `crown_v047_combat_sword.png`, `crown_v047_weapon_bow.png`, `crown_v047_mobile_combat.png`, `crown_v047_map_desktop_1920.png`.
+
 ## 0.4.6 — 전투 공격·피격 모션과 데미지 연출 추가
 
 **전투 턴 연출 시퀀스 (`game.js`)**
