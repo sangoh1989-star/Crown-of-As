@@ -32,7 +32,7 @@
 - 접두사 첫 두 글자가 종 이름에 이미 있으면(예: `고대의`+`고대 악마`, `잿빛`+`잿빛 비룡`) 건너뛰어 부자연스러운 겹침을 막았다. 320종 모두 고유 이름이며 숫자 접미사 없음(전수 확인).
 
 **캐시 버스팅·문서**
-- `index.html` `?v=` 갱신: `style.css` 28→31, `game.js` 36→37, `world-content.js` 19→20, `campaign.js` 26→28 (`story-events.js` 5는 변경 없음). `V43_APP_VERSION = '0.4.7'`.
+- `index.html` `?v=` 갱신: `style.css` 28→32, `game.js` 36→37, `world-content.js` 19→20, `campaign.js` 26→28 (`story-events.js` 5는 변경 없음). `V43_APP_VERSION = '0.4.7'`.
 - `README.md`에 0.4.7 항목과 새 자산을 기록했다.
 
 ## 0.4.6 — 전투 공격·피격 모션과 데미지 연출 추가

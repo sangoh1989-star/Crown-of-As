@@ -7483,6 +7483,7 @@ body.reduce-motion .game-layout .bottom-nav-btn {
   transform: translateY(-50%);
 }
 .pm-kingdom {
+  width: max-content;
   transform: translate(-50%, -50%);
   padding: 3px 22px;
   text-align: center;
@@ -7502,6 +7503,7 @@ body.reduce-motion .game-layout .bottom-nav-btn {
   display: block;
   font: 700 clamp(15px, 1.7vw, 22px) / 1.15 var(--serif);
   letter-spacing: 0.06em;
+  white-space: nowrap;
 }
 .pm-kingdom small {
   display: block;
