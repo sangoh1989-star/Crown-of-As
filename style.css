@@ -7568,11 +7568,18 @@ body.reduce-motion .game-layout .bottom-nav-btn {
   .parchment-map {
     aspect-ratio: 16 / 9;
   }
+  /* 작은 화면에서는 글자 라벨을 접어 지도의 숫자·수도(★)·현재 고리만 또렷하게 남긴다(이름은 아래 목록·설명에 있다). */
+  .pm-name,
+  .pm-landmark-name,
+  .pm-kingdom small,
+  .pm-town.is-current::before {
+    display: none;
+  }
   .pm-kingdom {
     padding: 2px 10px;
   }
   .pm-kingdom strong {
-    font-size: 13px;
+    font-size: 12.5px;
   }
   .pm-kingdom small {
     font-size: 9px;
