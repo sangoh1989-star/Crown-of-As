@@ -1569,18 +1569,51 @@ function weaponFamilyOf(item) {
   if (/도/.test(text)) return 'dao';
   return 'sword';
 }
+const HERO_WEAPON_ART_DIR = 'assets/combat/player/';
+const HERO_WEAPON_ART_BY_FAMILY = {
+  sword: 'player_sword.jpg',
+  dao: 'player_sword.jpg',
+  greatsword: 'player_sword.jpg',
+  axe: 'player_axe.jpg',
+  hammer: 'player_axe.jpg',
+  mace: 'player_axe.jpg',
+  spear: 'player_spear.jpg',
+  bow: 'player_bow.jpg',
+  dagger: 'player_dagger.jpg',
+  staff: 'player_staff.jpg',
+  wand: 'player_staff.jpg'
+};
+const HERO_WEAPON_ART_FILES = [
+  'player_sword.jpg',
+  'player_axe.jpg',
+  'player_spear.jpg',
+  'player_bow.jpg',
+  'player_dagger.jpg',
+  'player_staff.jpg',
+  'player_unarmed.jpg'
+];
+const COMBAT_HIT_IMAGES = {
+  slash: 'assets/fx/hit_slash.webp',
+  claw: 'assets/fx/hit_claw.webp',
+  magic: 'assets/fx/hit_magic.webp',
+  crit: 'assets/fx/hit_crit.webp'
+};
 function heroStageProfile() {
   const race = game?.race && DATA.races?.[game.race] ? game.race : 'human';
   const weapon = equippedItem('weapon'),
     shield = equippedItem('shield'),
     armor = equippedItem('armor'),
     helmet = equippedItem('helmet'),
-    family = weaponFamilyOf(weapon);
+    hasWeapon = Boolean(weapon),
+    family = hasWeapon ? weaponFamilyOf(weapon) : 'unarmed',
+    weaponArtFile = hasWeapon ? HERO_WEAPON_ART_BY_FAMILY[family] || 'player_sword.jpg' : 'player_unarmed.jpg';
   return {
     race,
     raceName: DATA.races?.[race]?.name || '여행자',
     family,
-    weaponLabel: WEAPON_STAGE_LABELS[family] || '무기',
+    weaponLabel: hasWeapon ? WEAPON_STAGE_LABELS[family] || '무기' : '맨손',
+    weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}`,
+    weaponArtKey: weaponArtFile.replace('.jpg', ''),
     shield: !!shield,
     heavyArmor: armor?.armorClass === '중갑',
     heavyHelmet: helmet?.armorClass === '중갑'
@@ -1659,7 +1692,7 @@ function combatBackdropKey() {
 }
 function combatStageSignature(enemies) {
   const hero = heroStageProfile(),
-    parts = [combatBackdropKey(), hero.race, hero.family, hero.shield ? 1 : 0];
+    parts = [combatBackdropKey(), hero.race, hero.family, hero.weaponArt, hero.shield ? 1 : 0];
   for (const enemy of enemies) {
     const prof = enemyStageProfile(enemy);
     parts.push(
@@ -1691,7 +1724,7 @@ function buildCombatStage(enemies) {
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
     alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category}) 적과 겨루는 장면. 배경: ${backdropLabel}.`,
     src = `${COMBAT_ART_DIR}${art.file}`,
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-slash"></span><span class="fx-skill"></span><span class="fx-cast"></span><span class="fx-arcane"></span><span class="fx-shield"></span><span class="fx-hit"></span><span class="fx-burst"></span><span class="fx-enemy-hit"></span><span class="fx-claw"></span><span class="fx-shatter"></span></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -1834,13 +1867,24 @@ function spawnCombatFloater(text, opts = {}) {
   while (layer.children.length > 6) layer.firstElementChild.remove();
   setTimeout(() => node.remove(), 1050);
 }
-function spawnCombatOneshotFx(kind, duration = 560) {
-  const fx = $('#combat-stage .combat-stage-fx');
-  if (!fx || combatMotionReduced()) return;
-  const node = document.createElement('span');
-  node.className = `fx-oneshot fx-${kind}`;
-  fx.append(node);
-  setTimeout(() => node.remove(), duration + 80);
+function spawnCombatHitImage(kind, opts = {}) {
+  if (combatMotionReduced()) return;
+  const stage = $('#combat-stage'),
+    layer = stage?.querySelector('.combat-stage-hits');
+  if (!layer) return;
+  const key = COMBAT_HIT_IMAGES[kind] ? kind : 'slash',
+    side = opts.side === 'player' ? 'player' : 'enemy';
+  const node = document.createElement('img');
+  node.className = `combat-hitimg hitimg-${key} side-${side}`;
+  node.src = COMBAT_HIT_IMAGES[key];
+  node.alt = '';
+  node.draggable = false;
+  node.setAttribute('aria-hidden', 'true');
+  node.style.setProperty('--fx-jitter', `${(Math.random() * 10 - 5).toFixed(1)}px`);
+  node.style.setProperty('--hit-rot', `${(Math.random() * 14 - 7).toFixed(1)}deg`);
+  layer.append(node);
+  while (layer.children.length > 4) layer.firstElementChild.remove();
+  setTimeout(() => node.remove(), 700);
 }
 function pulseCombatHud(selector, cls, duration = 460) {
   const node = $(selector);
@@ -1913,6 +1957,14 @@ function preloadCombatArt() {
   for (const file of COMBAT_ART_FILES) {
     const img = new Image();
     img.src = `${COMBAT_ART_DIR}${file}`;
+  }
+  for (const file of HERO_WEAPON_ART_FILES) {
+    const img = new Image();
+    img.src = `${HERO_WEAPON_ART_DIR}${file}`;
+  }
+  for (const src of Object.values(COMBAT_HIT_IMAGES)) {
+    const img = new Image();
+    img.src = src;
   }
 }
 function startCombat(monsterId, label, after, opening = null) {
@@ -2260,9 +2312,7 @@ function combatTurn(action) {
     if (hasRegen) {
       renderCombatMeters();
       render();
-      spawnCombatOneshotFx('heal', 560);
       spawnCombatFloater(`+${regenHp || regenMp}`, { side: 'player', kind: 'heal' });
-      pulseCombatHud('.combat-player-vitals', 'is-healed', 560);
     }
     setStageAnimClass(playerActionClass, playerBeatEnd + 40);
   });
@@ -2272,9 +2322,12 @@ function combatTurn(action) {
       renderCombatMeters();
       render();
       if (didHit) {
-        const hitKind = didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'damage';
+        const hitKind = didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'damage',
+          // 0.4.7 — 섬광 대신 타격에 어울리는 잉크화 타격 그림을 대상 위에 겹쳐 넣는다.
+          impactKind = didCrit ? 'crit' : kind === 'spell' ? 'magic' : 'slash';
         setStageAnimClass('is-enemy-hit', 420);
         if (didCrit) setStageAnimClass('is-critical', 460);
+        spawnCombatHitImage(impactKind, { side: 'enemy' });
         spawnCombatFloater((didCrit ? '치명타 -' : '-') + dealtDamage, { side: 'enemy', kind: hitKind });
         pulseCombatHud('.combat-enemy-meter', 'is-hurt', 460);
       } else {
@@ -2342,6 +2395,7 @@ function combatTurn(action) {
       render();
       if (hit.damage > 0) {
         setStageAnimClass('is-hit', 470);
+        spawnCombatHitImage('claw', { side: 'player' });
         spawnCombatFloater((hit.guarded ? '방어 -' : '-') + hit.damage, {
           side: 'player',
           kind: hit.guarded ? 'guard' : 'damage'
@@ -2350,11 +2404,9 @@ function combatTurn(action) {
       } else if (hit.guarded) {
         setStageAnimClass('is-guard', 440);
         spawnCombatFloater('완전 방어', { side: 'player', kind: 'guard' });
-        pulseCombatHud('.combat-player-vitals', 'is-guarded', 460);
       } else {
         setStageAnimClass('is-evade', 420);
         spawnCombatFloater('회피', { side: 'player', kind: 'miss' });
-        pulseCombatHud('.combat-player-vitals', 'is-evaded', 420);
       }
     });
   });
@@ -2938,7 +2990,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.6';
+const V43_APP_VERSION = '0.4.7';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

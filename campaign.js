@@ -234,79 +234,187 @@
     const a = (angle * Math.PI) / 180;
     return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
   }
-  function buildWorldMap() {
-    const cx = 500,
-      cy = 345,
-      radius = 292,
-      centers = { river: -90, leaf: 30, stone: 150 },
-      coords = {};
-    for (const [ki, k] of W.kingdoms.entries()) {
-      const mid = centers[k.id] ?? -90 + ki * 120,
-        group = W.villages.filter(v => v.kingdom === k.id),
-        centerIndex = (group.length - 1) / 2,
-        spread = 48 / Math.max(1, group.length - 1);
-      for (const [i, town] of group.entries()) {
-        const angle = town.capital ? mid : mid + (i - centerIndex) * spread,
-          distance = town.capital ? 88 : 132 + Math.abs(i - centerIndex) * 25;
-        coords[town.id] = mapPoint(cx, cy, distance, angle);
-      }
-    }
-    const sectors = W.kingdoms
-      .map((k, i) => {
-        const mid = centers[k.id] ?? -90 + i * 120,
-          a = mapPoint(cx, cy, radius, mid - 60),
-          b = mapPoint(cx, cy, radius, mid + 60);
-        return `<path class="map-sector map-${k.id}" d="M ${cx} ${cy} L ${a.x.toFixed(1)} ${a.y.toFixed(1)} A ${radius} ${radius} 0 0 1 ${b.x.toFixed(1)} ${b.y.toFixed(1)} Z"/>`;
-      })
-      .join('');
-    const roads = W.kingdoms
-      .map(k => {
-        const towns = W.villages.filter(v => v.kingdom === k.id);
-        return `<polyline class="map-road" points="${towns.map(t => `${coords[t.id].x.toFixed(1)},${coords[t.id].y.toFixed(1)}`).join(' ')}"/>`;
-      })
-      .join('');
-    const boundaries = [-30, 90, 210]
-      .map(a => {
-        const p = mapPoint(cx, cy, radius, a);
-        return `<path class="map-border" d="M ${cx} ${cy} L ${p.x.toFixed(1)} ${p.y.toFixed(1)}"/>`;
-      })
-      .join('');
-    const towns = W.villages
-      .map(t => {
-        const p = coords[t.id],
-          idx = t.mapIndex + 1,
-          current = game.campaign?.kingdom === t.kingdom && game.campaign?.currentTown?.id === t.id,
-          active = game.campaign?.kingdom === t.kingdom && game.campaign.townIndex === t.mapIndex,
-          home = !game.campaign?.kingdom && t.frontier && t.kingdom === homeKingdom(),
-          capital = t.capital;
-        const cls = [
-          capital ? 'capital' : 'village-dot',
-          current || home ? 'current' : '',
-          active ? 'active' : '',
-          t.frontier ? 'frontier' : ''
+  /* 0.4.7 — 양피지 세계지도
+   * assets/scenes/world_map_parchment.jpg (1280×720, 16:9) 위에 세 왕국의 수도·마을(숫자)·
+   * 주요 지형지물(신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문)·현재 위치를 실제 지형에 맞는 자리에 겹쳐 그린다.
+   * 좌표는 지도 너비/높이에 대한 백분율([x%, y%])이다. */
+  const WORLD_MAP_LAYOUT = {
+    center: [50.5, 50.5],
+    grave: [55.5, 12.5],
+    gate: [87.0, 66.0],
+    kingdoms: {
+      river: {
+        nameAnchor: [14.5, 21.0],
+        towns: [
+          [6.0, 52.0],
+          [11.0, 47.0],
+          [15.5, 52.0],
+          [13.5, 40.0],
+          [19.5, 45.5],
+          [17.0, 32.5],
+          [27.0, 37.0],
+          [33.5, 30.0],
+          [35.0, 41.0],
+          [39.5, 30.5],
+          [41.0, 45.0],
+          [42.5, 55.0]
         ]
-          .filter(Boolean)
-          .join(' ');
-        return `<g class="${cls}"><title>${t.kingdomName} · ${t.name}${capital ? ' · 수도' : ''}${t.frontier ? ' · 시작 변경 마을' : ''}</title><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${capital ? 11 : 7}"/><text x="${p.x.toFixed(1)}" y="${(p.y + 3.3).toFixed(1)}" text-anchor="middle">${capital ? '★' : idx}</text></g>`;
-      })
-      .join('');
-    const labels = W.kingdoms
-      .map((k, i) => {
-        const p = mapPoint(cx, cy, 178, centers[k.id] ?? -90 + i * 120);
-        return `<text class="map-kingdom-label" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle">${k.name}</text><text class="map-capital-label" x="${p.x.toFixed(1)}" y="${(p.y + 18).toFixed(1)}" text-anchor="middle">수도 · ${k.capital}</text>`;
-      })
-      .join('');
-    const legend = W.kingdoms
-      .map(
-        k =>
-          `<section class="map-kingdom-list"><h3>${k.name}</h3><ol>${W.villages
-            .filter(v => v.kingdom === k.id)
-            .map(t => `<li>${t.capital ? '★ ' : ''}${t.frontier ? '시작 · ' : ''}${t.name}</li>`)
-            .join('')}</ol></section>`
-      )
-      .join('');
-    return `<div class="world-map-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>원형 경계 · 세 왕국의 수도를 잇는 공동 중심점</span></div><svg class="world-map-svg" viewBox="0 0 1000 690" role="img" aria-label="세 왕국과 ${W.villages.length}개 마을이 표시된 원형 지도">${sectors}<circle class="map-outline" cx="${cx}" cy="${cy}" r="${radius}"/>${boundaries}${roads}<circle class="map-center" cx="${cx}" cy="${cy}" r="25"/><text class="map-center-mark" x="${cx}" y="${cy + 5}" text-anchor="middle">✦</text>${labels}${towns}</svg><div class="map-caption">숫자 점은 각 왕국의 마을 순례길입니다. ★ 표시는 수도, 금빛 점은 출발 변경 마을 또는 현재 위치입니다.</div><div class="map-kingdom-lists">${legend}</div></div>`;
+      },
+      leaf: {
+        nameAnchor: [82.0, 17.5],
+        towns: [
+          [55.0, 45.5],
+          [59.5, 39.5],
+          [63.0, 30.5],
+          [70.0, 42.0],
+          [79.5, 29.5],
+          [86.0, 37.0],
+          [91.0, 30.0],
+          [90.0, 43.5],
+          [84.0, 50.0]
+        ]
+      },
+      stone: {
+        nameAnchor: [62.5, 57.5],
+        towns: [
+          [52.5, 64.0],
+          [56.5, 70.5],
+          [60.5, 64.5],
+          [63.5, 79.0],
+          [67.5, 72.0],
+          [73.5, 70.5],
+          [78.0, 66.5],
+          [82.0, 74.0],
+          [76.5, 83.5],
+          [86.5, 84.0],
+          [92.5, 77.0]
+        ]
+      }
+    },
+    borders: [
+      [
+        [50.5, 50.5],
+        [48.0, 40.0],
+        [45.5, 30.0],
+        [47.5, 21.0]
+      ],
+      [
+        [50.5, 50.5],
+        [48.0, 60.0],
+        [45.0, 68.0]
+      ],
+      [
+        [50.5, 50.5],
+        [56.0, 52.5],
+        [65.0, 53.0],
+        [75.0, 52.5],
+        [82.0, 54.5]
+      ]
+    ]
+  };
+  function mapTownCurrentId() {
+    const c = game.campaign || {},
+      cur = c.currentTown?.id || c.lastTown?.id;
+    if (cur) return cur;
+    const byLoc = W.villages.find(v => v.name === game.location);
+    if (byLoc) return byLoc.id;
+    if (!c.kingdom) {
+      const home = W.villages.find(v => v.frontier && v.kingdom === homeKingdom());
+      if (home) return home.id;
+    }
+    return null;
   }
+  function buildWorldMap() {
+    const curId = mapTownCurrentId(),
+      toSvg = p => `${(p[0] * 10).toFixed(1)},${(p[1] * 5.625).toFixed(1)}`,
+      layoutFor = t => WORLD_MAP_LAYOUT.kingdoms[t.kingdom]?.towns[t.mapIndex] || WORLD_MAP_LAYOUT.center,
+      borderLines = WORLD_MAP_LAYOUT.borders
+        .map(pts => `<polyline class="pm-border" points="${pts.map(toSvg).join(' ')}"/>`)
+        .join(''),
+      roads = W.kingdoms
+        .map(k => {
+          const pts = W.villages.filter(v => v.kingdom === k.id).map(layoutFor);
+          return `<polyline class="pm-road pm-road-${k.id}" points="${pts.map(toSvg).join(' ')}"/>`;
+        })
+        .join(''),
+      connectors = W.kingdoms
+        .map(k => {
+          const group = W.villages.filter(v => v.kingdom === k.id),
+            capIdx = Math.max(0, group.findIndex(t => t.capital)),
+            cap = layoutFor(group[capIdx] || group[0]),
+            mid = [(cap[0] + WORLD_MAP_LAYOUT.center[0]) / 2, (cap[1] + WORLD_MAP_LAYOUT.center[1]) / 2 - 2.5];
+          return `<polyline class="pm-connector" points="${[cap, mid, WORLD_MAP_LAYOUT.center].map(toSvg).join(' ')}"/>`;
+        })
+        .join(''),
+      graveRoad = `<polyline class="pm-connector" points="${[
+        WORLD_MAP_LAYOUT.center,
+        [52.0, 38.0],
+        [53.5, 26.0],
+        WORLD_MAP_LAYOUT.grave
+      ]
+        .map(toSvg)
+        .join(' ')}"/>`,
+      towns = W.villages
+        .map(t => {
+          const k = W.kingdoms.find(x => x.id === t.kingdom) || {},
+            pt = layoutFor(t),
+            isCurrent = t.id === curId,
+            active = game.campaign?.kingdom === t.kingdom && game.campaign.townIndex === t.mapIndex,
+            cls = [
+              'pm-town',
+              `pm-${t.kingdom}`,
+              t.capital ? 'pm-capital' : 'pm-village',
+              t.frontier ? 'pm-frontier' : '',
+              isCurrent ? 'is-current' : '',
+              active ? 'is-active' : ''
+            ]
+              .filter(Boolean)
+              .join(' '),
+            tip = `${k.name || t.kingdomName} · ${t.name}${t.capital ? ' · 수도' : t.frontier ? ' · 시작 변경 마을' : ''}${
+              isCurrent ? ' · 현재 위치' : ''
+            } (Lv.${t.level})`,
+            nameTag = t.capital || t.frontier ? `<span class="pm-name">${t.name}</span>` : '';
+          return `<span class="${cls}" style="--x:${pt[0]};--y:${pt[1]}" title="${tip}"><span class="pm-dot">${
+            t.capital ? '★' : t.mapIndex + 1
+          }</span>${nameTag}</span>`;
+        })
+        .join(''),
+      landmarks = [
+        { cls: 'grave', x: WORLD_MAP_LAYOUT.grave[0], y: WORLD_MAP_LAYOUT.grave[1], name: '신들의 무덤', sub: '잿빛 심장 · 재의 화산' },
+        { cls: 'center', x: WORLD_MAP_LAYOUT.center[0], y: WORLD_MAP_LAYOUT.center[1], name: '옛 왕도 드라고니아', sub: '세 왕국이 맞닿은 폐허' },
+        { cls: 'gate', x: WORLD_MAP_LAYOUT.gate[0], y: WORLD_MAP_LAYOUT.gate[1], name: '용화염 문', sub: '드워프의 봉인된 성문' }
+      ]
+        .map(
+          m =>
+            `<div class="pm-landmark pm-landmark-${m.cls}" style="--x:${m.x};--y:${m.y}" title="${m.name} · ${m.sub}"><span class="pm-landmark-mark" aria-hidden="true">◆</span><span class="pm-landmark-name">${m.name}</span><small>${m.sub}</small></div>`
+        )
+        .join(''),
+      kingdomLabels = W.kingdoms
+        .map(k => {
+          const anchor = WORLD_MAP_LAYOUT.kingdoms[k.id]?.nameAnchor || [50, 20];
+          return `<div class="pm-kingdom pm-kingdom-${k.id}" style="--x:${anchor[0]};--y:${anchor[1]}"><strong>${k.name}</strong><small>${k.biome} · 수도 ${k.capital}</small></div>`;
+        })
+        .join(''),
+      legend = W.kingdoms
+        .map(
+          k =>
+            `<section class="map-kingdom-list map-kingdom-list-${k.id}"><h3>${k.name} <small>${k.biome}</small></h3><ol>${W.villages
+              .filter(v => v.kingdom === k.id)
+              .map(
+                t =>
+                  `<li class="${t.id === curId ? 'is-current' : ''}">${t.capital ? '★ ' : ''}${
+                    t.frontier ? '시작 · ' : ''
+                  }${t.name}${t.id === curId ? ' <em>현재</em>' : ''}</li>`
+              )
+              .join('')}</ol></section>`
+        )
+        .join(''),
+      ariaLabel = `세이룬 대륙 양피지 지도. ${W.kingdoms
+        .map(k => `${k.name}(${k.biome}) ${W.villages.filter(v => v.kingdom === k.id).length}개 마을`)
+        .join(', ')}과 세 수도, 신들의 무덤·옛 왕도 드라고니아·용화염 문이 표시되어 있습니다.`;
+    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div><div class="parchment-map" role="img" aria-label="${ariaLabel}"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}</div></div><div class="map-caption">양피지 지도 위 숫자는 각 왕국의 순례 마을, ★는 수도입니다. 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)를 나타냅니다. 마을 이름은 아래 목록에서 확인할 수 있습니다.</div><div class="map-kingdom-lists">${legend}</div></div>`;
+  }
+
   function homeKingdom() {
     return game.race === 'elf' ? 'leaf' : game.race === 'dwarf' ? 'stone' : 'river';
   }
