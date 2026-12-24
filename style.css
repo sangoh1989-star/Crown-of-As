@@ -7477,6 +7477,11 @@ body.reduce-motion .game-layout .bottom-nav-btn {
   top: 50%;
   transform: translateY(-50%);
 }
+.pm-town.pm-frontier.pm-leaf .pm-name {
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+}
 .pm-kingdom {
   transform: translate(-50%, -50%);
   padding: 3px 22px;
@@ -7594,6 +7599,9 @@ body.reduce-motion .game-layout .bottom-nav-btn {
   .pm-town.pm-frontier.pm-stone .pm-name {
     right: calc(100% + 3px);
   }
+  .pm-town.pm-frontier.pm-leaf .pm-name {
+    left: calc(100% + 3px);
+  }
   .pm-landmark-name {
     padding: 1px 4px;
     font-size: 9px;
@@ -7687,5 +7695,16 @@ body.reduce-motion .game-layout .bottom-nav-btn {
   }
   .game-layout #choices .choice-button .choice-number {
     font-size: 19px;
+  }
+}
+
+/* 모바일 오버레이 프레임이 탭 줄의 최소 너비 때문에 화면 밖으로 넘치지 않도록 */
+@media (max-width: 899px) {
+  .overlay-frame {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .overlay-tabs {
+    min-width: 0;
   }
 }
