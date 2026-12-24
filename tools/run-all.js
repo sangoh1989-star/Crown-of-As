@@ -1,0 +1,26 @@
+#!/usr/bin/env node
+/* 모든 자동 점검을 차례로 실행한다: 정적 점검 → 데이터 감사 → 시나리오 스모크 → 전투 밸런스.
+ * 사용: node tools/run-all.js  (또는 npm test) */
+'use strict';
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
+
+const steps = [
+  ['정적 점검', ['tools/check-static.js']],
+  ['데이터 감사', ['tools/audit-data.js']],
+  ['시나리오 스모크', ['tools/smoke-scenario.js']],
+  ['전투 밸런스', ['tools/simulate-combat.js', '--check']]
+];
+
+const root = path.resolve(__dirname, '..');
+let failed = 0;
+for (const [label, args] of steps) {
+  console.log(`\n===== ${label} (${args.join(' ')}) =====`);
+  const res = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' });
+  if (res.status !== 0) {
+    failed++;
+    console.log(`✗ ${label} 실패 (exit ${res.status})`);
+  } else console.log(`✓ ${label} 통과`);
+}
+console.log(failed ? `\n전체 점검 실패 ${failed}단계` : '\n전체 점검 통과');
+process.exit(failed ? 1 : 0);

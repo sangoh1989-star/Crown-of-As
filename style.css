@@ -5525,3 +5525,149 @@ body.reduce-motion .combat-stage .fx-burst {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ============================================================
+   0.4.4 — 장비 착용 비교 · 간략 로그 · 심안 · 세계지도 상태 · 이전 회차 기억
+   ============================================================ */
+.inventory-compare-wrap {
+  display: block;
+}
+.inventory-compare {
+  display: block;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #c9bfa6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cmp-delta {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cmp-delta.up {
+  color: #a9d78f;
+}
+.cmp-delta.down {
+  color: #e2907c;
+}
+.combat-log-toggle {
+  flex: none;
+  margin-left: auto;
+  padding: 4px 9px;
+  font: 600 12px var(--sans);
+  color: #e9d8ab;
+  background: rgba(20, 22, 20, 0.7);
+  border: 1px solid rgba(214, 178, 106, 0.4);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.combat-log-toggle:hover,
+.combat-log-toggle:focus-visible {
+  border-color: #f0cf85;
+  color: #fff3d4;
+}
+.combat-log-toggle.is-active {
+  background: rgba(94, 72, 32, 0.85);
+  border-color: #f0cf85;
+  color: #fff3d4;
+}
+#combat-panel .choice-button.is-used {
+  opacity: 0.55;
+  cursor: default;
+}
+.map-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #bfc8b8;
+}
+.map-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.map-status-item i {
+  font-style: normal;
+}
+.ms-dot {
+  color: #f0d88e;
+}
+.ms-star {
+  color: #f0cf85;
+}
+.ms-diamond {
+  color: #9fd0c9;
+}
+.map-visited-ring {
+  fill: none;
+  stroke: #f0d88e;
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+  opacity: 0.9;
+}
+.map-visited-tick {
+  fill: #f4e2a8;
+  font: 700 13px var(--sans);
+  paint-order: stroke;
+  stroke: #141c19;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.map-event-mark {
+  fill: #ffd978;
+  font: 700 16px var(--sans);
+  paint-order: stroke;
+  stroke: #1a211d;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.capital.event-done circle {
+  stroke: #ffe9a8;
+  filter: drop-shadow(0 0 7px #f0cf85);
+}
+.map-next-fork path {
+  fill: #8fd0c8;
+  stroke: #e8fff9;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px #8fd0c8);
+}
+.map-next-fork text {
+  fill: #c9f0ea;
+  font: 600 13px var(--sans);
+  paint-order: stroke;
+  stroke: #141c19;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.map-kingdom-list li.visited {
+  color: #f0e1b6;
+}
+.map-kingdom-list li.visited::marker {
+  color: #f0d88e;
+}
+.map-kingdom-list li.event-done {
+  color: #ffe09a;
+  font-weight: 600;
+}
+.hero-memory {
+  margin: 10px 0 2px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #f0e1b6;
+  background: rgba(20, 18, 14, 0.6);
+  border: 1px solid rgba(214, 178, 106, 0.35);
+  border-left: 3px solid #e7c878;
+  word-break: keep-all;
+}
+.hero-memory .memory-mark {
+  margin-right: 4px;
+  color: #f3d58c;
+}

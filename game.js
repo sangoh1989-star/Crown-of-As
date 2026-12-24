@@ -480,6 +480,64 @@ function derivedStats() {
     gear
   };
 }
+/* ===== 장비 장착 전/후 스탯 비교 =====
+ * 인벤토리의 장비에 현재 장착 중인 장비와의 증감(공격력·방어력·마법 공격력·명중률·회피율·치명타·
+ * 최대 생명력·최대 기력·능력치)을 표시한다. 실제 파생 공식(derivedStats)을 그대로 임시 게임 상태에 적용해 구한다. */
+function equipmentDerivedSnapshot(equipment) {
+  const temp = { ...game, equipment, stats: { ...game.stats } };
+  return withGame(temp, () => {
+    syncEquipmentVitals();
+    const d = derivedStats();
+    const stats = {};
+    for (const key of STAT_KEYS) stats[key] = totalStat(key);
+    return {
+      attack: d.attack,
+      defense: d.defense,
+      magicAttack: d.magicAttack,
+      accuracy: Math.round(d.accuracy),
+      evasion: Math.round(d.evasion),
+      critical: Math.round(d.critical),
+      maxHp: temp.maxHp,
+      maxMp: temp.maxMp,
+      stats
+    };
+  });
+}
+function equipmentComparison(item) {
+  if (!item?.slot || item.slot === 'quest' || !game?.equipment) return null;
+  const before = equipmentDerivedSnapshot(game.equipment);
+  const after = equipmentDerivedSnapshot({ ...game.equipment, [item.slot]: item.id });
+  const deltas = [];
+  const add = (label, a, b, unit = '') => {
+    if (b !== a) deltas.push({ label, before: a, after: b, delta: b - a, unit });
+  };
+  add('공격력', before.attack, after.attack);
+  add('방어력', before.defense, after.defense);
+  add('마법 공격력', before.magicAttack, after.magicAttack);
+  add('명중률', before.accuracy, after.accuracy, '%p');
+  add('회피율', before.evasion, after.evasion, '%p');
+  add('치명타', before.critical, after.critical, '%p');
+  add('최대 생명력', before.maxHp, after.maxHp);
+  add('최대 기력', before.maxMp, after.maxMp);
+  for (const key of STAT_KEYS) add(DATA.stats[key], before.stats[key], after.stats[key]);
+  return { currentName: resolveItem(game.equipment[item.slot])?.name || null, deltas };
+}
+function equipmentComparisonHtml(item) {
+  const cmp = equipmentComparison(item);
+  if (!cmp) return '';
+  const cur = cmp.currentName || '없음';
+  if (!cmp.deltas.length)
+    return `<span class="inventory-compare">착용 비교 · 현재 ${cur} — 능력치 변화 없음</span>`;
+  const chips = cmp.deltas
+    .map(d => {
+      const cls = d.delta > 0 ? 'up' : 'down';
+      const arrow = d.delta > 0 ? '▲' : '▼';
+      const sign = d.delta > 0 ? '+' : '';
+      return `<span class="cmp-delta ${cls}">${d.label} ${sign}${d.delta}${d.unit || ''} ${arrow}</span>`;
+    })
+    .join(' · ');
+  return `<span class="inventory-compare">착용 비교 · 현재 ${cur} — ${chips}</span>`;
+}
 function increaseStat(key) {
   if (!STAT_KEYS.includes(key) || game.bonusStatPoints < 1 || game.stats[key] >= 99) return false;
   game.stats[key]++;
@@ -609,6 +667,7 @@ function gainMonsterLootImpl(monster) {
 }
 function begin() {
   const race = DATA.races[build.race];
+  const memory = endingMemorySummary();
   game = {
     name: $('#hero-name').value.trim() || '아린',
     race: build.race,
@@ -627,7 +686,11 @@ function begin() {
       vitality: 5 + race.stats.vitality,
       luck: 5
     },
-    bonusStatPoints: 0,
+    // 이전 회차에서 본 결말이 있으면 작은 보너스 스탯 1점과 기억 문장을 남긴다.
+    bonusStatPoints: memory ? 1 : 0,
+    recollection: memory
+      ? { kinds: memory.kinds, lastKind: memory.data.lastKind || memory.kinds[0], runs: memory.runs }
+      : null,
     natureMilestonesApplied: 0,
     gold: 3,
     inventory: [
@@ -796,6 +859,11 @@ function renderInventory() {
       el('small', 'inventory-count', '수량 ' + stack.count),
       el('small', 'inventory-effect', inventoryEffect(item))
     );
+    if (item.slot) {
+      const cmp = el('small', 'inventory-compare-wrap');
+      cmp.innerHTML = equipmentComparisonHtml({ ...item, id: stack.id });
+      if (cmp.innerHTML) detail.append(cmp);
+    }
     if (item.slot) {
       const button = el('button', 'item-action', '착용');
       button.onclick = () => equipItem(stack.id);
@@ -1062,6 +1130,11 @@ function sceneImpl(id) {
         gainXp(5);
         scene('child');
       });
+      const previous = endingMemorySummary();
+      if (previous?.data?.lastKind && ENDING_MEMORIES[previous.data.lastKind]) {
+        log(`기억의 파편 — ${ENDING_MEMORIES[previous.data.lastKind]}`, 'system');
+        log('이전 여정의 기억이 깃들어 보너스 스탯 1점을 가지고 새 이야기를 시작합니다.', 'system');
+      }
     },
     child() {
       title.textContent = '다섯 살, 숲 가장자리';
@@ -1203,6 +1276,13 @@ function sceneImpl(id) {
           log(
             '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리 — 선대 에하드가 남긴 마안의 파편과 맞물린 징표임을 인정합니다. 동시에 500년 전 세 왕국의 배신은 에하드의 흔적을 둘러싼 오해에 불과했다는 진실도 드러납니다. 선택할 시간입니다.'
           );
+          log(`지금까지 모은 인연 — ${endingSummaryLine()}`, 'system');
+          const stands = endingStandings();
+          if (stands.length)
+            log(
+              `세 왕국의 우호도 — ${stands.map(s => `${s.name} ${s.score}`).join(' · ')} · 결말에 따라 이 인연이 다르게 쓰입니다.`,
+              'system'
+            );
           addEndingChoice();
         } else {
           log('달콤한 약속 뒤로 마을의 불타는 환영이 스칩니다.');
@@ -1239,20 +1319,21 @@ function startFinaleFight(after) {
 function addEndingChoice() {
   const c = $('#choices');
   c.replaceChildren();
+  const hint = kind => endingChoiceHint(kind);
   const endings = [
     [
       '봉인 수호 · 고리를 잿빛 심장에 새긴다',
-      '봉인 결말 · 만물의 현자처럼 다시 잠재운다',
+      `봉인 결말 · 만물의 현자처럼 다시 잠재운다${hint('seal') ? ' · ' + hint('seal') : ''}`,
       () => ending(ENDING_TEXTS.seal, 'seal')
     ],
     [
       '500년 만의 서약 · 용화염 문을 연다',
-      '연합 결말 · 배신의 오해를 풀고 세 왕국이 손을 잡는다',
+      `연합 결말 · 배신의 오해를 풀고 세 왕국이 손을 잡는다${hint('oath') ? ' · ' + hint('oath') : ''}`,
       () => ending(ENDING_TEXTS.oath, 'oath')
     ],
     [
       '에하드의 계승 · 마안을 온전히 이어받는다',
-      '계승 결말 · 심안을 열고 다음 천 년의 감시자가 된다',
+      `계승 결말 · 심안을 열고 다음 천 년의 감시자가 된다${hint('echad') ? ' · ' + hint('echad') : ''}`,
       () => ending(ENDING_TEXTS.echad, 'echad')
     ]
   ];
@@ -1266,7 +1347,9 @@ function addEndingChoice() {
 function attackPreview() {
   const derived = derivedStats();
   return {
-    accuracy: Math.round(accuracyVs(combat.level)),
+    accuracy: Math.round(
+      Math.min(95, accuracyVs(combat.level) + (combat.insightOpen ? 10 : 0))
+    ),
     damage: Math.max(1, Math.floor(3.5 + derived.attack - (combat.defense || 0)))
   };
 }
@@ -1319,7 +1402,9 @@ const COMBAT_STAGE_ANIM_CLASSES = [
   'is-enemy-turn'
 ];
 let combatStageTimer = null,
-  combatArtPreloaded = false;
+  combatArtPreloaded = false,
+  lastCombatAction = null,
+  combatCompactLog = false;
 function combatEsc(value) {
   return String(value ?? '').replace(
     /[&<>"']/g,
@@ -1526,14 +1611,19 @@ function startCombatImpl(monsterId, label, after, opening = null) {
       { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기';
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
-  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
+  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="insight"><span class="choice-number">◉</span><span class="choice-copy"><strong>심안으로 허점을 본다</strong><small id="insight-preview">전투당 1회 · 이번 전투 명중 +10%p · 치명타 +5%p · 상대의 허점을 꿰뚫는다</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
   panel.querySelector('#attack').onclick = () => combatTurn('attack');
   panel.querySelector('#defend').onclick = () => combatTurn('defend');
   panel.querySelector('#skill').onclick = () => combatTurn('skill');
   panel.querySelector('#flee').onclick = () => combatTurn('flee');
+  panel.querySelector('#insight').onclick = () => openCombatInsight();
+  const logToggle = panel.querySelector('#combat-log-toggle');
+  if (logToggle) logToggle.onclick = () => setCompactCombatLog(!combatCompactLog);
+  syncCombatLogToggle();
   for (const spell of availableSpells()) {
     const b = document.createElement('button');
     b.className = 'choice-button';
+    b.dataset.spell = spell.id;
     b.innerHTML =
       '<span class="choice-number">✦</span><span class="choice-copy"><strong>' +
       spell.name +
@@ -1548,6 +1638,18 @@ function startCombatImpl(monsterId, label, after, opening = null) {
     b.onclick = () => combatTurn('spell:' + spell.id);
     panel.querySelector('.choices').append(b);
   }
+  // '이전 행동 다시' 버튼: 마지막으로 성공적으로 실행한 전투 행동을 기억해 한 번에 되풀이한다.
+  const repeat = document.createElement('button');
+  repeat.className = 'choice-button hidden';
+  repeat.id = 'repeat-action';
+  repeat.innerHTML =
+    '<span class="choice-number">↻</span><span class="choice-copy"><strong>이전 행동 다시</strong><small id="repeat-preview"></small></span>';
+  repeat.onclick = () => {
+    if (lastCombatAction) combatTurn(lastCombatAction);
+  };
+  panel.querySelector('.choices').append(repeat);
+  syncRepeatActionButton();
+  syncCombatInsightButton();
   syncCombatStage(true);
   renderCombatMeters();
 }
@@ -1593,6 +1695,116 @@ function renderCombatMeters() {
   bar('#combat-player-mp', (game.mp / game.maxMp) * 100);
   bar('#combat-enemy-hp', (combat.hp / combat.maxHp) * 100);
   syncCombatStage();
+}
+/* ===== 심안(에하드의 마안) 능동 사용 · 이전 행동 다시 · 간략 로그 =====
+ * 심안은 전투 중 한 번 직접 열어 이번 전투의 명중 +10%p·치명타 +5%p와 상대의 허점을 얻는다.
+ * 필드에서는 campaign.js의 『심안을 연다』가 같은 역할을 한다. */
+function combatActionLabel(action) {
+  if (action === 'attack') return '공격한다';
+  if (action === 'defend') return '틈을 노리며 방어한다';
+  if (action === 'skill')
+    return (
+      { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기'
+    );
+  if (action?.startsWith('spell:')) {
+    const spell = DATA.spells.find(s => s.id === action.slice(6));
+    return spell ? spell.name : '주문';
+  }
+  return '';
+}
+function syncRepeatActionButton() {
+  const btn = $('#repeat-action');
+  if (!btn) return;
+  if (!lastCombatAction) {
+    btn.classList.add('hidden');
+    return;
+  }
+  btn.classList.remove('hidden');
+  const strong = btn.querySelector('strong');
+  if (strong) strong.textContent = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
+  const small = btn.querySelector('#repeat-preview');
+  if (small) {
+    const spell = lastCombatAction.startsWith('spell:')
+      ? DATA.spells.find(s => s.id === lastCombatAction.slice(6))
+      : null;
+    if (spell && game.mp < spell.cost)
+      small.textContent = `기력 부족 (필요 ${spell.cost}) — 지금 누르면 기력이 모자랍니다`;
+    else if (lastCombatAction === 'skill' && game.mp <= 0) small.textContent = '기력이 없습니다';
+    else small.textContent = '같은 행동을 한 번 더 실행합니다';
+  }
+}
+function syncCombatInsightButton() {
+  const btn = $('#insight');
+  if (!btn || !combat) return;
+  const small = btn.querySelector('#insight-preview');
+  if (combat.insightUsed) {
+    btn.disabled = true;
+    btn.classList.add('is-used');
+    if (small) small.textContent = '심안 개안 — 이번 전투 명중 +10%p · 치명타 +5%p 적용 중';
+  }
+}
+function openCombatInsight() {
+  if (!combat) return;
+  if (combat.insightUsed) {
+    log('이미 이 전투에서 심안을 열었습니다.', 'system');
+    return;
+  }
+  combat.insightUsed = true;
+  combat.insightOpen = true;
+  const c = combat,
+    lvl = c.level || game.level,
+    weak =
+      c.category === '고블린형' && game.flags.goblins
+        ? '고블린 표식이 새겨진 약점'
+        : c.category === '용족' && game.flags.dragon
+          ? '재비늘 아래 숨은 불꽃의 균열'
+          : c.defense > 0
+            ? '방어 자세가 늦게 닫히는 틈'
+            : '굳지 않은 허점';
+  log(
+    `◉ 심안이 열립니다 — ${c.name}의 허점이 꿰뚫립니다. (Lv ${lvl} · 공격 ${c.attack} · 방어 ${c.defense || 0}) 이번 전투 명중 +10%p · 치명타 +5%p · 허점: ${weak}`,
+    'system'
+  );
+  const acc = attackPreview(),
+    preview = $('#attack-preview');
+  if (preview) preview.textContent = `명중률 ${acc.accuracy}% · 예상 피해 약 ${acc.damage} · 심안 +10%p`;
+  document.querySelectorAll('#combat-panel .choices .choice-button[data-spell]').forEach(btn => {
+    const spell = DATA.spells.find(s => s.id === btn.dataset.spell),
+      small = btn.querySelector('small');
+    if (spell && small)
+      small.textContent = `명중률 ${Math.round(Math.min(95, accuracyVs(lvl, 'intelligence') + 10))}% · 기력 ${spell.cost} 소모 · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}`;
+  });
+  syncCombatInsightButton();
+  syncRepeatActionButton();
+  renderCombatMeters();
+  render();
+}
+function syncCombatLogToggle() {
+  const btn = $('#combat-log-toggle');
+  if (!btn) return;
+  btn.classList.toggle('is-active', combatCompactLog);
+  btn.setAttribute('aria-pressed', String(combatCompactLog));
+  btn.textContent = combatCompactLog ? '자세한 로그' : '간략 로그';
+}
+function setCompactCombatLog(on, silent = false) {
+  combatCompactLog = Boolean(on);
+  if (!silent) {
+    try {
+      localStorage.setItem('crown-of-ash-compact-log', combatCompactLog ? '1' : '0');
+    } catch (error) {
+      /* 저장 공간을 쓸 수 없으면 이번 전투에만 적용한다 */
+    }
+  }
+  syncCombatLogToggle();
+}
+const COMPACT_LOG_KEEP = /피해|처치 보상|빗나갔|흘려냈|피했|발동|치명타|회복|쓰러|레벨이 올랐|획득/;
+function compactCombatLines(text) {
+  return String(text)
+    .split('\n')
+    .filter(line => COMPACT_LOG_KEEP.test(line))
+    .map(line => line.replace(/\s*\([^()]*\)/g, '').trim())
+    .filter(Boolean)
+    .join('\n');
 }
 function combatTurn(action) {
   if (!combat) return;
@@ -1667,10 +1879,18 @@ function combatTurn(action) {
     powerBonus = gap * 0.05,
     playerAdvantage = playerDie > monsterDie,
     derived = derivedStats(),
+    insightAccuracy = c.insightOpen ? 10 : 0,
     // 명중은 한 번만 판정한다. 표시되는 명중률이 곧 실제 확률이다.
     accuracy =
-      action === 'skill' ? 90 : spell ? accuracyVs(enemyLevel, 'intelligence') : accuracyVs(enemyLevel),
+      action === 'skill'
+        ? 90
+        : spell
+          ? Math.min(95, accuracyVs(enemyLevel, 'intelligence') + insightAccuracy)
+          : Math.min(95, accuracyVs(enemyLevel) + insightAccuracy),
     hit = action !== 'defend' && Math.random() * 100 < accuracy;
+  // 마지막으로 실제 실행된 전투 행동을 기억해 '이전 행동 다시' 버튼에 연결한다.
+  lastCombatAction = action;
+  syncRepeatActionButton();
   log(
     'd9 겨룸 — 플레이어 ' +
       playerDie +
@@ -1690,7 +1910,7 @@ function combatTurn(action) {
     enemyActed = false;
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
-      critical = Math.random() * 100 < derived.critical,
+      critical = Math.random() * 100 < derived.critical + (c.insightOpen ? 5 : 0),
       base = spell
         ? Math.floor((derived.magicAttack + spell.power) * (spell.scale || 1)) +
           Math.floor(Math.random() * 4)
@@ -1699,12 +1919,14 @@ function combatTurn(action) {
       // 어린 시절·순례에서 남긴 선택이 전투에도 되돌아온다
       goblinEdge = game.flags.goblins && c.category === '고블린형' ? 1.1 : 1,
       dragonEdge = game.flags.dragon && (c.category === '용족' || c.name.includes('용')) ? 1.15 : 1,
+      insightEdge = c.insightEdge ? 1.1 : 1,
       rawDamage = Math.floor(
         base *
           (critical ? 1.5 : 1) *
           (triggered ? 1 + weapon.specialSkill.bonus : 1) *
           goblinEdge *
-          dragonEdge
+          dragonEdge *
+          insightEdge
       ),
       afterDefense = Math.max(1, rawDamage - (combat.defense || 0)),
       diceMultiplier = playerAdvantage ? 1 + powerBonus : 1,
@@ -1734,8 +1956,10 @@ function combatTurn(action) {
             ' 차감 · d9 보정 ' +
             (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
             (critical ? ' · 치명타 ×1.5!' : '') +
+            (c.insightOpen ? ' · 심안 명중 +10%p' : '') +
             (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
             (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
+            (insightEdge > 1 ? ' · 심안이 본 약점 +10%' : '') +
             (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
             ')'),
       'system'
@@ -1866,6 +2090,116 @@ const ENDING_LABELS = {
   echad: '에하드의 계승',
   dark: '검은 문의 유혹을 꺾은 자'
 };
+const ENDING_MEMORIES = {
+  seal: '당신은 어딘가에서 잿빛 심장에 은빛 고리를 새기고 조용히 사라진 이의 꿈을 꾼 적이 있습니다.',
+  oath: '당신은 어딘가에서 세 왕국의 사절이 용화염 문 앞에 어깨를 나란히 선 노래를 들은 적이 있습니다.',
+  echad: '당신은 어딘가에서 두 눈에 은빛 시야가 열리는 꿈을 꾼 적이 있습니다.',
+  dark: '당신은 어딘가에서 검은 문 앞에서 이를 악물고 버텨 낸 기억을 간직하고 있습니다.'
+};
+/* ===== 다회차 결말 계승 — 지금까지 본 결말을 기기에 기록한다 =====
+ * 저장 슬롯과 별개인 작은 연대기 키(crown-of-ash-endings-v1)에 결말 종류별 횟수와 마지막 결말을 남긴다.
+ * 다음 회차 시작 시 기억 문장·보너스 스탯 1점·첫 화면 열람 표시로 이어진다. */
+const ENDINGS_KEY = 'crown-of-ash-endings-v1';
+function readEndingChronicle() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ENDINGS_KEY) || 'null');
+    if (raw && raw.seen && typeof raw.seen === 'object') return raw;
+  } catch (error) {
+    /* 기록을 읽을 수 없으면 빈 기록으로 시작한다 */
+  }
+  return { seen: {}, runs: 0, lastKind: null };
+}
+function recordEndingSeen(kind) {
+  if (!kind || !ENDING_LABELS[kind]) return null;
+  const data = readEndingChronicle();
+  const prev = data.seen[kind] || { count: 0, firstAt: null, lastAt: null };
+  const now = new Date().toISOString();
+  data.seen[kind] = { count: (prev.count || 0) + 1, firstAt: prev.firstAt || now, lastAt: now };
+  data.runs = Object.values(data.seen).reduce((n, x) => n + (x.count || 0), 0);
+  data.lastKind = kind;
+  try {
+    localStorage.setItem(ENDINGS_KEY, JSON.stringify(data));
+  } catch (error) {
+    /* 저장 공간을 쓸 수 없으면 이번 화면에만 반영한다 */
+  }
+  return data;
+}
+function endingMemorySummary() {
+  const data = readEndingChronicle();
+  const kinds = Object.keys(data.seen || {}).filter(k => ENDING_LABELS[k] && data.seen[k]?.count > 0);
+  if (!kinds.length) return null;
+  return { data, kinds, runs: data.runs || kinds.length };
+}
+function updateEndingMemoryUI() {
+  const host = $('#ending-memory');
+  if (!host) return;
+  const memory = endingMemorySummary();
+  if (!memory) {
+    host.classList.add('hidden');
+    host.textContent = '';
+    return;
+  }
+  host.classList.remove('hidden');
+  const parts = memory.kinds.map(k => `${ENDING_LABELS[k]} ×${memory.data.seen[k].count}`);
+  const last = memory.data.lastKind ? ENDING_LABELS[memory.data.lastKind] : '';
+  host.innerHTML = `<span class="memory-mark" aria-hidden="true">✦</span> 이전 여정의 기억 — 본 결말 ${memory.kinds.length}/4 (${parts.join(' · ')})${last ? ` · 마지막 결말: ${last}` : ''}`;
+}
+function endingStandings() {
+  const W = window.CROWN_WORLD;
+  if (!W?.kingdoms || typeof v43StandingFor !== 'function') return [];
+  return W.kingdoms.map(k => {
+    const st = v43StandingFor(k.id);
+    return {
+      name: k.name,
+      score: st.score,
+      basis: st.basis.length ? st.basis.join(' · ') : '아직 쌓인 인연이 없음'
+    };
+  });
+}
+function endingSummaryLine() {
+  const f = game.flags || {},
+    ev = f.events || {},
+    mark = v => (v ? '○' : '×');
+  const parts = [
+    `신뢰 ${mark(f.trust)}`,
+    `구해 낸 사람들 ${mark(f.villagers)}`,
+    `봉인의 조각 ${mark(f.relic)}`,
+    `용의 맹세 ${mark(f.dragon)}`,
+    `수도 사건 ${['forest', 'forge', 'dragon'].filter(k => ev[k]).length}/3`,
+    `루트 ${V43_ROUTE_LABEL[game.route] || '미선택'}`
+  ];
+  return parts.join(' · ');
+}
+function endingChoiceHint(kind) {
+  const f = game.flags || {},
+    ev = f.events || {},
+    evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
+  if (kind === 'seal') {
+    const parts = [];
+    if (f.relic) parts.push('봉인의 조각');
+    if (f.dragon) parts.push('용의 맹세');
+    if (f.villagers) parts.push('구해 낸 사람들');
+    if (f.trust) parts.push('마을의 신뢰');
+    return parts.length ? `${parts.join(' · ')}가 힘을 보탭니다` : '모은 인연 없이 홀로 심장을 잠재웁니다';
+  }
+  if (kind === 'oath') {
+    const parts = [`수도 사건 ${evDone}/3`];
+    if (f.trust) parts.push('촌장의 신뢰');
+    if (f.villagers) parts.push('구해 낸 사람들');
+    if (f.relic) parts.push('봉인의 조각');
+    if (f.dragon) parts.push('용의 맹세');
+    return parts.join(' · ');
+  }
+  if (kind === 'echad') {
+    const parts = [];
+    if (f.map) parts.push('별자리 지도');
+    if (f.goblins) parts.push('고블린 표식');
+    if (f.relic) parts.push('봉인의 조각');
+    if (f.dragon) parts.push('용의 맹세');
+    return parts.length ? `${parts.join(' · ')}가 심안을 깨웁니다` : '쌓아 온 단서 없이 마안을 이어받습니다';
+  }
+  return '';
+}
 function endingFightText(after) {
   return after === 'ending-seal'
     ? ENDING_TEXTS.seal
@@ -1873,6 +2207,7 @@ function endingFightText(after) {
 }
 function ending(text, kind = '') {
   game.endingKind = kind;
+  if (kind) recordEndingSeen(kind);
   game.location = '새 연대기의 첫 장';
   $('#story-title').textContent = `당신의 결말${ENDING_LABELS[kind] ? ' · ' + ENDING_LABELS[kind] : ''}`;
   $('#story-feed').replaceChildren();
@@ -1940,10 +2275,63 @@ function ending(text, kind = '') {
     dark: ['잿빛 심장은 아직 잠들지 않았습니다. 누군가는 다시 용화염 문 앞에 서야 할 것입니다.']
   };
   for (const line of kindEchoes[kind] || []) echoes.push(line);
+  // 결말 종류에 따라 신뢰·사람들·봉인·용의 맹세가 어떻게 쓰였는지 더 분명하게 남긴다.
+  if (kind === 'dark') {
+    if (game.flags.trust)
+      echoes.push('마을에서 쌓은 신뢰가 검은 문의 유혹 앞에서 당신을 붙들어 준 마지막 닻이 되었습니다.');
+    if (game.flags.villagers)
+      echoes.push('남쪽에서 구해 낸 사람들의 얼굴이 흔들리는 순간에도 손을 놓지 않게 했습니다.');
+    if (game.flags.relic)
+      echoes.push('봉인의 조각은 나르벨의 검은 불꽃을 잠시 멈추게 했지만, 500년의 오해까지 풀지는 못했습니다.');
+    if (game.flags.dragon)
+      echoes.push('재비늘 용의 맹세가 마지막 반격을 가로막아 주었습니다.');
+    if (ev.forest || ev.forge || ev.dragon)
+      echoes.push('세 수도에서 겪은 사건의 기억은 상처 입은 마을을 다시 일으키는 씨앗으로 남았습니다.');
+    if (game.flags.map && game.flags.goblins)
+      echoes.push('어린 시절의 별자리 지도와 고블린 표식은 잿빛 심장의 위치를 가리키는 마지막 단서가 되었습니다.');
+  }
+  if (kind === 'seal') {
+    if (game.flags.trust)
+      echoes.push('마을 사람들과 쌓은 신뢰는 잊혀 가는 이름 대신 사람들이 서로를 돌보는 마을의 약속이 되었습니다.');
+    if (game.flags.villagers)
+      echoes.push('남쪽에서 구해 낸 사람들은 세 왕국의 피란민을 맞아들인 첫 번째 마을을 세웠습니다.');
+    if (ev.forest && ev.forge && ev.dragon)
+      echoes.push('세 수도에서 맺은 인연이 봉인의 조각과 용의 맹세를 하나로 이어, 잿빛 심장을 잠재우는 의식이 완성되었습니다.');
+  }
+  if (kind === 'oath') {
+    if (game.flags.relic)
+      echoes.push('숲과 산에서 모은 봉인의 조각이 500년 만의 서약문에 박혀 용화염 문 앞에서 빛났습니다.');
+    if (game.flags.dragon)
+      echoes.push('재비늘 용의 맹세가 용화염 문에 첫 불꽃을 지폈습니다.');
+  }
+  if (kind === 'echad') {
+    if (game.flags.dragon)
+      echoes.push('재비늘 용의 맹세가 심안이 처음으로 들여다본 봉인의 불꽃이 되었습니다.');
+    if (game.flags.trust)
+      echoes.push('마을 사람들과 쌓은 신뢰는 심안이 사람의 마음까지 읽게 된 첫 번째 시선이 되었습니다.');
+    if (game.flags.villagers)
+      echoes.push('남쪽에서 구해 낸 사람들은 다음 천 년 동안 감시자가 지켜볼 첫 번째 얼굴들이 되었습니다.');
+    if (ev.forest && ev.forge && ev.dragon)
+      echoes.push('세 수도에서 본 봉인의 흔적이 심안에 온전히 새겨져, 세 왕국의 오해를 꿰뚫는 눈이 되었습니다.');
+  }
   if (echoes.length) {
     log('당신의 선택이 남긴 흔적', 'system');
     for (const echo of echoes) log(echo);
   }
+  const standings = endingStandings();
+  if (standings.length) {
+    log('세 왕국의 우호도 — 여정의 인연', 'system');
+    for (const s of standings) log(`${s.name} 우호도 ${s.score} — ${s.basis}`);
+  }
+  log(`여정 요약 — ${endingSummaryLine()}`, 'system');
+  const memory = endingMemorySummary();
+  if (memory)
+    log(
+      `연대기 보관함 — 지금까지 본 결말 ${memory.kinds.length}/4 (${memory.kinds
+        .map(k => `${ENDING_LABELS[k]} ×${memory.data.seen[k].count}`)
+        .join(' · ')})`,
+      'system'
+    );
   log(
     `레벨 ${game.level} · 경험 ${game.xp} · 은화 ${game.gold} · 모험에서 얻은 물건 ${game.inventory.length}개`,
     'system'
@@ -1951,9 +2339,12 @@ function ending(text, kind = '') {
   $('#choices').replaceChildren();
   const b = el('button', 'choice-button');
   b.innerHTML =
-    '<span class="choice-number">↻</span><span class="choice-copy"><strong>새로운 인물로 다시 시작</strong><small>다른 혈통과 선택으로 이야기를 다시 걷습니다</small></span>';
+    `<span class="choice-number">↻</span><span class="choice-copy"><strong>새로운 인물로 다시 시작</strong><small>다른 혈통과 선택으로 이야기를 다시 걷습니다${
+      memory ? ` · 지금까지 본 결말 ${memory.kinds.length}/4` : ''
+    }</small></span>`;
   b.onclick = reset;
   $('#choices').append(b);
+  updateEndingMemoryUI();
   render();
 }
 const SAVE_KEY = 'crown-of-ash-save-v1',
@@ -2131,6 +2522,7 @@ function updateLoadButton() {
   if (!button) return;
   button.classList.toggle('hidden', !newestSave());
   renderSaveSlots();
+  updateEndingMemoryUI();
 }
 function writeSave(key) {
   if (!game?.campaign?.currentTown || !key) return false;
@@ -2278,7 +2670,9 @@ function reset() {
     .forEach(panel => panel.classList.toggle('hidden', panel.dataset.view !== 'overview'));
   game = null;
   combat = null;
+  lastCombatAction = null;
   updateLoadButton();
+  updateEndingMemoryUI();
   window.scrollTo({ top: 0, behavior: 'smooth' });
   drawSetup();
 }
@@ -2351,7 +2745,9 @@ if (v43CloseEquipment)
 
 /* ===== 키보드 단축키: 숫자 1~9로 선택지 고르기 ===== */
 function choiceButtons(root) {
-  return root ? [...root.children].filter(node => node.classList?.contains('choice-button')) : [];
+  return root
+    ? [...root.children].filter(node => node.classList?.contains('choice-button') && !node.classList?.contains('hidden'))
+    : [];
 }
 function activeChoiceRoot() {
   const panel = $('#combat-panel');
@@ -2408,7 +2804,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.3';
+const V43_APP_VERSION = '0.4.4';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'INVENTORY', title: '인벤토리 · 장비' },
@@ -2510,12 +2906,17 @@ function v43RelicStates() {
     eyeDesc = '두 눈에 심안이 열려 언제 어디에나 존재하는 자의 시야가 펼쳐집니다.';
   } else if (flags.relic) {
     eyeTitle = '마안의 파편과 공명';
-    eyeDesc = '봉인의 조각과 맞물려 마안의 파편이 깨어나고 있습니다. 심안의 기척이 눈앞을 스칩니다.';
+    eyeDesc =
+      '봉인의 조각과 맞물려 마안의 파편이 깨어나고 있습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 직접 열어 단서와 허점을 꿰뚫을 수 있습니다.';
   } else if (flags.map || game.route === 'explore') {
     eyeTitle = '별의 기록을 읽는 기척';
     eyeDesc = flags.map
-      ? '어린 시절 읽은 별자리 지도와 ‘에하드의 눈’ 문양이 마안과 같은 결이었습니다.'
-      : '돌문 아래에서 읽은 별의 기록이 룬의 배열과 닮아 있습니다.';
+      ? '어린 시절 읽은 별자리 지도와 ‘에하드의 눈’ 문양이 마안과 같은 결이었습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 열어 단서와 허점을 꿰뚫을 수 있습니다.'
+      : '돌문 아래에서 읽은 별의 기록이 룬의 배열과 닮아 있습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 열 수 있습니다.';
+  } else if (game.startedJourney) {
+    eyeTitle = '열리기 시작한 심안의 기척';
+    eyeDesc =
+      '성년의 길에 들어서자 마안의 파편이 깨어나기 시작했습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 직접 열어 단서와 허점을 꿰뚫을 수 있습니다.';
   } else {
     eyeTitle = '잠들어 있음';
     eyeDesc = '천 년 전 ‘만물의 현자’ 에하드가 남긴 마안의 파편은 아직 깨어나지 않았습니다.';
@@ -2745,6 +3146,14 @@ function v43RefreshQuest() {
       );
       flagHost.append(eChip);
     }
+    if (game.recollection?.lastKind) {
+      const rChip = el('div', 'flag-chip on');
+      rChip.append(
+        el('strong', '', `◈ 이전 회차의 기억: ${ENDING_LABELS[game.recollection.lastKind] || game.recollection.lastKind}`),
+        el('small', '', `지금까지 본 결말 ${game.recollection.kinds?.length || 1}/4 · 보너스 스탯 1점`)
+      );
+      flagHost.append(rChip);
+    }
   }
   const logHost = $('#quest-log');
   if (logHost) {
@@ -2948,9 +3357,13 @@ render = function () {
 };
 const v43BaseLog = log;
 log = function (text, kind = 'story') {
-  for (const line of String(text).split('\n')) v43Log.push({ kind, text: line });
+  let out = text;
+  // 간략 로그 모드: 전투 중 시스템 기록에서 핵심 줄만 남기고 괄호 상세를 덜어 낸다.
+  if (combatCompactLog && combat && kind === 'system') out = compactCombatLines(out);
+  if (!out) return;
+  for (const line of String(out).split('\n')) v43Log.push({ kind, text: line });
   if (v43Log.length > 120) v43Log.splice(0, v43Log.length - 120);
-  v43BaseLog(text, kind);
+  v43BaseLog(out, kind);
   if (v43IsOverlayOpen() && v43Tab === 'quest') v43RefreshQuest();
 };
 
@@ -2996,6 +3409,7 @@ log = function (text, kind = 'story') {
   const savedMotion = localStorage.getItem('crown-of-ash-reduce-motion');
   if (savedMotion !== null) v43SetReduceMotion(savedMotion === '1', true);
   else if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) v43SetReduceMotion(true, true);
+  if (localStorage.getItem('crown-of-ash-compact-log') === '1') setCompactCombatLog(true, true);
 
   if (choicesRoot)
     new MutationObserver(() => v43InitChoices($('#choices'))).observe(choicesRoot, { childList: true });

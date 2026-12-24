@@ -6,7 +6,7 @@
     <meta name="description" content="세 종족의 성장과 선택을 따라가는 한국어 브라우저 텍스트 RPG" />
     <meta name="theme-color" content="#0b0e11" />
     <title>크라운 오브 애쉬 — 서약의 길</title>
-    <link rel="stylesheet" href="style.css?v=24" />
+    <link rel="stylesheet" href="style.css?v=25" />
   </head>
   <body>
     <div class="shell">
@@ -37,6 +37,7 @@
               저장 슬롯 보기
             </button>
             <div id="save-slots" class="save-slots hidden" aria-label="저장 슬롯 목록"></div>
+            <p id="ending-memory" class="hero-memory hidden" aria-live="polite"></p>
             <button id="import-save" class="text-button hero-link" type="button">저장 파일 가져오기</button
             ><input id="import-file" type="file" accept="application/json,.json" hidden /><small
               >이야기는 당신의 선택과 주사위에 따라 달라집니다</small
@@ -409,9 +410,9 @@
 
       <div id="toast" class="toast" role="status"></div>
     </div>
-    <script src="game.js?v=31"></script>
+    <script src="game.js?v=32"></script>
     <script src="world-content.js?v=18"></script>
-    <script src="campaign.js?v=25"></script>
+    <script src="campaign.js?v=26"></script>
     <script src="story-events.js?v=4"></script>
   </body>
 </html>
