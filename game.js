@@ -96,6 +96,21 @@ const DATA = {
     oakShield: { name: '떡갈나무 방패', group: '방패', slot: 'shield' },
     roundShield: { name: '철테 원형 방패', group: '방패', slot: 'shield' },
     runeShield: { name: '산맥 룬 방패', group: '방패', slot: 'shield' },
+    // 0.4.9 — 상점이 파는 단일 회복제 2종(총 생명력·총 기력의 25%씩). 옛 등급 물약 정의는 세이브 호환을 위해 남긴다.
+    hpPotion: {
+      name: '생명력 회복제',
+      group: 'HP 회복제',
+      heal: { hp: 25 },
+      value: 30,
+      description: '총 생명력의 25%를 회복합니다.'
+    },
+    mpPotion: {
+      name: '기력 회복제',
+      group: 'MP 회복제',
+      heal: { mp: 25 },
+      value: 30,
+      description: '총 기력의 25%를 회복합니다.'
+    },
     hpSmall: { name: '소형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 20 } },
     hpMedium: { name: '중형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 35 } },
     hpLarge: { name: '대형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 55 } },
@@ -667,8 +682,8 @@ function addItem(...entries) {
           : null;
     if (!data) continue;
     const stack = game.inventory.find(x => x.id === data.id);
-    if (data.heal && stack && stack.count >= 5) {
-      toast('같은 물약은 인벤토리에 최대 5개까지 보관할 수 있습니다.');
+    if (data.heal && stack && stack.count >= 10) {
+      toast('같은 물약은 인벤토리에 최대 10개까지 보관할 수 있습니다.');
       continue;
     }
     if (stack) stack.count++;
@@ -1472,7 +1487,7 @@ const COMBAT_ART_THEMES = {
   cave: '수상한 동굴',
   crypt: '잊힌 왕릉 석실'
 };
-// 일러스트 파일별 장면 설명(alt·fallback용)
+// 일러스트 파일별 장면 설명(alt·fallback용) — 0.4.9에서 18종을 더해 총 32종
 const COMBAT_ART_SCENES = {
   'beast.jpg': '달빛 아래 강가 평원에서 검을 든 모험가와 굶주린 야수의 대치',
   'goblin_scout.jpg':
@@ -1491,7 +1506,30 @@ const COMBAT_ART_SCENES = {
   'dragon.jpg': '용암이 흐르는 화산 암봉에서 날개를 펼친 재비늘 고대 드래곤과 맞선 모험가',
   'giant.jpg': '철맥 산길에서 거대한 몽둥이를 든 거인과 맞선 모험가',
   'construct.jpg': '횃불이 흔들리는 동굴에서 금빛 룬 핵이 빛나는 돌 골렘과 맞선 모험가',
-  'spirit.jpg': '달빛 스며드는 은잎 숲에서 청록빛 정령과 맞선 모험가'
+  'spirit.jpg': '달빛 스며드는 은잎 숲에서 청록빛 정령과 맞선 모험가',
+  // 0.4.9 추가 18종
+  'zombie.jpg': '푸른 촛불이 흔들리는 왕릉 석실에서 썩어 가는 살과 너덜한 옷을 걸친 좀비와 맞선 모험가',
+  'mummy.jpg': '먼지 쌓인 고대 석실의 부서진 석관에서 붕대를 끌며 걸어 나온 미라와 맞선 모험가',
+  'lich_wraith.jpg':
+    '푸른 영혼불이 소용돌이치는 폐허 왕릉에서 왕관을 쓴 리치 망령과 맞선 모험가',
+  'vampire.jpg': '달빛 드는 고딕 성당에서 박쥐 떼를 거느린 검은 망토의 흡혈귀 귀족과 맞선 모험가',
+  'iron_golem.jpg':
+    '푸른 횃불이 비치는 룬의 전당에서 금빛 핵과 푸른 룬이 빛나는 철갑 강철 골렘과 맞선 모험가',
+  'slime.jpg': '물방울 떨어지는 이끼 동굴에서 뼈를 품은 반투명 슬라임과 맞선 모험가',
+  'spider_insect.jpg': '거미줄이 늘어진 고대 동굴에서 이글거리는 눈과 독니를 드러낸 거대 거미와 맞선 모험가',
+  'snake_reptile.jpg': '황혼의 안개 늪에서 볏을 세우고 독니를 드러낸 거대 독사·바실리스크와 맞선 모험가',
+  'bear_boar.jpg': '안개 낀 검은 숲 공터에서 앞발을 든 거대 곰과 긴 엄니의 멧돼지에게 맞선 모험가',
+  'bird_harpy.jpg': '해 질 녘 폐허 절벽 위에서 까마귀 떼를 거느리고 날아드는 발톱 달린 하피와 맞선 모험가',
+  'plant_monster.jpg': '포자가 감도는 어두운 늪 숲에서 이빨 달린 꽃머리와 덩굴을 휘두르는 식인 식물과 맞선 모험가',
+  'mimic.jpg': '금화가 흩어진 지하 금고에서 이빨과 혀를 드러내며 달려드는 미믹 보물상자와 맞선 모험가',
+  'tentacle_abyss.jpg': '안개 낀 늪 호수에서 거대 촉수를 솟구치는 심연 문어와 맞선 모험가',
+  'minotaur_cyclops.jpg':
+    '횃불 드는 폐허 미궁에서 철퇴를 든 외눈 사이클롭스와 도끼를 든 미노타우로스에게 맞선 모험가',
+  'hydra_chimera.jpg': '연기가 피어오르는 불모지 산길에서 머리 셋의 히드라·키메라와 맞선 모험가',
+  'fire_elemental.jpg': '용암이 번지는 화산 동굴에서 불꽃으로 몸을 이룬 불의 정령과 맞선 모험가',
+  'frost_elemental.jpg': '눈보라 휘몰아치는 얼음 산길에서 빙결로 몸을 이룬 서리 정령과 맞선 모험가',
+  'cultist_knight.jpg':
+    '촛불 흔들리는 폐예배당에서 향로와 저주받은 대검을 든 가면의 이단 심문관·광신도 기사와 맞선 모험가'
 };
 // 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
 const COMBAT_ART_BY_CATEGORY = {
@@ -1529,7 +1567,7 @@ const COMBAT_ART_BY_TIER = {
   },
   3: {
     동물형: 'beast.jpg',
-    식물형: 'beast.jpg',
+    식물형: 'plant_monster.jpg',
     고블린형: 'orc_gnoll.jpg',
     오크형: 'orc_gnoll.jpg',
     인간형: 'rogue.jpg',
@@ -1537,12 +1575,12 @@ const COMBAT_ART_BY_TIER = {
     악마형: 'demon_boss.jpg',
     용족: 'wyvern_drake.jpg',
     거인형: 'ogre_troll.jpg',
-    구성체: 'gargoyle.jpg',
+    구성체: 'construct.jpg',
     정령형: 'spirit.jpg'
   },
   4: {
     동물형: 'beast.jpg',
-    식물형: 'beast.jpg',
+    식물형: 'plant_monster.jpg',
     고블린형: 'orc_gnoll.jpg',
     오크형: 'orc_gnoll.jpg',
     인간형: 'rogue.jpg',
@@ -1550,51 +1588,89 @@ const COMBAT_ART_BY_TIER = {
     악마형: 'demon_boss.jpg',
     용족: 'dragon.jpg',
     거인형: 'giant.jpg',
-    구성체: 'gargoyle.jpg',
+    구성체: 'construct.jpg',
     정령형: 'spirit.jpg'
   }
 };
-const COMBAT_ART_FILES = [
+/* 0.4.9 — 몬스터 이름(종) 기반 우선 매칭 규칙.
+ * 같은 카테고리·티어라도 이름에 맞는 그림을 먼저 고른다(골렘≠가고일, 좀비≠해골 등).
+ * 위에서부터 먼저 걸리는 규칙이 이기므로, 좁은 이름(강철 골렘·박쥐 귀족·악마견)을 넓은 이름보다 앞에 둔다.
+ * 값이 함수면 tier를 받아 파일을 돌려준다. */
+const COMBAT_ART_NAME_RULES = [
+  // 언데드 — 살이 썩은 좀비·미라·망령·흡혈귀·해골을 각각 구분
+  [/좀비|구울|부패한 시체/, 'zombie.jpg'],
+  [/미라/, 'mummy.jpg'],
+  [/흡혈귀|박쥐 귀족/, 'vampire.jpg'],
+  [/해골|듀라한/, 'undead.jpg'],
+  [/리치|밴시|망령|리퍼|유령선 선원/, 'lich_wraith.jpg'],
+  // 구성체 — 가고일(석조 날개) / 강철 골렘·룬 수호자(철갑) / 돌·진흙 골렘(construct) / 미믹
+  [/가고일/, 'gargoyle.jpg'],
+  [/강철 골렘|룬 수호자/, 'iron_golem.jpg'],
+  [/골렘/, 'construct.jpg'],
+  [/미믹/, 'mimic.jpg'],
+  // 동물·벌레·파충류
+  [/슬라임/, 'slime.jpg'],
+  [/거미|전갈|지네|벌레/, 'spider_insect.jpg'],
+  [/독사|악어|바실리스크|리자드맨/, 'snake_reptile.jpg'],
+  [/(?:^|\s)곰(?:\s|$)|멧돼지/, 'bear_boar.jpg'],
+  [/큰까마귀|박쥐떼|하피|그리핀|콕카트리스|(?:^|\s)매(?:\s|$)/, 'bird_harpy.jpg'],
+  [/만드라고라|식인 식물|들버섯|뿌리 정령/, 'plant_monster.jpg'],
+  [/문어|늪 괴물|켈피/, 'tentacle_abyss.jpg'],
+  [/미노타우로스|사이클롭스/, 'minotaur_cyclops.jpg'],
+  [/히드라|키메라|만티코어|스핑크스/, 'hydra_chimera.jpg'],
+  // 정령 — 불·서리는 전용 일러스트, 나머지 정령은 spirit
+  [/불의 정령/, 'fire_elemental.jpg'],
+  [/서리 정령/, 'frost_elemental.jpg'],
+  // 인간형 — 광신도·수도사·심문관·용병·저주받은 기사는 가면 기사단
+  [/광신도|검은 수도사|이단 심문관|용병|저주받은 기사/, 'cultist_knight.jpg'],
+  // 용족
+  [/고대 드래곤|화염룡/, 'dragon.jpg'],
+  [/와이번|비룡/, 'wyvern_drake.jpg'],
+  // 거인형
+  [/오우거|트롤/, 'ogre_troll.jpg'],
+  [/거인/, 'giant.jpg'],
+  // 악마형 — 지옥 사냥개는 야수, 나머지 악마는 마족 군주
+  [/악마견|사냥개/, 'beast.jpg'],
+  [/임프|서큐버스|악마|마족|지옥 기사/, 'demon_boss.jpg'],
+  // 고블린·오크 — 1티어는 정찰병, 2티어 이상은 오크·놀 전사
+  [/고블린|코볼트|도깨비|놀|오크/, tier => (Number(tier) <= 1 ? 'goblin_scout.jpg' : 'orc_gnoll.jpg')],
+  // 인간형 도적·산적·암살자 등 — 1티어는 고블린 정찰병 무리, 그 이상은 두건 도적
+  [/도적|산적|암살자|밀수꾼|사티로스|켄타우로스|소매치기/, tier => (Number(tier) <= 1 ? 'goblin_scout.jpg' : 'rogue.jpg')],
+  // 남은 정령·야생동물
+  [/그림자정령|번개 정령|대지 정령|폭풍 정령|정령/, 'spirit.jpg'],
+  [/늑대|들개|여우|살쾡이|하이에나|표범|버그베어|뿔토끼|토끼/, 'beast.jpg']
+];
+// 모든 전투 일러스트 파일(32종) — 검증·문서용 목록
+const COMBAT_ART_FILES = Object.keys(COMBAT_ART_SCENES);
+// 처음 화면에서 미리 불러오는 핵심 14종(기존과 동일 — 새 18종은 전투가 열릴 때 그 자리에서 불러와 초기 로딩을 가볍게 둔다)
+const COMBAT_ART_PRELOAD_FILES = [
   ...new Set([
     ...Object.values(COMBAT_ART_BY_CATEGORY),
     ...Object.values(COMBAT_ART_BY_TIER).flatMap(byCategory => Object.values(byCategory))
   ])
 ];
 function combatArtFor(enemy, category, tier, gradeLabel) {
-  const text = `${enemy?.name || ''} ${enemy?.species || ''} ${enemy?.label || ''}`;
-  // 최종 보스 나르벨과 악마급 적은 마족 군주 일러스트
-  if (enemy?.id === 'demon' || category === '악마형') return 'demon_boss.jpg';
-  // 용족: 새끼·유체·아종(와이번·비룡·드레이크)은 중형 wyvern_drake.jpg,
-  // 고대 드래곤·화염룡·히드라·키메라·스핑크스는 dragon.jpg
-  if (category === '용족') {
-    const draconicLegend = /고대 드래곤|화염룡|히드라|키메라|스핑크스/.test(text);
-    const youngDrake = /새끼|유체|아종|와이번|비룡|드레이크/.test(text);
-    if (tier >= 4 && draconicLegend) return 'dragon.jpg';
-    if (tier >= 4 && !youngDrake) return 'dragon.jpg';
-    if (youngDrake) return 'wyvern_drake.jpg';
-    return tier >= 4 ? 'dragon.jpg' : 'wyvern_drake.jpg';
+  const text = `${enemy?.species || ''} ${enemy?.name || ''} ${enemy?.label || ''}`;
+  // 최종 보스 나르벨은 마족 군주 일러스트
+  if (enemy?.id === 'demon') return 'demon_boss.jpg';
+  // 1) 이름 기반 우선 매칭 — 몬스터 이름에 맞는 그림을 먼저 고른다
+  for (const [pattern, file] of COMBAT_ART_NAME_RULES) {
+    if (!pattern.test(text)) continue;
+    return typeof file === 'function' ? file(tier) : file;
   }
-  // 3티어 위험: 오우거·트롤(거인형) → ogre_troll.jpg, 가고일·골렘(구성체) → gargoyle.jpg
-  if (tier === 3 && category === '거인형') return 'ogre_troll.jpg';
-  if (tier === 3 && category === '구성체') return 'gargoyle.jpg';
-  if (tier >= 4) {
-    if (category === '거인형') return 'giant.jpg';
-    if (category === '구성체') return 'gargoyle.jpg';
-  }
-  // 보스(던전 보스 등)는 이름·종족으로 유추되는 유형의 일러스트를 쓴다
-  if (gradeLabel === '보스') {
-    if (/가고일|골렘|파수자|룬/.test(text)) return 'gargoyle.jpg';
-    if (/오크|고블린|놀/.test(text)) return 'orc_gnoll.jpg';
-    if (/용|와이번|비룡/.test(text)) return tier >= 4 ? 'dragon.jpg' : 'wyvern_drake.jpg';
-    if (/거인|트롤|오우거/.test(text)) return 'giant.jpg';
-    if (/악마|마족|지옥/.test(text)) return 'demon_boss.jpg';
-    if (/망령|해골|구울|리치|언데드/.test(text)) return 'undead.jpg';
-  }
-  return (
-    COMBAT_ART_BY_TIER[tier]?.[category] ||
-    COMBAT_ART_BY_CATEGORY[category] ||
-    COMBAT_ART_BY_CATEGORY['기타']
-  );
+  // 2) 이름 규칙에 걸리지 않은 적은 카테고리·티어 기본값으로
+  const t = Number(tier) || 1;
+  if (category === '악마형') return 'demon_boss.jpg';
+  if (category === '용족') return t >= 4 ? 'dragon.jpg' : 'wyvern_drake.jpg';
+  if (category === '구성체') return 'construct.jpg';
+  if (category === '거인형') return t >= 4 ? 'giant.jpg' : 'ogre_troll.jpg';
+  if (category === '언데드형') return 'undead.jpg';
+  if (category === '고블린형' || category === '오크형') return t <= 1 ? 'goblin_scout.jpg' : 'orc_gnoll.jpg';
+  if (category === '인간형') return t <= 1 ? 'goblin_scout.jpg' : 'rogue.jpg';
+  if (category === '식물형') return 'plant_monster.jpg';
+  if (category === '동물형') return 'beast.jpg';
+  if (category === '정령형') return 'spirit.jpg';
+  return COMBAT_ART_BY_CATEGORY[category] || COMBAT_ART_BY_CATEGORY['기타'];
 }
 const WEAPON_STAGE_LABELS = {
   sword: '검',
@@ -2019,7 +2095,7 @@ function startCombatSequence() {
 function preloadCombatArt() {
   if (combatArtPreloaded) return;
   combatArtPreloaded = true;
-  for (const file of COMBAT_ART_FILES) {
+  for (const file of COMBAT_ART_PRELOAD_FILES) {
     const img = new Image();
     img.src = `${COMBAT_ART_DIR}${file}`;
   }
@@ -3366,7 +3442,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.8';
+const V43_APP_VERSION = '0.4.9';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -3609,6 +3685,12 @@ function v43StandingFor(id) {
     score += 8;
     basis.push('재비늘 용의 맹세');
   }
+  // 0.4.9 — 마을 전리품 납품 의뢰 해결은 그 왕국 우호도를 건당 +2(최대 +12) 올린다.
+  const deliveries = c.deliveries?.[id] || 0;
+  if (deliveries > 0) {
+    score += Math.min(12, deliveries * 2);
+    basis.push(`전리품 납품 의뢰 ${deliveries}건`);
+  }
   return { score: Math.min(100, score), basis };
 }
 
@@ -3639,6 +3721,19 @@ function v43Objective() {
     if (done.length) lines.push(`순례를 마친 왕국: ${done.join(', ')}`);
     const evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
     lines.push(`세 수도 사건 ${evDone} / 3`);
+    if (c.request) {
+      const item = DATA.items[c.request.itemId],
+        need = Math.max(1, c.request.count || 1),
+        owned = (game.inventory || [])
+          .filter(s => s.id === c.request.itemId)
+          .reduce((n, s) => n + s.count, 0);
+      lines.push(
+        `전리품 납품 의뢰: ${item?.name || c.request.itemId} ${owned}/${need}` +
+          (c.request.rewardGold || c.request.rewardXp
+            ? ` · 보상 은화 ${c.request.rewardGold || 0}닢 · 경험치 ${c.request.rewardXp || 0}`
+            : '')
+      );
+    }
   } else if (game.startedJourney) {
     title = '제2막 · 세 왕국의 길';
     lines.push('성년의 첫 길을 지나 세 왕국의 국경으로 향합니다.');
@@ -3792,9 +3887,48 @@ function v43RefreshQuest() {
       evHost.append(card);
     }
   }
+  const reqHost = $('#quest-requests');
+  if (reqHost) {
+    reqHost.replaceChildren();
+    const c = game.campaign || {},
+      active = c.request,
+      offer = c.requestOffer;
+    const itemName = id => DATA.items?.[id]?.name || id;
+    if (active) {
+      const need = Math.max(1, active.count || 1),
+        owned = (game.inventory || [])
+          .filter(s => s.id === active.itemId)
+          .reduce((n, s) => n + s.count, 0),
+        ready = owned >= need,
+        monster = window.CROWN_WORLD?.monsters?.[active.monsterId],
+        reward = [];
+      if (active.rewardGold) reward.push(`은화 ${active.rewardGold}닢`);
+      if (active.rewardXp) reward.push(`경험치 ${active.rewardXp}`);
+      reward.push('왕국 우호도 +2');
+      if (active.rewardId && DATA.items?.[active.rewardId]) reward.push('장비 ' + itemName(active.rewardId));
+      const card = el('article', 'quest-card current-objective delivery-card' + (ready ? ' done' : ''));
+      card.append(el('strong', 'quest-objective-title', `납품 의뢰 · ${itemName(active.itemId)} ${owned}/${need}`));
+      card.append(el('p', '', `의뢰인 ${active.requester || '주민'} · 출처 ${monster?.name || '괴물'}`));
+      card.append(el('p', '', `보상: ${reward.join(' · ')}`));
+      card.append(
+        el('small', '', ready ? '납품할 수 있습니다 — 마을 광장에서 건네주세요.' : `${need - owned}개 더 모아야 합니다.`)
+      );
+      reqHost.append(card);
+    } else if (offer) {
+      const card = el('article', 'quest-card current-objective delivery-card');
+      card.append(el('strong', 'quest-objective-title', `공고판 의뢰 (미수락) · ${itemName(offer.itemId)} ${offer.count}개`));
+      card.append(el('p', '', `의뢰인 ${offer.requester || '주민'} · 출처 ${window.CROWN_WORLD?.monsters?.[offer.monsterId]?.name || '괴물'}`));
+      card.append(
+        el('p', '', `보상: 은화 ${offer.rewardGold || 0}닢 · 경험치 ${offer.rewardXp || 0} · 왕국 우호도 +2 · 장비 ${itemName(offer.rewardId)}`)
+      );
+      card.append(el('small', '', '마을 광장의 공고판에서 수락할 수 있습니다.'));
+      reqHost.append(card);
+    } else {
+      reqHost.append(el('p', 'inventory-empty', '진행 중인 납품 의뢰가 없습니다. 마을 광장의 공고판에서 의뢰를 받으세요.'));
+    }
+  }
   const flagHost = $('#quest-flags');
-  if (flagHost) {
-    flagHost.replaceChildren();
+  if (flagHost) {    flagHost.replaceChildren();
     for (const [key, label, hint] of V43_FLAGS) {
       const on = Boolean(game.flags?.[key]);
       const chip = el('div', 'flag-chip' + (on ? ' on' : ''));

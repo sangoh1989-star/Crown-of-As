@@ -87,6 +87,11 @@
     if (!Array.isArray(game.campaign.visitedTowns)) game.campaign.visitedTowns = [];
     if (!game.campaign.townContacts || typeof game.campaign.townContacts !== 'object')
       game.campaign.townContacts = {};
+    // 0.4.9 — 왕국별 납품 의뢰 해결 수, 의뢰 순번, 공고판에 걸린 미수락 의뢰.
+    if (!game.campaign.deliveries || typeof game.campaign.deliveries !== 'object')
+      game.campaign.deliveries = {};
+    if (!Number.isFinite(game.campaign.deliverySerial)) game.campaign.deliverySerial = 0;
+    if (game.campaign.requestOffer === undefined) game.campaign.requestOffer = null;
     const c = game.campaign;
     if (c.kingdom && c.currentTown && !Number.isFinite(c.fieldTarget)) c.fieldTarget = randomFieldCount();
     return c;
@@ -95,10 +100,14 @@
     $('#story-feed').replaceChildren();
     $('#choices').replaceChildren();
   }
-  function button(label, sub, fn) {
-    const b = el('button', 'choice-button');
+  function button(label, sub, fn, opts = {}) {
+    const b = el('button', 'choice-button' + (opts.disabled ? ' is-disabled' : ''));
     b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${label}</strong><small>${sub || ''}</small></span>`;
-    b.onclick = fn;
+    if (opts.disabled) {
+      b.disabled = true;
+      b.setAttribute('aria-disabled', 'true');
+      b.onclick = () => {};
+    } else b.onclick = fn;
     $('#choices').append(b);
   }
   function npcFor(town, offset) {
@@ -625,44 +634,118 @@
       'dragonScale',
       'bandage'
     ];
-    return [
-      t < 8 ? 'hpSmall' : 'hpMedium',
-      t < 8 ? 'mpSmall' : 'mpMedium',
-      `hp-potion-${String(Math.min(49, t)).padStart(2, '0')}`,
-      `mp-potion-${String(Math.min(49, t)).padStart(2, '0')}`,
-      mats[Math.min(mats.length - 1, Math.floor(t / 8))]
-    ];
+    // 0.4.9 — 잡화점은 생명력 회복제(HP 25%)·기력 회복제(MP 25%) 단일 제품 2종 + 현재 구간 재료만 판다.
+    return ['hpPotion', 'mpPotion', mats[Math.min(mats.length - 1, Math.floor(t / 8))]];
   }
   function cindex(town) {
     return Math.floor(W.villages.findIndex(x => x.id === town.id) / 3) % 3;
   }
-  function price(item) {
-    return item.heal
-      ? Math.max(2, Math.ceil((item.heal.hp || item.heal.mp) * 0.18))
+  /* 0.4.9 — 상점 가격 현실화
+   *  · 단일 회복제(생명력·기력 회복제)는 고정 기본가 30닢(value=30), 옛 등급 물약(세이브 호환)은 회복률 ×0.18
+   *  · 장비·재료는 원래 기준가(item.value 또는 tier×3)의 2.75배로 올린다.
+   *  · 판매가는 기준가의 55%(신뢰 60%) 그대로 두어 사고팔기 차익이 생기지 않게 한다(sellValue < buyCost). */
+  const SHOP_PRICE_MULT = 2.75;
+  const rawValue = item =>
+    item.heal
+      ? item.value || Math.max(2, Math.ceil((item.heal.hp || item.heal.mp) * 0.18))
       : item.value || Math.max(3, (item.tier || item.levelReq || 1) * 3);
+  function price(item) {
+    if (item.heal) return rawValue(item);
+    return Math.max(1, Math.round(rawValue(item) * SHOP_PRICE_MULT));
   }
   const buyCost = item => Math.max(1, Math.round(price(item) * (game.flags.trust ? 0.9 : 1))),
-    sellValue = item => Math.max(1, Math.floor(price(item) * (game.flags.trust ? 0.6 : 0.55)));
+    sellValue = item => Math.max(1, Math.floor(rawValue(item) * (game.flags.trust ? 0.6 : 0.55)));
+  const ownedCount = id => game.inventory.filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
   const lootStacks = () =>
     game.inventory.filter(stack => ['전리품', '재료'].includes((DATA.items[stack.id] || stack).group));
   const lootTotal = () => lootStacks().reduce((n, stack) => n + stack.count, 0);
-  function spendLoot(n) {
-    while (n > 0) {
-      const stack = lootStacks().sort(
-        (a, b) => (DATA.items[a.id]?.value || 0) - (DATA.items[b.id]?.value || 0)
-      )[0];
-      if (!stack || !removeInventoryItem(stack.id)) return false;
-      n--;
+  /* ===== 0.4.9 대장간 세공 — 부위·유형·단계별 특정 전리품 레시피 =====
+   * 예전에는 값싼 전리품을 개수만큼 무작위로 소모(spendLoot)했지만,
+   * 이제는 장비 부위·유형에 맞는 특정 전리품(실제로 드롭되는 loot-XXX)을 정해진 수량만큼 요구한다.
+   *   · 하급→일반(+1): 주 전리품 1개
+   *   · 일반→상급(+2): 주 전리품 2개 + 보조 전리품 1개
+   * 재료는 장비 요구 레벨에 가장 가까운 몬스터의 실제 전리품에서 고른다. */
+  const FORGE_LOOT_PATTERNS = {
+    weapon: [/(?:발톱|송곳니|어금니|뿔|힘줄|비늘)$/, /(?:금속 파편|룬 조각|핵)$/],
+    armor: [/(?:가죽|가죽 조각|비늘)$/, /(?:수의 조각|관절석|뼛가루|뼈|전투 문신 천)$/],
+    magic: [/(?:결정|영혼석 파편|룬 조각|핵)$/, /(?:뿌리|가시|포자|심장 조각)$/]
+  };
+  const FORGE_GROUP_LABELS = { weapon: '무기', armor: '방어구', magic: '마법 장비' };
+  let lootItemCache = null;
+  function lootItems() {
+    if (lootItemCache) return lootItemCache;
+    lootItemCache = Object.entries(DATA.items)
+      .filter(([id, item]) => /^loot-\d+$/.test(id) && item.group === '전리품')
+      .map(([id, item]) => ({ id, name: item.name, itemLevel: item.itemLevel || 1 }));
+    return lootItemCache;
+  }
+  function lootItemForPattern(pattern, level) {
+    const pool = lootItems().filter(x => pattern.test(x.name));
+    if (!pool.length) return null;
+    const lv = Math.max(1, Math.min(30, Number(level) || 1));
+    return pool.sort(
+      (a, b) =>
+        Math.abs(a.itemLevel - lv) - Math.abs(b.itemLevel - lv) ||
+        a.id.localeCompare(b.id, undefined, { numeric: true })
+    )[0];
+  }
+  function forgeGroup(item) {
+    if (item.family === 'staff' || item.family === 'wand') return 'magic';
+    return ['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot) ? 'armor' : 'weapon';
+  }
+  function forgeRecipe(item, targetId, stage) {
+    const group = forgeGroup(item),
+      level = DATA.items[targetId]?.levelReq || item.levelReq || 1,
+      [primaryPattern, secondaryPattern] = FORGE_LOOT_PATTERNS[group],
+      needs = [];
+    const primary = lootItemForPattern(primaryPattern, level);
+    if (primary) needs.push({ id: primary.id, count: stage === 1 ? 1 : 2 });
+    else
+      needs.push({
+        id: group === 'armor' ? 'hareHide' : group === 'magic' ? 'wildHerbs' : 'wolfFang',
+        count: stage === 1 ? 1 : 2
+      });
+    if (stage === 2) {
+      const secondary = lootItemForPattern(secondaryPattern, level);
+      if (secondary) needs.push({ id: secondary.id, count: 1 });
     }
+    return {
+      group,
+      needs,
+      fee: Math.max(1, Math.ceil(price(DATA.items[targetId]) * (stage === 1 ? 0.25 : 0.5)))
+    };
+  }
+  function recipeStatus(recipe) {
+    return recipe.needs.map(n => {
+      const have = ownedCount(n.id);
+      return {
+        id: n.id,
+        count: n.count,
+        have,
+        name: DATA.items[n.id]?.name || n.id,
+        ok: have >= n.count
+      };
+    });
+  }
+  function recipeText(recipe) {
+    return recipeStatus(recipe)
+      .map(n => `${n.name} ${n.have}/${n.count}`)
+      .join(' · ');
+  }
+  function spendRecipe(recipe) {
+    const status = recipeStatus(recipe);
+    if (status.some(n => !n.ok)) return false;
+    for (const n of status)
+      for (let i = 0; i < n.count; i++) if (!removeInventoryItem(n.id)) return false;
     return true;
   }
   function showForge(town, note = '') {
     game.location = `${town.name} · 대장간 세공`;
     clear();
     $('#story-title').textContent = '대장장이의 세공대';
-    $('#location-kicker').textContent = `${town.name} · 세공 · 전리품 ${lootTotal()}개 · 은화 ${game.gold}닢`;
+    $('#location-kicker').textContent = `${town.name} · 세공 · 보유 은화 ${game.gold}닢`;
     log(
-      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “전리품을 재료로 장비를 한 단계 다듬어 드리죠. 하급은 일반으로(전리품 1개), 일반은 상급으로(전리품 3개) 올립니다. 가방에 든 장비만 가능해요.”`
+      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “장비 부위와 단계에 맞는 전리품을 가져오시면 한 단계 다듬어 드리죠. 하급은 일반으로(주 전리품 1개), 일반은 상급으로(주 전리품 2개 + 보조 전리품 1개) 올립니다. 가방에 든 장비만 가능해요.”`
     );
     if (note) log(note, 'system');
     const options = [];
@@ -670,45 +753,130 @@
       const item = DATA.items[stack.id];
       if (!item?.slot) continue;
       let target = null,
-        loot = 0;
+        stage = 0;
       if (stack.id.endsWith('-low') && DATA.items[stack.id.slice(0, -4)]) {
         target = stack.id.slice(0, -4);
-        loot = 1;
+        stage = 1;
       } else if (!/-(low|high)$/.test(stack.id) && DATA.items[stack.id + '-high']) {
         target = stack.id + '-high';
-        loot = 3;
+        stage = 2;
       }
-      if (target)
-        options.push({
-          stack,
-          item,
-          target,
-          loot,
-          fee: Math.max(1, Math.ceil(price(DATA.items[target]) * (loot === 1 ? 0.25 : 0.5)))
-        });
+      if (target) options.push({ stack, item, target, stage });
     }
     if (!options.length) log('세공할 수 있는 장비가 없습니다. 가방에 하급·일반 등급 장비를 넣어 오세요.');
     for (const o of options.slice(0, 10)) {
-      const result = DATA.items[o.target];
+      const result = DATA.items[o.target],
+        recipe = forgeRecipe(o.item, o.target, o.stage),
+        status = recipeStatus(recipe),
+        missing = status.filter(n => !n.ok),
+        affordable = game.gold >= recipe.fee,
+        ready = !missing.length && affordable,
+        shortage = missing.length
+          ? '부족: ' + missing.map(n => `${n.name} ${n.count - n.have}개`).join(', ')
+          : affordable
+            ? ''
+            : `은화 부족(필요 ${recipe.fee}닢)`;
       button(
         `${o.item.name} → ${result.name}`,
-        `전리품 ${o.loot}개 + 은화 ${o.fee}닢 · ${inventoryEffect(result)}`,
+        `필요 재료: ${recipeText(recipe)} · 은화 ${recipe.fee}닢${ready ? '' : ' · ' + shortage} · ${inventoryEffect(result)}`,
         () => {
-          if (lootTotal() < o.loot) return showForge(town, '전리품이 모자랍니다.');
-          if (game.gold < o.fee) return showForge(town, '은화가 모자랍니다.');
-          if (!removeInventoryItem(o.stack.id) || !spendLoot(o.loot))
+          if (game.gold < recipe.fee) return showForge(town, '은화가 모자랍니다.');
+          const lack = recipeStatus(recipe).filter(n => !n.ok);
+          if (lack.length)
+            return showForge(
+              town,
+              `세공 재료가 부족합니다: ${lack.map(n => `${n.name} ${n.have}/${n.count}`).join(', ')}`
+            );
+          if (!spendRecipe(recipe) || !removeInventoryItem(o.stack.id))
             return showForge(town, '세공에 실패했습니다.');
-          game.gold -= o.fee;
+          game.gold -= recipe.fee;
           addItem(o.target);
           render();
           showForge(
             town,
-            `${result.name}(으)로 세공했습니다. 전리품 ${o.loot}개와 은화 ${o.fee}닢을 썼습니다.`
+            `${result.name}(으)로 세공했습니다. ${status.map(n => `${n.name} ${n.count}개`).join(', ')}와 은화 ${recipe.fee}닢을 썼습니다.`
           );
-        }
+        },
+        { disabled: !ready }
       );
     }
     button('무기점으로 돌아간다', '진열대를 다시 본다', () => showShop(town, '무기점'));
+  }
+  /* ===== 0.4.9 잡화점 전리품 조제(연금) =====
+   * 약초·붕대와 고유 전리품(뿌리·포자·가시 / 영혼석 파편·룬 조각·유황 결정) + 소액 은화로
+   * 생명력 회복제(HP 25%) 또는 기력 회복제(MP 25%)를 조제한다. 회복제는 종류마다 최대 10개. */
+  const BREW_FEE = 6;
+  const BREW_RECIPES = {
+    hpPotion: {
+      baseNeeds: [{ id: 'wildHerbs', count: 2 }],
+      lootPattern: /(?:뿌리|가시|포자)$/
+    },
+    mpPotion: {
+      baseNeeds: [{ id: 'bandage', count: 1 }],
+      lootPattern: /(?:영혼석 파편|룬 조각|유황 결정)$/
+    }
+  };
+  function brewRecipe(resultId, level) {
+    const def = BREW_RECIPES[resultId];
+    if (!def) return null;
+    const needs = def.baseNeeds.map(n => ({ ...n }));
+    const loot = lootItemForPattern(def.lootPattern, level);
+    if (loot) needs.push({ id: loot.id, count: 1 });
+    return { result: resultId, needs, fee: BREW_FEE };
+  }
+  function showBrew(town, note = '') {
+    game.location = `${town.name} · 잡화점 조제`;
+    clear();
+    $('#story-title').textContent = '약제사의 조제대';
+    $('#location-kicker').textContent = `${town.name} · 잡화점 조제 · 보유 은화 ${game.gold}닢`;
+    const c = ensureCampaign(),
+      level = Math.max(storyLevel(c), game.level || 1);
+    log(
+      `약제사 ${josa(npcFor(town, 5), '이/가')} 절구를 두드리며 말합니다. “약초와 전리품, 그리고 은화 ${BREW_FEE}닢을 가져오시면 생명력 회복제나 기력 회복제로 조제해 드리죠. 회복제는 종류마다 10개까지만 보관할 수 있소.”`
+    );
+    if (note) log(note, 'system');
+    for (const resultId of ['hpPotion', 'mpPotion']) {
+      const item = DATA.items[resultId],
+        recipe = brewRecipe(resultId, level),
+        status = recipeStatus(recipe),
+        missing = status.filter(n => !n.ok),
+        have = ownedCount(resultId),
+        full = have >= 10,
+        affordable = game.gold >= recipe.fee,
+        ready = !full && !missing.length && affordable;
+      const reason = full
+        ? '보관 한도 10개 도달'
+        : missing.length
+          ? '부족: ' + missing.map(n => `${n.name} ${n.count - n.have}개`).join(', ')
+          : affordable
+            ? ''
+            : `은화 부족(필요 ${recipe.fee}닢)`;
+      button(
+        `${item.name} 조제`,
+        `필요 재료: ${recipeText(recipe)} · 은화 ${recipe.fee}닢 · 보유 ${have}/10${ready ? '' : ' · ' + reason}`,
+        () => {
+          if (ownedCount(resultId) >= 10) return showBrew(town, '회복제는 종류마다 최대 10개까지 보관할 수 있습니다.');
+          if (game.gold < recipe.fee) return showBrew(town, '은화가 모자랍니다.');
+          const lack = recipeStatus(recipe).filter(n => !n.ok);
+          if (lack.length)
+            return showBrew(
+              town,
+              `조제 재료가 부족합니다: ${lack.map(n => `${n.name} ${n.have}/${n.count}`).join(', ')}`
+            );
+          if (!spendRecipe(recipe)) return showBrew(town, '조제에 실패했습니다.');
+          game.gold -= recipe.fee;
+          addItem(resultId);
+          render();
+          showBrew(
+            town,
+            `${item.name} 1개를 조제했습니다. ${status.map(n => `${n.name} ${n.count}개`).join(', ')}와 은화 ${recipe.fee}닢을 썼습니다.`
+          );
+        },
+        { disabled: !ready }
+      );
+    }
+    button('진열대로 돌아간다', '회복제와 재료를 다시 본다', () => showShop(town, '잡화점'));
+    button('마을 선택지로 돌아간다', '여관·무기점·잡화점·광장 선택지 보기', () => showTown());
   }
   function showShop(town, shop, mode = 'buy', note = '') {
     game.location = `${town.name} · ${shop}`;
@@ -717,7 +885,7 @@
     $('#location-kicker').textContent = `${town.name} · ${shop} · 보유 은화 ${game.gold}닢`;
     const seller = shop === '무기점' ? `대장장이 ${npcFor(town, 3)}` : `약제사 ${npcFor(town, 5)}`;
     log(
-      `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '회복 물약과 모험 재료를 거래한다.'}`
+      `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '생명력·기력 회복제와 모험 재료를 거래한다.'}`
     );
     if (note) log(note, 'system');
     if (game.flags.trust && !note)
@@ -738,8 +906,12 @@
         });
       }
       if (shop === '무기점')
-        button('대장장이 세공 · 장비 승급', '전리품과 은화로 하급→일반, 일반→상급으로 다듬는다', () =>
+        button('대장장이 세공 · 장비 승급', '부위에 맞는 특정 전리품과 은화로 하급→일반, 일반→상급으로 다듬는다', () =>
           showForge(town)
+        );
+      else
+        button('약제사에게 회복제 조제를 부탁한다', '약초·전리품·은화로 생명력 회복제(HP 25%)·기력 회복제(MP 25%)를 만든다', () =>
+          showBrew(town)
         );
       button('가진 물건을 판매한다', '장비·물약·재료를 상점에 판다', () => showShop(town, shop, 'sell'));
     } else {
@@ -973,6 +1145,48 @@
     (a, reward) => `${a.town} 광장에 소문이 퍼집니다 — ${a.who}의 의뢰를 해결했다고요. ${reward}`,
     (a, reward) => `${a.who}: “${a.itemName}을(를) 살펴보니 틀림없군요. 약속대로 보답하겠습니다.” ${reward}`
   ];
+  /* ===== 0.4.9 전리품 납품 의뢰(퀘스트) =====
+   * 마을 광장 공고판에 현재 진행도에서 실제로 드롭되는 특정 전리품(monster.lootId)을 요구하는 의뢰를 건다.
+   * 수락(→ c.request)하면 목표 전리품·보유 수량·보상을 퀘스트/일지에 보여 주고,
+   * 납품 시 정확히 그 전리품만 count개 소모하며 은화·경험치·왕국 우호도(+2)·장비를 준다. */
+  function deliveryCandidates(level) {
+    return spawnableMonsterIds(level).filter(id => {
+      const m = W.monsters[id];
+      return m && m.lootId && DATA.items[m.lootId]?.group === '전리품';
+    });
+  }
+  function makeDeliveryOffer(town, c = ensureCampaign()) {
+    const level = Math.max(1, Math.min(30, storyLevel(c) || 1)),
+      ids = deliveryCandidates(level);
+    if (!ids.length) return null;
+    const serial = c.deliverySerial || 0,
+      townIdx = townOrder(town),
+      monsterId = ids[(townIdx * 7 + level * 3 + serial * 5) % ids.length],
+      monster = W.monsters[monsterId],
+      tier = Math.max(1, Math.min(4, monster.tier || monsterTierForLevel(monster.level || level))),
+      count = tier >= 4 ? 3 : tier >= 2 ? 2 : 1 + ((townIdx + serial) % 2),
+      rewardGold = 18 + level * 5 + count * 9 + (tier - 1) * 8,
+      rewardXp = 12 + level * 4 + count * 5,
+      rewardFamily = GEAR_FAMILIES[(townIdx + serial) % GEAR_FAMILIES.length],
+      rewardId = gearId(rewardFamily, Math.min(49, tierForLevel(level) + 2 + (serial % 2)));
+    return {
+      townId: town.id,
+      requester: npcFor(town, 1),
+      monsterId,
+      itemId: monster.lootId,
+      count,
+      rewardId,
+      rewardGold,
+      rewardXp,
+      level,
+      serial
+    };
+  }
+  function requestProgress(q) {
+    const need = Math.max(1, q?.count || 1),
+      owned = q?.itemId ? ownedCount(q.itemId) : 0;
+    return { need, owned, ready: owned >= need };
+  }
   // ===== 왕국별 핵심 NPC 재등장 =====
   // 기존 삼왕국 인물·설정(엘데란 3세, 아엘리온 여왕, 브로간 2세, 수도 사건)을 이어 주는 인연 대사.
   const KINGDOM_CONTACTS = {
@@ -1457,31 +1671,52 @@
     if (c.request) {
       const q = c.request,
         item = DATA.items[q.itemId],
+        itemName = item?.name || q.itemId,
+        monsterName = W.monsters[q.monsterId]?.name || '괴물',
+        { need, owned, ready } = requestProgress(q),
         remind =
           REQUEST_REMIND_TEMPLATES[townOrder(town) % REQUEST_REMIND_TEMPLATES.length]({
             who: q.requester,
-            itemName: item?.name || q.itemId,
-            monsterName: W.monsters[q.monsterId]?.name || '괴물'
+            itemName,
+            monsterName
           });
       log(remind);
-      const ownedQuestId = [q.itemId, q.itemId + '-low', q.itemId + '-high'].find(id =>
-        game.inventory.some(x => x.id === id)
+      log(
+        `납품 진행: ${itemName} ${owned}/${need}` +
+          (q.rewardGold || q.rewardXp ? ` · 보상 은화 ${q.rewardGold || 0}닢 · 경험치 ${q.rewardXp || 0}` : '') +
+          (q.rewardId && DATA.items[q.rewardId] ? ` · 장비 ${DATA.items[q.rewardId].name}` : ''),
+        'system'
       );
-      if (ownedQuestId) {
-        button((item?.name || q.itemId) + '을(를) 건넨다', '약속한 전리품을 주민에게 전달', () => {
-          removeInventoryItem(ownedQuestId);
+      if (ready) {
+        button(`${itemName} ${need}개를 건넨다`, '약속한 전리품을 주민에게 전달', () => {
+          if (!c.request) return;
+          const cur = c.request,
+            p = requestProgress(cur);
+          if (!p.ready) return showSquare(town, '납품할 전리품이 모자랍니다.');
+          for (let i = 0; i < p.need; i++) if (!removeInventoryItem(cur.itemId)) return;
           c.request = null;
-          let reward = '주민은 고맙다며 인사를 전합니다. 이번에는 희귀 장비를 찾지 못했습니다.';
-          if (Math.random() < 0.45 && q.rewardId && DATA.items[q.rewardId]) {
-            addItem(q.rewardId);
-            reward = '답례로 희귀 장비 ' + DATA.items[q.rewardId].name + '을(를) 받았습니다.';
+          const gold = cur.rewardGold || 0,
+            xp = cur.rewardXp || 0;
+          if (gold) game.gold += gold;
+          if (xp) gainXp(xp);
+          c.deliveries = c.deliveries || {};
+          c.deliveries[town.kingdom] = (c.deliveries[town.kingdom] || 0) + 1;
+          c.deliverySerial = (c.deliverySerial || 0) + 1;
+          c.requestOffer = null;
+          const rewardParts = [];
+          if (gold) rewardParts.push(`은화 ${gold}닢`);
+          if (xp) rewardParts.push(`경험치 ${xp}`);
+          rewardParts.push('왕국 우호도 +2');
+          if (cur.rewardId && DATA.items[cur.rewardId]) {
+            if (addItem(cur.rewardId)) rewardParts.push('장비 ' + DATA.items[cur.rewardId].name);
           }
+          const reward = '보상으로 ' + rewardParts.join(' · ') + '을(를) 받았습니다.';
           render();
           const turnIn =
             REQUEST_TURNIN_TEMPLATES[townOrder(town) % REQUEST_TURNIN_TEMPLATES.length]({
-              who: q.requester,
+              who: cur.requester,
               town: town.name,
-              itemName: item?.name || q.itemId
+              itemName
             }, reward);
           showSquare(town, turnIn);
         });
@@ -1490,11 +1725,50 @@
         );
       } else
         log(
-          '요청한 ' +
-            (item?.name || q.itemId) +
-            '을(를) 가지고 있지 않습니다. 해당 괴물이 나오는 필드를 찾아보세요.'
+          `요청한 ${itemName}을(를) ${need}개 중 ${owned}개만 가지고 있습니다. 해당 괴물이 나오는 필드를 찾아보세요.`
         );
-    } else
+      button('의뢰를 거둬들인다', '진행 중인 납품 의뢰를 포기하고 새 의뢰를 받는다', () => {
+        c.request = null;
+        c.requestOffer = null;
+        c.deliverySerial = (c.deliverySerial || 0) + 1;
+        showSquare(town, '납품 의뢰를 거둬들였습니다. 공고판에 새 의뢰를 걸어 두겠습니다.');
+      });
+    } else {
+      const level = Math.max(1, Math.min(30, storyLevel(c) || 1));
+      if (
+        !c.requestOffer ||
+        c.requestOffer.townId !== town.id ||
+        c.requestOffer.serial !== (c.deliverySerial || 0) ||
+        c.requestOffer.level !== level
+      )
+        c.requestOffer = makeDeliveryOffer(town, c);
+      const offer = c.requestOffer;
+      if (offer) {
+        const oItem = DATA.items[offer.itemId],
+          oMonster = W.monsters[offer.monsterId],
+          oName = oItem?.name || offer.itemId,
+          mName = oMonster?.name || '괴물';
+        log(
+          `왕실 공고판에 새 납품 의뢰가 붙어 있습니다 — 『${mName}』에게서 ${oName} ${offer.count}개를 구해 오면 은화 ${offer.rewardGold}닢과 경험치 ${offer.rewardXp}, 그리고 장비를 준다고 합니다.`
+        );
+        button(
+          `공고판 의뢰 수락 · ${oName} ${offer.count}개`,
+          `목표 ${mName} · 보상 은화 ${offer.rewardGold}닢 · 경험치 ${offer.rewardXp} · 장비 ${DATA.items[offer.rewardId]?.name || ''}`,
+          () => {
+            if (c.request) return showSquare(town, '이미 진행 중인 의뢰가 있습니다.');
+            c.request = { ...offer };
+            c.requestOffer = null;
+            const requestLine =
+              REQUEST_TEMPLATES[townOrder(town) % REQUEST_TEMPLATES.length]({
+                who: offer.requester,
+                town: town.name,
+                monsterName: mName,
+                itemName: oName
+              });
+            showSquare(town, requestLine);
+          }
+        );
+      }
       for (const [i, o] of options.slice(0, 3).entries()) {
         const rumor = rumorFor(o);
         button(
@@ -1507,38 +1781,12 @@
           }
         );
       }
-    button('마을 사람들과 이야기한다', '일정 확률로 괴물 전리품 의뢰를 받는다', () => {
-      if (!c.request && Math.random() < 0.38) {
-        const candidates = options
-          .flatMap(o => filterSpawnableMonsters(o.region.monsters, o.region.level || storyLevel(c)).map(mid => ({ mid, monster: W.monsters[mid] })))
-          .filter(x => x.monster?.drops?.length);
-        if (!candidates.length)
-          for (const mid of spawnableMonsterIds(storyLevel(c))) {
-            const monster = W.monsters[mid];
-            if (monster?.drops?.length) candidates.push({ mid, monster });
-          }
-        const pick = candidates[Math.floor(Math.random() * candidates.length)];
-        if (pick) {
-          const ids = pick.monster.drops.filter(id => DATA.items[id] && !DATA.items[id].heal),
-            itemId = ids[Math.floor(Math.random() * ids.length)] || pick.monster.lootId || pick.monster.loot,
-            rewardFamily = GEAR_FAMILIES[Math.floor(Math.random() * GEAR_FAMILIES.length)],
-            // 의뢰 보상은 현재 진행도 근처의 장비로 제한한다 (초반에 최상급 무기를 받아 되파는 것을 막는다)
-            rewardId = gearId(rewardFamily, tierForLevel(storyLevel(c)) + Math.floor(Math.random() * 4));
-          c.request = { townId: town.id, requester: people[1], monsterId: pick.mid, itemId, rewardId };
-          const requestLine =
-            REQUEST_TEMPLATES[townOrder(town) % REQUEST_TEMPLATES.length]({
-              who: people[1],
-              town: town.name,
-              monsterName: pick.monster.name,
-              itemName: DATA.items[itemId]?.name || itemId
-            });
-          showSquare(town, requestLine);
-          return;
-        }
-      }
-      log('이번에는 특별한 부탁이 없습니다. 주민들은 주변 길과 괴물 이야기를 나눕니다.');
-      render();
-    });
+      button('마을 사람들과 이야기한다', '공고판 의뢰를 다른 전리품 의뢰로 바꾼다', () => {
+        c.deliverySerial = (c.deliverySerial || 0) + 1;
+        c.requestOffer = null;
+        showSquare(town, '주민들과 이야기를 나누고 공고판에 다른 납품 의뢰를 받았습니다.');
+      });
+    }
     button('광장을 떠난다', '여관·무기점·잡화점으로', showTown);
   }
   function enterField(o) {
@@ -3457,6 +3705,23 @@
       showField,
       showFork,
       showKingdomContact,
+      showShop,
+      showForge,
+      showBrew,
+      forgeRecipe,
+      forgeGroup,
+      recipeStatus,
+      spendRecipe,
+      brewRecipe,
+      makeDeliveryOffer,
+      requestProgress,
+      price,
+      buyCost,
+      sellValue,
+      ownedCount,
+      lootItemForPattern,
+      storeItems,
+      storyLevel,
       routeOptions,
       enterField,
       openFieldInsight,

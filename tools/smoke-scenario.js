@@ -294,6 +294,180 @@ test('다회차 결말 계승(기억 문장·보너스 스탯·열람)', () => {
   assert(doc.querySelector('#story-feed').textContent.includes('보너스 스탯 1점'), '보너스 안내 없음');
 });
 
+console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조제·전리품 납품 의뢰·전투 일러스트');
+{
+  const h2 = loadGame();
+  seedRandom(h2, SEED + 17);
+  const G2 = h2.exports,
+    doc2 = h2.document,
+    dbg2 = h2.window.CROWN_CAMPAIGN.debug;
+  playToTown(h2, 'human');
+  const town2 = G2.getGame().campaign.currentTown;
+
+  test('회복제 2종(HP 25% / MP 25%)·소지 한도 10개', () => {
+    const g = G2.getGame(),
+      D = G2.DATA.items;
+    assert(D.hpPotion.heal.hp === 25 && !D.hpPotion.heal.mp, '생명력 회복제 HP 25% 정의 아님');
+    assert(D.mpPotion.heal.mp === 25 && !D.mpPotion.heal.hp, '기력 회복제 MP 25% 정의 아님');
+    g.inventory = g.inventory.filter(s => !['hpPotion', 'mpPotion'].includes(s.id));
+    for (let i = 0; i < 12; i++) G2.addItem('hpPotion');
+    assert(g.inventory.find(s => s.id === 'hpPotion')?.count === 10, `HP 회복제 10개 제한 실패: ${g.inventory.find(s => s.id === 'hpPotion')?.count}`);
+    G2.syncEquipmentVitals();
+    g.hp = 1;
+    g.mp = 0;
+    const maxHp = g.maxHp,
+      maxMp = g.maxMp;
+    G2.useItem('hpPotion');
+    assert(g.hp === Math.min(maxHp, 1 + Math.ceil(maxHp * 0.25)), `HP 회복제 25% 회복 실패: ${g.hp} / max ${maxHp}`);
+    for (let i = 0; i < 11; i++) G2.addItem('mpPotion');
+    assert(g.inventory.find(s => s.id === 'mpPotion')?.count === 10, 'MP 회복제 10개 제한 실패');
+    G2.syncEquipmentVitals();
+    g.mp = 0;
+    G2.useItem('mpPotion');
+    assert(g.mp === Math.ceil(g.maxMp * 0.25), `MP 회복제 25% 회복 실패: ${g.mp} / max ${g.maxMp}`);
+  });
+
+  test('잡화점 단일 회복제 2종·가격 상향·sellValue < buyCost', () => {
+    const D = G2.DATA.items,
+      shop = dbg2.storeItems(town2, '잡화점'),
+      weapons = dbg2.storeItems(town2, '무기점');
+    assert(shop.includes('hpPotion') && shop.includes('mpPotion'), '단일 회복제가 진열대에 없음');
+    assert(!shop.some(id => /^(hpSmall|hpMedium|mpSmall|mpMedium|hp-potion|mp-potion)/.test(id)), '옛 등급 물약이 아직 판매됨');
+    assert(dbg2.price(D.hpPotion) === 30 && dbg2.price(D.mpPotion) === 30, '회복제 기본가 30닢 아님');
+    for (const id of [...weapons, ...shop]) {
+      const it = D[id];
+      assert(dbg2.buyCost(it) > dbg2.sellValue(it), `buyCost ≤ sellValue: ${id}`);
+    }
+    const w = D[weapons[0]];
+    assert(dbg2.price(w) === Math.round(w.value * 2.75), `장비 가격 2.75배 아님: ${w.value}→${dbg2.price(w)}`);
+    assert(dbg2.price(D.hpPotion) >= 25 && dbg2.price(D.hpPotion) <= 35, '회복제 가격대(25~35닢) 벗어남');
+  });
+
+  test('대장간 세공 — 부족 시 차감 없음·충분 시 특정 전리품만 소모', () => {
+    const g = G2.getGame();
+    g.inventory = [{ id: 'sword-00', count: 1 }, { id: 'hpPotion', count: 2 }, { id: 'hareHide', count: 3 }];
+    g.gold = 500;
+    const recipe = dbg2.forgeRecipe(G2.DATA.items['sword-00'], 'sword-00-high', 2);
+    assert(recipe.needs.length === 2, '일반→상급 레시피는 주+보조 2종이어야 함');
+    assert(recipe.needs.every(n => G2.DATA.items[n.id] && ['전리품', '재료'].includes(G2.DATA.items[n.id].group)), '레시피 재료가 실제 전리품이 아님');
+    dbg2.showForge(town2);
+    let btn = findChoice(doc2, '→');
+    assert(btn, '세공 선택지 없음');
+    assert(btn.disabled === true, '재료 부족인데 세공 버튼이 활성');
+    assert(btn.innerHTML.includes('필요 재료:') && btn.innerHTML.includes('부족'), '필요 재료/부족 사유 표시 없음');
+    btn.click();
+    assert(g.inventory.some(s => s.id === 'sword-00'), '재료 부족인데 세공이 진행됨');
+    assert(g.gold === 500, '재료 부족인데 수수료가 차감됨');
+    for (const n of recipe.needs) for (let i = 0; i < n.count; i++) G2.addItem(n.id);
+    dbg2.showForge(town2);
+    btn = findChoice(doc2, '→');
+    assert(btn && !btn.disabled, '재료가 충분한데 세공 버튼이 비활성');
+    const needText = btn.innerHTML;
+    assert(needText.includes('필요 재료:') && recipe.needs.every(n => needText.includes(G2.DATA.items[n.id].name)), '필요 재료 이름/수량 표시 누락');
+    btn.click();
+    assert(g.inventory.some(s => s.id === 'sword-00-high'), '세공 결과 장비 없음');
+    assert(!g.inventory.some(s => s.id === 'sword-00'), '세공 원본 장비가 남아 있음');
+    for (const n of recipe.needs) assert(!g.inventory.some(s => s.id === n.id), `세공 재료 미소모/과소모: ${n.id}`);
+    assert(g.inventory.find(s => s.id === 'hpPotion')?.count === 2, '관계없는 물약이 소모됨');
+    assert(g.inventory.find(s => s.id === 'hareHide')?.count === 3, '관계없는 재료가 소모됨');
+    assert(g.gold === 500 - recipe.fee, `수수료 차감 오류: ${g.gold}`);
+  });
+
+  test('잡화점 전리품 조제 — 정확히 소모·보관 한도 10개', () => {
+    const g = G2.getGame();
+    g.inventory = [{ id: 'hareHide', count: 1 }];
+    g.gold = 200;
+    const brewLevel = Math.max(dbg2.storyLevel(G2.getGame().campaign), g.level || 1);
+    const recipe = dbg2.brewRecipe('hpPotion', brewLevel);
+    assert(recipe.needs.every(n => G2.DATA.items[n.id]), '조제 재료가 실제 아이템이 아님');
+    dbg2.showBrew(town2);
+    let btn = findChoice(doc2, '생명력 회복제 조제');
+    assert(btn && btn.disabled === true, '재료 없는데 조제 버튼이 활성');
+    assert(btn.innerHTML.includes('부족'), '조제 부족 사유 없음');
+    btn.click();
+    assert(!g.inventory.some(s => s.id === 'hpPotion'), '재료 없는데 조제됨');
+    for (const n of recipe.needs) for (let i = 0; i < n.count; i++) G2.addItem(n.id);
+    dbg2.showBrew(town2);
+    btn = findChoice(doc2, '생명력 회복제 조제');
+    assert(btn && !btn.disabled, '재료 충분한데 조제 버튼이 비활성');
+    btn.click();
+    assert(g.inventory.find(s => s.id === 'hpPotion')?.count === 1, '조제 결과 회복제 없음');
+    for (const n of recipe.needs) assert(!g.inventory.some(s => s.id === n.id), `조제 재료 미소모: ${n.id}`);
+    assert(g.inventory.find(s => s.id === 'hareHide')?.count === 1, '관계없는 재료가 소모됨');
+    assert(g.gold === 200 - recipe.fee, '조제 수수료 오류');
+    g.inventory = [{ id: 'hpPotion', count: 10 }, ...recipe.needs.map(n => ({ id: n.id, count: n.count }))];
+    g.gold = 200;
+    dbg2.showBrew(town2);
+    btn = findChoice(doc2, '생명력 회복제 조제');
+    assert(btn && btn.disabled === true && btn.innerHTML.includes('10개'), '보관 한도 10개인데 조제 버튼이 활성');
+    btn.click();
+    assert(g.inventory.find(s => s.id === 'hpPotion').count === 10, '보관 한도 10개 초과');
+  });
+
+  test('광장 납품 의뢰 — 수락·일지 진행도·정확히 소모·보상·중복 방지·갱신', () => {
+    const g = G2.getGame(),
+      c = g.campaign,
+      D = G2.DATA.items,
+      W2 = h2.window.CROWN_WORLD;
+    g.inventory = [];
+    g.gold = 100;
+    c.request = null;
+    c.requestOffer = null;
+    c.deliverySerial = 0;
+    dbg2.showSquare(town2);
+    let btn = findChoice(doc2, '공고판 의뢰 수락');
+    assert(btn, '공고판 납품 의뢰 선택지 없음');
+    const offer = c.requestOffer;
+    assert(offer && D[offer.itemId]?.group === '전리품', '의뢰 품목이 전리품이 아님');
+    assert(W2.monsters[offer.monsterId]?.lootId === offer.itemId, '의뢰 품목이 해당 몬스터의 실제 전리품이 아님');
+    assert(offer.count >= 1 && offer.rewardGold > 0 && offer.rewardXp > 0 && D[offer.rewardId], '의뢰 보상 정보 이상');
+    btn.click();
+    assert(c.request && c.request.itemId === offer.itemId && c.request.count === offer.count, '의뢰 수락 실패');
+    const need = c.request.count;
+    assert(doc2.querySelector('#story-feed').textContent.includes(D[offer.itemId].name), '의뢰 수락 안내에 전리품 이름 없음');
+    // 진행도 0/need 표시·부족 시 납품 버튼 없음
+    dbg2.showSquare(town2);
+    const feed0 = doc2.querySelector('#story-feed').textContent;
+    assert(feed0.includes(`${D[offer.itemId].name} 0/${need}`), '일지/광장 진행도 0/need 없음');
+    assert(!findChoice(doc2, '개를 건넨다'), '전리품 없이 납품 버튼 노출');
+    const objective = G2.v43Objective();
+    assert(objective.lines.some(l => l.includes('전리품 납품 의뢰') && l.includes(`${need}`)), '퀘스트 목표에 납품 의뢰 없음');
+    G2.v43RefreshQuest();
+    const reqBox = doc2.querySelector('#quest-requests').textContent;
+    assert(reqBox.includes(D[offer.itemId].name) && reqBox.includes(`0/${need}`), '퀘스트 일지 납품 의뢰 카드 누락');
+    assert(reqBox.includes('우호도') && reqBox.includes('은화'), '퀘스트 일지 보상 표시 누락');
+    // need-1개만: 여전히 납품 불가
+    for (let i = 0; i < need - 1; i++) G2.addItem(offer.itemId);
+    dbg2.showSquare(town2);
+    assert(!findChoice(doc2, '개를 건넨다'), `${need - 1}/${need}인데 납품 버튼 노출`);
+    // 다른 전리품 하나를 섞어 둔 뒤 need개 채워 납품
+    const otherLoot = Object.keys(D).find(id => /^loot-\d+$/.test(id) && id !== offer.itemId);
+    G2.addItem(otherLoot);
+    G2.addItem(offer.itemId);
+    dbg2.showSquare(town2);
+    btn = findChoice(doc2, '개를 건넨다');
+    assert(btn, '전리품 충분한데 납품 버튼 없음');
+    const goldBefore = g.gold,
+      serialBefore = c.deliverySerial;
+    btn.click();
+    assert(c.request === null, '납품 후 의뢰가 완료되지 않음');
+    assert(!g.inventory.some(s => s.id === offer.itemId), '납품한 전리품이 남아 있음');
+    assert(g.inventory.some(s => s.id === otherLoot), '관계없는 전리품이 소모됨');
+    assert(g.gold === goldBefore + offer.rewardGold, `은화 보상 오류: ${g.gold - goldBefore} vs ${offer.rewardGold}`);
+    assert(g.inventory.some(s => s.id === offer.rewardId), '장비 보상 미지급');
+    assert(c.deliveries[town2.kingdom] === 1, '왕국 납품 실적 미기록');
+    assert(c.deliverySerial === serialBefore + 1, '의뢰 순번 미증가');
+    // 중복 수령 방지: 다시 showSquare 해도 같은 의뢰의 납품 버튼이 없다
+    dbg2.showSquare(town2);
+    assert(!findChoice(doc2, '개를 건넨다'), '완료된 의뢰로 중복 납품 가능');
+    // 새 의뢰 갱신
+    assert(findChoice(doc2, '공고판 의뢰 수락'), '완료 후 새 공고판 의뢰가 갱신되지 않음');
+    assert(c.requestOffer.itemId !== offer.itemId || c.requestOffer.count !== offer.count || c.requestOffer.serial !== offer.serial, '새 의뢰가 이전 의뢰와 동일');
+    // 우호도 반영
+    assert(G2.v43StandingFor(town2.kingdom).basis.some(b => b.includes('전리품 납품 의뢰')), '왕국 우호도 근거에 납품 의뢰 없음');
+  });
+}
+
 console.log(`\n통과 ${passed} · 실패 ${failures.length}`);
 if (failures.length) {
   failures.forEach(f => console.log('  ✗ ' + f));
