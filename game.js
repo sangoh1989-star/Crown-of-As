@@ -196,6 +196,94 @@ function monsterStatsForLevel(level, mult = {}) {
     xp: Math.round((8 + 5 * L) * (mult.xp || 1))
   };
 }
+/* ===== 몬스터 4단계 등급(티어) =====
+ * 1티어 일반(Lv.1~4) · 2티어 정예(Lv.4~8) · 3티어 위험(Lv.8~13) · 4티어 재앙(Lv.12+)
+ * 경계 레벨은 인접 티어와 겹치며, 생성·스폰 시에는 1–4 / 5–8 / 9–12 / 13–30으로 나눈다.
+ * 보스(던전 보스·나르벨·수도 사건 우두머리)는 등급 배지가 '보스'로 표시된다. */
+function monsterTierForLevel(level) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  return L <= 4 ? 1 : L <= 8 ? 2 : L <= 12 ? 3 : 4;
+}
+const MONSTER_GRADE_LABELS = { 1: '일반', 2: '정예', 3: '위험', 4: '재앙', 5: '보스' };
+const MONSTER_GRADE_KEYS = {
+  일반: 'normal',
+  정예: 'elite',
+  위험: 'danger',
+  재앙: 'calamity',
+  보스: 'boss'
+};
+function monsterTierInfo(tier) {
+  return (
+    window.CROWN_WORLD?.MONSTER_TIERS?.[tier] ||
+    {
+      1: {
+        tier: 1,
+        gradeLabel: '일반',
+        title: '1티어 · 일반',
+        minLevel: 1,
+        maxLevel: 4,
+        stage: 'early',
+        stageLabel: '초반 · 변경지와 첫 번째 왕국 초입'
+      },
+      2: {
+        tier: 2,
+        gradeLabel: '정예',
+        title: '2티어 · 정예',
+        minLevel: 4,
+        maxLevel: 8,
+        stage: 'mid',
+        stageLabel: '초중반 · 깊은 숲·늪·산맥·마을 외곽'
+      },
+      3: {
+        tier: 3,
+        gradeLabel: '위험',
+        title: '3티어 · 위험',
+        minLevel: 8,
+        maxLevel: 13,
+        stage: 'late',
+        stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변'
+      },
+      4: {
+        tier: 4,
+        gradeLabel: '재앙',
+        title: '4티어 · 재앙',
+        minLevel: 12,
+        maxLevel: 30,
+        stage: 'endgame',
+        stageLabel: '후반 · 용화염 문·신들의 무덤'
+      }
+    }[tier] || {
+      tier,
+      gradeLabel: MONSTER_GRADE_LABELS[tier] || '일반',
+      title: tier + '티어 · ' + (MONSTER_GRADE_LABELS[tier] || '일반'),
+      minLevel: 1,
+      maxLevel: 30,
+      stage: 'early',
+      stageLabel: '변경지'
+    }
+  );
+}
+function monsterTierOf(enemy) {
+  const t = Number(enemy?.tier);
+  if (t >= 1 && t <= 4) return t;
+  const source = enemy?.id ? window.CROWN_WORLD?.monsters?.[enemy.id] : null;
+  if (source?.tier) return source.tier;
+  return monsterTierForLevel(enemy?.level || 1);
+}
+function monsterGradeLabelOf(enemy) {
+  if (enemy?.gradeLabel) return enemy.gradeLabel;
+  if (enemy?.isBoss) return '보스';
+  return MONSTER_GRADE_LABELS[monsterTierOf(enemy)] || '일반';
+}
+function monsterGradeKeyOf(enemy) {
+  return MONSTER_GRADE_KEYS[monsterGradeLabelOf(enemy)] || 'normal';
+}
+function monsterGradeBadgeHtml(enemy) {
+  const label = monsterGradeLabelOf(enemy),
+    key = MONSTER_GRADE_KEYS[label] || 'normal',
+    tier = monsterTierOf(enemy);
+  return `<span class="grade-badge grade-${key}" data-tier="${tier}" data-grade="${combatEsc(label)}">${combatEsc(label)}</span>`;
+}
 function xpForLevel(level) {
   return Math.round(15 * Math.pow(Math.max(1, level), 1.5) + 15);
 }
@@ -298,15 +386,34 @@ function armorMitigation(armor, enemyLevel) {
 function mitigatedDamage(rawDamage, armor, enemyLevel) {
   return Math.max(1, Math.round(rawDamage * (1 - armorMitigation(armor, enemyLevel))));
 }
-for (const [id, level, mult] of [
-  ['hare', 1, {}],
-  ['wolf', 2, {}],
-  ['goblin', 3, {}],
-  ['orc', 3, { hp: 1.1 }],
-  ['dragon', 12, { hp: 1.4, attack: 1.1 }],
-  ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }]
-])
-  Object.assign(DATA.monsters[id], { level, adaptive: false }, monsterStatsForLevel(level, mult));
+for (const [id, level, mult, category, species] of [
+  ['hare', 1, {}, '동물형', '뿔토끼'],
+  ['wolf', 2, {}, '동물형', '늑대'],
+  ['goblin', 3, {}, '고블린형', '고블린'],
+  ['orc', 3, { hp: 1.1 }, '오크형', '오크'],
+  ['dragon', 12, { hp: 1.4, attack: 1.1 }, '용족', '화염룡'],
+  ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }, '악마형', '상급 마족']
+]) {
+  const tier = id === 'demon' ? 4 : monsterTierForLevel(level),
+    info = monsterTierInfo(tier);
+  Object.assign(
+    DATA.monsters[id],
+    {
+      level,
+      adaptive: false,
+      tier,
+      gradeLabel: id === 'demon' ? '보스' : info.gradeLabel,
+      tierName: info.title,
+      minLevel: info.minLevel,
+      maxLevel: info.maxLevel,
+      stage: info.stage,
+      stageLabel: info.stageLabel,
+      category,
+      species
+    },
+    monsterStatsForLevel(level, mult)
+  );
+}
 /* ===== 명시적 훅 =====
  * campaign.js가 scene · startCombat · gainMonsterLoot의 기본 구현을 감싸 확장할 수 있게 한다.
  * 기존 전역 함수(scene(), startCombat(), gainMonsterLoot())는 그대로 호출할 수 있으며,
@@ -1105,6 +1212,7 @@ function sceneImpl(id) {
   if (game.age >= 17 && game.startedJourney && id !== 'childAfter') advanceMonth();
   game.node = id;
   applyStoryTheme();
+  resetCombatAnimState();
   combat = null;
   $('#combat-panel').classList.add('hidden');
   const feed = $('#story-feed');
@@ -1364,20 +1472,130 @@ const COMBAT_ART_THEMES = {
   cave: '수상한 동굴',
   crypt: '잊힌 왕릉 석실'
 };
-const COMBAT_ART_BY_CATEGORY = {
-  동물형: { file: 'beast.jpg', scene: '달빛 아래 강가 평원에서 검을 든 모험가와 굶주린 야수의 대치' },
-  고블린형: { file: 'goblin_orc.jpg', scene: '횃불이 비치는 폐허 돌문 앞에서 고블린 무리와 맞선 모험가' },
-  오크형: { file: 'goblin_orc.jpg', scene: '횃불이 비치는 폐허 돌문 앞에서 고블린 무리와 오크 전사의 습격' },
-  인간형: { file: 'rogue.jpg', scene: '등불이 켜진 중세 골목에서 쌍단검을 든 두건 도적과 맞선 모험가' },
-  언데드형: { file: 'undead.jpg', scene: '푸른 유령빛이 감도는 왕릉 석실에서 해골 기사와 맞선 모험가' },
-  악마형: { file: 'demon_boss.jpg', scene: '금이 간 봉인진 위에서 검은 불꽃의 대검을 든 유각 마족 군주와 맞선 모험가' },
-  용족: { file: 'dragon.jpg', scene: '용암이 흐르는 화산 암봉에서 날개를 펼친 재비늘 용과 맞선 모험가' },
-  거인형: { file: 'giant.jpg', scene: '철맥 산길에서 거대한 몽둥이를 든 거인과 맞선 모험가' },
-  구성체: { file: 'construct.jpg', scene: '횃불이 흔들리는 동굴에서 금빛 룬 핵이 빛나는 돌 골렘과 맞선 모험가' },
-  정령형: { file: 'spirit.jpg', scene: '달빛 스며드는 은잎 숲에서 청록빛 정령과 맞선 모험가' },
-  기타: { file: 'spirit.jpg', scene: '달빛 스며드는 은잎 숲에서 정체 모를 영체와 맞선 모험가' }
+// 일러스트 파일별 장면 설명(alt·fallback용)
+const COMBAT_ART_SCENES = {
+  'beast.jpg': '달빛 아래 강가 평원에서 검을 든 모험가와 굶주린 야수의 대치',
+  'goblin_scout.jpg':
+    '해 질 녘 숲길에서 낡은 단검과 가죽 차림의 고블린 정찰병·산적 무리에게 맞선 모험가',
+  'goblin_orc.jpg': '횃불이 비치는 폐허 돌문 앞에서 고블린 무리와 오크 전사의 습격',
+  'orc_gnoll.jpg':
+    '무너진 석조 성채 앞에서 쇠도끼와 방패를 든 오크 전사와 놀 사냥꾼에게 맞선 모험가',
+  'ogre_troll.jpg':
+    '황혼의 산길에서 거대한 몽둥이를 든 오우거와 돌 도끼를 든 트롤에게 맞선 모험가',
+  'gargoyle.jpg':
+    '금지된 술식의 룬이 새겨진 폐예배당에서 석조 날개를 펼친 가고일과 맞선 모험가',
+  'wyvern_drake.jpg': '화산재가 날리는 협곡을 가르며 날아드는 중형 와이번·비룡과 맞선 모험가',
+  'rogue.jpg': '등불이 켜진 중세 골목에서 쌍단검을 든 두건 도적과 맞선 모험가',
+  'undead.jpg': '푸른 유령빛이 감도는 왕릉 석실에서 해골 기사와 맞선 모험가',
+  'demon_boss.jpg': '금이 간 봉인진 위에서 검은 불꽃의 대검을 든 유각 마족 군주와 맞선 모험가',
+  'dragon.jpg': '용암이 흐르는 화산 암봉에서 날개를 펼친 재비늘 고대 드래곤과 맞선 모험가',
+  'giant.jpg': '철맥 산길에서 거대한 몽둥이를 든 거인과 맞선 모험가',
+  'construct.jpg': '횃불이 흔들리는 동굴에서 금빛 룬 핵이 빛나는 돌 골렘과 맞선 모험가',
+  'spirit.jpg': '달빛 스며드는 은잎 숲에서 청록빛 정령과 맞선 모험가'
 };
-const COMBAT_ART_FILES = [...new Set(Object.values(COMBAT_ART_BY_CATEGORY).map(art => art.file))];
+// 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
+const COMBAT_ART_BY_CATEGORY = {
+  동물형: 'beast.jpg',
+  식물형: 'beast.jpg',
+  고블린형: 'goblin_orc.jpg',
+  오크형: 'goblin_orc.jpg',
+  인간형: 'rogue.jpg',
+  언데드형: 'undead.jpg',
+  악마형: 'demon_boss.jpg',
+  용족: 'dragon.jpg',
+  거인형: 'giant.jpg',
+  구성체: 'construct.jpg',
+  정령형: 'spirit.jpg',
+  기타: 'spirit.jpg'
+};
+// 티어(등급) + 카테고리별 전투 일러스트 — 초반과 중후반·후반이 눈으로 확 구분되게 한다.
+const COMBAT_ART_BY_TIER = {
+  1: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'goblin_scout.jpg',
+    인간형: 'goblin_scout.jpg',
+    오크형: 'goblin_scout.jpg'
+  },
+  2: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'orc_gnoll.jpg',
+    오크형: 'orc_gnoll.jpg',
+    인간형: 'rogue.jpg',
+    언데드형: 'undead.jpg',
+    정령형: 'spirit.jpg',
+    구성체: 'construct.jpg'
+  },
+  3: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'orc_gnoll.jpg',
+    오크형: 'orc_gnoll.jpg',
+    인간형: 'rogue.jpg',
+    언데드형: 'undead.jpg',
+    악마형: 'demon_boss.jpg',
+    용족: 'wyvern_drake.jpg',
+    거인형: 'ogre_troll.jpg',
+    구성체: 'gargoyle.jpg',
+    정령형: 'spirit.jpg'
+  },
+  4: {
+    동물형: 'beast.jpg',
+    식물형: 'beast.jpg',
+    고블린형: 'orc_gnoll.jpg',
+    오크형: 'orc_gnoll.jpg',
+    인간형: 'rogue.jpg',
+    언데드형: 'undead.jpg',
+    악마형: 'demon_boss.jpg',
+    용족: 'dragon.jpg',
+    거인형: 'giant.jpg',
+    구성체: 'gargoyle.jpg',
+    정령형: 'spirit.jpg'
+  }
+};
+const COMBAT_ART_FILES = [
+  ...new Set([
+    ...Object.values(COMBAT_ART_BY_CATEGORY),
+    ...Object.values(COMBAT_ART_BY_TIER).flatMap(byCategory => Object.values(byCategory))
+  ])
+];
+function combatArtFor(enemy, category, tier, gradeLabel) {
+  const text = `${enemy?.name || ''} ${enemy?.species || ''} ${enemy?.label || ''}`;
+  // 최종 보스 나르벨과 악마급 적은 마족 군주 일러스트
+  if (enemy?.id === 'demon' || category === '악마형') return 'demon_boss.jpg';
+  // 용족: 새끼·유체·아종(와이번·비룡·드레이크)은 중형 wyvern_drake.jpg,
+  // 고대 드래곤·화염룡·히드라·키메라·스핑크스는 dragon.jpg
+  if (category === '용족') {
+    const draconicLegend = /고대 드래곤|화염룡|히드라|키메라|스핑크스/.test(text);
+    const youngDrake = /새끼|유체|아종|와이번|비룡|드레이크/.test(text);
+    if (tier >= 4 && draconicLegend) return 'dragon.jpg';
+    if (tier >= 4 && !youngDrake) return 'dragon.jpg';
+    if (youngDrake) return 'wyvern_drake.jpg';
+    return tier >= 4 ? 'dragon.jpg' : 'wyvern_drake.jpg';
+  }
+  // 3티어 위험: 오우거·트롤(거인형) → ogre_troll.jpg, 가고일·골렘(구성체) → gargoyle.jpg
+  if (tier === 3 && category === '거인형') return 'ogre_troll.jpg';
+  if (tier === 3 && category === '구성체') return 'gargoyle.jpg';
+  if (tier >= 4) {
+    if (category === '거인형') return 'giant.jpg';
+    if (category === '구성체') return 'gargoyle.jpg';
+  }
+  // 보스(던전 보스 등)는 이름·종족으로 유추되는 유형의 일러스트를 쓴다
+  if (gradeLabel === '보스') {
+    if (/가고일|골렘|파수자|룬/.test(text)) return 'gargoyle.jpg';
+    if (/오크|고블린|놀/.test(text)) return 'orc_gnoll.jpg';
+    if (/용|와이번|비룡/.test(text)) return tier >= 4 ? 'dragon.jpg' : 'wyvern_drake.jpg';
+    if (/거인|트롤|오우거/.test(text)) return 'giant.jpg';
+    if (/악마|마족|지옥/.test(text)) return 'demon_boss.jpg';
+    if (/망령|해골|구울|리치|언데드/.test(text)) return 'undead.jpg';
+  }
+  return (
+    COMBAT_ART_BY_TIER[tier]?.[category] ||
+    COMBAT_ART_BY_CATEGORY[category] ||
+    COMBAT_ART_BY_CATEGORY['기타']
+  );
+}
 const WEAPON_STAGE_LABELS = {
   sword: '검',
   dao: '도',
@@ -1393,18 +1611,26 @@ const WEAPON_STAGE_LABELS = {
 };
 const COMBAT_STAGE_ANIM_CLASSES = [
   'is-attack',
+  'is-skill',
   'is-cast',
   'is-critical',
   'is-hit',
   'is-guard',
   'is-evade',
   'is-missed',
-  'is-enemy-turn'
+  'is-enemy-turn',
+  'is-enemy-hit',
+  'is-defeated'
 ];
 let combatStageTimer = null,
   combatArtPreloaded = false,
   lastCombatAction = null,
-  combatCompactLog = false;
+  combatCompactLog = false,
+  combatBusy = false,
+  combatSequenceToken = 0,
+  combatSequenceTimers = [],
+  combatClassTimers = new Map(),
+  combatHpHold = null;
 function combatEsc(value) {
   return String(value ?? '').replace(
     /[&<>"']/g,
@@ -1428,18 +1654,51 @@ function weaponFamilyOf(item) {
   if (/도/.test(text)) return 'dao';
   return 'sword';
 }
+const HERO_WEAPON_ART_DIR = 'assets/combat/player/';
+const HERO_WEAPON_ART_BY_FAMILY = {
+  sword: 'player_sword.jpg',
+  dao: 'player_sword.jpg',
+  greatsword: 'player_sword.jpg',
+  axe: 'player_axe.jpg',
+  hammer: 'player_axe.jpg',
+  mace: 'player_axe.jpg',
+  spear: 'player_spear.jpg',
+  bow: 'player_bow.jpg',
+  dagger: 'player_dagger.jpg',
+  staff: 'player_staff.jpg',
+  wand: 'player_staff.jpg'
+};
+const HERO_WEAPON_ART_FILES = [
+  'player_sword.jpg',
+  'player_axe.jpg',
+  'player_spear.jpg',
+  'player_bow.jpg',
+  'player_dagger.jpg',
+  'player_staff.jpg',
+  'player_unarmed.jpg'
+];
+const COMBAT_HIT_IMAGES = {
+  slash: 'assets/fx/hit_slash.webp',
+  claw: 'assets/fx/hit_claw.webp',
+  magic: 'assets/fx/hit_magic.webp',
+  crit: 'assets/fx/hit_crit.webp'
+};
 function heroStageProfile() {
   const race = game?.race && DATA.races?.[game.race] ? game.race : 'human';
   const weapon = equippedItem('weapon'),
     shield = equippedItem('shield'),
     armor = equippedItem('armor'),
     helmet = equippedItem('helmet'),
-    family = weaponFamilyOf(weapon);
+    hasWeapon = Boolean(weapon),
+    family = hasWeapon ? weaponFamilyOf(weapon) : 'unarmed',
+    weaponArtFile = hasWeapon ? HERO_WEAPON_ART_BY_FAMILY[family] || 'player_sword.jpg' : 'player_unarmed.jpg';
   return {
     race,
     raceName: DATA.races?.[race]?.name || '여행자',
     family,
-    weaponLabel: WEAPON_STAGE_LABELS[family] || '무기',
+    weaponLabel: hasWeapon ? WEAPON_STAGE_LABELS[family] || '무기' : '맨손',
+    weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}`,
+    weaponArtKey: weaponArtFile.replace('.jpg', ''),
     shield: !!shield,
     heavyArmor: armor?.armorClass === '중갑',
     heavyHelmet: helmet?.armorClass === '중갑'
@@ -1452,26 +1711,40 @@ function guessEnemyCategory(enemy) {
   const text = `${enemy.id || ''} ${enemy.species || ''} ${enemy.name || ''} ${enemy.label || ''}`;
   if (enemy.id === 'caveBoss') return /망령|왕릉|해골|기사/.test(text) ? '언데드형' : '구성체';
   if (enemy.id === 'demon' || /나르벨|마족|악마|임프|서큐버스|지옥/.test(text)) return '악마형';
-  if (enemy.id === 'dragon' || /와이번|드래곤|그리핀|바실리스크|용|히드라|만티코어|키메라/.test(text))
+  if (enemy.id === 'dragon' || /와이번|드래곤|비룡|그리핀|바실리스크|용(?!병)|룡|히드라|만티코어|키메라|스핑크스/.test(text))
     return '용족';
   if (enemy.id === 'orc' || /오크/.test(text)) return '오크형';
-  if (enemy.id === 'goblin' || /고블린|코볼트|놀/.test(text)) return '고블린형';
-  if (enemy.id === 'hare' || enemy.id === 'wolf' || /토끼|늑대|동물|멧돼지|곰|여우|거미|박쥐|전갈|들개|표범/.test(text))
+  if (enemy.id === 'goblin' || /고블린|코볼트|놀|도깨비/.test(text)) return '고블린형';
+  if (enemy.id === 'hare' || enemy.id === 'wolf' || /토끼|늑대|동물|멧돼지|곰|여우|거미|박쥐|전갈|들개|표범|슬라임|문어/.test(text))
     return '동물형';
+  if (/만드라고라|식인 식물|버섯/.test(text)) return '식물형';
   if (/언데드|망령|해골|구울|유령|좀비|리치|미라|듀라한/.test(text)) return '언데드형';
   if (/정령/.test(text)) return '정령형';
-  if (/골렘|가고일|구성체|파수자/.test(text)) return '구성체';
-  if (/거인|오우거|트롤|사이클롭스/.test(text)) return '거인형';
-  if (/도적|산적|인간|용병|광신도|소매치기/.test(text)) return '인간형';
+  if (/골렘|가고일|구성체|파수자|룬 수호자/.test(text)) return '구성체';
+  if (/거인|오우거|트롤|사이클롭스|미노타우로스/.test(text)) return '거인형';
+  if (/도적|산적|인간|용병|광신도|소매치기|암살자|밀수꾼/.test(text)) return '인간형';
   return '기타';
 }
 function enemyStageProfile(enemy) {
   const name = enemy?.name || '괴물',
     label = enemy?.label || '',
     category = guessEnemyCategory(enemy),
+    tier = monsterTierOf(enemy),
+    gradeLabel = monsterGradeLabelOf(enemy),
+    gradeKey = MONSTER_GRADE_KEYS[gradeLabel] || 'normal',
     isBoss = !!(enemy?.isBoss || enemy?.id === 'demon' || /나르벨|보스/.test(`${name} ${label}`)),
-    isRare = !!(enemy?.isRare || /희귀/.test(`${name} ${label}`));
-  return { category, name, isBoss, isRare };
+    isRare = !!(enemy?.isRare || /희귀/.test(`${name} ${label}`)),
+    artFile = combatArtFor(enemy, category, tier, gradeLabel);
+  return {
+    category,
+    name,
+    tier,
+    gradeLabel,
+    gradeKey,
+    isBoss,
+    isRare,
+    art: { file: artFile, scene: COMBAT_ART_SCENES[artFile] || COMBAT_ART_SCENES['spirit.jpg'] }
+  };
 }
 function combatBackdropKey() {
   const dungeon = game?.campaign?.dungeon;
@@ -1484,7 +1757,7 @@ function combatBackdropKey() {
 }
 function combatStageSignature(enemies) {
   const hero = heroStageProfile(),
-    parts = [combatBackdropKey(), hero.race, hero.family, hero.shield ? 1 : 0];
+    parts = [combatBackdropKey(), hero.race, hero.family, hero.weaponArt, hero.shield ? 1 : 0];
   for (const enemy of enemies) {
     const prof = enemyStageProfile(enemy);
     parts.push(
@@ -1492,6 +1765,9 @@ function combatStageSignature(enemies) {
         enemy.id || enemy.name || '',
         prof.category,
         prof.name,
+        prof.tier,
+        prof.gradeLabel,
+        prof.art.file,
         prof.isBoss ? 1 : 0,
         prof.isRare ? 1 : 0,
         (enemy.hp ?? 1) > 0 ? 1 : 0
@@ -1504,24 +1780,47 @@ function buildCombatStage(enemies) {
   const hero = heroStageProfile(),
     main = enemies[0] || combat,
     prof = enemyStageProfile(main),
-    art = COMBAT_ART_BY_CATEGORY[prof.category] || COMBAT_ART_BY_CATEGORY['기타'],
+    art = prof.art,
     backdropLabel = COMBAT_ART_THEMES[combatBackdropKey()] || COMBAT_ART_THEMES.river,
     heroName = game?.name || '여행자',
     enemyTitle = `${prof.name}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''}`,
     heroTag = `${heroName} · ${hero.raceName} · ${hero.weaponLabel}${hero.shield ? ' · 방패' : ''}`,
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
-    alt = `${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category}) 적과 겨루는 장면. 배경: ${backdropLabel}.`,
+    gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
+    alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category}) 적과 겨루는 장면. 배경: ${backdropLabel}.`,
     src = `${COMBAT_ART_DIR}${art.file}`,
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-slash"></span><span class="fx-cast"></span><span class="fx-shield"></span><span class="fx-hit"></span><span class="fx-burst"></span></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${combatEsc(enemyTag)}</span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
     isBoss: prof.isBoss,
     isRare: prof.isRare,
+    tier: prof.tier,
+    gradeLabel: prof.gradeLabel,
     ariaLabel: `${josa(heroName, '와/과')} ${enemyTitle}의 전투 장면`,
     alt
   };
 }
+function updateCombatStageArtBox() {
+  /* object-fit: contain으로 가운데 그려지는 일러스트의 실제 영역을 CSS 변수로 넘겨 이펙트·숫자를 그림 안에 맞춘다. */
+  const stage = $('#combat-stage');
+  if (!stage) return;
+  const img = stage.querySelector('.combat-stage-art');
+  const sw = stage.clientWidth,
+    sh = stage.clientHeight;
+  if (!img || !sw || !sh) return;
+  const nw = img.naturalWidth || 16,
+    nh = img.naturalHeight || 9;
+  let dw = sw,
+    dh = sh;
+  if (sw / sh > nw / nh) dw = (sh * nw) / nh;
+  else dh = (sw * nh) / nw;
+  stage.style.setProperty('--art-l', ((sw - dw) / 2 / sw).toFixed(4));
+  stage.style.setProperty('--art-t', ((sh - dh) / 2 / sh).toFixed(4));
+  stage.style.setProperty('--art-w', (dw / sw).toFixed(4));
+  stage.style.setProperty('--art-h', (dh / sh).toFixed(4));
+}
+window.addEventListener('resize', () => updateCombatStageArtBox());
 function syncCombatStage(force = false) {
   const stage = $('#combat-stage');
   if (!stage || !combat) return;
@@ -1533,23 +1832,30 @@ function syncCombatStage(force = false) {
   stage.dataset.sig = sig;
   const built = buildCombatStage(enemies);
   stage.dataset.art = built.file;
+  stage.dataset.tier = String(built.tier);
+  stage.dataset.grade = built.gradeLabel;
   stage.classList.toggle('is-boss', built.isBoss);
   stage.classList.toggle('is-rare', built.isRare);
   stage.classList.toggle('is-pack', enemies.length > 1);
   stage.classList.remove('is-fallback');
   for (const cls of COMBAT_STAGE_ANIM_CLASSES) stage.classList.remove(cls);
+  for (const id of combatClassTimers.values()) clearTimeout(id);
+  combatClassTimers.clear();
   stage.setAttribute('aria-label', built.ariaLabel);
   stage.innerHTML = built.html;
   const img = stage.querySelector('.combat-stage-art');
   if (img) {
     const fallback = () => stage.classList.add('is-fallback');
     img.addEventListener('error', fallback);
+    img.addEventListener('load', updateCombatStageArtBox);
     if (img.complete && img.naturalWidth === 0) fallback();
   }
+  updateCombatStageArtBox();
 }
 function combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed }) {
   const classes = [];
   if (action === 'defend') classes.push('is-guard');
+  else if (action === 'skill') classes.push('is-skill');
   else if (spell) classes.push('is-cast');
   else classes.push('is-attack');
   if (action !== 'defend' && !didHit) classes.push('is-missed');
@@ -1559,17 +1865,156 @@ function combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvad
   if (enemyActed) classes.push('is-enemy-turn');
   return classes;
 }
-function playCombatAnimation(classes) {
+/* 0.4.6 — 모션 줄이기(OS 설정 또는 설정 창 토글)이면 시퀀스를 즉시 실행하고 연출을 건너뛴다. */
+function combatMotionReduced() {
+  return !!(
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
+    document.body.classList.contains('reduce-motion')
+  );
+}
+function setStageAnimClass(cls, duration = 560) {
+  const stage = $('#combat-stage');
+  if (!stage || !COMBAT_STAGE_ANIM_CLASSES.includes(cls) || combatMotionReduced()) return;
+  stage.classList.remove(cls);
+  void stage.offsetWidth;
+  stage.classList.add(cls);
+  const prev = combatClassTimers.get(cls);
+  if (prev) clearTimeout(prev);
+  combatClassTimers.set(
+    cls,
+    setTimeout(() => {
+      $('#combat-stage')?.classList.remove(cls);
+      combatClassTimers.delete(cls);
+    }, duration)
+  );
+}
+function clearStageAnimClasses() {
+  const stage = $('#combat-stage');
+  if (stage) for (const cls of COMBAT_STAGE_ANIM_CLASSES) stage.classList.remove(cls);
+  for (const id of combatClassTimers.values()) clearTimeout(id);
+  combatClassTimers.clear();
+  clearTimeout(combatStageTimer);
+}
+function playCombatAnimation(classes, duration = 620) {
   const stage = $('#combat-stage');
   if (!stage || !classes?.length || !combat) return;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  if (combatMotionReduced()) return;
   clearTimeout(combatStageTimer);
   for (const cls of COMBAT_STAGE_ANIM_CLASSES) stage.classList.remove(cls);
   void stage.offsetWidth;
   for (const cls of classes) stage.classList.add(cls);
   combatStageTimer = setTimeout(() => {
     for (const cls of classes) stage.classList.remove(cls);
-  }, 660);
+  }, duration);
+}
+function combatFloatLayer() {
+  const stage = $('#combat-stage');
+  if (!stage) return null;
+  let layer = stage.querySelector('.combat-stage-floaters');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.className = 'combat-stage-floaters';
+    layer.setAttribute('aria-hidden', 'true');
+    stage.append(layer);
+  }
+  return layer;
+}
+function spawnCombatFloater(text, opts = {}) {
+  if (!text || combatMotionReduced()) return;
+  const layer = combatFloatLayer();
+  if (!layer) return;
+  const node = document.createElement('span');
+  const side = opts.side === 'player' ? 'player' : 'enemy';
+  node.className = `combat-floater floater-${side} floater-${opts.kind || 'damage'}`;
+  node.textContent = text;
+  node.style.setProperty('--fx-jitter', `${(Math.random() * 12 - 6).toFixed(1)}px`);
+  layer.append(node);
+  while (layer.children.length > 6) layer.firstElementChild.remove();
+  setTimeout(() => node.remove(), 1050);
+}
+function spawnCombatHitImage(kind, opts = {}) {
+  if (combatMotionReduced()) return;
+  const stage = $('#combat-stage'),
+    layer = stage?.querySelector('.combat-stage-hits');
+  if (!layer) return;
+  const key = COMBAT_HIT_IMAGES[kind] ? kind : 'slash',
+    side = opts.side === 'player' ? 'player' : 'enemy';
+  const node = document.createElement('img');
+  node.className = `combat-hitimg hitimg-${key} side-${side}`;
+  node.src = COMBAT_HIT_IMAGES[key];
+  node.alt = '';
+  node.draggable = false;
+  node.setAttribute('aria-hidden', 'true');
+  node.style.setProperty('--fx-jitter', `${(Math.random() * 10 - 5).toFixed(1)}px`);
+  node.style.setProperty('--hit-rot', `${(Math.random() * 14 - 7).toFixed(1)}deg`);
+  layer.append(node);
+  while (layer.children.length > 4) layer.firstElementChild.remove();
+  setTimeout(() => node.remove(), 700);
+}
+function pulseCombatHud(selector, cls, duration = 460) {
+  const node = $(selector);
+  if (!node || combatMotionReduced()) return;
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+  clearTimeout(node['_combatPulseTimer']);
+  node['_combatPulseTimer'] = setTimeout(() => node.classList.remove(cls), duration);
+}
+function setCombatBusy(busy) {
+  combatBusy = busy;
+  const panel = $('#combat-panel');
+  if (!panel) return;
+  panel.classList.toggle('is-animating', busy);
+  panel.querySelectorAll('.choices > .choice-button').forEach(btn => {
+    if (busy) {
+      if (!btn.disabled) {
+        btn.disabled = true;
+        btn.dataset.animLocked = '1';
+      }
+    } else if (btn.dataset.animLocked) {
+      btn.disabled = false;
+      delete btn.dataset.animLocked;
+    }
+  });
+}
+function resetCombatAnimState() {
+  combatSequenceToken++;
+  for (const id of combatSequenceTimers) clearTimeout(id);
+  combatSequenceTimers = [];
+  combatHpHold = null;
+  clearStageAnimClasses();
+  setCombatBusy(false);
+}
+/* 한 턴의 연출 순서를 예약한다. 모션 줄이기면 모두 즉시 실행되어 기존처럼 한 번에 끝난다. */
+function startCombatSequence() {
+  combatSequenceToken++;
+  const token = combatSequenceToken;
+  for (const id of combatSequenceTimers) clearTimeout(id);
+  combatSequenceTimers = [];
+  clearStageAnimClasses();
+  setCombatBusy(true);
+  const reduced = combatMotionReduced();
+  const at = (delay, fn) => {
+    if (token !== combatSequenceToken) return;
+    if (reduced) {
+      fn();
+      return;
+    }
+    const id = setTimeout(() => {
+      if (token === combatSequenceToken) fn();
+    }, Math.max(0, delay));
+    combatSequenceTimers.push(id);
+  };
+  const finish = fn => {
+    if (token !== combatSequenceToken) return;
+    for (const id of combatSequenceTimers) clearTimeout(id);
+    combatSequenceTimers = [];
+    clearStageAnimClasses();
+    combatHpHold = null;
+    setCombatBusy(false);
+    fn?.();
+  };
+  return { at, finish };
 }
 function preloadCombatArt() {
   if (combatArtPreloaded) return;
@@ -1578,11 +2023,20 @@ function preloadCombatArt() {
     const img = new Image();
     img.src = `${COMBAT_ART_DIR}${file}`;
   }
+  for (const file of HERO_WEAPON_ART_FILES) {
+    const img = new Image();
+    img.src = `${HERO_WEAPON_ART_DIR}${file}`;
+  }
+  for (const src of Object.values(COMBAT_HIT_IMAGES)) {
+    const img = new Image();
+    img.src = src;
+  }
 }
 function startCombat(monsterId, label, after, opening = null) {
   return (GAME_HOOKS.startCombat || startCombatImpl)(monsterId, label, after, opening);
 }
 function startCombatImpl(monsterId, label, after, opening = null) {
+  resetCombatAnimState();
   const m = DATA.monsters[monsterId],
     level = m.level || game.level,
     scale = m.adaptive === false ? 1 : adaptiveScale(level),
@@ -1611,7 +2065,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
       { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기';
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
-  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="insight"><span class="choice-number">◉</span><span class="choice-copy"><strong>심안으로 허점을 본다</strong><small id="insight-preview">전투당 1회 · 이번 전투 명중 +10%p · 치명타 +5%p · 상대의 허점을 꿰뚫는다</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
+  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="insight"><span class="choice-number">◉</span><span class="choice-copy"><strong>심안으로 허점을 본다</strong><small id="insight-preview">전투당 1회 · 이번 전투 명중 +10%p · 치명타 +5%p · 상대의 허점을 꿰뚫는다</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
   panel.querySelector('#attack').onclick = () => combatTurn('attack');
   panel.querySelector('#defend').onclick = () => combatTurn('defend');
   panel.querySelector('#skill').onclick = () => combatTurn('skill');
@@ -1683,7 +2137,7 @@ function renderCombatMeters() {
       const node = $(selector);
       if (node) node.style.width = `${Math.max(0, Math.min(100, value))}%`;
     };
-  set('#combat-player-hp-text', `${game.hp}/${game.maxHp}`);
+  set('#combat-player-hp-text', `${combatHpHold ?? game.hp}/${game.maxHp}`);
   set('#combat-player-mp-text', `${game.mp}/${game.maxMp}`);
   set(
     '#combat-enemy-text',
@@ -1691,7 +2145,7 @@ function renderCombatMeters() {
       ? `${combat.pack.filter(enemy => enemy.hp > 0).length}마리 남음 · ${Math.max(0, combat.hp)}/${combat.maxHp}`
       : `${Math.max(0, combat.hp)}/${combat.maxHp}`
   );
-  bar('#combat-player-hp', (game.hp / game.maxHp) * 100);
+  bar('#combat-player-hp', ((combatHpHold ?? game.hp) / game.maxHp) * 100);
   bar('#combat-player-mp', (game.mp / game.maxMp) * 100);
   bar('#combat-enemy-hp', (combat.hp / combat.maxHp) * 100);
   syncCombatStage();
@@ -1807,8 +2261,9 @@ function compactCombatLines(text) {
     .join('\n');
 }
 function combatTurn(action) {
-  if (!combat) return;
-  const c = combat,
+  if (!combat || combatBusy) return;
+  const hpBeforeTurn = game.hp,
+    c = combat,
     enemyLevel = c.level || game.level;
   if (action === 'flee') {
     const baseChance =
@@ -1826,6 +2281,7 @@ function combatTurn(action) {
           '%)',
         'system'
       );
+      resetCombatAnimState();
       combat = null;
       $('#combat-panel').classList.add('hidden');
       scene(
@@ -1907,7 +2363,8 @@ function combatTurn(action) {
     didCrit = false,
     didEvade = false,
     tookDamage = false,
-    enemyActed = false;
+    enemyActed = false,
+    dealtDamage = 0;
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
       critical = Math.random() * 100 < derived.critical + (c.insightOpen ? 5 : 0),
@@ -1935,6 +2392,7 @@ function combatTurn(action) {
         action === 'skill' ? Math.max(1, Math.floor(afterDefense * 1.3 * diceMultiplier)) : ordinaryDamage;
     didHit = true;
     didCrit = critical;
+    dealtDamage = damage;
     applyCombatDamage(damage);
     log(
       combat.name +
@@ -1966,98 +2424,71 @@ function combatTurn(action) {
     );
   } else if (action !== 'defend')
     log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
-  if (combat.hp <= 0) {
-    const won = combat,
-      loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
-      coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1),
-      coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
-    game.gold += coins;
-    const xpFactor = xpLevelFactor(won.level || game.level, game.level),
-      xpGain = Math.max(1, Math.round(won.xp * xpFactor));
-    gainXp(xpGain);
-    combat = null;
-    $('#combat-panel').classList.add('hidden');
-    if (won.after.startsWith('ending'))
-      ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
-    else scene(won.after);
-    log(
-      won.name +
-        ' 처치 보상 — 경험치 ' +
-        xpGain +
-        (xpFactor !== 1 ? ' (레벨 차 보정 ×' + xpFactor.toFixed(1) + ')' : '') +
-        (won.scale > 1 ? ' (적응형 강화 ×' + won.scale.toFixed(2) + ' 비례)' : '') +
-        ' 획득 · 전리품: ' +
-        (loot.length ? loot.join(' · ') : '없음') +
-        ' · ' +
-        (coins ? '은화 ' + coins + '닢' : '은화 없음'),
-      'system'
-    );
-    return;
+  /* ---------- 0.4.6 전투 모션: 계산된 결과를 비트별로 나누어 연출한다 ----------
+     플레이어 공격(약 520~620ms) → 적 피격 → 적 공격(약 500ms) → 플레이어 피격 → (승리/패배/해제)
+     연출이 도는 동안에는 버튼을 잠가 두 번 눌러도 같은 턴이 두 번 처리되지 않는다. */
+  const won = combat.hp <= 0 ? combat : null;
+  const kind = action === 'defend' ? 'guard' : action === 'skill' ? 'skill' : spell ? 'spell' : 'attack';
+  const impactAt = { attack: 210, skill: 250, spell: 300, guard: 0 }[kind];
+  const playerBeatEnd = { attack: 520, skill: 560, spell: 620, guard: 440 }[kind];
+  const enemyHits = [];
+  let noCounter = false;
+  if (!won) {
+    if (combat.freeTurns > 0) {
+      combat.freeTurns--;
+      log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 막혔습니다.', 'system');
+      noCounter = true;
+    } else {
+      const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat];
+      for (let i = 0; i < attackers.length; i++) {
+        const enemy = attackers[i],
+          eLevel = enemy.level || enemyLevel,
+          enemyDie = i === 0 ? monsterDie : 1 + Math.floor(Math.random() * 9),
+          enemyHasAdvantage = enemyDie > playerDie,
+          enemyBonus = Math.abs(playerDie - enemyDie) * 0.05,
+          incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1),
+          reducedDamage = mitigatedDamage(incoming, armor, eLevel),
+          damage =
+            action === 'defend'
+              ? Math.random() < 0.2
+                ? 0
+                : Math.max(1, Math.ceil(reducedDamage * 0.2))
+              : Math.random() * 100 < derived.evasion
+                ? 0
+                : reducedDamage;
+        game.hp -= damage;
+        enemyActed = true;
+        enemyHits.push({ name: enemy.name, damage, guarded: action === 'defend' });
+        if (damage) tookDamage = true;
+        else if (action !== 'defend') didEvade = true;
+        if (action === 'defend' && !damage)
+          log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다. (20%)', 'system');
+        else if (damage)
+          log(
+            enemy.name +
+              '의 공격에 ' +
+              damage +
+              ' 피해를 입었습니다. (방어력 ' +
+              armor +
+              '로 ' +
+              Math.round(armorMitigation(armor, eLevel) * 100) +
+              '% 감소 · d9 보정 ' +
+              (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
+              (action === 'defend' ? ' · 피해 20%만 받음' : '') +
+              ')',
+            'system'
+          );
+        else
+          log(
+            enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)',
+            'system'
+          );
+        if (game.hp <= 0) break;
+      }
+    }
   }
-  if (combat.freeTurns > 0) {
-    combat.freeTurns--;
-    log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 막혔습니다.', 'system');
-    renderCombatMeters();
-    render();
-    playCombatAnimation(
-      combatAnimClasses({
-        action,
-        spell,
-        didHit,
-        didCrit,
-        tookDamage: false,
-        didEvade: false,
-        enemyActed: false
-      })
-    );
-    return;
-  }
-  const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat];
-  for (let i = 0; i < attackers.length; i++) {
-    const enemy = attackers[i],
-      eLevel = enemy.level || enemyLevel,
-      enemyDie = i === 0 ? monsterDie : 1 + Math.floor(Math.random() * 9),
-      enemyHasAdvantage = enemyDie > playerDie,
-      enemyBonus = Math.abs(playerDie - enemyDie) * 0.05,
-      incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1),
-      reducedDamage = mitigatedDamage(incoming, armor, eLevel),
-      damage =
-        action === 'defend'
-          ? Math.random() < 0.2
-            ? 0
-            : Math.max(1, Math.ceil(reducedDamage * 0.2))
-          : Math.random() * 100 < derived.evasion
-            ? 0
-            : reducedDamage;
-    game.hp -= damage;
-    enemyActed = true;
-    if (damage) tookDamage = true;
-    else if (action !== 'defend') didEvade = true;
-    if (action === 'defend' && !damage)
-      log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다. (20%)', 'system');
-    else if (damage)
-      log(
-        enemy.name +
-          '의 공격에 ' +
-          damage +
-          ' 피해를 입었습니다. (방어력 ' +
-          armor +
-          '로 ' +
-          Math.round(armorMitigation(armor, eLevel) * 100) +
-          '% 감소 · d9 보정 ' +
-          (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
-          (action === 'defend' ? ' · 피해 20%만 받음' : '') +
-          ')',
-        'system'
-      );
-    else
-      log(
-        enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)',
-        'system'
-      );
-    if (game.hp <= 0) break;
-  }
-  if (game.hp <= 0) {
+  const playerDied = !won && game.hp <= 0;
+  if (playerDied) {
     game.hp = 1;
     const loss = Math.min(game.gold, Math.max(2, Math.ceil(game.gold * 0.1)));
     log(
@@ -2067,18 +2498,137 @@ function combatTurn(action) {
       'system'
     );
     game.gold -= loss;
-    combat = null;
-    $('#combat-panel').classList.add('hidden');
-    scene('death-return');
-    render();
+  }
+
+  const seq = startCombatSequence();
+  /* 내 생명력 막대는 적 공격이 적중하는 순간에 줄어들도록, 그 전까지는 턴 시작 시점(회복분 포함)의 값을 보여 준다. */
+  combatHpHold = Math.min(game.maxHp, hpBeforeTurn + (regenHp || 0));
+  const playerActionClass = {
+    attack: 'is-attack',
+    skill: 'is-skill',
+    spell: 'is-cast',
+    guard: 'is-guard'
+  }[kind];
+  const hasRegen = regenHp > 0 || regenMp > 0;
+
+  /* 비트 1 — 플레이어 행동 */
+  seq.at(0, () => {
+    if (hasRegen) {
+      renderCombatMeters();
+      render();
+      spawnCombatFloater(`+${regenHp || regenMp}`, { side: 'player', kind: 'heal' });
+    }
+    setStageAnimClass(playerActionClass, playerBeatEnd + 40);
+  });
+
+  if (kind !== 'guard') {
+    seq.at(impactAt, () => {
+      renderCombatMeters();
+      render();
+      if (didHit) {
+        const hitKind = didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'damage',
+          // 0.4.7 — 섬광 대신 타격에 어울리는 잉크화 타격 그림을 대상 위에 겹쳐 넣는다.
+          impactKind = didCrit ? 'crit' : kind === 'spell' ? 'magic' : 'slash';
+        setStageAnimClass('is-enemy-hit', 420);
+        if (didCrit) setStageAnimClass('is-critical', 460);
+        spawnCombatHitImage(impactKind, { side: 'enemy' });
+        spawnCombatFloater((didCrit ? '치명타 -' : '-') + dealtDamage, { side: 'enemy', kind: hitKind });
+        pulseCombatHud('.combat-enemy-meter', 'is-hurt', 460);
+      } else {
+        setStageAnimClass('is-missed', 420);
+        spawnCombatFloater('빗나감', { side: 'enemy', kind: 'miss' });
+      }
+    });
+  }
+
+  /* 적 처치: 잠깐의 쓰러짐 연출 뒤 보상·장면 전환 */
+  if (won) {
+    seq.at(impactAt + 200, () => setStageAnimClass('is-defeated', 760));
+    seq.at(impactAt + 200 + 640, () =>
+      seq.finish(() => {
+        const loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
+          wonTierForGold = monsterTierOf(won),
+          tierGoldMult = 1 + 0.12 * (wonTierForGold - 1),
+          coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1) * tierGoldMult,
+          coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
+        game.gold += coins;
+        const xpFactor = xpLevelFactor(won.level || game.level, game.level),
+          xpGain = Math.max(1, Math.round(won.xp * xpFactor));
+        gainXp(xpGain);
+        combat = null;
+        $('#combat-panel').classList.add('hidden');
+        if (won.after.startsWith('ending'))
+          ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
+        else scene(won.after);
+        log(
+          won.name +
+            ' 처치 보상 — 경험치 ' +
+            xpGain +
+            (xpFactor !== 1 ? ' (레벨 차 보정 ×' + xpFactor.toFixed(1) + ')' : '') +
+            (won.scale > 1 ? ' (적응형 강화 ×' + won.scale.toFixed(2) + ' 비례)' : '') +
+            ' 획득 · 전리품: ' +
+            (loot.length ? loot.join(' · ') : '없음') +
+            ' · ' +
+            (coins ? '은화 ' + coins + '닢' : '은화 없음'),
+          'system'
+        );
+      })
+    );
     return;
   }
-  renderCombatMeters();
-  render();
-  playCombatAnimation(
-    combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed })
+
+  /* 막힌 반격: 플레이어 비트만 마치고 끝 */
+  if (noCounter) {
+    seq.at(playerBeatEnd, () =>
+      seq.finish(() => {
+        renderCombatMeters();
+        render();
+      })
+    );
+    return;
+  }
+
+  /* 비트 2 — 적 공격과 플레이어 피격 */
+  const enemyBeatStart = playerBeatEnd;
+  const enemyImpactAt = enemyBeatStart + 170;
+  seq.at(enemyBeatStart, () => setStageAnimClass('is-enemy-turn', 430));
+  enemyHits.forEach((hit, i) => {
+    seq.at(enemyImpactAt + i * 90, () => {
+      if (i === 0) combatHpHold = null;
+      renderCombatMeters();
+      render();
+      if (hit.damage > 0) {
+        setStageAnimClass('is-hit', 470);
+        spawnCombatHitImage('claw', { side: 'player' });
+        spawnCombatFloater((hit.guarded ? '방어 -' : '-') + hit.damage, {
+          side: 'player',
+          kind: hit.guarded ? 'guard' : 'damage'
+        });
+        pulseCombatHud('.combat-player-vitals', 'is-hurt', 480);
+      } else if (hit.guarded) {
+        setStageAnimClass('is-guard', 440);
+        spawnCombatFloater('완전 방어', { side: 'player', kind: 'guard' });
+      } else {
+        setStageAnimClass('is-evade', 420);
+        spawnCombatFloater('회피', { side: 'player', kind: 'miss' });
+      }
+    });
+  });
+  const lastImpact = enemyImpactAt + Math.max(0, enemyHits.length - 1) * 90;
+  seq.at(lastImpact + 330, () =>
+    seq.finish(() => {
+      renderCombatMeters();
+      render();
+      if (playerDied) {
+        combat = null;
+        $('#combat-panel').classList.add('hidden');
+        scene('death-return');
+        render();
+      }
+    })
   );
 }
+
 const ENDING_TEXTS = {
   seal: '당신은 은빛 고리를 봉인의 심장 — 잿빛 심장에 바칩니다. ‘만물의 현자’라 불리던 선대 에하드가 그러했듯, 드래곤의 알은 다시 깊은 잠에 듭니다. 별은 다시 빛나고 용화염 문은 굳게 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다.',
   oath: '당신은 500년 전의 오해를 풀고, 재비늘 용의 맹세와 펠쿠노스의 옛 불꽃으로 ‘용화염 문’을 엽니다. 드라고니아 — 페르소스를 잇는 옛 왕도에 인간·요정·드워프 세 왕국의 사절이 다시 모입니다. 세 왕국은 에하드의 흔적을 나누어 품고, 잿빛 심장 앞에 어깨를 나란히 섭니다. 500년 만의 서약이 새로운 시대의 첫 장을 열었습니다.',
@@ -2609,6 +3159,7 @@ function loadSavedGame(payload = null) {
     if (!data) throw new Error('저장 자료를 읽을 수 없습니다.');
     // 읽어 온 객체를 직접 고치지 않도록 복제한 뒤 예전 저장 형식을 보정한다.
     game = upgradeSavedCharacter(JSON.parse(JSON.stringify(data.game)));
+    resetCombatAnimState();
     combat = null;
     $('#hero').classList.add('hidden');
     $('#setup').classList.add('hidden');
@@ -2669,6 +3220,7 @@ function reset() {
     .querySelectorAll('.journal-panel')
     .forEach(panel => panel.classList.toggle('hidden', panel.dataset.view !== 'overview'));
   game = null;
+  resetCombatAnimState();
   combat = null;
   lastCombatAction = null;
   updateLoadButton();
@@ -2795,6 +3347,16 @@ document.addEventListener('keydown', event => {
    ============================================================ */
 const V43_SCENES = {
   hero_ruins: 'assets/scenes/hero_ruins.jpg',
+  village_river: 'assets/scenes/village_river.jpg',
+  plains_road: 'assets/scenes/plains_road.jpg',
+  forest_deep: 'assets/scenes/forest_deep.jpg',
+  ruins_chapel: 'assets/scenes/ruins_chapel.jpg',
+  mountain_pass: 'assets/scenes/mountain_pass.jpg',
+  marsh_mist: 'assets/scenes/marsh_mist.jpg',
+  dungeon_cave: 'assets/scenes/dungeon_cave.jpg',
+  dungeon_crypt: 'assets/scenes/dungeon_crypt.jpg',
+  capital_human: 'assets/scenes/capital_human.jpg',
+  capital_elf: 'assets/scenes/capital_elf.jpg',
   kingdom_leaf: 'assets/scenes/kingdom_leaf.jpg',
   kingdom_stone: 'assets/scenes/kingdom_stone.jpg',
   finale_grave: 'assets/scenes/finale_grave.jpg'
@@ -2804,12 +3366,13 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.4';
+const V43_APP_VERSION = '0.4.8';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
-  inventory: { eyebrow: 'INVENTORY', title: '인벤토리 · 장비' },
+  inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
   quest: { eyebrow: 'QUEST JOURNAL', title: '퀘스트 · 일지' },
   map: { eyebrow: 'WORLD MAP', title: '세이룬 대륙도' },
+  codex: { eyebrow: 'CODEX & JOURNAL', title: '도감 · 일지' },
   settings: { eyebrow: 'SETTINGS', title: '설정 · 저장 슬롯' }
 };
 const V43_KINGDOM_BY_RACE = { human: 'river', elf: 'leaf', dwarf: 'stone' };
@@ -2850,16 +3413,93 @@ function updateHudPortrait() {
   }
 }
 
-/* ---------- 장면 배경 ---------- */
+/* ---------- 장면 배경: 지역·지형·수도·던전·막에 따른 매칭 ---------- */
+function v44TerrainClassOf(field) {
+  if (!field) return '';
+  const known = ['water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin'];
+  if (known.includes(field.terrainClass)) return field.terrainClass;
+  const t = `${field.terrain || ''} ${field.name || ''}`;
+  if (/숲|수림|고목|덤불|낙엽|솔숲/.test(t)) return 'forest';
+  if (/늪|습지|소택|갈대|삼각주|갯벌|연못|반딧불/.test(t)) return 'marsh';
+  if (/골|협곡|계곡|골짜기/.test(t)) return 'ravine';
+  if (/산|봉|고개|능선|암벽|절벽|비탈|분화구|화덕|화강암|낭떠러지/.test(t)) return 'mountain';
+  if (/언덕|둑|제방/.test(t)) return 'hill';
+  if (/길|다리|삼거리|장터/.test(t)) return 'road';
+  if (/들|평원|평지|밭|벌|둔치|목초지/.test(t)) return 'plain';
+  if (/물|여울|호반|개울|폭포|저수지|포구|수로|샘|못|나루|해변|어귀|방죽|모래톱/.test(t)) return 'water';
+  if (/유적|폐허|수도원|예배당|성채|감시탑|제단|사당|교회|관문|성문|종탑|탑|터/.test(t)) return 'ruin';
+  return '';
+}
+function v44SceneForTerrain(cls, kingdom = 'river') {
+  if (cls === 'forest') return 'forest_deep';
+  if (cls === 'marsh' || cls === 'water') return 'marsh_mist';
+  if (cls === 'mountain' || cls === 'ravine') return 'mountain_pass';
+  if (cls === 'ruin') return 'ruins_chapel';
+  if (cls === 'plain' || cls === 'hill' || cls === 'road') return 'plains_road';
+  return kingdom === 'leaf' ? 'forest_deep' : kingdom === 'stone' ? 'mountain_pass' : 'plains_road';
+}
+function v44TownScene(kingdom = 'river', capital = false) {
+  if (capital)
+    return kingdom === 'river' ? 'capital_human' : kingdom === 'leaf' ? 'capital_elf' : 'kingdom_stone';
+  if (kingdom === 'river') return 'village_river';
+  if (kingdom === 'leaf') return 'kingdom_leaf';
+  return 'kingdom_stone';
+}
 function v43SceneForState() {
   if (!game) return 'hero_ruins';
-  const phase = document.body.dataset.act;
-  const kingdom = game.campaign?.kingdom || V43_KINGDOM_BY_RACE[game.race] || 'river';
-  if (phase === 'finale' || game.node === 'finale' || String(game.node || '').startsWith('ending'))
+  const c = game.campaign || {};
+  const node = String(game.node || '');
+  const loc = String(game.location || '');
+  const act = document.body.dataset.act || '';
+  const raceKingdom = V43_KINGDOM_BY_RACE[game.race] || 'river';
+  const kingdom = c.kingdom || raceKingdom;
+  // 최후막 · 결말
+  if (
+    act === 'finale' ||
+    node === 'finale' ||
+    node.startsWith('ending') ||
+    game.endingKind ||
+    /신들의 무덤|잿빛 심장/.test(loc)
+  )
     return 'finale_grave';
-  if (kingdom === 'leaf') return 'kingdom_leaf';
-  if (kingdom === 'stone') return 'kingdom_stone';
-  return 'hero_ruins';
+  // 던전 (수상한 동굴 / 잊힌 왕릉)
+  if (c.dungeon && (/지하/.test(loc) || node.startsWith('dungeon')))
+    return c.dungeon.type === 'crypt' ? 'dungeon_crypt' : 'dungeon_cave';
+  // 세 수도 주요 사건
+  if (node.startsWith('story:')) {
+    const key = node.split(':')[1];
+    if (key === 'forest') return 'ruins_chapel';
+    if (key === 'forge') return 'kingdom_stone';
+    if (key === 'dragon') return 'mountain_pass';
+  }
+  if (/아르실라 사원|속삭임의 숲/.test(loc)) return 'ruins_chapel';
+  if (/돌심장 성도|돌숨산맥/.test(loc)) return 'kingdom_stone';
+  if (/세이룬 왕도 북쪽|검은비탈/.test(loc)) return 'mountain_pass';
+  // 마을 · 수도
+  const town = c.currentTown;
+  if (town && (loc === town.name || loc.startsWith(town.name + ' ·'))) {
+    return v44TownScene(town.kingdom || kingdom, Boolean(town.capital));
+  }
+  // 현재 필드의 지형
+  const field = c.currentField;
+  if (field && (loc === field.name || loc.startsWith(field.name + ' ·'))) {
+    return v44SceneForTerrain(v44TerrainClassOf(field), field.region?.kingdom || kingdom);
+  }
+  // 왕국 순례 완료 · 지도 · 국경
+  if (/세이룬 왕국/.test(loc)) return 'capital_human';
+  if (/은잎 왕국/.test(loc)) return 'capital_elf';
+  if (/돌숨 왕국/.test(loc)) return 'kingdom_stone';
+  if (/세이룬 대륙도|세 왕국의 경계/.test(loc)) return 'hero_ruins';
+  // 유년기 · 서막: 고향 마을
+  if (!game.startedJourney) return v44TownScene(raceKingdom, false);
+  // 초기 이야기 장소 · 고향 마을 이름
+  if (/강물나루/.test(loc)) return 'village_river';
+  if (/은잎숲/.test(loc)) return 'kingdom_leaf';
+  if (/돌숨산채/.test(loc)) return 'kingdom_stone';
+  if (/돌문/.test(loc)) return 'ruins_chapel';
+  if (/잿길/.test(loc)) return 'plains_road';
+  // 갈림길 · 이동 중인 길: 왕국 기본 풍경
+  return v44SceneForTerrain('', kingdom);
 }
 function v43SetScene(key) {
   if (key === v43SceneKey) return;
@@ -3046,10 +3686,39 @@ function v43RefreshStatus() {
   v43SetText('#status-location', game.location || race.village || '');
   v43SetText('#status-act', document.body.dataset.actLabel || '');
   v43SetText('#status-nature', nature.name || '');
+  v43SetText('#character-race', race.name || '여행자');
+  v43SetText('#hud-gold', String(game.gold));
   v43SetText('#hud-level', `Lv. ${game.level}`);
   v43SetText('#character-sub', `${race.name || '여행자'} · 모험가`);
   const hxp = $('#hud-xp-bar');
   if (hxp) hxp.style.width = `${Math.max(0, Math.min(100, (game.xp / game.xpNext) * 100))}%`;
+  v43SetText('#hud-xp-text', `${game.xp} / ${game.xpNext} XP`);
+  const xpBox = $('.hud-xp');
+  if (xpBox) {
+    xpBox.setAttribute('aria-valuemin', '0');
+    xpBox.setAttribute('aria-valuemax', String(game.xpNext));
+    xpBox.setAttribute('aria-valuenow', String(game.xp));
+  }
+  v43SetText('#scene-location', game.location || race.village || '세이룬 대륙');
+  const eye = v44EyeSteps();
+  const eyeCount = eye.filter(step => step.on).length;
+  const eyeBar = $('#eye-gauge-bar');
+  if (eyeBar) eyeBar.style.width = `${(eyeCount / eye.length) * 100}%`;
+  v43SetText('#eye-gauge-text', `${eyeCount}/${eye.length}`);
+  const eyeBox = $('.cgauge.eye');
+  if (eyeBox)
+    eyeBox.title = `마안(심안) 각성도 ${eyeCount}/${eye.length} — ${eye
+      .map(step => `${step.on ? '◈' : '◇'} ${step.label}`)
+      .join(' · ')}`;
+}
+function v44EyeSteps() {
+  const flags = game.flags || {};
+  return [
+    { on: Boolean(flags.map), label: '별자리 지도' },
+    { on: Boolean(game.route === 'explore' || flags.goblins), label: '고블린 표식' },
+    { on: Boolean(flags.relic), label: '봉인의 조각' },
+    { on: Boolean(game.endingKind === 'echad'), label: '에하드의 계승' }
+  ];
 }
 function v43RefreshRelics() {
   const { ringTitle, ringDesc, eyeTitle, eyeDesc } = v43RelicStates();
@@ -3165,6 +3834,214 @@ function v43RefreshQuest() {
     logHost.scrollTop = logHost.scrollHeight;
   }
 }
+/* ---------- 도감 · 일지 ---------- */
+const V44_CODEX_KEY = 'crown-of-ash-codex-v1';
+let v44Codex = { beasts: [] };
+let v44CodexLoaded = false;
+function v44LoadCodex() {
+  if (v44CodexLoaded) return;
+  v44CodexLoaded = true;
+  try {
+    const saved = JSON.parse(localStorage.getItem(V44_CODEX_KEY) || 'null');
+    if (saved && Array.isArray(saved.beasts))
+      v44Codex.beasts = saved.beasts.filter(b => b && b.name).slice(0, 400);
+  } catch (error) {
+    v44Codex = { beasts: [] };
+  }
+}
+function v44SaveCodex() {
+  try {
+    localStorage.setItem(V44_CODEX_KEY, JSON.stringify(v44Codex));
+  } catch (error) {
+    /* 저장 공간을 쓸 수 없으면 이번 화면에만 남긴다 */
+  }
+}
+function v44RecordBeast() {
+  if (!combat?.name) return;
+  v44LoadCodex();
+  const tier = monsterTierOf(combat),
+    gradeLabel = monsterGradeLabelOf(combat);
+  const entry = {
+    name: combat.name,
+    category: combat.category || '기타',
+    boss: Boolean(combat.isBoss) || gradeLabel === '보스',
+    level: combat.level || game?.level || 1,
+    tier,
+    gradeLabel
+  };
+  const existing = v44Codex.beasts.find(b => b.name === entry.name);
+  if (existing) {
+    existing.seen = (existing.seen || 1) + 1;
+    existing.level = Math.max(existing.level || 1, entry.level);
+    existing.boss = existing.boss || entry.boss;
+    existing.category = entry.category || existing.category;
+    existing.tier = Math.max(existing.tier || 1, tier);
+    existing.gradeLabel = existing.boss ? '보스' : existing.gradeLabel || gradeLabel;
+  } else {
+    v44Codex.beasts.push({ ...entry, seen: 1 });
+  }
+  v44SaveCodex();
+}
+const V44_LORE = [
+  {
+    title: '재의 별',
+    body: '수백 년 동안 빛을 잃었던 북쪽 하늘의 별. 다시 타오른 날, 태초의 산 용암 속 잿빛 심장의 봉인이 흔들리기 시작했습니다.',
+    unlocked: () => true
+  },
+  {
+    title: '은빛 고리',
+    body: '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고, 선대 에하드가 남긴 마안의 파편과 맞물린 징표입니다.',
+    unlocked: () => true
+  },
+  {
+    title: '에하드와 마안(심안)',
+    body: '천 년 전 ‘만물의 현자’ 에하드가 선대의 마안을 이어받아 드래곤을 잠재웠습니다. 마안은 만물을 꿰뚫는 제3의 눈입니다.',
+    unlocked: g =>
+      Boolean(g.flags?.map || g.route === 'explore' || g.flags?.relic || g.flags?.events?.forest)
+  },
+  {
+    title: '드라고니아에서 페르소스로',
+    body: '최초의 인간 칼루소스 핸드릭이 어린 드래곤 펠쿠노스를 길들인 옛 왕도. 후손들이 페르소스로 이름을 바꿨습니다.',
+    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+  },
+  {
+    title: '잿빛 심장과 신들의 무덤',
+    body: '타락한 왕 모데우스가 드래곤의 알을 던진 태초의 산 용암. 그 알은 ‘잿빛 심장’이라 불리며 다시 고동칩니다.',
+    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+  },
+  {
+    title: '용화염 문',
+    body: '드워프가 땅속 왕국을 세우고 걸어 잠근 석문. 오직 드래곤의 화염만이 이 문을 녹일 수 있습니다.',
+    unlocked: g =>
+      Boolean(
+        g.campaign?.kingdom === 'stone' ||
+          g.campaign?.completed?.stone ||
+          g.flags?.events?.forge ||
+          /돌심장|돌숨|용화염/.test(g.location || '')
+      )
+  },
+  {
+    title: '500년 전의 오해',
+    body: '세 왕국은 ‘에하드의 흔적 — 마안의 유물’을 두고 서로 등을 돌렸다고 믿었습니다. 그러나 그날의 기록은 누군가에 의해 뒤틀려 있었습니다.',
+    unlocked: g =>
+      Boolean(Object.keys(g.flags?.events || {}).length || Object.keys(g.campaign?.completed || {}).length)
+  },
+  {
+    title: '세 갈래 결말',
+    body: '봉인 수호 · 500년 만의 서약 · 에하드의 계승. 잿빛 심장 앞에서 내린 선택이 새로운 시대의 첫 장을 씁니다.',
+    unlocked: g => Boolean(g.endingKind)
+  }
+];
+function v44RefreshCodex() {
+  if (!game) return;
+  v44LoadCodex();
+  const loreHost = $('#codex-lore');
+  if (loreHost) {
+    loreHost.replaceChildren();
+    for (const entry of V44_LORE) {
+      const open = Boolean(entry.unlocked(game));
+      const card = el('article', 'codex-card' + (open ? '' : ' locked'));
+      card.append(el('strong', 'codex-card-title', open ? entry.title : '？？？'));
+      card.append(
+        el('p', 'codex-card-body', open ? entry.body : '아직 밝혀지지 않은 기록입니다. 여정을 이어가면 드러납니다.')
+      );
+      loreHost.append(card);
+    }
+  }
+  const beastHost = $('#codex-beasts');
+  if (beastHost) {
+    beastHost.replaceChildren();
+    const beasts = [...v44Codex.beasts].sort(
+      (a, b) => (b.boss ? 1 : 0) - (a.boss ? 1 : 0) || a.name.localeCompare(b.name, 'ko')
+    );
+    if (!beasts.length)
+      beastHost.append(el('p', 'pane-note', '아직 마주친 괴물이 없습니다. 전투를 치르면 도감에 기록됩니다.'));
+    else {
+      const grid = el('div', 'codex-beast-grid');
+      for (const beast of beasts) {
+        const tier = beast.tier >= 1 && beast.tier <= 4 ? beast.tier : monsterTierForLevel(beast.level || 1),
+          gradeLabel = beast.gradeLabel || (beast.boss ? '보스' : MONSTER_GRADE_LABELS[tier] || '일반'),
+          gradeKey = MONSTER_GRADE_KEYS[gradeLabel] || 'normal',
+          stageLabel = monsterTierInfo(tier).stageLabel,
+          chip = el('div', 'codex-beast' + (beast.boss ? ' boss' : '') + ` tier-${tier}`),
+          head = el('div', 'codex-beast-head'),
+          badge = el('span', `grade-badge grade-${gradeKey}`, gradeLabel);
+        badge.dataset.tier = String(tier);
+        badge.dataset.grade = gradeLabel;
+        head.append(el('strong', '', (beast.boss ? '☠ ' : '') + beast.name), badge);
+        chip.append(
+          head,
+          el('small', '', `${beast.category || '기타'} · Lv ${beast.level || 1} · ${beast.seen || 1}회 조우`),
+          el('small', 'codex-beast-stage', `출현 구간 · ${tier}티어 ${gradeLabel} — ${stageLabel}`)
+        );
+        grid.append(chip);
+      }
+      beastHost.append(grid);
+    }
+  }
+  const kingdomHost = $('#codex-kingdoms');
+  if (kingdomHost && window.CROWN_WORLD) {
+    kingdomHost.replaceChildren();
+    const c = game.campaign || {};
+    for (const k of window.CROWN_WORLD.kingdoms) {
+      const state = c.completed?.[k.id] ? '순례 완료' : c.kingdom === k.id ? '순례 중' : '미방문';
+      const card = el(
+        'article',
+        'codex-kingdom' + (c.completed?.[k.id] ? ' done' : c.kingdom === k.id ? ' current' : '')
+      );
+      const head = el('div', 'codex-kingdom-head');
+      head.append(el('strong', '', k.name), el('b', '', state));
+      card.append(head, el('p', '', `통치자 ${k.ruler} · 수도 ${k.capital} · ${k.biome}`));
+      kingdomHost.append(card);
+    }
+  }
+  const statsHost = $('#codex-stats');
+  if (statsHost) {
+    statsHost.replaceChildren();
+    const c = game.campaign || {};
+    const rows = [
+      ['이름', `${game.name || '여행자'} · ${DATA.races[game.race]?.name || ''}`],
+      ['레벨 · 경험', `Lv. ${game.level} · ${game.xp} / ${game.xpNext} XP`],
+      ['은화', `${game.gold}`],
+      ['걸어온 필드', `${c.visitedFields || 0}곳`],
+      ['순례를 마친 왕국', `${Object.keys(c.completed || {}).length} / 3`],
+      ['도감에 남긴 괴물', `${v44Codex.beasts.length}종`],
+      ['현재 위치', game.location || '—'],
+      ['연대기', document.body.dataset.actLabel || '—']
+    ];
+    for (const [label, value] of rows) {
+      const row = el('div', 'codex-stat');
+      row.append(el('span', '', label), el('b', '', value));
+      statsHost.append(row);
+    }
+  }
+}
+
+/* ---------- 번호 선택지 미러 ---------- */
+function v44SyncStoryChoices() {
+  const host = $('#story-choices');
+  const root = $('#choices');
+  if (!host || !root) return;
+  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button'));
+  host.replaceChildren();
+  buttons.forEach((btn, i) => {
+    const title = btn.querySelector('.choice-copy strong')?.textContent?.trim() || btn.textContent.trim();
+    const sub = btn.querySelector('.choice-copy small')?.textContent?.trim() || '';
+    const line = el('button', 'story-choice-line');
+    line.type = 'button';
+    line.tabIndex = -1;
+    const body = el('span', 'sc-body');
+    body.append(el('strong', '', title));
+    if (sub) body.append(el('small', '', sub));
+    line.append(el('span', 'sc-num', `${i + 1}.`), body);
+    line.onclick = () => {
+      if (!btn.disabled) btn.click();
+    };
+    host.append(line);
+  });
+  host.classList.toggle('is-empty', !buttons.length);
+}
+
 function v43RefreshMap() {
   const host = $('#overlay-map');
   if (!host) return;
@@ -3291,6 +4168,7 @@ function v43ApplyTab() {
   });
   if (v43Tab === 'quest') v43RefreshQuest();
   else if (v43Tab === 'map') v43RefreshMap();
+  else if (v43Tab === 'codex') v44RefreshCodex();
   else if (v43Tab === 'settings') v43RefreshSettings();
 }
 function v43OpenOverlay(tab = 'status') {
@@ -3324,14 +4202,19 @@ function v43SetHotChoice(button) {
 }
 function v43InitChoices(root) {
   if (!root) return;
+  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button'));
   if (root.id === 'choices') {
-    for (const child of root.children) {
-      const num = child.querySelector?.('.choice-number');
-      if (num && num.textContent !== '◈') num.textContent = '◈';
-    }
+    buttons.forEach((btn, i) => {
+      const num = btn.querySelector('.choice-number');
+      if (num) num.textContent = String(i + 1);
+      const title = btn.querySelector('.choice-copy strong')?.textContent?.trim() || '';
+      const sub = btn.querySelector('.choice-copy small')?.textContent?.trim() || '';
+      btn.setAttribute('aria-label', `${i + 1}. ${title}${sub ? ' — ' + sub : ''}`);
+      btn.title = `${title}${sub ? '\n' + sub : ''}`;
+    });
+    v44SyncStoryChoices();
   }
-  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button') && !node.disabled);
-  if (!root.querySelector('.is-hot')) v43SetHotChoice(buttons[0] || null);
+  if (!root.querySelector('.is-hot')) v43SetHotChoice(buttons.find(node => !node.disabled) || null);
 }
 
 /* ---------- 전체 갱신 ---------- */
@@ -3343,9 +4226,11 @@ function refreshV43UI() {
   v43RefreshRelics();
   v43RefreshStandings();
   v43RefreshCharms();
+  v44RecordBeast();
   if (v43IsOverlayOpen()) {
     if (v43Tab === 'quest') v43RefreshQuest();
     else if (v43Tab === 'map') v43RefreshMap();
+    else if (v43Tab === 'codex') v44RefreshCodex();
     else if (v43Tab === 'settings') v43RefreshSettings();
   }
 }
@@ -3364,7 +4249,11 @@ log = function (text, kind = 'story') {
   for (const line of String(out).split('\n')) v43Log.push({ kind, text: line });
   if (v43Log.length > 120) v43Log.splice(0, v43Log.length - 120);
   v43BaseLog(out, kind);
-  if (v43IsOverlayOpen() && v43Tab === 'quest') v43RefreshQuest();
+  refreshV43UI();
+  if (v43IsOverlayOpen()) {
+    if (v43Tab === 'quest') v43RefreshQuest();
+    else if (v43Tab === 'codex') v44RefreshCodex();
+  }
 };
 
 (function initV43UI() {
@@ -3373,7 +4262,7 @@ log = function (text, kind = 'story') {
   const combatPanel = $('#combat-panel');
   const choicesRoot = $('#choices');
   $('#hud-portrait')?.addEventListener('click', () => v43OpenOverlay('status'));
-  document.querySelectorAll('.hud-menu-btn').forEach(btn =>
+  document.querySelectorAll('[data-overlay]').forEach(btn =>
     btn.addEventListener('click', () => v43OpenOverlay(btn.dataset.overlay))
   );
   document.querySelectorAll('.overlay-tab').forEach(tab =>

@@ -525,210 +525,336 @@
     });
   }
   const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
-  // 몬스터 이름 = <접두어> <종> <역할>
-  // 접두어는 보통 형용사형(잿빛·굶주린 …)을 기본으로 하고, 종류별 전용 접두어를 섞는다.
-  // 역할은 종류에 어울리는 것만 쓰고, 종 이름에 이미 들어 있는 역할어(예: '오크 광전사')는 겹치지 않게 건너뛴다.
-  const universalMonsterPrefixes = [
-    '잿빛',
-    '핏빛',
-    '검은',
-    '붉은',
-    '썩은',
-    '그을린',
-    '굶주린',
-    '사나운',
-    '분노한',
-    '뒤틀린',
-    '타락한',
-    '저주받은',
-    '봉인된',
-    '고대의',
-    '밤의',
-    '황혼의',
-    '떠도는',
-    '싸늘한'
-  ];
-  const monsterPrefixesByCategory = {
-    동물형: ['서리송곳니', '검은뿔', '달그늘', '황금눈', '철가죽', '갈퀴'],
-    고블린형: ['갈퀴', '독안개 낀', '검은깃발의', '무쇠의'],
-    오크형: ['전쟁의', '검은깃발의', '무쇠의', '갈퀴'],
-    인간형: ['검은깃발의', '전쟁의', '속삭이는', '떠도는'],
-    언데드형: ['무덤의', '비명의', '뼈갑옷의', '썩은'],
-    용족: ['재비늘', '비늘갑옷의', '서리숨결의', '화산의', '검은날개'],
-    정령형: ['룬에 물든', '달그늘의', '별먹는', '폭풍의', '화산의'],
-    구성체: ['룬에 물든', '무쇠의', '봉인된', '고대의'],
-    거인형: ['화산의', '서리 내린', '돌갑옷의', '산의'],
-    악마형: ['별먹는', '속삭이는', '타락한', '핏빛']
+  // ===== 몬스터 4단계 등급(티어) & 레벨 구간 =====
+  // 1티어 일반(Lv.1~4) → 2티어 정예(Lv.4~8) → 3티어 위험(Lv.8~13) → 4티어 재앙(Lv.12+)
+  // 경계 레벨은 인접 티어와 겹치며, 실제 생성 레벨은 1–4 / 5–8 / 9–12 / 13–30 으로 나뉜다.
+  // 종(種) 풀을 티어별로 분리해 초반에 드래곤·상위 악마·거인·가고일·골렘·오우거·트롤이 절대 섞이지 않는다.
+  const MONSTER_TIERS = {
+    1: {
+      tier: 1,
+      gradeLabel: '일반',
+      title: '1티어 · 일반',
+      minLevel: 1,
+      maxLevel: 4,
+      stage: 'early',
+      stageLabel: '초반 · 변경지와 첫 번째 왕국 초입'
+    },
+    2: {
+      tier: 2,
+      gradeLabel: '정예',
+      title: '2티어 · 정예',
+      minLevel: 4,
+      maxLevel: 8,
+      stage: 'mid',
+      stageLabel: '초중반 · 깊은 숲·늪·산맥·마을 외곽'
+    },
+    3: {
+      tier: 3,
+      gradeLabel: '위험',
+      title: '3티어 · 위험',
+      minLevel: 8,
+      maxLevel: 13,
+      stage: 'late',
+      stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변'
+    },
+    4: {
+      tier: 4,
+      gradeLabel: '재앙',
+      title: '4티어 · 재앙',
+      minLevel: 12,
+      maxLevel: 30,
+      stage: 'endgame',
+      stageLabel: '후반 · 용화염 문·신들의 무덤'
+    }
   };
-  const monsterRolesByCategory = {
-    동물형: ['우두머리', '어미', '새끼', '수컷', '외톨이'],
-    고블린형: ['정찰병', '약탈자', '주술사', '두목', '덫꾼'],
-    오크형: ['정찰병', '광전사', '주술사', '두목', '방패막이'],
-    인간형: ['약탈자', '밀수꾼', '용병', '정찰병', '광신도'],
-    언데드형: ['무덤지기', '비명꾼', '파수꾼', '뼈 수집가', '저주받은 자'],
-    용족: ['성체', '어미', '포효자', '날개지기', '비늘지기'],
-    정령형: ['폭주체', '파수꾼', '메아리', '수호자'],
-    구성체: ['문지기', '파수꾼', '거상', '봉인자'],
-    거인형: ['우두머리', '파수꾼', '산지기', '전사'],
-    악마형: ['사냥꾼', '계약자', '유혹자', '파수꾼', '정찰병']
+  // 티어별 몬스터 종(種) 풀 — 초반에는 소형 야수·약한 고블린·도적만, 용족·악마·거인·구성체는 3티어부터.
+  const TIER_MONSTER_KINDS = {
+    1: [
+      '늑대',
+      '멧돼지',
+      '들개',
+      '큰까마귀',
+      '박쥐떼',
+      '뿔토끼',
+      '여우',
+      '살쾡이',
+      '거미',
+      '독사',
+      '전갈',
+      '매',
+      '하이에나',
+      '고블린',
+      '코볼트',
+      '요정 도깨비',
+      '도적',
+      '산적',
+      '만드라고라',
+      '식인 식물',
+      '들버섯',
+      '슬라임'
+    ],
+    2: [
+      '오크',
+      '오크 광전사',
+      '오크 주술사',
+      '놀',
+      '홉고블린',
+      '구울',
+      '좀비',
+      '망령',
+      '해골 궁수',
+      '부패한 시체',
+      '미라',
+      '숲표범',
+      '곰',
+      '악어',
+      '그림자 늑대',
+      '거대 지네',
+      '거대 벌레',
+      '수정 거미',
+      '리자드맨',
+      '버그베어',
+      '사티로스',
+      '하피',
+      '켄타우로스',
+      '용병',
+      '암살자',
+      '밀수꾼',
+      '광신도',
+      '검은 수도사',
+      '미믹',
+      '뿌리 정령',
+      '불의 정령',
+      '서리 정령',
+      '늪 괴물',
+      '문어 괴물'
+    ],
+    3: [
+      '오우거',
+      '트롤',
+      '숲 트롤',
+      '바다 트롤',
+      '사이클롭스',
+      '미노타우로스',
+      '가고일',
+      '골렘',
+      '룬 수호자',
+      '강철 골렘',
+      '진흙 골렘',
+      '해골기사',
+      '망령 기사',
+      '밴시',
+      '리치',
+      '흡혈귀',
+      '듀라한',
+      '핏빛 망령',
+      '박쥐 귀족',
+      '임프',
+      '악마견',
+      '지옥의 사냥개',
+      '서큐버스',
+      '와이번',
+      '그리핀',
+      '바실리스크',
+      '콕카트리스',
+      '만티코어',
+      '그림자정령',
+      '번개 정령',
+      '대지 정령',
+      '폭풍 정령',
+      '이단 심문관',
+      '유령선 선원',
+      '켈피'
+    ],
+    4: [
+      '상급 마족',
+      '고대 악마',
+      '지옥 기사',
+      '거대 거인',
+      '얼음 거인',
+      '화염 거인',
+      '돌 거인',
+      '히드라',
+      '키메라',
+      '스핑크스',
+      '리퍼',
+      '심연 문어',
+      '벌레 군주',
+      '저주받은 기사'
+    ]
   };
-  const defaultMonsterRoles = ['추적자', '약탈자', '감시자', '파수꾼', '잠복자'];
-  function monsterNameFor(i, kind, category, used) {
-    const prefixPool = [
-        ...(monsterPrefixesByCategory[category] || []),
-        ...universalMonsterPrefixes
-      ],
-      rolePool = monsterRolesByCategory[category] || defaultMonsterRoles,
+  // 4티어는 후반부(19레벨 이상 · 용화염 문·신들의 무덤 부근)부터 고대 드래곤·화염룡·잿빛 비룡이 합류한다.
+  const TIER4_LEGEND_KINDS = ['고대 드래곤', '화염룡', '잿빛 비룡', '서리 비룡'];
+  // 0.4.7 몬스터 이름 = <형용사·수식 접두사> <기본 몬스터 이름>
+  // 예: 고독한 독사 · 굶주린 늑대 · 상처입은 오크 · 돌연변이 고블린 · 화염의 비룡 · 단단한 골렘
+  // 뒤에 붙던 역할어(외톨이·정찰병·무리지기 등)는 없앴다. 접두사 풀은 티어별로 나누고,
+  // 4티어는 고대 드래곤·화염룡·잿빛 비룡·서리 비룡 같은 전설 종까지 충분히 구분되도록 넉넉히 둔다.
+  const monsterPrefixesByTier = {
+    1: [
+      '굶주린',
+      '사나운',
+      '고독한',
+      '상처입은',
+      '괴팍한',
+      '난폭한',
+      '단단한',
+      '여윈',
+      '작은',
+      '떠도는',
+      '검은',
+      '붉은',
+      '성난',
+      '교활한',
+      '비열한',
+      '황혼의'
+    ],
+    2: [
+      '굶주린',
+      '상처입은',
+      '괴팍한',
+      '난폭한',
+      '단단한',
+      '돌연변이',
+      '화염의',
+      '잿빛',
+      '핏빛',
+      '검은',
+      '붉은',
+      '썩은',
+      '그을린',
+      '분노한',
+      '뒤틀린',
+      '싸늘한',
+      '밤의',
+      '서리 내린',
+      '전쟁의',
+      '무쇠의',
+      '교활한',
+      '사나운'
+    ],
+    3: [
+      '잿빛',
+      '핏빛',
+      '검은',
+      '붉은',
+      '썩은',
+      '그을린',
+      '굶주린',
+      '사나운',
+      '분노한',
+      '뒤틀린',
+      '타락한',
+      '저주받은',
+      '봉인된',
+      '고대의',
+      '밤의',
+      '황혼의',
+      '싸늘한',
+      '상처입은',
+      '괴팍한',
+      '돌연변이',
+      '화염의',
+      '난폭한',
+      '단단한',
+      '고독한'
+    ],
+    4: [
+      '잿빛',
+      '핏빛',
+      '검은',
+      '붉은',
+      '그을린',
+      '뒤틀린',
+      '타락한',
+      '저주받은',
+      '봉인된',
+      '황혼의',
+      '싸늘한',
+      '재앙의',
+      '심연의',
+      '화염의',
+      '서리 내린',
+      '분노한',
+      '난폭한',
+      '굶주린',
+      '상처입은',
+      '괴팍한',
+      '돌연변이',
+      '단단한',
+      '고독한',
+      '폭주하는',
+      '재를 머금은',
+      '심홍빛',
+      '혹한의',
+      '불길의',
+      '멸망의',
+      '비명의',
+      '핏물의',
+      '천둥의',
+      '심판의',
+      '맹독의',
+      '용암의',
+      '불타는',
+      '부서진',
+      '비틀린'
+    ]
+  };
+  function monsterNameFor(i, kind, category, tier, used) {
+    const prefixPool = monsterPrefixesByTier[tier] || monsterPrefixesByTier[1],
       kindKey = kind.replace(/\s/g, '');
-    // 종 이름에 이미 수식어가 붙은 경우(예: '저주받은 기사', '부패한 시체')에는 접두어를 겹쳐 쓰지 않는다.
-    const kindHasModifier = /저주받은|부패한|고대의?|상급|하급|거대|검은|붉은|수정|진흙|강철|얼음|화염|심연|유령/.test(
-      kind
-    );
-    for (let attempt = 0; attempt < 96; attempt++) {
-      const prefix = kindHasModifier ? '' : prefixPool[(i * 11 + 3 + attempt * 5) % prefixPool.length],
-        role = rolePool[(i * 3 + Math.floor(i / 5) + attempt) % rolePool.length];
-      if (!role) continue;
-      // 종 이름에 이미 들어 있는 역할어(오크 광전사 + 광전사)나 겹치는 첫 글자(룬에 물든 + 룬 수호자)는 피한다.
-      if (role.includes(kind) || kind.includes(role)) continue;
-      if (prefix) {
-        const prefixKey = prefix.replace(/[의\s]/g, '').slice(0, 2);
-        if (prefixKey.length >= 2 && kindKey.includes(prefixKey)) continue;
-      }
-      const candidate = prefix ? `${prefix} ${kind} ${role}` : `${kind} ${role}`;
+    const prefixAt = step => prefixPool[(i * 11 + 3 + step * 5) % prefixPool.length];
+    for (let attempt = 0; attempt < prefixPool.length * 4; attempt++) {
+      const prefix = prefixAt(attempt);
+      if (!prefix) continue;
+      // 접두사가 종 이름과 이미 겹치면(고대의 + 고대 악마, 잿빛 + 잿빛 비룡 등) 건너뛴다.
+      const prefixKey = prefix.replace(/[의\s]/g, '').slice(0, 2);
+      if (prefixKey.length >= 2 && kindKey.includes(prefixKey)) continue;
+      const candidate = `${prefix} ${kind}`;
       if (used.has(candidate)) continue;
       return candidate;
     }
-    // 모든 조합이 겹치는 예외적 경우를 위한 안전망(중복 불가)
-    let fallback = `${kind} ${rolePool[i % rolePool.length]}`.trim();
+    // 같은 접두사 순환으로 320종이 모두 겹치는 예외적 경우를 위한 안전망(중복 불가 — 숫자 접미사 없이 두 번째 글자부터 다시 훑는다)
+    for (let offset = 0; offset < prefixPool.length; offset++) {
+      for (let step = 0; step < prefixPool.length; step++) {
+        const prefix = prefixPool[(i + offset + step) % prefixPool.length],
+          candidate = `${prefix} ${kind}`;
+        if (!used.has(candidate) && !kindKey.includes(prefix.replace(/[의\s]/g, '').slice(0, 2))) return candidate;
+      }
+    }
+    let fallback = `${prefixPool[i % prefixPool.length]} ${kind}`;
     let suffix = 2;
-    while (used.has(fallback)) fallback = `${kind} ${rolePool[i % rolePool.length]} ${suffix++}`.trim();
+    while (used.has(fallback)) fallback = `${prefixPool[(i + suffix) % prefixPool.length]} ${kind} ${suffix++}`;
     return fallback;
   }
-  const monsterKinds = [
-    '늑대',
-    '멧돼지',
-    '살쾡이',
-    '박쥐떼',
-    '거미',
-    '뿔토끼',
-    '여우',
-    '곰',
-    '들개',
-    '숲표범',
-    '독사',
-    '악어',
-    '전갈',
-    '매',
-    '큰까마귀',
-    '하이에나',
-    '고블린',
-    '홉고블린',
-    '코볼트',
-    '오크',
-    '오크 광전사',
-    '오크 주술사',
-    '놀',
-    '오우거',
-    '트롤',
-    '사이클롭스',
-    '거인',
-    '미노타우로스',
-    '켄타우로스',
-    '도적',
-    '산적',
-    '광신도',
-    '망령',
-    '구울',
-    '해골기사',
-    '밴시',
-    '리치',
-    '좀비',
-    '흡혈귀',
-    '와이번',
-    '그리핀',
-    '바실리스크',
-    '용',
-    '히드라',
-    '만티코어',
-    '임프',
-    '악마견',
-    '서큐버스',
-    '상급 마족',
-    '지옥의 사냥개',
-    '그림자정령',
-    '불의 정령',
-    '서리 정령',
-    '골렘',
-    '가고일',
-    '미믹',
-    '요정 도깨비',
-    '숲 트롤',
-    '늪 괴물',
-    '문어 괴물',
-    '거대 벌레',
-    '수정 거미',
-    '부패한 시체',
-    '해골 궁수',
-    '망령 기사',
-    '듀라한',
-    '미라',
-    '리퍼',
-    '그림자 늑대',
-    '박쥐 귀족',
-    '리자드맨',
-    '버그베어',
-    '사티로스',
-    '하피',
-    '콕카트리스',
-    '키메라',
-    '스핑크스',
-    '켈피',
-    '만드라고라',
-    '식인 식물',
-    '거대 버섯',
-    '뿌리 정령',
-    '얼음 거인',
-    '화염 거인',
-    '돌 거인',
-    '룬 수호자',
-    '강철 골렘',
-    '진흙 골렘',
-    '번개 정령',
-    '대지 정령',
-    '폭풍 정령',
-    '유령선 선원',
-    '저주받은 기사',
-    '검은 수도사',
-    '이단 심문관',
-    '벌레 군주',
-    '거대 지네',
-    '바다 트롤',
-    '심연 문어',
-    '고대 악마',
-    '핏빛 망령'
-  ];
+
   const monsterCategory = kind =>
-    /오크/.test(kind)
-      ? '오크형'
-      : /고블린|홉고블린|코볼트|놀/.test(kind)
-        ? '고블린형'
-        : /악마|마족|임프|서큐버스|지옥/.test(kind)
-          ? '악마형'
-          : /늑대|멧돼지|살쾡이|박쥐|뿔토끼|여우|곰|들개|표범|독사|악어|전갈|매|까마귀|하이에나|사냥개|벌레|거미/.test(
-                kind
-              )
-            ? '동물형'
-            : /망령|구울|해골|밴시|리치|좀비|흡혈귀|시체|미라|리퍼|듀라한|저주받은 기사/.test(kind)
-              ? '언데드형'
-              : /와이번|그리핀|바실리스크|용|히드라|만티코어|콕카트리스|키메라/.test(kind)
-                ? '용족'
+    /^(용병|암살자|밀수꾼|광신도|검은 수도사|이단 심문관)$/.test(kind)
+      ? '인간형'
+      : /오크/.test(kind)
+        ? '오크형'
+        : /고블린|홉고블린|코볼트|놀|도깨비/.test(kind)
+          ? '고블린형'
+          : /악마|마족|임프|서큐버스|지옥/.test(kind)
+            ? '악마형'
+            : /와이번|그리핀|바실리스크|드래곤|용(?!병)|룡|히드라|만티코어|콕카트리스|키메라|스핑크스|비룡|드레이크/.test(
+                  kind
+                )
+              ? '용족'
+              : /망령|구울|해골|밴시|리치|좀비|흡혈귀|시체|미라|리퍼|듀라한|저주받은 기사|유령|박쥐 귀족/.test(kind)
+                ? '언데드형'
                 : /정령/.test(kind)
                   ? '정령형'
-                  : /골렘|가고일|미믹/.test(kind)
+                  : /골렘|가고일|미믹|룬 수호자/.test(kind)
                     ? '구성체'
-                    : /거인|오우거|트롤|사이클롭스/.test(kind)
+                    : /거인|오우거|트롤|사이클롭스|미노타우로스/.test(kind)
                       ? '거인형'
-                      : '인간형';
+                      : /만드라고라|식인 식물|버섯/.test(kind)
+                        ? '식물형'
+                        : /늑대|멧돼지|살쾡이|박쥐|뿔토끼|여우|곰|들개|표범|독사|악어|전갈|매|까마귀|하이에나|사냥개|벌레|거미|슬라임|지네|문어|늪 괴물|켈피/.test(
+                              kind
+                            )
+                          ? '동물형'
+                          : '인간형';
   const monsters = {};
   const usedMonsterNames = new Set();
   // 종류별 성격: 체력/공격/방어 배율만 조금씩 다르게 둔다 (같은 레벨에서 전투 길이가 크게 어긋나지 않는 범위)
@@ -737,12 +863,26 @@
     거인형: { hp: 1.3, attack: 1.05 },
     구성체: { hp: 1.2, defense: 1.5 },
     동물형: { hp: 0.9, attack: 1.05 },
+    식물형: { hp: 0.95, attack: 0.95 },
     정령형: { hp: 0.85, attack: 1.15 },
     언데드형: { hp: 1.05 },
     악마형: { attack: 1.15 },
     오크형: { hp: 1.1 },
     고블린형: { hp: 0.9 }
   };
+  // 티어별 전투력 배율 — 같은 레벨에서도 티어가 높을수록 조금 더 강하고 경험치·전리품 값도 크다.
+  const TIER_STATS = {
+    1: { hp: 0.95, attack: 0.96, xp: 0.95 },
+    2: { hp: 1.0, attack: 1.0, defense: 1.0, xp: 1.0 },
+    3: { hp: 1.06, attack: 1.05, defense: 1.08, xp: 1.08 },
+    4: { hp: 1.12, attack: 1.1, defense: 1.15, xp: 1.16 }
+  };
+  function combineMonsterMult(categoryMult = {}, tierMult = {}) {
+    const out = { ...categoryMult };
+    for (const [key, value] of Object.entries(tierMult))
+      out[key] = (out[key] ?? 1) * value;
+    return out;
+  }
   // 전리품 이름: "<몬스터 이름>의 <부위>" — 부위는 몬스터 종류에서 정해진다
   const LOOT_PARTS = {
     동물형: ['가죽', '송곳니', '발톱', '힘줄'],
@@ -754,13 +894,27 @@
     정령형: ['정수', '결정', '핵'],
     구성체: ['핵', '금속 파편', '룬 조각'],
     거인형: ['가죽 조각', '뼈', '관절석'],
+    식물형: ['뿌리', '포자', '가시'],
     인간형: ['소지품', '문장 조각', '낡은 주머니']
   };
+  const TIER_DESCRIPTIONS = {
+    1: '사냥감이나 여행자를 노리는 약한 괴물이다.',
+    2: '무리를 이루어 길목을 장악하는 정예 괴물이다.',
+    3: '고대 유적과 금지된 술식의 기운에 물든 위험한 괴물이다.',
+    4: '왕국의 군대도 감히 맞서지 못하는 재앙급 괴물이다.'
+  };
+  const tierKindCursor = { 1: 0, 2: 0, 3: 0, 4: 0 };
   for (let i = 0; i < 320; i++) {
     const level = 1 + Math.floor((i * 29) / 319),
-      kind = monsterKinds[(i * 7 + Math.floor(i / 10)) % monsterKinds.length],
-      categoryForName = monsterCategory(kind),
-      name = monsterNameFor(i, kind, categoryForName, usedMonsterNames),
+      tier = monsterTierForLevel(level),
+      tierInfo = MONSTER_TIERS[tier],
+      kindPool =
+        tier === 4 && level >= 19
+          ? [...TIER_MONSTER_KINDS[4], ...TIER4_LEGEND_KINDS]
+          : TIER_MONSTER_KINDS[tier],
+      kind = kindPool[tierKindCursor[tier]++ % kindPool.length],
+      category = monsterCategory(kind),
+      name = monsterNameFor(i, kind, category, tier, usedMonsterNames),
       region = regions[Math.min(79, Math.floor((i * 80) / 320))],
       itemBand = Math.min(49, Math.floor(((level - 1) * 49) / 30)),
       slots = [
@@ -779,7 +933,6 @@
         'boots',
         'shield'
       ],
-      category = monsterCategory(kind),
       parts = LOOT_PARTS[category] || LOOT_PARTS.인간형,
       drops = [];
     usedMonsterNames.add(name);
@@ -793,28 +946,39 @@
       level < 8 ? 'mpSmall' : level < 16 ? 'mpMedium' : level < 24 ? 'mpLarge' : 'mpHuge'
     );
     const lootId = `loot-${i + 1}`,
-      lootValue = 2 + level * 2;
+      lootValue = 2 + level * 2 + (tier - 1) * 4;
     DATA.items[lootId] = {
       name: `${name}의 ${parts[i % parts.length]}`,
       group: '전리품',
       value: lootValue,
       itemLevel: level,
-      description: `${josa(name, '을/를')} 쓰러뜨려 얻은 ${parts[i % parts.length]} · 판매가 ${lootValue}닢`
+      description: `${josa(name, '을/를')} 쓰러뜨려 얻은 ${parts[i % parts.length]} · ${tierInfo.gradeLabel} 등급 · 판매가 ${lootValue}닢`
     };
     monsters[`bestiary-${String(i + 1).padStart(3, '0')}`] = {
       name,
-      ...monsterStatsForLevel(level, CATEGORY_STATS[category] || {}),
+      ...monsterStatsForLevel(
+        level,
+        combineMonsterMult(CATEGORY_STATS[category] || {}, TIER_STATS[tier])
+      ),
       loot: lootId,
       lootId,
       drops,
       level,
+      tier,
+      gradeLabel: tierInfo.gradeLabel,
+      tierName: tierInfo.title,
+      minLevel: tierInfo.minLevel,
+      maxLevel: tierInfo.maxLevel,
+      stage: tierInfo.stage,
+      stageLabel: tierInfo.stageLabel,
       ecology: category,
       category,
       species: kind,
       regionId: region.id,
-      description: `${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${category} ${kind} 계열의 괴물. ${level < 8 ? '사냥감이나 여행자를 노린다.' : level < 18 ? '무리를 이루어 길목을 장악한다.' : '고대 봉인의 마력에 물들어 왕국의 군대도 경계한다.'}`
+      description: `${tierInfo.title}(${tierInfo.gradeLabel}) · ${tierInfo.stageLabel}. ${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${category} ${kind} 계열의 괴물. ${TIER_DESCRIPTIONS[tier]}`
     };
   }
+
 
   // ===== 장비·물약 체계 =====
   // 아이템 레벨(ilvl 1~50)이 모든 수치의 기준이다. 아이디 `<계열>-<ilvl−1>`은 그대로 유지한다.
@@ -1236,8 +1400,21 @@
   );
   regions.forEach(r => {
     r.monsters = Object.keys(monsters).filter(id => monsters[id].regionId === r.id);
+    r.tier = monsterTierForLevel(r.level);
+    r.gradeLabel = MONSTER_TIERS[r.tier].gradeLabel;
   });
-  window.CROWN_WORLD = { kingdoms, villages, regions, monsters, families, placeNames, legacyItemNames };
+  window.CROWN_WORLD = {
+    kingdoms,
+    villages,
+    regions,
+    monsters,
+    families,
+    placeNames,
+    legacyItemNames,
+    MONSTER_TIERS,
+    TIER_MONSTER_KINDS,
+    monsterTierForLevel
+  };
   Object.assign(DATA.monsters, monsters);
   for (const [id, item] of Object.entries(DATA.items)) ITEM_BY_NAME[item.name] = Object.assign({ id }, item);
 })();

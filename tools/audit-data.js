@@ -95,7 +95,7 @@ check(
 const monsterNames = Object.values(W.monsters).map(m => m.name);
 check(new Set(monsterNames).size === monsterNames.length, '몬스터 이름 고유', `${new Set(monsterNames).size}/${monsterNames.length}`);
 const regionIds = new Set(W.regions.map(r => r.id));
-const categories = new Set(['동물형', '고블린형', '오크형', '인간형', '언데드형', '용족', '거인형', '구성체', '정령형', '악마형']);
+const categories = new Set(['동물형', '식물형', '고블린형', '오크형', '인간형', '언데드형', '용족', '거인형', '구성체', '정령형', '악마형']);
 const badMonsters = Object.entries(W.monsters).filter(([id, m]) => {
   if (!m.name || !m.category || !categories.has(m.category)) return true;
   if (!(m.level >= 1 && m.level <= 30)) return true;
@@ -246,9 +246,13 @@ check(dbg.THIRD_EYE_HINTS.length >= 4, '심안 기척 문구 ≥4', String(dbg.T
 section('6) 세계지도·저장 형식');
 const mapHtml = h.window.CROWN_CAMPAIGN.mapHtml();
 check(
-  mapHtml.includes('world-map-svg') && mapHtml.includes('map-status') && mapHtml.includes('map-next-fork'),
-  '지도 HTML 구성(방문·다음 갈림길·상태)'
+  mapHtml.includes('parchment-map') &&
+    mapHtml.includes('world_map_parchment.jpg') &&
+    mapHtml.includes('map-status') &&
+    mapHtml.includes('map-next-fork'),
+  '지도 HTML 구성(양피지 지도·방문·다음 갈림길·상태)'
 );
+check(mapHtml.includes('pm-town') && mapHtml.includes('pm-capital'), '지도 마을·수도 마커');
 check(mapHtml.includes('방문한 마을 1/32'), '지도 방문 마을 집계');
 check(mapHtml.includes('수도 사건 3/3'), '지도 수도 사건 집계');
 check(mapHtml.includes('map-event-mark'), '지도 수도 사건 완료 표시');

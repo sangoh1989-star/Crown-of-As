@@ -67,14 +67,70 @@ if (/@import\s+url\(\s*["']?https?:/.test(css)) {
   ok('외부 @import는 글꼴 대체 목록으로 보완');
 } else ok('외부 @import 없음');
 
-const smallFonts = [];
-for (const m of css.matchAll(/font-size:\s*([\d.]+)px/g)) {
-  if (Number(m[1]) < 11.5) smallFonts.push(m[1] + 'px');
+/* 글자 크기 기준: 보조 글자는 11.5px 이상을 원칙으로 한다.
+ * 다만 0.4.5~0.4.7에서 등급 배지(.grade-badge: 10~11px), 양피지 세계지도 라벨(.pm-*: 9~11px),
+ * 지도 목록의 '현재' 배지(10px)처럼 의도적으로 더 작은 글자를 쓰는 자리가 생겨,
+ * 그 예외에만 더 낮은 하한(지도 라벨·작은 화면 9px, 배지 10px)을 둔다. */
+const fontViolations = [];
+const fontExceptions = new Set();
+{
+  const cssCode = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const stack = [];
+  let buf = '';
+  const inSmallMedia = () => stack.some(f => f.kind === 'media' && f.small);
+  const currentSelector = () => {
+    for (let i = stack.length - 1; i >= 0; i--) if (stack[i].kind === 'rule') return stack[i].selector;
+    return '';
+  };
+  const checkDecl = body => {
+    const selector = currentSelector();
+    const smallMedia = inSmallMedia();
+    const m = /^\s*(font-size|font)\s*:\s*([^;]+)$/.exec(body);
+    if (!m) return;
+    const sm = /([\d.]+)px/.exec(m[2]);
+    if (!sm) return;
+    const size = Number(sm[1]);
+    if (size >= 11.5) return;
+    const isBadge = /grade-badge/.test(selector);
+    const isCurrentChip = /\.is-current\s+em\b/.test(selector);
+    const isMapLabel = /\.pm-|\.map-kingdom-list/.test(selector);
+    const min = smallMedia || isMapLabel ? 9 : isBadge ? 10 : isCurrentChip ? 10 : 11.5;
+    const label = selector.replace(/\s+/g, ' ').trim().slice(0, 48) || '(선택자 없음)';
+    if (size < min) fontViolations.push(`${size}px (${label})`);
+    else
+      fontExceptions.add(
+        `${size}px${smallMedia ? ' · 작은 화면 라벨' : isBadge ? ' · 등급 배지' : isMapLabel ? ' · 지도 라벨' : ' · 현재 배지'}`
+      );
+  };
+  for (let i = 0; i < cssCode.length; i++) {
+    const ch = cssCode[i];
+    if (ch === '{') {
+      const head = buf.trim();
+      buf = '';
+      if (head.startsWith('@media')) {
+        const mw = /max-width\s*:\s*(\d+)px/.exec(head);
+        stack.push({ kind: 'media', small: mw ? Number(mw[1]) <= 720 : false });
+      } else if (head.startsWith('@')) {
+        stack.push({ kind: 'at' });
+      } else {
+        stack.push({ kind: 'rule', selector: head });
+      }
+    } else if (ch === '}') {
+      const top = stack[stack.length - 1];
+      if (top && top.kind === 'rule') checkDecl(buf);
+      buf = '';
+      stack.pop();
+    } else if (ch === ';') {
+      const top = stack[stack.length - 1];
+      if (top && top.kind === 'rule') checkDecl(buf);
+      buf = '';
+    } else {
+      buf += ch;
+    }
+  }
 }
-for (const m of css.matchAll(/font\s*:\s*(?:[\w]+\s+)?([\d.]+)px/g)) {
-  if (Number(m[1]) < 11.5) smallFonts.push(m[1] + 'px');
-}
-if (smallFonts.length) fail('11.5px 미만 글자 크기', [...new Set(smallFonts)].join(', '));
+if (fontViolations.length) fail('글자 크기 하한 미만', fontViolations.slice(0, 6).join(', '));
+else if (fontExceptions.size) ok('글자 크기 기준(≥11.5px)', `예외 허용: ${[...fontExceptions].join(', ')}`);
 else ok('글자 크기 기준(≥11.5px)');
 
 console.log('4) 참조· 구조 확인');

@@ -6,9 +6,31 @@
     baseStartCombat = HOOKS.base?.startCombat || startCombat,
     baseLoot = HOOKS.base?.gainMonsterLoot || gainMonsterLoot;
   const dungeonTypes = {
-    cave: { name: '수상한 동굴', boss: '고대 파수자' },
-    crypt: { name: '잊힌 왕릉', boss: '왕릉의 망령 기사' }
+    cave: { name: '수상한 동굴' },
+    crypt: { name: '잊힌 왕릉' }
   };
+  // ===== 몬스터 등급·구간 스폰 규칙 =====
+  // 진행 레벨과 몬스터 레벨 차이는 ±1까지만, 티어는 현재 레벨의 티어를 넘지 못한다.
+  // → Lv.1~4에는 1티어(일반)만, Lv.5~8에는 2티어(정예)까지, Lv.9~12에는 3티어(위험)까지, Lv.13+에는 4티어(재앙)까지.
+  //   초반에 드래곤·상위 악마·거인·가고일·골렘·오우거·트롤이 등장할 수 없다.
+  function monsterSpawnAllowed(m, level) {
+    if (!m) return false;
+    const lv = m.level || 1,
+      tier = m.tier || monsterTierForLevel(lv),
+      cap = monsterTierForLevel(level);
+    return Math.abs(lv - level) <= 1 && tier <= cap;
+  }
+  function filterSpawnableMonsters(ids, level) {
+    return (ids || []).filter(id => monsterSpawnAllowed(W.monsters[id], level));
+  }
+  function spawnableMonsterIds(level) {
+    return Object.keys(W.monsters).filter(id => monsterSpawnAllowed(W.monsters[id], level));
+  }
+  function pickFieldMonster(region, level) {
+    const pool = filterSpawnableMonsters(region?.monsters, level),
+      list = pool.length ? pool : spawnableMonsterIds(level);
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+  }
   const $ = s => document.querySelector(s),
     el = (tag, cls, text) => {
       const n = document.createElement(tag);
@@ -217,128 +239,225 @@
     const a = (angle * Math.PI) / 180;
     return { x: x + Math.cos(a) * r, y: y + Math.sin(a) * r };
   }
-  function buildWorldMap() {
-    const cx = 500,
-      cy = 345,
-      radius = 292,
-      centers = { river: -90, leaf: 30, stone: 150 },
-      coords = {},
-      eventKeyByKingdom = { river: 'dragon', leaf: 'forest', stone: 'forge' },
-      camp = game.campaign,
-      ev = game.flags?.events || {},
-      visited = new Set(camp?.visitedTowns || []);
-    if (camp?.currentTown) visited.add(camp.currentTown.id);
-    for (const [ki, k] of W.kingdoms.entries()) {
-      const mid = centers[k.id] ?? -90 + ki * 120,
-        group = W.villages.filter(v => v.kingdom === k.id),
-        centerIndex = (group.length - 1) / 2,
-        spread = 48 / Math.max(1, group.length - 1);
-      for (const [i, town] of group.entries()) {
-        const angle = town.capital ? mid : mid + (i - centerIndex) * spread,
-          distance = town.capital ? 88 : 132 + Math.abs(i - centerIndex) * 25;
-        coords[town.id] = mapPoint(cx, cy, distance, angle);
-      }
-    }
-    const sectors = W.kingdoms
-      .map((k, i) => {
-        const mid = centers[k.id] ?? -90 + i * 120,
-          a = mapPoint(cx, cy, radius, mid - 60),
-          b = mapPoint(cx, cy, radius, mid + 60);
-        return `<path class="map-sector map-${k.id}" d="M ${cx} ${cy} L ${a.x.toFixed(1)} ${a.y.toFixed(1)} A ${radius} ${radius} 0 0 1 ${b.x.toFixed(1)} ${b.y.toFixed(1)} Z"/>`;
-      })
-      .join('');
-    const roads = W.kingdoms
-      .map(k => {
-        const towns = W.villages.filter(v => v.kingdom === k.id);
-        return `<polyline class="map-road" points="${towns.map(t => `${coords[t.id].x.toFixed(1)},${coords[t.id].y.toFixed(1)}`).join(' ')}"/>`;
-      })
-      .join('');
-    const boundaries = [-30, 90, 210]
-      .map(a => {
-        const p = mapPoint(cx, cy, radius, a);
-        return `<path class="map-border" d="M ${cx} ${cy} L ${p.x.toFixed(1)} ${p.y.toFixed(1)}"/>`;
-      })
-      .join('');
-    const towns = W.villages
-      .map(t => {
-        const p = coords[t.id],
-          idx = t.mapIndex + 1,
-          current = camp?.kingdom === t.kingdom && camp?.currentTown?.id === t.id,
-          active = camp?.kingdom === t.kingdom && camp.townIndex === t.mapIndex,
-          home = !camp?.kingdom && t.frontier && t.kingdom === homeKingdom(),
-          capital = t.capital,
-          isVisited = visited.has(t.id),
-          eventKey = eventKeyByKingdom[t.kingdom],
-          eventStatus = ev[eventKey],
-          eventDone = Boolean(capital && eventStatus),
-          eventLabel = eventStatus === 'outwit' ? '지략' : eventStatus === 'fought' ? '전투' : '불완전';
-        const cls = [
-          capital ? 'capital' : 'village-dot',
-          current || home ? 'current' : '',
-          active ? 'active' : '',
-          t.frontier ? 'frontier' : '',
-          isVisited ? 'visited' : '',
-          eventDone ? 'event-done' : ''
+  /* 0.4.7 — 양피지 세계지도
+   * assets/scenes/world_map_parchment.jpg (1280×720, 16:9) 위에 세 왕국의 수도·마을(숫자)·
+   * 주요 지형지물(신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문)·현재 위치를 실제 지형에 맞는 자리에 겹쳐 그린다.
+   * 좌표는 지도 너비/높이에 대한 백분율([x%, y%])이다. */
+  const WORLD_MAP_LAYOUT = {
+    center: [50.5, 50.5],
+    grave: [55.5, 12.5],
+    gate: [87.0, 66.0],
+    kingdoms: {
+      river: {
+        nameAnchor: [14.5, 21.0],
+        towns: [
+          [6.0, 52.0],
+          [11.0, 47.0],
+          [15.5, 52.0],
+          [13.5, 40.0],
+          [19.5, 45.5],
+          [17.0, 32.5],
+          [27.0, 37.0],
+          [33.5, 30.0],
+          [35.0, 41.0],
+          [39.5, 30.5],
+          [41.0, 45.0],
+          [42.5, 55.0]
         ]
-          .filter(Boolean)
-          .join(' ');
-        const title = `${t.kingdomName} · ${t.name}${capital ? ' · 수도' : ''}${t.frontier ? ' · 시작 변경 마을' : ''}${isVisited ? ' · 방문함' : ' · 미방문'}${capital ? (eventDone ? ` · 수도 사건 완료 (${eventLabel})` : ' · 수도 사건 미완료') : ''}`;
-        const visitedRing =
-          isVisited && !capital
-            ? `<circle class="map-visited-ring" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="11"/>`
-            : '';
-        const tick = isVisited
-          ? `<text class="map-visited-tick" x="${(p.x + (capital ? 13 : 9)).toFixed(1)}" y="${(p.y - (capital ? 10 : 8)).toFixed(1)}">✓</text>`
-          : '';
-        const eventMark = eventDone
-          ? `<text class="map-event-mark" x="${p.x.toFixed(1)}" y="${(p.y - 18).toFixed(1)}" text-anchor="middle">✦</text>`
-          : '';
-        return `<g class="${cls}"><title>${title}</title>${visitedRing}<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${capital ? 11 : 7}"/><text x="${p.x.toFixed(1)}" y="${(p.y + 3.3).toFixed(1)}" text-anchor="middle">${capital ? '★' : idx}</text>${tick}${eventMark}</g>`;
-      })
-      .join('');
-    let nextFork = '';
-    if (camp?.kingdom && camp.currentTown && !camp.completed?.[camp.kingdom]) {
-      const dest = getLegDestinations(camp);
-      if (dest && coords[camp.currentTown.id] && coords[dest.id]) {
-        const a = coords[camp.currentTown.id],
-          b = coords[dest.id],
-          mx = a.x * 0.62 + b.x * 0.38,
-          my = a.y * 0.62 + b.y * 0.38,
+      },
+      leaf: {
+        nameAnchor: [82.0, 17.5],
+        towns: [
+          [55.0, 45.5],
+          [59.5, 39.5],
+          [63.0, 30.5],
+          [70.0, 42.0],
+          [79.5, 29.5],
+          [86.0, 37.0],
+          [91.0, 30.0],
+          [90.0, 43.5],
+          [84.0, 50.0]
+        ]
+      },
+      stone: {
+        nameAnchor: [62.5, 57.5],
+        towns: [
+          [52.5, 64.0],
+          [56.5, 70.5],
+          [60.5, 64.5],
+          [63.5, 79.0],
+          [67.5, 72.0],
+          [73.5, 70.5],
+          [78.0, 66.5],
+          [82.0, 74.0],
+          [76.5, 83.5],
+          [86.5, 84.0],
+          [92.5, 77.0]
+        ]
+      }
+    },
+    borders: [
+      [
+        [50.5, 50.5],
+        [48.0, 40.0],
+        [45.5, 30.0],
+        [47.5, 21.0]
+      ],
+      [
+        [50.5, 50.5],
+        [48.0, 60.0],
+        [45.0, 68.0]
+      ],
+      [
+        [50.5, 50.5],
+        [56.0, 52.5],
+        [65.0, 53.0],
+        [75.0, 52.5],
+        [82.0, 54.5]
+      ]
+    ]
+  };
+  function mapTownCurrentId() {
+    const c = game.campaign || {},
+      cur = c.currentTown?.id || c.lastTown?.id;
+    if (cur) return cur;
+    const byLoc = W.villages.find(v => v.name === game.location);
+    if (byLoc) return byLoc.id;
+    if (!c.kingdom) {
+      const home = W.villages.find(v => v.frontier && v.kingdom === homeKingdom());
+      if (home) return home.id;
+    }
+    return null;
+  }
+  function buildWorldMap() {
+    const curId = mapTownCurrentId(),
+      camp = game.campaign || {},
+      ev = game.flags?.events || {},
+      eventKeyByKingdom = { river: 'dragon', leaf: 'forest', stone: 'forge' },
+      visited = new Set(camp.visitedTowns || []);
+    if (camp.currentTown) visited.add(camp.currentTown.id);
+    const toSvg = p => `${(p[0] * 10).toFixed(1)},${(p[1] * 5.625).toFixed(1)}`,
+      layoutFor = t => WORLD_MAP_LAYOUT.kingdoms[t.kingdom]?.towns[t.mapIndex] || WORLD_MAP_LAYOUT.center,
+      borderLines = WORLD_MAP_LAYOUT.borders
+        .map(pts => `<polyline class="pm-border" points="${pts.map(toSvg).join(' ')}"/>`)
+        .join(''),
+      roads = W.kingdoms
+        .map(k => {
+          const pts = W.villages.filter(v => v.kingdom === k.id).map(layoutFor);
+          return `<polyline class="pm-road pm-road-${k.id}" points="${pts.map(toSvg).join(' ')}"/>`;
+        })
+        .join(''),
+      connectors = W.kingdoms
+        .map(k => {
+          const group = W.villages.filter(v => v.kingdom === k.id),
+            capIdx = Math.max(0, group.findIndex(t => t.capital)),
+            cap = layoutFor(group[capIdx] || group[0]),
+            mid = [(cap[0] + WORLD_MAP_LAYOUT.center[0]) / 2, (cap[1] + WORLD_MAP_LAYOUT.center[1]) / 2 - 2.5];
+          return `<polyline class="pm-connector" points="${[cap, mid, WORLD_MAP_LAYOUT.center].map(toSvg).join(' ')}"/>`;
+        })
+        .join(''),
+      graveRoad = `<polyline class="pm-connector" points="${[
+        WORLD_MAP_LAYOUT.center,
+        [52.0, 38.0],
+        [53.5, 26.0],
+        WORLD_MAP_LAYOUT.grave
+      ]
+        .map(toSvg)
+        .join(' ')}"/>`,
+      towns = W.villages
+        .map(t => {
+          const k = W.kingdoms.find(x => x.id === t.kingdom) || {},
+            pt = layoutFor(t),
+            isCurrent = t.id === curId,
+            active = game.campaign?.kingdom === t.kingdom && game.campaign.townIndex === t.mapIndex,
+            isVisited = visited.has(t.id),
+            eventKey = eventKeyByKingdom[t.kingdom],
+            eventStatus = ev[eventKey],
+            eventDone = Boolean(t.capital && eventStatus),
+            eventLabel = eventStatus === 'outwit' ? '지략' : eventStatus === 'fought' ? '전투' : '불완전',
+            cls = [
+              'pm-town',
+              `pm-${t.kingdom}`,
+              t.capital ? 'pm-capital' : 'pm-village',
+              t.frontier ? 'pm-frontier' : '',
+              isCurrent ? 'is-current' : '',
+              active ? 'is-active' : '',
+              isVisited ? 'is-visited' : '',
+              eventDone ? 'is-event-done' : ''
+            ]
+              .filter(Boolean)
+              .join(' '),
+            tip = `${k.name || t.kingdomName} · ${t.name}${t.capital ? ' · 수도' : t.frontier ? ' · 시작 변경 마을' : ''}${
+              isCurrent ? ' · 현재 위치' : ''
+            }${isVisited ? ' · 방문함' : ' · 미방문'}${
+              t.capital ? (eventDone ? ` · 수도 사건 완료 (${eventLabel})` : ' · 수도 사건 미완료') : ''
+            } (Lv.${t.level})`,
+            nameTag = t.capital || t.frontier ? `<span class="pm-name">${t.name}</span>` : '',
+            visitedRing = isVisited ? `<span class="map-visited-ring" aria-hidden="true"></span>` : '',
+            tick = isVisited ? `<span class="map-visited-tick" aria-hidden="true">✓</span>` : '',
+            eventMark = eventDone ? `<span class="map-event-mark" aria-hidden="true">✦</span>` : '';
+          return `<span class="${cls}" style="--x:${pt[0]};--y:${pt[1]}" title="${tip}"><span class="pm-dot">${
+            t.capital ? '★' : t.mapIndex + 1
+          }</span>${visitedRing}${tick}${eventMark}${nameTag}</span>`;
+        })
+        .join(''),
+      landmarks = [
+        { cls: 'grave', x: WORLD_MAP_LAYOUT.grave[0], y: WORLD_MAP_LAYOUT.grave[1], name: '신들의 무덤', sub: '잿빛 심장 · 재의 화산' },
+        { cls: 'center', x: WORLD_MAP_LAYOUT.center[0], y: WORLD_MAP_LAYOUT.center[1], name: '옛 왕도 드라고니아', sub: '세 왕국이 맞닿은 폐허' },
+        { cls: 'gate', x: WORLD_MAP_LAYOUT.gate[0], y: WORLD_MAP_LAYOUT.gate[1], name: '용화염 문', sub: '드워프의 봉인된 성문' }
+      ]
+        .map(
+          m =>
+            `<div class="pm-landmark pm-landmark-${m.cls}" style="--x:${m.x};--y:${m.y}" title="${m.name} · ${m.sub}"><span class="pm-landmark-mark" aria-hidden="true">◆</span><span class="pm-landmark-name">${m.name}</span><small>${m.sub}</small></div>`
+        )
+        .join(''),
+      kingdomLabels = W.kingdoms
+        .map(k => {
+          const anchor = WORLD_MAP_LAYOUT.kingdoms[k.id]?.nameAnchor || [50, 20];
+          return `<div class="pm-kingdom pm-kingdom-${k.id}" style="--x:${anchor[0]};--y:${anchor[1]}"><strong>${k.name}</strong><small>${k.biome} · 수도 ${k.capital}</small></div>`;
+        })
+        .join(''),
+      nextFork = (() => {
+        if (!(camp.kingdom && camp.currentTown && !camp.completed?.[camp.kingdom])) return '';
+        const dest = getLegDestinations(camp);
+        if (!dest) return '';
+        const a = layoutFor(camp.currentTown),
+          b = layoutFor(dest),
+          mx = a[0] * 0.62 + b[0] * 0.38,
+          my = a[1] * 0.62 + b[1] * 0.38,
           onFork = camp.forkOptions?.fieldStep === camp.fieldStep ? camp.forkOptions.options : null,
           optText = onFork?.length
-            ? onFork
-                .map(o => `${o.name}(${o.terrain} · 권장 Lv ${o.region.level})`)
-                .join(' / ')
+            ? onFork.map(o => `${o.name}(${o.terrain} · 권장 Lv ${o.region.level})`).join(' / ')
             : `다음 마을 ${dest.name} 방면 (필드 ${Math.max(0, (camp.fieldTarget || 10) - (camp.fieldStep || 0))}곳 남음)`,
           fieldText = camp.currentField ? ` · 현재 필드: ${camp.currentField.name}` : '';
-        nextFork = `<g class="map-next-fork"><title>다음 갈림길 — ${optText}${fieldText}</title><path d="M ${mx.toFixed(1)} ${(my - 9).toFixed(1)} L ${(mx + 9).toFixed(1)} ${my.toFixed(1)} L ${mx.toFixed(1)} ${(my + 9).toFixed(1)} L ${(mx - 9).toFixed(1)} ${my.toFixed(1)} Z"/><text x="${mx.toFixed(1)}" y="${(my - 15).toFixed(1)}" text-anchor="middle">다음 갈림길</text></g>`;
-      }
-    }
-    const labels = W.kingdoms
-      .map((k, i) => {
-        const p = mapPoint(cx, cy, 178, centers[k.id] ?? -90 + i * 120);
-        const evDoneK = ev[eventKeyByKingdom[k.id]];
-        return `<text class="map-kingdom-label" x="${p.x.toFixed(1)}" y="${p.y.toFixed(1)}" text-anchor="middle">${k.name}</text><text class="map-capital-label" x="${p.x.toFixed(1)}" y="${(p.y + 18).toFixed(1)}" text-anchor="middle">수도 · ${k.capital}${evDoneK ? ' ✦' : ''}</text>`;
-      })
-      .join('');
-    const legend = W.kingdoms
-      .map(
-        k =>
-          `<section class="map-kingdom-list"><h3>${k.name}</h3><ol>${W.villages
-            .filter(v => v.kingdom === k.id)
-            .map(t => {
-              const v = visited.has(t.id),
-                done = Boolean(t.capital && ev[eventKeyByKingdom[t.kingdom]]);
-              return `<li class="${v ? 'visited' : ''}${done ? ' event-done' : ''}">${t.capital ? '★ ' : ''}${t.frontier ? '시작 · ' : ''}${t.name}${v ? ' · 방문' : ''}${done ? ' · 수도 사건 완료' : ''}</li>`;
-            })
-            .join('')}</ol></section>`
-      )
-      .join('');
-    const visitedCount = visited.size,
+        return `<div class="pm-next-fork map-next-fork" style="--x:${mx.toFixed(1)};--y:${my.toFixed(1)}" title="다음 갈림길 — ${optText}${fieldText}"><span class="pm-next-fork-mark" aria-hidden="true">◆</span><span class="pm-next-fork-name">다음 갈림길 · ${dest.name}</span></div>`;
+      })(),
+      legend = W.kingdoms
+        .map(
+          k =>
+            `<section class="map-kingdom-list map-kingdom-list-${k.id}"><h3>${k.name} <small>${k.biome}</small></h3><ol>${W.villages
+              .filter(v => v.kingdom === k.id)
+              .map(t => {
+                const v = visited.has(t.id),
+                  done = Boolean(t.capital && ev[eventKeyByKingdom[t.kingdom]]);
+                return `<li class="${t.id === curId ? 'is-current' : ''}${v ? ' visited' : ''}${
+                  done ? ' event-done' : ''
+                }">${t.capital ? '★ ' : ''}${t.frontier ? '시작 · ' : ''}${t.name}${
+                  t.id === curId ? ' <em>현재</em>' : ''
+                }${v && t.id !== curId ? ' · 방문' : ''}${done ? ' · 수도 사건 완료' : ''}</li>`;
+              })
+              .join('')}</ol></section>`
+        )
+        .join(''),
+      visitedCount = visited.size,
       evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length,
-      statusLine = `<div class="map-status" aria-label="지도 상태"><span class="map-status-item"><i class="ms-dot" aria-hidden="true">●</i>방문한 마을 ${visitedCount}/${W.villages.length}</span><span class="map-status-item"><i class="ms-star" aria-hidden="true">✦</i>수도 사건 ${evDone}/3</span><span class="map-status-item"><i class="ms-diamond" aria-hidden="true">◆</i>다음 갈림길</span></div>`;
-    return `<div class="world-map-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>원형 경계 · 세 왕국의 수도를 잇는 공동 중심점</span></div>${statusLine}<svg class="world-map-svg" viewBox="0 0 1000 690" role="img" aria-label="세 왕국과 ${W.villages.length}개 마을이 표시된 원형 지도">${sectors}<circle class="map-outline" cx="${cx}" cy="${cy}" r="${radius}"/>${boundaries}${roads}<circle class="map-center" cx="${cx}" cy="${cy}" r="25"/><text class="map-center-mark" x="${cx}" y="${cy + 5}" text-anchor="middle">✦</text>${labels}${towns}${nextFork}</svg><div class="map-caption">숫자 점은 각 왕국의 마을 순례길입니다. ★는 수도, 금빛 점은 출발 변경 마을 또는 현재 위치, ✓·테두리 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆은 다음 갈림길입니다.</div><div class="map-kingdom-lists">${legend}</div></div>`;
+      statusLine = `<div class="map-status" aria-label="지도 상태"><span class="map-status-item"><i class="ms-dot" aria-hidden="true">●</i>방문한 마을 ${visitedCount}/${W.villages.length}</span><span class="map-status-item"><i class="ms-star" aria-hidden="true">✦</i>수도 사건 ${evDone}/3</span><span class="map-status-item"><i class="ms-diamond" aria-hidden="true">◆</i>다음 갈림길</span></div>`,
+      ariaLabel = `세이룬 대륙 양피지 지도. ${W.kingdoms
+        .map(k => `${k.name}(${k.biome}) ${W.villages.filter(v => v.kingdom === k.id).length}개 마을`)
+        .join(', ')}과 세 수도, 신들의 무덤·옛 왕도 드라고니아·용화염 문이 표시되어 있습니다.`;
+    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="img" aria-label="${ariaLabel}"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div><div class="map-caption">양피지 지도 위 숫자는 각 왕국의 순례 마을, ★는 수도입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문 또는 다음 갈림길이고, 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)를 나타냅니다. 마을 이름은 아래 목록에서 확인할 수 있습니다.</div><div class="map-kingdom-lists">${legend}</div></div>`;
   }
+
   function homeKingdom() {
     return game.race === 'elf' ? 'leaf' : game.race === 'dwarf' ? 'stone' : 'river';
   }
@@ -653,13 +772,14 @@
     const all = W.regions.filter(r => r.kingdom === c.kingdom && r.monsters?.length),
       chapter = storyChapter(c),
       level = fieldLevel(c, stage),
-      eligible = all
-        .map(r => ({
-          ...r,
-          monsters: r.monsters.filter(id => Math.abs((W.monsters[id]?.level || 1) - level) <= 2)
-        }))
+      withSpawn = r => ({ ...r, monsters: filterSpawnableMonsters(r.monsters, level) }),
+      eligible = all.map(withSpawn).filter(r => r.monsters.length),
+      nearest = all
+        .map(r => ({ r, gap: Math.abs((r.level || 1) - level) }))
+        .sort((a, b) => a.gap - b.gap || a.r.id.localeCompare(b.r.id))
+        .map(x => withSpawn(x.r))
         .filter(r => r.monsters.length),
-      pool = eligible.length ? eligible : all,
+      pool = eligible.length ? eligible : nearest,
       index = pool.length ? (c.townIndex * 12 + stage + chapter) % pool.length : 0,
       selected = pool[index] || {
         id: 'road-' + c.kingdom + '-' + stage,
@@ -667,12 +787,12 @@
         kingdom: c.kingdom,
         kingdomName: W.kingdoms.find(k => k.id === c.kingdom)?.name,
         level,
-        monsters: Object.keys(W.monsters).slice(0, 1)
+        monsters: spawnableMonsterIds(level).slice(0, 4)
       };
     return {
       ...selected,
       level,
-      monsters: selected.monsters?.length ? selected.monsters : Object.keys(W.monsters).slice(0, 1)
+      monsters: selected.monsters?.length ? selected.monsters : spawnableMonsterIds(level).slice(0, 4)
     };
   }
   // 왕국마다 360개의 고유 지명이 있고, 한 번 지나친 이름은 같은 여정에서 다시 나오지 않는다.
@@ -693,14 +813,15 @@
       dest = getLegDestinations(c);
     if (!dest) return [];
     if (c.forkOptions?.fieldStep === c.fieldStep) return c.forkOptions.options;
-    const r = nextRegion(c);
-    const candidates = W.regions
-      .filter(x => x.kingdom === c.kingdom && x.monsters?.length)
-      .map(x => ({
-        ...x,
-        monsters: x.monsters.filter(id => Math.abs((W.monsters[id]?.level || 1) - fieldLevel(c)) <= 2)
-      }))
-      .filter(x => x.monsters.length);
+    const r = nextRegion(c),
+      level = fieldLevel(c),
+      candidates = W.regions
+        .filter(x => x.kingdom === c.kingdom && x.monsters?.length)
+        .map(x => ({
+          ...x,
+          monsters: filterSpawnableMonsters(x.monsters, level)
+        }))
+        .filter(x => x.monsters.length);
     const pool = candidates.length ? candidates : [r];
     const first = pool[Math.floor(Math.random() * pool.length)] || r,
       secondPool = pool.length > 1 ? pool.filter(x => x.id !== first.id) : pool,
@@ -1276,7 +1397,11 @@
             name: '골목의 소매치기',
             ...monsterStatsForLevel(level, { hp: 0.8, attack: 0.9, xp: 0.6 }),
             drops: [],
-            level
+            level,
+            tier: Math.min(2, monsterTierForLevel(level)),
+            gradeLabel: MONSTER_GRADE_LABELS[Math.min(2, monsterTierForLevel(level))],
+            category: '인간형',
+            species: '도적'
           };
           startCombat('plazaThief', '소녀의 주머니를 되찾는다', 'town-thief-won');
         });
@@ -1385,11 +1510,13 @@
     button('마을 사람들과 이야기한다', '일정 확률로 괴물 전리품 의뢰를 받는다', () => {
       if (!c.request && Math.random() < 0.38) {
         const candidates = options
-          .flatMap(o => o.region.monsters.map(mid => ({ mid, monster: W.monsters[mid] })))
+          .flatMap(o => filterSpawnableMonsters(o.region.monsters, o.region.level || storyLevel(c)).map(mid => ({ mid, monster: W.monsters[mid] })))
           .filter(x => x.monster?.drops?.length);
         if (!candidates.length)
-          for (const [mid, monster] of Object.entries(W.monsters))
-            if (monster.drops?.length) candidates.push({ mid, monster });
+          for (const mid of spawnableMonsterIds(storyLevel(c))) {
+            const monster = W.monsters[mid];
+            if (monster?.drops?.length) candidates.push({ mid, monster });
+          }
         const pick = candidates[Math.floor(Math.random() * candidates.length)];
         if (pick) {
           const ids = pick.monster.drops.filter(id => DATA.items[id] && !DATA.items[id].heal),
@@ -1417,7 +1544,9 @@
   function enterField(o) {
     const c = ensureCampaign(),
       dest = getLegDestinations(c),
+      level = fieldLevel(c),
       rumor = c.rumor?.fieldStep === c.fieldStep && c.rumor.branch === o.id ? c.rumor : null,
+      rumorMonster = rumor?.monsterId ? W.monsters[rumor.monsterId] : null,
       field = {
         ...o,
         stepKey: c.kingdom + '-' + c.townIndex + '-' + c.fieldStep,
@@ -1425,7 +1554,9 @@
         explored: false,
         monsterDefeated: false,
         monsterId:
-          rumor?.monsterId || o.region.monsters[Math.floor(Math.random() * o.region.monsters.length)],
+          rumorMonster && monsterSpawnAllowed(rumorMonster, level)
+            ? rumor.monsterId
+            : pickFieldMonster(o.region, level),
         dungeonAvailable: Math.random() < 0.24,
         dungeonType: Math.random() < 0.5 ? 'cave' : 'crypt',
         dungeonVisited: false
@@ -1447,30 +1578,40 @@
     d.bossRolled = false;
   }
   function dungeonMonsterPool(d) {
-    const local = d.field.region.monsters || [],
+    const local = filterSpawnableMonsters(d.field.region.monsters, d.field.region.level || 1),
       level = d.field.region.level || 1,
-      all = Object.keys(W.monsters).filter(
-        id => Math.abs((W.monsters[id].level || 1) - level) <= Math.max(4, Math.floor(level * 0.35))
-      );
+      all = spawnableMonsterIds(level);
     if (d.type === 'crypt') {
       const undead = all.filter(id => W.monsters[id].category === '언데드형');
       if (undead.length >= 3) return undead;
+      const localUndead = local.filter(id => W.monsters[id].category === '언데드형');
+      if (localUndead.length >= 1) return localUndead;
     }
-    return all.length >= 5 ? all : local;
+    return all.length >= 5 ? all : local.length ? local : all;
   }
   function dungeonMonsterId(d, id) {
     const source = W.monsters[id];
     if (!source) return id;
     const floor = d.floor,
       scale = 1 + (floor - 1) * 0.1,
-      scaledId = (d.type === 'crypt' ? 'crypt-floor-' : 'cave-floor-') + floor + '-' + id;
+      scaledId = (d.type === 'crypt' ? 'crypt-floor-' : 'cave-floor-') + floor + '-' + id,
+      scaledLevel = (source.level || 1) + floor - 1,
+      scaledTier = source.gradeLabel === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
+      tierInfo = monsterTierInfo(scaledTier);
     DATA.monsters[scaledId] = {
       ...source,
       hp: Math.ceil(source.hp * scale),
       attack: Math.ceil(source.attack * (1 + (floor - 1) * 0.06)),
       defense: Math.ceil((source.defense || 0) * (1 + (floor - 1) * 0.06)),
       xp: Math.ceil(source.xp * (1 + (floor - 1) * 0.15)),
-      level: (source.level || 1) + floor - 1,
+      level: scaledLevel,
+      tier: scaledTier,
+      gradeLabel: source.gradeLabel === '보스' ? '보스' : tierInfo.gradeLabel,
+      tierName: tierInfo.title,
+      minLevel: tierInfo.minLevel,
+      maxLevel: tierInfo.maxLevel,
+      stage: tierInfo.stage,
+      stageLabel: tierInfo.stageLabel,
       isBoss: false,
       isRare: false,
       isDungeon: true
@@ -1558,7 +1699,24 @@
       if (Math.random() < 0.35) {
         d.event = 'boss';
         const level = Math.max(d.field.region.level, game.level) + 2,
-          band = tierForLevel(level);
+          band = tierForLevel(level),
+          bossTier = Math.max(2, monsterTierForLevel(level)),
+          bossInfo = monsterTierInfo(bossTier),
+          caveBossTable = {
+            cave: {
+              2: { name: '동굴의 산적 두목', category: '인간형', species: '산적' },
+              3: { name: '석조 파수자', category: '구성체', species: '골렘' },
+              4: { name: '고대 파수자', category: '구성체', species: '골렘' }
+            },
+            crypt: {
+              2: { name: '무덤의 구울 대장', category: '언데드형', species: '구울' },
+              3: { name: '왕릉의 망령 기사', category: '언데드형', species: '망령 기사' },
+              4: { name: '왕릉의 리치 군주', category: '언데드형', species: '리치' }
+            }
+          },
+          bossDef =
+            caveBossTable[d.type === 'crypt' ? 'crypt' : 'cave'][bossTier] ||
+            caveBossTable.cave[3];
         DATA.items['cave-boss-cache'] = {
           name: d.field.name + ' 보스의 봉인 궤짝',
           group: '전리품',
@@ -1566,14 +1724,22 @@
           description: '일반 전리품보다 훨씬 값진 보스의 봉인 궤짝'
         };
         DATA.monsters.caveBoss = {
-          name:
-            d.field.name + '의 ' + (d.type === 'crypt' ? dungeonTypes.crypt.boss : dungeonTypes.cave.boss),
+          name: d.field.name + '의 ' + bossDef.name,
           ...monsterStatsForLevel(level, { hp: 2.2, attack: 1.25, defense: 1.3, xp: 4 }),
           loot: 'cave-boss-cache',
           drops: ['sword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
             gearId(type, band + 4)
           ),
           level,
+          tier: bossTier,
+          gradeLabel: '보스',
+          tierName: bossInfo.title,
+          minLevel: bossInfo.minLevel,
+          maxLevel: bossInfo.maxLevel,
+          stage: bossInfo.stage,
+          stageLabel: bossInfo.stageLabel,
+          category: bossDef.category,
+          species: bossDef.species,
           isBoss: true
         };
         startCombat('caveBoss', d.name + ' · 지하 5층 보스 몬스터', 'dungeon-boss');
@@ -1810,8 +1976,8 @@
             render();
           } else {
             showField(field, '룬이 반응해 주변 괴물이 달려듭니다.');
-            const id = o.region.monsters[Math.floor(Math.random() * o.region.monsters.length)];
-            startCombat(id, DATA.monsters[id].name, 'field-rest');
+            const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c));
+            if (id) startCombat(id, DATA.monsters[id].name, 'field-rest');
           }
         });
         button('제단을 건드리지 않고 떠난다', '안전을 택한다', () => {
@@ -1875,7 +2041,11 @@
         );
       button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 기력 5% 회복', () => {
         if (Math.random() < 0.4) {
-          const id = o.region.monsters[Math.floor(Math.random() * o.region.monsters.length)];
+          const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c));
+          if (!id) {
+            showField(field, '조용한 밤이 지나갔습니다. 생명력과 기력이 조금 회복되었습니다.');
+            return;
+          }
           log(
             '휴식 중 ' +
               DATA.monsters[id].name +
@@ -3036,8 +3206,11 @@
       $('#combat-panel').append(
         el('p', 'monster-lore', '동시 출현 · ' + members.map(enemy => enemy.name).join(' · '))
       );
-      $('#combat-enemy-meta').textContent =
-        `Lv ${combat.level} · 공격 ${combat.attack} · 방어 ${combat.defense} · 무리 ${count}마리`;
+      const topMember = [combat, ...members].reduce((best, enemy) =>
+        (enemy.tier || 0) > (best.tier || 0) ? enemy : best
+      );
+      $('#combat-enemy-meta').innerHTML =
+        `${monsterGradeBadgeHtml(topMember)} Lv ${combat.level} · 공격 ${combat.attack} · 방어 ${combat.defense} · 무리 ${count}마리`;
       const preview = $('#attack-preview');
       if (preview) {
         const p = attackPreview();
@@ -3248,7 +3421,7 @@
         } else showTown('저장된 여정을 불러왔습니다. 마지막 마을에서 계속합니다.');
       } else openCampaign();
     },
-    // story-events.js가 사용하는 좁은 인터페이스
+    // story-events.js가 사용하는 좁은 인터페이스 (0.4.5: 몬스터 등급·구간 스폰 검증용 도우미 포함)
     api: {
       W,
       ensureCampaign,
@@ -3260,6 +3433,12 @@
       gearId,
       createStarRelic,
       dungeonMonsterId,
+      dungeonMonsterPool,
+      fieldLevel,
+      nextRegion,
+      monsterSpawnAllowed,
+      filterSpawnableMonsters,
+      pickFieldMonster,
       GEAR_FAMILIES
     },
     // 자동 점검 도구용 읽기 전용 참조(게임 플레이에는 쓰지 않는다)

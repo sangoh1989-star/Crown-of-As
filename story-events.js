@@ -17,16 +17,30 @@
     forest: {
       name: '굴착대 우두머리',
       category: '고블린형',
+      species: '고블린',
+      tier: 2,
+      gradeLabel: '보스',
       loot: '검댕 동전 주머니',
       drops: ['hpLarge', 'mpLarge']
     },
     forge: {
       name: '흑철 오크 대장',
       category: '오크형',
+      species: '오크',
+      tier: 3,
+      gradeLabel: '보스',
       loot: '금 간 흑철 어깨갑',
       drops: ['hpLarge', 'mpLarge']
     },
-    dragon: { name: '재비늘 용의 새끼', category: '용족', loot: '용비늘 파편', drops: ['hpLarge', 'mpLarge'] }
+    dragon: {
+      name: '재비늘 용의 새끼',
+      category: '용족',
+      species: '와이번',
+      tier: 3,
+      gradeLabel: '보스',
+      loot: '용비늘 파편',
+      drops: ['hpLarge', 'mpLarge']
+    }
   };
 
   const events = () => (game.flags.events ||= {});
@@ -35,8 +49,22 @@
   // 사건 전용 몬스터는 단일 공식(monsterStatsForLevel) 위에 배율만 얹어 만든다
   function fight(key, mult, levelBonus = 1) {
     const id = 'story-' + key,
-      lv = level() + levelBonus;
-    DATA.monsters[id] = { ...FOES[key], level: lv, adaptive: false, ...monsterStatsForLevel(lv, mult) };
+      lv = level() + levelBonus,
+      tier = FOES[key].tier || monsterTierForLevel(lv),
+      info = monsterTierInfo(tier);
+    DATA.monsters[id] = {
+      ...FOES[key],
+      level: lv,
+      tier,
+      gradeLabel: FOES[key].gradeLabel || info.gradeLabel,
+      tierName: info.title,
+      minLevel: info.minLevel,
+      maxLevel: info.maxLevel,
+      stage: info.stage,
+      stageLabel: info.stageLabel,
+      adaptive: false,
+      ...monsterStatsForLevel(lv, mult)
+    };
     startCombat(id, FOES[key].name, `story:${key}:won`);
   }
 

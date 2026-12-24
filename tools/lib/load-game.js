@@ -393,7 +393,15 @@ function loadGame() {
       return 0;
     },
     cancelAnimationFrame: () => {},
-    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    /* DOM 대역에는 실제 타이머·애니메이션 흐름이 없으므로, 게임이 0.4.6부터 지원하는
+     * ‘모션 줄이기(prefers-reduced-motion: reduce)’ 모드를 켜 둔 것으로 알린다.
+     * 그 모드에서는 전투 연출 시퀀스(startCombatSequence)가 지연 없이 그 자리에서 바로 끝나
+     * 한 번의 combatTurn 호출이 턴 계산·보상·장면 전환까지 동기적으로 마무리된다. */
+    matchMedia: query => ({
+      matches: typeof query === 'string' && /prefers-reduced-motion\s*:\s*reduce/.test(query),
+      addEventListener() {},
+      removeEventListener() {}
+    }),
     addEventListener() {},
     removeEventListener() {},
     scrollTo() {},
