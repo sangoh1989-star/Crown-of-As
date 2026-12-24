@@ -87,17 +87,35 @@ check(uniquePlaces === allPlaceNames.length, '필드 지명 서로 겹치지 않
 const allNames = new Set([...villageNames, ...regionNames, ...allPlaceNames]).size;
 check(allNames === villageTotal + 80 + placeTotal, '마을·지역·필드 지명 전체 고유', `${allNames}`);
 
-section('3) 몬스터');
+section('3) 몬스터 — 고정 로스터 59종 · 4티어 · 5단계 등급');
 const bestiaryIds = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
-check(bestiaryIds.length === 320, '절차 몬스터 320종', String(bestiaryIds.length));
+check(bestiaryIds.length === 320, '개체 320(bestiary-001~320)', String(bestiaryIds.length));
 check(
   bestiaryIds.every((id, i) => id === `bestiary-${String(i + 1).padStart(3, '0')}`),
   'bestiary-001~320 연속 id'
 );
-const monsterNames = Object.values(W.monsters).map(m => m.name);
-check(new Set(monsterNames).size === monsterNames.length, '몬스터 이름 고유', `${new Set(monsterNames).size}/${monsterNames.length}`);
+const rosterNames = W.MONSTER_ROSTER.map(r => r[0]);
+check(rosterNames.length === 59, '고정 몬스터 로스터 59종', String(rosterNames.length));
+check(new Set(rosterNames).size === 59, '로스터 이름 고유');
+const monsterNames = [...new Set(Object.values(W.monsters).map(m => m.name))];
+check(monsterNames.length === 59 && monsterNames.every(n => rosterNames.includes(n)), '320개체가 59종 고정 이름만 사용', String(monsterNames.length));
+check(!monsterNames.some(n => W.MONSTER_EXCLUDED.some(e => !/\(\d+\)$/.test(e.name) && e.name === n)), '제외 몬스터가 등장하지 않음');
+check(monsterNames.includes('고대의 드래곤') && !monsterNames.includes('고대의 드레곤'), '고대의 드래곤 오타 교정');
+const grades5 = ['일반', '강화', '정예', '희귀', '보스'];
+check(grades5.every(g => Object.values(W.monsters).some(m => m.gradeLabel === g)), '등급 5단계(일반/강화/정예/희귀/보스) 모두 존재');
 const regionIds = new Set(W.regions.map(r => r.id));
 const categories = new Set(['동물형', '식물형', '고블린형', '오크형', '인간형', '언데드형', '용족', '거인형', '구성체', '정령형', '악마형']);
+let tierProblems = [], gradeProblems = [];
+for (const [id, m] of Object.entries(W.monsters)) {
+  const wantTier = m.level <= 4 ? 1 : m.level <= 8 ? 2 : m.level <= 12 ? 3 : 4;
+  if (m.tier !== wantTier) tierProblems.push(`${id} Lv${m.level} tier ${m.tier}≠${wantTier}`);
+  if (/드래곤/.test(m.name) && m.level < 19) tierProblems.push(`${id} 드래곤 Lv${m.level}`);
+  if (m.level <= 4 && /드래곤|리치|데몬|대악마|발록|타이탄|케르베로스|히드라|키메라|데스나이트/.test(m.name)) tierProblems.push(`${id} 초반 고위 괴물 ${m.name}`);
+  if (!grades5.includes(m.gradeLabel) || !m.gradeKey) gradeProblems.push(`${id} 등급`);
+  if (['정예', '희귀', '보스'].includes(m.gradeLabel) && !m.special) gradeProblems.push(`${id} 특수 능력`);
+}
+check(tierProblems.length === 0, '티어(1~4)·레벨 구간·드래곤 Lv.19+·초반 고위 괴물 차단', tierProblems.slice(0, 4).join(' / '));
+check(gradeProblems.length === 0, '5단계 등급·정예 이상 특수 능력', gradeProblems.slice(0, 4).join(' / '));
 const badMonsters = Object.entries(W.monsters).filter(([id, m]) => {
   if (!m.name || !m.category || !categories.has(m.category)) return true;
   if (!(m.level >= 1 && m.level <= 30)) return true;
@@ -108,36 +126,64 @@ const badMonsters = Object.entries(W.monsters).filter(([id, m]) => {
   return false;
 });
 check(badMonsters.length === 0, '몬스터 필수 필드·드롭·전리품 참조', badMonsters.slice(0, 3).map(([id]) => id).join(', '));
-check(
-  Object.values(W.monsters).every(m => m.level >= 1 && m.level <= 30),
-  '몬스터 레벨 1~30'
-);
 for (const id of ['hare', 'wolf', 'goblin', 'orc', 'dragon', 'demon']) {
   check(Boolean(DATA.monsters[id]?.level && DATA.monsters[id]?.hp > 0), `스토리 몬스터 ${id}`);
 }
 
-section('4) 아이템·물약·장비');
-const FAMILIES = [
-  'sword', 'dao', 'spear', 'axe', 'greatsword', 'bow', 'dagger', 'staff', 'wand',
-  'helmet', 'armor', 'gloves', 'boots', 'shield'
-];
-let itemProblems = [];
-for (const fam of FAMILIES) {
-  for (let i = 0; i < 50; i++) {
-    const nn = String(i).padStart(2, '0');
-    const base = DATA.items[`${fam}-${nn}`];
-    if (!base) {
-      itemProblems.push(`${fam}-${nn} 없음`);
-      continue;
+section('4) 아이템 — 1~5등급 · 방어구 5세트 · 무기 75종 · 스킬/속성');
+const EXPECTED_WEAPONS = {
+  단검: ['낡은 단검', '날카로운 단검', '예리한 단검', '암살자의 단검', '죽음의 단검'],
+  숏소드: ['견습자의 숏소드', '강철의 숏소드', '예리한 숏소드', '기사단의 숏소드', '왕의 숏소드'],
+  롱소드: ['무딘 롱소드', '강철의 롱소드', '명장의 롱소드', '기사왕의 롱소드', '성검 롱소드'],
+  대검: ['무거운 대검', '파괴의 대검', '잔혹한 대검', '학살자의 대검', '멸망의 대검'],
+  창: ['사냥꾼의 창', '관통의 창', '꿰뚫는 창', '용기사의 창', '용살자의 창'],
+  메이스: ['무거운 메이스', '강타의 메이스', '파괴의 메이스', '심판의 메이스', '신벌의 메이스'],
+  배틀메이스: ['전투의 배틀메이스', '강철의 배틀메이스', '파쇄의 배틀메이스', '정복자의 배틀메이스', '파멸의 배틀메이스'],
+  사이드: ['낡은 사이드', '망령의 사이드', '죽음의 사이드', '사신의 사이드', '영혼 수확자의 사이드'],
+  쌍검: ['투사의 쌍검', '날카로운 쌍검', '피바람의 쌍검', '광전사의 쌍검', '학살자의 쌍검'],
+  활: ['사냥꾼의 활', '정교한 활', '명중의 활', '명궁의 활', '천공의 활'],
+  워해머: ['무거운 워해머', '강철의 워해머', '분쇄의 워해머', '거인의 워해머', '천벌의 워해머'],
+  도끼: ['벌목꾼의 도끼', '날카로운 도끼', '절단의 도끼', '광전사의 도끼', '파괴신의 도끼'],
+  폴엑스: ['병사의 폴엑스', '강철의 폴엑스', '관통의 폴엑스', '처형자의 폴엑스', '참살의 폴엑스'],
+  장궁: ['사냥꾼의 장궁', '정교한 장궁', '관통의 장궁', '폭풍의 장궁', '천상의 장궁'],
+  석궁: ['수렵용 석궁', '강화 석궁', '관통의 석궁', '파괴자의 석궁', '심판의 석궁']
+};
+const allItemArr = Object.values(DATA.items);
+let weaponProblems = [], weaponCount = 0;
+for (const [grp, names] of Object.entries(EXPECTED_WEAPONS)) {
+  names.forEach((name, gi) => {
+    const hit = allItemArr.filter(i => i.name === name && i.slot === 'weapon' && !i.quality);
+    weaponCount += hit.length;
+    if (hit.length !== 1) weaponProblems.push(`${name}×${hit.length}`);
+    else {
+      const it = hit[0];
+      if (it.grade !== gi + 1 || it.gradeLabel !== ['일반', '고급', '희귀', '영웅', '전설'][gi]) weaponProblems.push(`${name} 등급`);
+      if (it.levelReq !== [1, 6, 12, 18, 24][gi]) weaponProblems.push(`${name} 요구레벨`);
     }
-    if (!base.name || !base.group || !base.slot || !base.itemLevel || !base.levelReq) itemProblems.push(`${fam}-${nn} 필드 누락`);
-    const expectedReq = 1 + Math.floor((i * 29) / 49);
-    if (base.levelReq !== expectedReq) itemProblems.push(`${fam}-${nn} levelReq ${base.levelReq}≠${expectedReq}`);
-    if (!DATA.items[`${fam}-${nn}-low`] || !DATA.items[`${fam}-${nn}-high`]) itemProblems.push(`${fam}-${nn} 하급/상급 누락`);
-    if (!(base.value > 0)) itemProblems.push(`${fam}-${nn} 가격 0`);
+  });
+}
+check(weaponCount === 75 && weaponProblems.length === 0, '무기 15종 × 5등급 = 75종(이름·등급 정확)', weaponProblems.slice(0, 4).join(' / '));
+const EXPECTED_SETS = {
+  1: '낡은 모험가 세트', 2: '견습 기사의 세트', 3: '강철의 기사 세트', 4: '은빛 수호자 세트', 5: '용맹한 성기사 세트'
+};
+let armorProblems = [], armorCount = 0;
+for (const [g, setName] of Object.entries(EXPECTED_SETS)) {
+  for (const pce of ['갑옷', '투구', '장갑', '신발', '방패']) {
+    const name = `${setName.replace(/ 세트$/, '')} ${pce}`;
+    const hit = allItemArr.filter(i => i.name === name && !i.quality && i.slot !== 'weapon');
+    armorCount += hit.length;
+    if (hit.length !== 1) armorProblems.push(`${name}×${hit.length}`);
+    else if (hit[0].setName !== setName || hit[0].grade !== Number(g)) armorProblems.push(`${name} 세트/등급`);
   }
 }
-check(itemProblems.length === 0, '14계열 × 50 ilvl × 하급/일반/상급', itemProblems.slice(0, 4).join(' / '));
+check(armorCount === 25 && armorProblems.length === 0, '방어구 5세트 × 5부위 = 25종(이름·세트 정확)', armorProblems.slice(0, 4).join(' / '));
+check(!allItemArr.some(i => /불멸의 정복자|심연의 군주|용의 지배자|신화의 수호자|창세의 절대자/.test(i.name || '')), '삭제 대상 6~10등급 세트 없음');
+check(!allItemArr.some(i => /신화 등급|고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '6~10등급 아이템 없음');
+check(W.ARMOR_SETS.every(s => s.bonuses[2] && s.bonuses[3] && s.bonuses[5]), '모든 세트 2/3/5세트 효과 정의');
+const skillOk = ['longsword-g1', 'longsword-g2', 'longsword-g3', 'longsword-g4', 'longsword-g5'].every(id => DATA.items[id]);
+check(skillOk && DATA.items['longsword-g1'].skills.length === 0 && DATA.items['longsword-g5'].skills.length === 2, '등급별 스킬 0~2개(1등급 0 · 5등급 2)');
+check(allItemArr.filter(i => i.slot === 'weapon' && !i.quality && i.grade === 5 && i.family !== 'staff' && i.family !== 'wand').every(i => i.skills.length === 2), '5등급 무기 전부 스킬 2개');
+check(['spear-g5', 'greatsword-g5', 'axe-g5', 'warhammer-g5', 'bow-g5', 'longbow-g5', 'dagger-g5'].every(id => DATA.items[id].element?.status), '속성 무기(화상/감전/둔화) 정의');
 let potionProblems = [];
 for (let i = 0; i < 50; i++) {
   const nn = String(i).padStart(2, '0');
@@ -148,10 +194,10 @@ for (let i = 0; i < 50; i++) {
     if (!DATA.items[`${kind}-potion-${nn}-low`] || !DATA.items[`${kind}-potion-${nn}-high`]) potionProblems.push(`${kind}-potion-${nn} 품질`);
   }
 }
-check(potionProblems.length === 0, '물약 50등급 × 생명력/기력 × 품질', potionProblems.slice(0, 4).join(' / '));
-const itemNames = Object.values(DATA.items).map(i => i.name);
+check(potionProblems.length === 0, '옛 물약 50등급 정의 보존(세이브 호환)', potionProblems.slice(0, 4).join(' / '));
+const itemNames = allItemArr.map(i => i.name);
 const dupItemNames = itemNames.filter((n, i) => itemNames.indexOf(n) !== i);
-console.log(`  · 아이템 ${Object.keys(DATA.items).length}종 (중복 이름 ${new Set(dupItemNames).size}건)`);
+console.log(`  · 아이템 ${Object.keys(DATA.items).length}종 (무기 75 · 방어구 25 · 마법무기 10 · 전리품·물약 등, 중복 이름 ${new Set(dupItemNames).size}건)`);
 
 section('5) 필드 사건·광장 재회·왕국 인연·소문/의뢰 템플릿');
 const dbg = h.window.CROWN_CAMPAIGN.debug;
@@ -258,225 +304,143 @@ check(mapHtml.includes('pm-town') && mapHtml.includes('pm-capital'), '지도 마
 check(mapHtml.includes('방문한 마을 1/32'), '지도 방문 마을 집계');
 check(mapHtml.includes('수도 사건 3/3'), '지도 수도 사건 집계');
 check(mapHtml.includes('map-event-mark'), '지도 수도 사건 완료 표시');
-check(G.SCHEMA_VERSION === 3, 'SCHEMA_VERSION 3 유지', String(G.SCHEMA_VERSION));
+check(G.SCHEMA_VERSION === 4, 'SCHEMA_VERSION 4 (0.5.0 등급 장비 마이그레이션)', String(G.SCHEMA_VERSION));
 
-section('7) 0.4.9 — 몬스터 일러스트 전수 매핑·회복제·상점 가격·세공·조제·납품 의뢰');
+section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점·세공·조제·의뢰 · 등급 분포');
 {
-  // (a) 모든 기본 몬스터 종이 실제로 존재하는 assets/combat/*.jpg로 매핑되는지 전수 확인
+  // (a) 고정 로스터 59종 전부가 실제 존재하는 assets/combat/*.jpg로 매핑되는지 전수 확인
   const combatArtFor = h.run('combatArtFor');
   const combatDir = path.join(__dirname, '..', 'assets', 'combat');
   const artFiles = new Set(fs.readdirSync(combatDir).filter(f => f.endsWith('.jpg')));
-  const legendKinds = ['고대 드래곤', '화염룡', '잿빛 비룡', '서리 비룡'];
-  const allKinds = [...new Set([...Object.values(W.TIER_MONSTER_KINDS).flat(), ...legendKinds])];
-  const kindArt = {};
-  const missingArt = [];
-  for (const kind of allKinds) {
-    const monster = Object.values(W.monsters).find(m => m.species === kind);
-    if (!monster) {
-      missingArt.push(`${kind}(개체 없음)`);
-      continue;
-    }
-    const art = combatArtFor(
-      { species: kind, name: kind, category: monster.category },
-      monster.category,
-      monster.tier,
-      monster.gradeLabel
-    );
-    kindArt[kind] = art;
-    if (!artFiles.has(art)) missingArt.push(`${kind}→${art}`);
+  const rosterArt = {}, missingArt = [];
+  for (const row of W.MONSTER_ROSTER) {
+    const name = row[0];
+    const monster = Object.values(W.monsters).find(m => m.name === name);
+    if (!monster) { missingArt.push(`${name}(개체 없음)`); continue; }
+    const art = combatArtFor({ species: name, name, category: monster.category }, monster.category, monster.tier, monster.gradeLabel);
+    rosterArt[name] = art;
+    if (!artFiles.has(art)) missingArt.push(`${name}→${art}`);
   }
-  check(allKinds.length >= 100, '기본 몬스터 종 전수 수집', `${allKinds.length}종`);
-  check(missingArt.length === 0, '모든 종이 존재하는 전투 일러스트(.jpg)로 매핑', missingArt.slice(0, 5).join(', '));
-  check(artFiles.size === 32, '전투 일러스트 32종(기존 14 + 0.4.9 추가 18)', String(artFiles.size));
-  check(
-    kindArt['골렘'] === 'construct.jpg' && kindArt['진흙 골렘'] === 'construct.jpg',
-    '골렘·진흙 골렘 → construct.jpg(돌 골렘)',
-    `${kindArt['골렘']} / ${kindArt['진흙 골렘']}`
-  );
-  check(
-    kindArt['강철 골렘'] === 'iron_golem.jpg' && kindArt['룬 수호자'] === 'iron_golem.jpg',
-    '강철 골렘·룬 수호자 → iron_golem.jpg',
-    `${kindArt['강철 골렘']} / ${kindArt['룬 수호자']}`
-  );
-  check(kindArt['가고일'] === 'gargoyle.jpg', '가고일만 → gargoyle.jpg', String(kindArt['가고일']));
-  check(
-    ['좀비', '구울', '부패한 시체'].every(k => kindArt[k] === 'zombie.jpg'),
-    '좀비·구울·부패한 시체 → zombie.jpg',
-    ['좀비', '구울', '부패한 시체'].map(k => kindArt[k]).join(' / ')
-  );
-  check(
-    ['해골 궁수', '해골기사', '듀라한'].every(k => kindArt[k] === 'undead.jpg'),
-    '해골 계열 → undead.jpg(좀비와 분리)',
-    ['해골 궁수', '해골기사', '듀라한'].map(k => kindArt[k]).join(' / ')
-  );
-  check(
-    ['리치', '밴시', '망령', '망령 기사', '핏빛 망령', '리퍼', '유령선 선원'].every(k => kindArt[k] === 'lich_wraith.jpg'),
-    '리치·밴시·망령 계열 → lich_wraith.jpg',
-    ['리치', '밴시', '망령', '망령 기사', '핏빛 망령', '리퍼', '유령선 선원'].map(k => kindArt[k]).join(' / ')
-  );
-  check(
-    ['흡혈귀', '박쥐 귀족'].every(k => kindArt[k] === 'vampire.jpg'),
-    '흡혈귀·박쥐 귀족 → vampire.jpg'
-  );
-  check(kindArt['미라'] === 'mummy.jpg', '미라 → mummy.jpg', String(kindArt['미라']));
-  check(kindArt['슬라임'] === 'slime.jpg', '슬라임 → slime.jpg', String(kindArt['슬라임']));
-  check(kindArt['미믹'] === 'mimic.jpg', '미믹 → mimic.jpg', String(kindArt['미믹']));
-  check(
-    ['광신도', '검은 수도사', '이단 심문관', '용병', '저주받은 기사'].every(k => kindArt[k] === 'cultist_knight.jpg'),
-    '광신도·수도사·심문관·용병·저주받은 기사 → cultist_knight.jpg'
-  );
-  check(
-    kindArt['불의 정령'] === 'fire_elemental.jpg' && kindArt['서리 정령'] === 'frost_elemental.jpg',
-    '불의 정령·서리 정령 → 전용 정령 일러스트'
-  );
-  check(
-    ['거미', '수정 거미', '전갈', '거대 지네', '거대 벌레', '벌레 군주'].every(k => kindArt[k] === 'spider_insect.jpg'),
-    '거미·전갈·지네·벌레 → spider_insect.jpg'
-  );
-  check(
-    ['독사', '악어', '바실리스크', '리자드맨'].every(k => kindArt[k] === 'snake_reptile.jpg'),
-    '독사·악어·바실리스크·리자드맨 → snake_reptile.jpg'
-  );
-  check(
-    ['곰', '멧돼지'].every(k => kindArt[k] === 'bear_boar.jpg'),
-    '곰·멧돼지 → bear_boar.jpg'
-  );
-  check(
-    ['큰까마귀', '매', '박쥐떼', '하피', '그리핀', '콕카트리스'].every(k => kindArt[k] === 'bird_harpy.jpg'),
-    '큰까마귀·매·박쥐떼·하피·그리핀·콕카트리스 → bird_harpy.jpg'
-  );
-  check(
-    ['만드라고라', '식인 식물', '들버섯', '뿌리 정령'].every(k => kindArt[k] === 'plant_monster.jpg'),
-    '만드라고라·식인 식물·들버섯·뿌리 정령 → plant_monster.jpg'
-  );
-  check(
-    ['문어 괴물', '심연 문어', '늪 괴물', '켈피'].every(k => kindArt[k] === 'tentacle_abyss.jpg'),
-    '문어·늪 괴물·켈피 → tentacle_abyss.jpg'
-  );
-  check(
-    ['미노타우로스', '사이클롭스'].every(k => kindArt[k] === 'minotaur_cyclops.jpg'),
-    '미노타우로스·사이클롭스 → minotaur_cyclops.jpg'
-  );
-  check(
-    ['히드라', '키메라', '만티코어', '스핑크스'].every(k => kindArt[k] === 'hydra_chimera.jpg'),
-    '히드라·키메라·만티코어·스핑크스 → hydra_chimera.jpg'
-  );
-  check(
-    ['와이번', '잿빛 비룡', '서리 비룡'].every(k => kindArt[k] === 'wyvern_drake.jpg') &&
-      ['고대 드래곤', '화염룡'].every(k => kindArt[k] === 'dragon.jpg'),
-    '용족 기존 일러스트 유지(와이번·비룡 / 고대 드래곤·화염룡)'
-  );
-  check(
-    ['오우거', '트롤', '숲 트롤', '바다 트롤'].every(k => kindArt[k] === 'ogre_troll.jpg') &&
-      ['거대 거인', '얼음 거인', '화염 거인', '돌 거인'].every(k => kindArt[k] === 'giant.jpg'),
-    '거인형 기존 일러스트 유지(오우거·트롤 / 거인)'
-  );
-  check(
-    ['그림자정령', '번개 정령', '대지 정령', '폭풍 정령'].every(k => kindArt[k] === 'spirit.jpg'),
-    '나머지 정령 → spirit.jpg'
-  );
-  check(
-    ['임프', '서큐버스', '상급 마족', '고대 악마', '지옥 기사'].every(k => kindArt[k] === 'demon_boss.jpg'),
-    '악마형 → demon_boss.jpg'
-  );
-  check(
-    ['악마견', '지옥의 사냥개'].every(k => kindArt[k] === 'beast.jpg'),
-    '악마견·지옥의 사냥개 → beast.jpg'
-  );
-  check(
-    ['늑대', '들개', '여우', '살쾡이', '하이에나', '숲표범', '그림자 늑대', '버그베어', '뿔토끼'].every(
-      k => kindArt[k] === 'beast.jpg'
-    ),
-    '야생동물 → beast.jpg'
-  );
-  check(kindArt['도적'] === 'goblin_scout.jpg' && kindArt['암살자'] === 'rogue.jpg', '도적 1티어 정찰병 / 2티어 이상 두건 도적');
-  check(
-    ['고블린', '코볼트', '요정 도깨비'].every(k => kindArt[k] === 'goblin_scout.jpg') &&
-      ['오크', '오크 광전사', '오크 주술사', '놀', '홉고블린'].every(k => kindArt[k] === 'orc_gnoll.jpg'),
-    '고블린·오크 기존 일러스트 유지'
-  );
+  check(missingArt.length === 0, '로스터 59종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
+  check(artFiles.size === 45, '전투 일러스트 45종(0.4.9 32 + 0.5.0 추가 13)', String(artFiles.size));
+  check(rosterArt['사나운 늑대'] === 'wolf_hound.jpg' && rosterArt['흉포한 들개'] === 'wolf_hound.jpg' && rosterArt['사나운 하이에나'] === 'wolf_hound.jpg', '늑대·들개·하이에나 → wolf_hound.jpg');
+  check(rosterArt['광폭한 늑대인간'] === 'werewolf.jpg', '늑대인간 → werewolf.jpg');
+  check(rosterArt['사악한 임프'] === 'imp.jpg' && rosterArt['심연의 서큐버스'] === 'demon_boss.jpg', '임프 → imp.jpg · 서큐버스 → demon_boss.jpg');
+  check(rosterArt['사악한 네크로맨서'] === 'necromancer.jpg', '네크로맨서 → necromancer.jpg');
+  check(rosterArt['폭풍의 스톰 엘리멘탈'] === 'storm_elemental.jpg' && rosterArt['불타는 파이어 엘리멘탈'] === 'fire_elemental.jpg', '파이어/스톰 엘리멘탈 → 전용 일러스트');
+  check(rosterArt['지옥의 케르베로스'] === 'cerberus.jpg' && rosterArt['지옥의 헬하운드'] === 'cerberus.jpg', '헬하운드·케르베로스 → cerberus.jpg');
+  check(['파멸의 데몬', '타락한 대악마', '심연의 발록', '파멸의 데몬 로드'].every(n => rosterArt[n] === 'demon_lord.jpg'), '재앙급 악마 → demon_lord.jpg');
+  check(['종말의 블랙 드래곤', '심판의 화이트 드래곤', '혼돈의 레드 드래곤', '태초의 골드 드래곤', '절망의 데스 드래곤'].every(n => ['black_dragon.jpg', 'white_dragon.jpg', 'red_dragon.jpg', 'gold_dragon.jpg', 'death_dragon.jpg'].includes(rosterArt[n])) && new Set(['종말의 블랙 드래곤', '심판의 화이트 드래곤', '혼돈의 레드 드래곤', '태초의 골드 드래곤', '절망의 데스 드래곤'].map(n => rosterArt[n])).size === 5, '전설 드래곤 5종 → 각자 전용 일러스트');
+  check(rosterArt['고대의 드래곤'] === 'dragon.jpg' && rosterArt['영겁의 타이탄'] === 'titan.jpg' && rosterArt['파멸의 골렘'] === 'iron_golem.jpg' && rosterArt['얼어붙은 아이스 골렘'] === 'construct.jpg', '고대의 드래곤·타이탄·골렘 일러스트 구분');
+  check(['독니의 코브라', '고대의 바실리스크'].every(n => rosterArt[n] === 'snake_reptile.jpg') && ['독을 품은 거미', '독을 품은 전갈', '맹독의 거대 거미'].every(n => rosterArt[n] === 'spider_insect.jpg'), '코브라·바실리스크·거미·전갈 일러스트');
+  check(['굶주린 좀비', '사악한 구울', '피에 굶주린 구울 전사'].every(n => rosterArt[n] === 'zombie.jpg') && ['흉포한 스켈레톤', '피의 듀라한'].every(n => rosterArt[n] === 'undead.jpg') && rosterArt['저주받은 미라'] === 'mummy.jpg' && rosterArt['피의 뱀파이어'] === 'vampire.jpg', '언데드 계열 세분화 매핑');
+  check(['저주받은 유령', '저주의 밴시', '광기의 리치', '심연의 고대 리치'].every(n => rosterArt[n] === 'lich_wraith.jpg'), '유령·밴시·리치 → lich_wraith.jpg');
+  check(['난폭한 오크', '흉포한 오크 전사'].every(n => rosterArt[n] === 'orc_gnoll.jpg') && ['굶주린 고블린', '교활한 고블린 궁수', '난폭한 코볼트'].every(n => rosterArt[n] === 'goblin_scout.jpg'), '오크·고블린 매핑');
+  check(['굶주린 트롤', '흉포한 오우거'].every(n => rosterArt[n] === 'ogre_troll.jpg') && ['광기의 사이클롭스', '흉포한 미노타우로스'].every(n => rosterArt[n] === 'minotaur_cyclops.jpg') && ['고대의 키메라', '잔혹한 히드라', '맹독의 맨티코어'].every(n => rosterArt[n] === 'hydra_chimera.jpg') && rosterArt['흉포한 와이번'] === 'wyvern_drake.jpg' && rosterArt['잔혹한 그리핀'] === 'bird_harpy.jpg', '거인·미궁·키메라 계열 매핑');
 
   // (b) 단일 회복제 2종(HP 25% / MP 25%), 상점 진열대·가격
-  const hpP = DATA.items.hpPotion,
-    mpP = DATA.items.mpPotion;
-  check(hpP?.heal?.hp === 25 && !hpP?.heal?.mp && hpP.group === 'HP 회복제', '생명력 회복제 = HP 25% 단일', JSON.stringify(hpP?.heal));
-  check(mpP?.heal?.mp === 25 && !mpP?.heal?.hp && mpP.group === 'MP 회복제', '기력 회복제 = MP 25% 단일', JSON.stringify(mpP?.heal));
+  const hpP = DATA.items.hpPotion, mpP = DATA.items.mpPotion;
+  check(hpP?.heal?.hp === 25 && !hpP?.heal?.mp && hpP.group === 'HP 회복제', '생명력 회복제 = HP 25% 단일');
+  check(mpP?.heal?.mp === 25 && !mpP?.heal?.hp && mpP.group === 'MP 회복제', '기력 회복제 = MP 25% 단일');
   check(Boolean(DATA.items.hpSmall && DATA.items['hp-potion-00'] && DATA.items['mp-potion-49']), '옛 물약 정의 보존(세이브 호환)');
   const shop = dbg.storeItems(dummyTown, '잡화점');
   check(shop.includes('hpPotion') && shop.includes('mpPotion'), '잡화점 진열대 = 생명력·기력 회복제', shop.join(', '));
-  check(
-    !shop.some(id => /^(hpSmall|hpMedium|mpSmall|mpMedium|hp-potion|mp-potion)/.test(id)),
-    '잡화점에서 옛 등급 물약 미판매'
-  );
+  check(!shop.some(id => /^(hpSmall|hpMedium|mpSmall|mpMedium|hp-potion|mp-potion)/.test(id)), '잡화점에서 옛 등급 물약 미판매');
   const weaponShop = dbg.storeItems(dummyTown, '무기점');
-  check(weaponShop.length >= 3 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성');
-  check(dbg.price(hpP) === 30 && dbg.price(mpP) === 30, '회복제 고정 기본가 30닢', `${dbg.price(hpP)} / ${dbg.price(mpP)}`);
-  check(
-    [...weaponShop, ...shop].every(id => dbg.buyCost(DATA.items[id]) > dbg.sellValue(DATA.items[id])),
-    '모든 상점 품목 buyCost > sellValue(무한 차익 방지)'
-  );
+  check(weaponShop.length >= 4 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성', weaponShop.join(', '));
+  check(weaponShop.every(id => /-g[1-5]$/.test(id)), '무기점은 1~5등급 신규 장비만 판매', weaponShop.join(', '));
+  check(dbg.price(hpP) === 30 && dbg.price(mpP) === 30, '회복제 고정 기본가 30닢');
+  check([...weaponShop, ...shop].every(id => dbg.buyCost(DATA.items[id]) > dbg.sellValue(DATA.items[id])), '모든 상점 품목 buyCost > sellValue');
   const sample = weaponShop[0];
-  check(
-    dbg.price(DATA.items[sample]) === Math.round(DATA.items[sample].value * 2.75),
-    '장비 가격 ×2.75 상향',
-    `${sample}: ${DATA.items[sample].value} → ${dbg.price(DATA.items[sample])}`
-  );
+  check(dbg.price(DATA.items[sample]) === Math.round(DATA.items[sample].value * 2.75), '장비 가격 ×2.75 상향');
 
-  // (c) 대장간 세공 레시피 — 부위·유형·단계별 특정 전리품 요구
+  // (c) 대장간 세공 — 0.5.0 등급 장비 id
   const forgeCases = [
-    ['sword-00-low', 'sword-00', 1],
-    ['sword-10', 'sword-10-high', 2],
-    ['bow-20', 'bow-20-high', 2],
-    ['armor-05', 'armor-05-high', 2],
-    ['helmet-33', 'helmet-33-high', 2],
-    ['staff-15', 'staff-15-high', 2],
-    ['wand-40', 'wand-40-high', 2]
+    ['longsword-g1-low', 'longsword-g1', 1],
+    ['longsword-g3', 'longsword-g3-high', 2],
+    ['bow-g2', 'bow-g2-high', 2],
+    ['armor-g4', 'armor-g4-high', 2],
+    ['helmet-g5', 'helmet-g5-high', 2],
+    ['staff-g2', 'staff-g2-high', 2],
+    ['wand-g4', 'wand-g4-high', 2]
   ];
   const forgeProblems = [];
   for (const [fromId, targetId, stage] of forgeCases) {
-    const item = DATA.items[fromId],
-      target = DATA.items[targetId];
-    if (!item || !target) {
-      forgeProblems.push(`${fromId}→${targetId} 아이템 없음`);
-      continue;
-    }
+    const item = DATA.items[fromId], target = DATA.items[targetId];
+    if (!item || !target) { forgeProblems.push(`${fromId}→${targetId} 아이템 없음`); continue; }
     const recipe = dbg.forgeRecipe(item, targetId, stage);
     if (!recipe.needs.length) forgeProblems.push(`${fromId} 재료 없음`);
     for (const n of recipe.needs) {
       const it = DATA.items[n.id];
       if (!it || !n.count) forgeProblems.push(`${fromId}: ${n.id} 없음`);
-      else if (!['전리품', '재료'].includes(it.group)) forgeProblems.push(`${fromId}: ${n.id}는 전리품/재료가 아님(${it.group})`);
+      else if (!['전리품', '재료'].includes(it.group)) forgeProblems.push(`${fromId}: ${n.id}는 전리품/재료가 아님`);
     }
-    if (stage === 2 && recipe.needs.length < 2) forgeProblems.push(`${fromId}: +2는 주+보조 2종이어야 함`);
+    if (stage === 2 && recipe.needs.length < 2) forgeProblems.push(`${fromId}: +2는 2종`);
     if (!(recipe.fee > 0)) forgeProblems.push(`${fromId}: 수수료 0`);
   }
-  check(forgeProblems.length === 0, '세공 레시피 7종 — 실제 전리품/재료 id·수량·수수료', forgeProblems.slice(0, 4).join(' / '));
+  check(forgeProblems.length === 0, '세공 레시피 7종(신규 등급 장비)', forgeProblems.slice(0, 4).join(' / '));
 
-  // (d) 잡화점 전리품 조제 레시피
+  // (d) 잡화점 조제
   const brewProblems = [];
   for (const id of ['hpPotion', 'mpPotion']) {
     const r = dbg.brewRecipe(id, 5);
     if (!r || !r.needs.length) brewProblems.push(`${id} 레시피 없음`);
-    else
-      for (const n of r.needs) {
-        const it = DATA.items[n.id];
-        if (!it || !n.count) brewProblems.push(`${id}: ${n.id} 없음`);
-      }
+    else for (const n of r.needs) if (!DATA.items[n.id]) brewProblems.push(`${id}: ${n.id} 없음`);
   }
-  check(brewProblems.length === 0, '조제 레시피 2종 — 실제 아이템 id', brewProblems.join(' / '));
+  check(brewProblems.length === 0, '조제 레시피 2종', brewProblems.join(' / '));
 
-  // (e) 마을 납품 의뢰 — 실제로 드롭되는 특정 전리품·보상
+  // (e) 마을 납품 의뢰
   const gameRef = G.getGame();
   const offer = dbg.makeDeliveryOffer(dummyTown, gameRef.campaign);
   check(Boolean(offer), '납품 의뢰 생성');
   if (offer) {
-    check(
-      DATA.items[offer.itemId]?.group === '전리품' && W.monsters[offer.monsterId]?.lootId === offer.itemId,
-      '납품 의뢰 품목 = 실제 몬스터 전리품(lootId)',
-      `${offer.itemId} / ${W.monsters[offer.monsterId]?.name}`
-    );
-    check(offer.count >= 1 && offer.rewardGold > 0 && offer.rewardXp > 0 && Boolean(DATA.items[offer.rewardId]), '납품 의뢰 수량·보상(은화·경험치·장비)', `×${offer.count} · ${offer.rewardGold}닢 · XP ${offer.rewardXp}`);
+    check(DATA.items[offer.itemId]?.group === '전리품' && W.monsters[offer.monsterId]?.lootId === offer.itemId, '납품 의뢰 품목 = 실제 몬스터 전리품');
+    check(offer.count >= 1 && offer.rewardGold > 0 && offer.rewardXp > 0 && Boolean(DATA.items[offer.rewardId]), '납품 의뢰 수량·보상');
+    check(/-g[1-5]$/.test(offer.rewardId), '납품 의뢰 보상 = 1~5등급 장비', offer.rewardId);
   }
+
+  // (f) 0.5.0 등급 분포 — 레벨 구간별 스폰·드롭·상점 (시드 고정 200회 이상)
+  h.run(`(() => { let s = 20261224; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
+  const spawnableMonsterIds = dbg.spawnableMonsterIds;
+  const rollDropGrade = h.run('rollDropGrade');
+  const bands = [
+    { key: 'early', min: 1, max: 4, maxTier: 1, maxDropGrade: 2 },
+    { key: 'mid', min: 5, max: 9, maxTier: 3, maxDropGrade: 4 },
+    { key: 'late', min: 10, max: 15, maxTier: 4, maxDropGrade: 5 },
+    { key: 'end', min: 16, max: 30, maxTier: 4, maxDropGrade: 5 }
+  ];
+  const distSummary = [];
+  let distProblems = [];
+  for (const band of bands) {
+    const spawnCounts = {}, dropCounts = [0, 0, 0, 0, 0];
+    let maxTierSeen = 0, dragonBefore19 = 0, highEarly = 0;
+    for (let lv = band.min; lv <= band.max; lv++) {
+      const ids = spawnableMonsterIds(lv);
+      if (!ids.length) distProblems.push(`${band.key} Lv${lv} 스폰 풀 비어 있음`);
+      for (let n = 0; n < 60; n++) {
+        const id = ids[Math.floor(Math.random() * ids.length)], m = W.monsters[id];
+        spawnCounts[m.gradeLabel] = (spawnCounts[m.gradeLabel] || 0) + 1;
+        maxTierSeen = Math.max(maxTierSeen, m.tier);
+        if (m.tier > band.maxTier) distProblems.push(`Lv${lv} ${band.key} 티어 초과 ${m.tier}`);
+        if (/드래곤/.test(m.name) && lv < 19) dragonBefore19++;
+        if (lv <= 4 && /드래곤|리치|데몬|대악마|발록|타이탄|케르베로스|히드라|키메라/.test(m.name)) highEarly++;
+        const g = rollDropGrade(m, lv);
+        dropCounts[g - 1]++;
+        if (g > band.maxDropGrade) distProblems.push(`Lv${lv} ${m.name}(${m.gradeLabel}) 드롭 g${g} > ${band.maxDropGrade}`);
+        if (lv <= 4 && g >= 3) distProblems.push(`초반 Lv${lv} g${g} 드롭`);
+      }
+      // 상점: 진행도 레벨로 상점 등급 확인
+      const g = G.itemGradeForLevel(lv);
+      if (g > band.maxDropGrade) distProblems.push(`${band.key} Lv${lv} 상점 등급 ${g}`);
+    }
+    distSummary.push(`${band.key} Lv${band.min}~${band.max}: 최대 티어 ${maxTierSeen}, 등급 분포 ${grades5.map((g, i) => `${g} ${spawnCounts[g] || 0}`).join('/')}, 드롭 등급 ${dropCounts.map((c, i) => `g${i + 1} ${c}`).join('/')}`);
+    if (dragonBefore19) distProblems.push(`${band.key} Lv19 미만 드래곤 ${dragonBefore19}건`);
+    if (highEarly) distProblems.push(`${band.key} 초반 고위 괴물 ${highEarly}건`);
+  }
+  console.log('  · ' + distSummary.join('\n  · '));
+  check(distProblems.length === 0, '레벨 구간별 몬스터·드롭·상점 등급 분포 역행 0건', distProblems.slice(0, 4).join(' / '));
+  const earlyDrops = (() => { const c = [0, 0, 0, 0, 0]; for (let lv = 1; lv <= 4; lv++) { const ids = spawnableMonsterIds(lv); for (let n = 0; n < 100; n++) c[rollDropGrade(W.monsters[ids[Math.floor(Math.random() * ids.length)]], lv) - 1]++; } return c; })();
+  check(earlyDrops[0] + earlyDrops[1] === earlyDrops.reduce((a, b) => a + b, 0) && earlyDrops[2] + earlyDrops[3] + earlyDrops[4] === 0, '초반(Lv1~4) 드롭은 1~2등급만(일반/고급)', earlyDrops.join('/'));
 }
 
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);

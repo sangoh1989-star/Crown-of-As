@@ -525,15 +525,15 @@
     });
   }
   const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
-  // ===== 몬스터 4단계 등급(티어) & 레벨 구간 =====
-  // 1티어 일반(Lv.1~4) → 2티어 정예(Lv.4~8) → 3티어 위험(Lv.8~13) → 4티어 재앙(Lv.12+)
-  // 경계 레벨은 인접 티어와 겹치며, 실제 생성 레벨은 1–4 / 5–8 / 9–12 / 13–30 으로 나뉜다.
-  // 종(種) 풀을 티어별로 분리해 초반에 드래곤·상위 악마·거인·가고일·골렘·오우거·트롤이 절대 섞이지 않는다.
+  // ===== 몬스터 4단계 티어 · 5단계 등급(일반/강화/정예/희귀/보스) =====
+  // 0.5.0 — 사용자가 직접 정리한 고정 이름 59종을 티어별로 배치한다. (0.4.7까지의 [접두사]+[종] 절차 조합은 없앤다.)
+  //   티어(레벨 구간): 1티어 Lv.1~4 / 2티어 Lv.5~8 / 3티어 Lv.9~12 / 4티어 Lv.13~30 (드래곤 계열은 Lv.19+)
+  //   등급(이름 접두사 기반 5단계): 일반 · 강화 · 정예 · 희귀 · 보스
+  //   → 320개 개체(bestiary-001~320)는 이 59종을 레벨·지역에 맞춰 배치한 것이며, 같은 종이 여러 지역에 출현한다.
   const MONSTER_TIERS = {
     1: {
       tier: 1,
-      gradeLabel: '일반',
-      title: '1티어 · 일반',
+      title: '1티어 · 초반',
       minLevel: 1,
       maxLevel: 4,
       stage: 'early',
@@ -541,323 +541,157 @@
     },
     2: {
       tier: 2,
-      gradeLabel: '정예',
-      title: '2티어 · 정예',
-      minLevel: 4,
+      title: '2티어 · 중반',
+      minLevel: 5,
       maxLevel: 8,
       stage: 'mid',
-      stageLabel: '초중반 · 깊은 숲·늪·산맥·마을 외곽'
+      stageLabel: '중반 · 깊은 숲·늪·산맥·마을 외곽'
     },
     3: {
       tier: 3,
-      gradeLabel: '위험',
-      title: '3티어 · 위험',
-      minLevel: 8,
-      maxLevel: 13,
+      title: '3티어 · 중후반',
+      minLevel: 9,
+      maxLevel: 12,
       stage: 'late',
       stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변'
     },
     4: {
       tier: 4,
-      gradeLabel: '재앙',
       title: '4티어 · 재앙',
-      minLevel: 12,
+      minLevel: 13,
       maxLevel: 30,
       stage: 'endgame',
-      stageLabel: '후반 · 용화염 문·신들의 무덤'
+      stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.19+)'
     }
   };
-  // 티어별 몬스터 종(種) 풀 — 초반에는 소형 야수·약한 고블린·도적만, 용족·악마·거인·구성체는 3티어부터.
-  const TIER_MONSTER_KINDS = {
-    1: [
-      '늑대',
-      '멧돼지',
-      '들개',
-      '큰까마귀',
-      '박쥐떼',
-      '뿔토끼',
-      '여우',
-      '살쾡이',
-      '거미',
-      '독사',
-      '전갈',
-      '매',
-      '하이에나',
-      '고블린',
-      '코볼트',
-      '요정 도깨비',
-      '도적',
-      '산적',
-      '만드라고라',
-      '식인 식물',
-      '들버섯',
-      '슬라임'
-    ],
-    2: [
-      '오크',
-      '오크 광전사',
-      '오크 주술사',
-      '놀',
-      '홉고블린',
-      '구울',
-      '좀비',
-      '망령',
-      '해골 궁수',
-      '부패한 시체',
-      '미라',
-      '숲표범',
-      '곰',
-      '악어',
-      '그림자 늑대',
-      '거대 지네',
-      '거대 벌레',
-      '수정 거미',
-      '리자드맨',
-      '버그베어',
-      '사티로스',
-      '하피',
-      '켄타우로스',
-      '용병',
-      '암살자',
-      '밀수꾼',
-      '광신도',
-      '검은 수도사',
-      '미믹',
-      '뿌리 정령',
-      '불의 정령',
-      '서리 정령',
-      '늪 괴물',
-      '문어 괴물'
-    ],
-    3: [
-      '오우거',
-      '트롤',
-      '숲 트롤',
-      '바다 트롤',
-      '사이클롭스',
-      '미노타우로스',
-      '가고일',
-      '골렘',
-      '룬 수호자',
-      '강철 골렘',
-      '진흙 골렘',
-      '해골기사',
-      '망령 기사',
-      '밴시',
-      '리치',
-      '흡혈귀',
-      '듀라한',
-      '핏빛 망령',
-      '박쥐 귀족',
-      '임프',
-      '악마견',
-      '지옥의 사냥개',
-      '서큐버스',
-      '와이번',
-      '그리핀',
-      '바실리스크',
-      '콕카트리스',
-      '만티코어',
-      '그림자정령',
-      '번개 정령',
-      '대지 정령',
-      '폭풍 정령',
-      '이단 심문관',
-      '유령선 선원',
-      '켈피'
-    ],
-    4: [
-      '상급 마족',
-      '고대 악마',
-      '지옥 기사',
-      '거대 거인',
-      '얼음 거인',
-      '화염 거인',
-      '돌 거인',
-      '히드라',
-      '키메라',
-      '스핑크스',
-      '리퍼',
-      '심연 문어',
-      '벌레 군주',
-      '저주받은 기사'
-    ]
+  const MONSTER_GRADE_INFO = {
+    일반: { key: 'normal', rank: 1, mult: { hp: 1.0, attack: 1.0, xp: 1.0 }, desc: '기본 개체' },
+    강화: { key: 'enhanced', rank: 2, mult: { hp: 1.08, attack: 1.06, xp: 1.05 }, desc: '능력치가 오른 개체' },
+    정예: { key: 'elite', rank: 3, mult: { hp: 1.16, attack: 1.12, xp: 1.12 }, special: true, desc: '특수 능력을 지닌 개체' },
+    희귀: { key: 'rare', rank: 4, mult: { hp: 1.24, attack: 1.18, xp: 1.2 }, special: true, rareDrop: true, desc: '희귀 이상 아이템을 드롭하는 개체' },
+    보스: { key: 'boss', rank: 5, mult: { hp: 1.4, attack: 1.28, defense: 1.1, xp: 1.35 }, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
   };
-  // 4티어는 후반부(19레벨 이상 · 용화염 문·신들의 무덤 부근)부터 고대 드래곤·화염룡·잿빛 비룡이 합류한다.
-  const TIER4_LEGEND_KINDS = ['고대 드래곤', '화염룡', '잿빛 비룡', '서리 비룡'];
-  // 0.4.7 몬스터 이름 = <형용사·수식 접두사> <기본 몬스터 이름>
-  // 예: 고독한 독사 · 굶주린 늑대 · 상처입은 오크 · 돌연변이 고블린 · 화염의 비룡 · 단단한 골렘
-  // 뒤에 붙던 역할어(외톨이·정찰병·무리지기 등)는 없앴다. 접두사 풀은 티어별로 나누고,
-  // 4티어는 고대 드래곤·화염룡·잿빛 비룡·서리 비룡 같은 전설 종까지 충분히 구분되도록 넉넉히 둔다.
-  const monsterPrefixesByTier = {
-    1: [
-      '굶주린',
-      '사나운',
-      '고독한',
-      '상처입은',
-      '괴팍한',
-      '난폭한',
-      '단단한',
-      '여윈',
-      '작은',
-      '떠도는',
-      '검은',
-      '붉은',
-      '성난',
-      '교활한',
-      '비열한',
-      '황혼의'
-    ],
-    2: [
-      '굶주린',
-      '상처입은',
-      '괴팍한',
-      '난폭한',
-      '단단한',
-      '돌연변이',
-      '화염의',
-      '잿빛',
-      '핏빛',
-      '검은',
-      '붉은',
-      '썩은',
-      '그을린',
-      '분노한',
-      '뒤틀린',
-      '싸늘한',
-      '밤의',
-      '서리 내린',
-      '전쟁의',
-      '무쇠의',
-      '교활한',
-      '사나운'
-    ],
-    3: [
-      '잿빛',
-      '핏빛',
-      '검은',
-      '붉은',
-      '썩은',
-      '그을린',
-      '굶주린',
-      '사나운',
-      '분노한',
-      '뒤틀린',
-      '타락한',
-      '저주받은',
-      '봉인된',
-      '고대의',
-      '밤의',
-      '황혼의',
-      '싸늘한',
-      '상처입은',
-      '괴팍한',
-      '돌연변이',
-      '화염의',
-      '난폭한',
-      '단단한',
-      '고독한'
-    ],
-    4: [
-      '잿빛',
-      '핏빛',
-      '검은',
-      '붉은',
-      '그을린',
-      '뒤틀린',
-      '타락한',
-      '저주받은',
-      '봉인된',
-      '황혼의',
-      '싸늘한',
-      '재앙의',
-      '심연의',
-      '화염의',
-      '서리 내린',
-      '분노한',
-      '난폭한',
-      '굶주린',
-      '상처입은',
-      '괴팍한',
-      '돌연변이',
-      '단단한',
-      '고독한',
-      '폭주하는',
-      '재를 머금은',
-      '심홍빛',
-      '혹한의',
-      '불길의',
-      '멸망의',
-      '비명의',
-      '핏물의',
-      '천둥의',
-      '심판의',
-      '맹독의',
-      '용암의',
-      '불타는',
-      '부서진',
-      '비틀린'
-    ]
-  };
-  function monsterNameFor(i, kind, category, tier, used) {
-    const prefixPool = monsterPrefixesByTier[tier] || monsterPrefixesByTier[1],
-      kindKey = kind.replace(/\s/g, '');
-    const prefixAt = step => prefixPool[(i * 11 + 3 + step * 5) % prefixPool.length];
-    for (let attempt = 0; attempt < prefixPool.length * 4; attempt++) {
-      const prefix = prefixAt(attempt);
-      if (!prefix) continue;
-      // 접두사가 종 이름과 이미 겹치면(고대의 + 고대 악마, 잿빛 + 잿빛 비룡 등) 건너뛴다.
-      const prefixKey = prefix.replace(/[의\s]/g, '').slice(0, 2);
-      if (prefixKey.length >= 2 && kindKey.includes(prefixKey)) continue;
-      const candidate = `${prefix} ${kind}`;
-      if (used.has(candidate)) continue;
-      return candidate;
-    }
-    // 같은 접두사 순환으로 320종이 모두 겹치는 예외적 경우를 위한 안전망(중복 불가 — 숫자 접미사 없이 두 번째 글자부터 다시 훑는다)
-    for (let offset = 0; offset < prefixPool.length; offset++) {
-      for (let step = 0; step < prefixPool.length; step++) {
-        const prefix = prefixPool[(i + offset + step) % prefixPool.length],
-          candidate = `${prefix} ${kind}`;
-        if (!used.has(candidate) && !kindKey.includes(prefix.replace(/[의\s]/g, '').slice(0, 2))) return candidate;
-      }
-    }
-    let fallback = `${prefixPool[i % prefixPool.length]} ${kind}`;
-    let suffix = 2;
-    while (used.has(fallback)) fallback = `${prefixPool[(i + suffix) % prefixPool.length]} ${kind} ${suffix++}`;
-    return fallback;
+  // 고정 몬스터 로스터 59종: [이름, 티어, 등급, 레벨, 분류]
+  const MONSTER_ROSTER = [
+    // 1티어 · 초반 (Lv.1~4) — 굶주린 고블린·사나운 늑대·난폭한 코볼트·야생 멧돼지·사나운 박쥐·흉포한 들개·독을 품은 거미·사악한 임프·굶주린 좀비·교활한 고블린 궁수·흉포한 스켈레톤·독니의 코브라·사나운 하이에나·저주받은 유령·광폭한 산적·독을 품은 전갈
+    ['굶주린 고블린', 1, '일반', 1, '고블린형'],
+    ['사나운 늑대', 1, '일반', 1, '동물형'],
+    ['야생 멧돼지', 1, '일반', 1, '동물형'],
+    ['사나운 박쥐', 1, '일반', 1, '동물형'],
+    ['난폭한 코볼트', 1, '강화', 2, '고블린형'],
+    ['흉포한 들개', 1, '강화', 2, '동물형'],
+    ['독을 품은 거미', 1, '일반', 2, '동물형'],
+    ['사악한 임프', 1, '강화', 2, '악마형'],
+    ['굶주린 좀비', 1, '일반', 3, '언데드형'],
+    ['교활한 고블린 궁수', 1, '강화', 3, '고블린형'],
+    ['흉포한 스켈레톤', 1, '강화', 3, '언데드형'],
+    ['독니의 코브라', 1, '일반', 3, '동물형'],
+    ['사나운 하이에나', 1, '일반', 4, '동물형'],
+    ['저주받은 유령', 1, '희귀', 4, '언데드형'],
+    ['광폭한 산적', 1, '정예', 4, '인간형'],
+    ['독을 품은 전갈', 1, '일반', 4, '동물형'],
+    // 2티어 · 중반 (Lv.5~8) — 난폭한 오크·사악한 구울·날카로운 하피·광폭한 늑대인간·저주받은 미라·맹독의 거대 거미·흉포한 오크 전사·피에 굶주린 구울 전사
+    ['난폭한 오크', 2, '강화', 5, '오크형'],
+    ['사악한 구울', 2, '강화', 5, '언데드형'],
+    ['날카로운 하피', 2, '강화', 6, '인간형'],
+    ['광폭한 늑대인간', 2, '정예', 6, '동물형'],
+    ['저주받은 미라', 2, '희귀', 7, '언데드형'],
+    ['맹독의 거대 거미', 2, '정예', 7, '동물형'],
+    ['흉포한 오크 전사', 2, '강화', 8, '오크형'],
+    ['피에 굶주린 구울 전사', 2, '정예', 8, '언데드형'],
+    // 3티어 · 중후반 (Lv.9~12) — 굶주린 트롤·흉포한 오우거·광기의 사이클롭스·얼어붙은 아이스 골렘·사악한 네크로맨서·불타는 파이어 엘리멘탈·폭풍의 스톰 엘리멘탈·피의 뱀파이어·흉포한 미노타우로스·지옥의 헬하운드·고대의 바실리스크·잔혹한 그리핀·저주의 밴시·광기의 리치·피의 듀라한·심연의 서큐버스·흉포한 와이번·맹독의 맨티코어
+    ['굶주린 트롤', 3, '강화', 9, '거인형'],
+    ['흉포한 오우거', 3, '강화', 9, '거인형'],
+    ['광기의 사이클롭스', 3, '정예', 9, '거인형'],
+    ['얼어붙은 아이스 골렘', 3, '정예', 9, '구성체'],
+    ['사악한 네크로맨서', 3, '정예', 9, '인간형'],
+    ['불타는 파이어 엘리멘탈', 3, '정예', 10, '정령형'],
+    ['폭풍의 스톰 엘리멘탈', 3, '정예', 10, '정령형'],
+    ['피의 뱀파이어', 3, '정예', 10, '언데드형'],
+    ['흉포한 미노타우로스', 3, '강화', 10, '거인형'],
+    ['지옥의 헬하운드', 3, '강화', 10, '악마형'],
+    ['고대의 바실리스크', 3, '희귀', 11, '용족'],
+    ['잔혹한 그리핀', 3, '정예', 11, '용족'],
+    ['저주의 밴시', 3, '희귀', 11, '언데드형'],
+    ['광기의 리치', 3, '정예', 11, '언데드형'],
+    ['피의 듀라한', 3, '정예', 11, '언데드형'],
+    ['심연의 서큐버스', 3, '희귀', 12, '악마형'],
+    ['흉포한 와이번', 3, '강화', 12, '용족'],
+    ['맹독의 맨티코어', 3, '정예', 12, '용족'],
+    // 4티어 · 재앙 (Lv.13~30, 드래곤은 Lv.19+) — 파멸의 데몬·고대의 키메라·지옥의 케르베로스·잔혹한 히드라·피의 데스나이트·타락한 대악마·심연의 발록·파멸의 골렘·파멸의 데몬 로드·영겁의 타이탄·심연의 고대 리치·고대의 드래곤·종말의 블랙 드래곤·심판의 화이트 드래곤·혼돈의 레드 드래곤·절망의 데스 드래곤·태초의 골드 드래곤
+    ['파멸의 데몬', 4, '보스', 13, '악마형'],
+    ['고대의 키메라', 4, '희귀', 14, '용족'],
+    ['지옥의 케르베로스', 4, '정예', 15, '악마형'],
+    ['잔혹한 히드라', 4, '정예', 15, '용족'],
+    ['피의 데스나이트', 4, '정예', 16, '언데드형'],
+    ['타락한 대악마', 4, '희귀', 17, '악마형'],
+    ['심연의 발록', 4, '희귀', 18, '악마형'],
+    ['파멸의 골렘', 4, '보스', 18, '구성체'],
+    ['고대의 드래곤', 4, '희귀', 19, '용족'],
+    ['파멸의 데몬 로드', 4, '보스', 19, '악마형'],
+    ['영겁의 타이탄', 4, '보스', 20, '거인형'],
+    ['종말의 블랙 드래곤', 4, '보스', 21, '용족'],
+    ['심연의 고대 리치', 4, '희귀', 21, '언데드형'],
+    ['심판의 화이트 드래곤', 4, '보스', 23, '용족'],
+    ['혼돈의 레드 드래곤', 4, '보스', 25, '용족'],
+    ['절망의 데스 드래곤', 4, '보스', 27, '용족'],
+    ['태초의 골드 드래곤', 4, '보스', 29, '용족']
+  ];
+  // 사용자 목록에서 제외한 몬스터(중복 정리·세계관/톤 불일치) — 문서·검증용 기록
+  const MONSTER_EXCLUDED = [
+    { name: '날뛰는 슬라임', reason: '캐주얼 RPG 인상, 중세 다크 판타지 생태와 겉돎' },
+    { name: '사악한 다크 엘프', reason: '요정은 은잎 왕국 하나의 종족으로 설정되어 타락 엘프 세력이 없음' },
+    { name: '독기의 스웜', reason: '어색한 외래어(스웜)와 벌레떼 — 고정 종족 이름으로 부적합' },
+    { name: '심연의 크라켄', reason: '해상 전용 괴수 — 내륙 왕국·던전 배경과 어울리지 않음' },
+    { name: '천둥의 썬더버드', reason: '아메리카 원주민 신화 — 서양 중세 다크 판타지 세계관과 이질적' },
+    { name: '신화의 피닉스', reason: '불사의 성수 계열 — 세계관의 드래곤·언데드 계보와 겹치지 않는 천사/성수 톤' },
+    { name: '천상의 세라핌', reason: '천사계 존재 — 세계관에 천상 군단 설정이 없음' },
+    { name: '타락한 아크엔젤', reason: '천사계 존재 — 세계관에 천상 군단 설정이 없음' },
+    { name: '종말의 디바인 비스트', reason: '천사/성수 계열 — 세계관과 이질적' },
+    { name: '혼돈의 카오스 비스트', reason: '카오스(혼돈) 추상 존재 — 중세 다크 판타지 종족 계보와 이질적' },
+    { name: '혼돈의 아포칼립스', reason: '종말 그 자체를 가리키는 우주적·추상적 존재' },
+    { name: '태초의 공허 괴수', reason: '공허(코즈믹) 괴수 — 우주적 코즈믹 호러 톤' },
+    { name: '멸망의 월드 이터', reason: '월드 이터 — 우주/포식자 SF 톤, 세계관과 이질적' },
+    { name: '절대자의 다크 로드', reason: '절대자·다크 로드 — 외래어 과잉 작명, 악마 재앙 계보와 역할 중복' },
+    { name: '지옥의 아크데몬', reason: '아크데몬 = 대악마(타락한 대악마)와 같은 존재의 외래어 중복' },
+    { name: '불멸의 에인션트 트롤', reason: '에인션트(고대) 외래어 표기 + 굶주린 트롤의 상위 중복' },
+    { name: '심판의 카오스 드래곤', reason: '카오스 외래 톤 + 드래곤 계열 과잉 중복' },
+    { name: '종말의 아포칼립스 드래곤', reason: '아포칼립스 외래 톤 + 종말의 블랙 드래곤과 중복' },
+    { name: '태초의 신룡', reason: '동양 신룡 — 서양 드래곤 중심인 이 세계의 용 계보와 이질적' },
+    // 같은 몬스터 중복(한쪽만 채택)
+    { name: '광폭한 와이번', reason: '흉포한 와이번(51)과 중복' },
+    { name: '맹독의 히드라', reason: '잔혹한 히드라(53)와 중복' },
+    { name: '암흑의 골렘', reason: '파멸의 골렘(63)과 중복' },
+    { name: '사악한 바실리스크', reason: '고대의 바실리스크(41)와 중복' },
+    { name: '광폭한 그리핀', reason: '잔혹한 그리핀(42)과 중복' },
+    { name: '저주받은 키메라', reason: '고대의 키메라(49)와 중복' },
+    { name: '고대의 미노타우로스', reason: '흉포한 미노타우로스(36)와 중복' },
+    { name: '불멸의 리치', reason: '광기의 리치(45)·심연의 고대 리치(82)와 중복' },
+    { name: '저주받은 데스나이트', reason: '피의 데스나이트(59)와 중복' },
+    { name: '지옥의 케르베로스(61)', reason: '지옥의 케르베로스(50)와 완전 동일 중복' },
+    { name: '저주의 밴시(64)', reason: '저주의 밴시(43)와 완전 동일 중복' },
+    { name: '광기의 듀라한', reason: '피의 듀라한(46)과 중복' },
+    { name: '피에 굶주린 흡혈귀', reason: '피의 뱀파이어(35)와 중복(뱀파이어=흡혈귀)' },
+    { name: '암흑의 데몬', reason: '파멸의 데몬(48)과 중복' },
+    { name: '불멸의 고대 드래곤', reason: '고대의 드래곤(68)과 중복 — 드래곤은 Lv.19+ 배치' }
+  ];
+  function monsterSpecialFor(name) {
+    if (/맹독|독|전갈|거미|코브라/.test(name)) return '맹독';
+    if (/화염|불타는|파이어|지옥|발록|헬하운드|케르베로스|대악마|데몬/.test(name)) return '화염';
+    if (/얼어|아이스|서리|스톰|폭풍|번개/.test(name)) return '냉기';
+    if (/흡혈|뱀파이어|구울|듀라한|리치|밴시|유령|네크로맨서/.test(name)) return '흡혈';
+    return '광폭';
   }
-
-  const monsterCategory = kind =>
-    /^(용병|암살자|밀수꾼|광신도|검은 수도사|이단 심문관)$/.test(kind)
-      ? '인간형'
-      : /오크/.test(kind)
-        ? '오크형'
-        : /고블린|홉고블린|코볼트|놀|도깨비/.test(kind)
-          ? '고블린형'
-          : /악마|마족|임프|서큐버스|지옥/.test(kind)
-            ? '악마형'
-            : /와이번|그리핀|바실리스크|드래곤|용(?!병)|룡|히드라|만티코어|콕카트리스|키메라|스핑크스|비룡|드레이크/.test(
-                  kind
-                )
-              ? '용족'
-              : /망령|구울|해골|밴시|리치|좀비|흡혈귀|시체|미라|리퍼|듀라한|저주받은 기사|유령|박쥐 귀족/.test(kind)
-                ? '언데드형'
-                : /정령/.test(kind)
-                  ? '정령형'
-                  : /골렘|가고일|미믹|룬 수호자/.test(kind)
-                    ? '구성체'
-                    : /거인|오우거|트롤|사이클롭스|미노타우로스/.test(kind)
-                      ? '거인형'
-                      : /만드라고라|식인 식물|버섯/.test(kind)
-                        ? '식물형'
-                        : /늑대|멧돼지|살쾡이|박쥐|뿔토끼|여우|곰|들개|표범|독사|악어|전갈|매|까마귀|하이에나|사냥개|벌레|거미|슬라임|지네|문어|늪 괴물|켈피/.test(
-                              kind
-                            )
-                          ? '동물형'
-                          : '인간형';
+  const WEAPON_FAMILY_IDS = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow'];
+  const ARMOR_PIECE_IDS = ['armor', 'helmet', 'gloves', 'boots', 'shield'];
+  // 몬스터 등급(일반~보스)과 레벨 구간으로 기대 드롭 등급(1~5)을 정한다(드롭·소문·검증 공용).
+  function expectedDropGrade(level, gradeLabel) {
+    const L = Math.max(1, Math.min(30, level || 1)),
+      base = Math.min(4, 1 + Math.floor((L - 1) / 8)); // Lv1~8 1, 9~16 2, 17~24 3, 25~30 4
+    const shift = { 일반: 0, 강화: 0, 정예: 1, 희귀: 1, 보스: 2 }[gradeLabel] ?? 0;
+    return Math.max(1, Math.min(5, base + shift));
+  }
   const monsters = {};
-  const usedMonsterNames = new Set();
-  // 종류별 성격: 체력/공격/방어 배율만 조금씩 다르게 둔다 (같은 레벨에서 전투 길이가 크게 어긋나지 않는 범위)
   const CATEGORY_STATS = {
     용족: { hp: 1.25, attack: 1.1 },
     거인형: { hp: 1.3, attack: 1.05 },
@@ -870,20 +704,18 @@
     오크형: { hp: 1.1 },
     고블린형: { hp: 0.9 }
   };
-  // 티어별 전투력 배율 — 같은 레벨에서도 티어가 높을수록 조금 더 강하고 경험치·전리품 값도 크다.
   const TIER_STATS = {
     1: { hp: 0.95, attack: 0.96, xp: 0.95 },
     2: { hp: 1.0, attack: 1.0, defense: 1.0, xp: 1.0 },
     3: { hp: 1.06, attack: 1.05, defense: 1.08, xp: 1.08 },
     4: { hp: 1.12, attack: 1.1, defense: 1.15, xp: 1.16 }
   };
-  function combineMonsterMult(categoryMult = {}, tierMult = {}) {
-    const out = { ...categoryMult };
-    for (const [key, value] of Object.entries(tierMult))
-      out[key] = (out[key] ?? 1) * value;
+  function combineMonsterMult(...parts) {
+    const out = {};
+    for (const part of parts)
+      for (const [key, value] of Object.entries(part || {})) out[key] = (out[key] ?? 1) * value;
     return out;
   }
-  // 전리품 이름: "<몬스터 이름>의 <부위>" — 부위는 몬스터 종류에서 정해진다
   const LOOT_PARTS = {
     동물형: ['가죽', '송곳니', '발톱', '힘줄'],
     고블린형: ['귀걸이', '녹슨 비수 조각', '전리품 주머니'],
@@ -903,48 +735,34 @@
     3: '고대 유적과 금지된 술식의 기운에 물든 위험한 괴물이다.',
     4: '왕국의 군대도 감히 맞서지 못하는 재앙급 괴물이다.'
   };
-  const tierKindCursor = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const rosterByTier = {};
+  for (const row of MONSTER_ROSTER) {
+    const [name, tier, grade, level, category] = row;
+    (rosterByTier[tier] ||= []).push({ name, tier, grade, level, category });
+  }
+  const rosterCursor = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const usedMonsterNames = new Set();
   for (let i = 0; i < 320; i++) {
     const level = 1 + Math.floor((i * 29) / 319),
       tier = monsterTierForLevel(level),
       tierInfo = MONSTER_TIERS[tier],
-      kindPool =
-        tier === 4 && level >= 19
-          ? [...TIER_MONSTER_KINDS[4], ...TIER4_LEGEND_KINDS]
-          : TIER_MONSTER_KINDS[tier],
-      kind = kindPool[tierKindCursor[tier]++ % kindPool.length],
-      category = monsterCategory(kind),
-      name = monsterNameFor(i, kind, category, tier, usedMonsterNames),
+      tierRoster = rosterByTier[tier],
+      isDragon = s => /드래곤/.test(s.name),
+      near = tierRoster.filter(s => Math.abs(s.level - level) <= 1 && (level >= 19 || !isDragon(s))),
+      pool = near.length ? near : tierRoster.filter(s => level >= 19 || !isDragon(s)),
+      sp = pool[rosterCursor[tier]++ % pool.length],
+      gradeInfo = MONSTER_GRADE_INFO[sp.grade] || MONSTER_GRADE_INFO['일반'],
+      category = sp.category,
+      name = sp.name,
       region = regions[Math.min(79, Math.floor((i * 80) / 320))],
       itemBand = Math.min(49, Math.floor(((level - 1) * 49) / 30)),
-      slots = [
-        'sword',
-        'dao',
-        'spear',
-        'axe',
-        'greatsword',
-        'bow',
-        'dagger',
-        'staff',
-        'wand',
-        'helmet',
-        'armor',
-        'gloves',
-        'boots',
-        'shield'
-      ],
+      slots = ['sword', 'dao', 'spear', 'axe', 'greatsword', 'bow', 'dagger', 'staff', 'wand', 'helmet', 'armor', 'gloves', 'boots', 'shield'],
       parts = LOOT_PARTS[category] || LOOT_PARTS.인간형,
-      drops = [];
+      dropGrade = expectedDropGrade(level, sp.grade),
+      dropWeapon = `${WEAPON_FAMILY_IDS[(i * 5 + 3) % WEAPON_FAMILY_IDS.length]}-g${dropGrade}`,
+      dropArmor = `${ARMOR_PIECE_IDS[(i * 3 + 1) % ARMOR_PIECE_IDS.length]}-g${dropGrade}`,
+      drops = [dropWeapon, dropArmor, level < 8 ? 'hpSmall' : level < 16 ? 'hpMedium' : level < 24 ? 'hpLarge' : 'hpHuge', level < 8 ? 'mpSmall' : level < 16 ? 'mpMedium' : level < 24 ? 'mpLarge' : 'mpHuge'];
     usedMonsterNames.add(name);
-    for (let n = 0; n < 3; n++) {
-      const family = slots[(i + n * 3) % slots.length],
-        itemId = `${family}-${String(itemBand).padStart(2, '0')}`;
-      drops.push(itemId);
-    }
-    drops.push(
-      level < 8 ? 'hpSmall' : level < 16 ? 'hpMedium' : level < 24 ? 'hpLarge' : 'hpHuge',
-      level < 8 ? 'mpSmall' : level < 16 ? 'mpMedium' : level < 24 ? 'mpLarge' : 'mpHuge'
-    );
     const lootId = `loot-${i + 1}`,
       lootValue = 2 + level * 2 + (tier - 1) * 4;
     DATA.items[lootId] = {
@@ -952,20 +770,20 @@
       group: '전리품',
       value: lootValue,
       itemLevel: level,
-      description: `${josa(name, '을/를')} 쓰러뜨려 얻은 ${parts[i % parts.length]} · ${tierInfo.gradeLabel} 등급 · 판매가 ${lootValue}닢`
+      description: `${josa(name, '을/를')} 쓰러뜨려 얻은 ${parts[i % parts.length]} · ${sp.grade} 등급 · 판매가 ${lootValue}닢`
     };
     monsters[`bestiary-${String(i + 1).padStart(3, '0')}`] = {
       name,
-      ...monsterStatsForLevel(
-        level,
-        combineMonsterMult(CATEGORY_STATS[category] || {}, TIER_STATS[tier])
-      ),
+      ...monsterStatsForLevel(level, combineMonsterMult(CATEGORY_STATS[category] || {}, TIER_STATS[tier], gradeInfo.mult)),
       loot: lootId,
       lootId,
       drops,
       level,
       tier,
-      gradeLabel: tierInfo.gradeLabel,
+      gradeLabel: sp.grade,
+      gradeKey: gradeInfo.key,
+      gradeRank: gradeInfo.rank,
+      special: gradeInfo.special ? monsterSpecialFor(name) : null,
       tierName: tierInfo.title,
       minLevel: tierInfo.minLevel,
       maxLevel: tierInfo.maxLevel,
@@ -973,204 +791,157 @@
       stageLabel: tierInfo.stageLabel,
       ecology: category,
       category,
-      species: kind,
+      species: name,
       regionId: region.id,
-      description: `${tierInfo.title}(${tierInfo.gradeLabel}) · ${tierInfo.stageLabel}. ${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${category} ${kind} 계열의 괴물. ${TIER_DESCRIPTIONS[tier]}`
+      description: `${tierInfo.title}(${sp.grade}) · ${tierInfo.stageLabel}. ${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${category} ${name} 계열의 괴물. ${TIER_DESCRIPTIONS[tier]}`
     };
   }
 
-
-  // ===== 장비·물약 체계 =====
-  // 아이템 레벨(ilvl 1~50)이 모든 수치의 기준이다. 아이디 `<계열>-<ilvl−1>`은 그대로 유지한다.
-  //   이름   = <소재 단계(5 ilvl마다 바뀜)> <종류> <Ⅰ~Ⅴ(소재 안에서의 단계)>          예) 청동 검 Ⅲ · 무두가죽 장갑 Ⅰ
-  //   요구 레벨 = 1 + ⌊(ilvl−1) × 29 / 49⌋
-  //   공격력 = round((2 + 2·ilvl) × 계열 배율)               방어력 = round((1 + ⌊1.5·ilvl⌋) × 부위 가중치 × 계열 보정[중갑 1.1 · 경갑 0.9])
-  //   중갑 생명력 = round(부위 가중치 × (2 + 0.5·ilvl))      경갑 민첩 = round(부위 가중치 × (0.5 + ilvl/20))
-  //   가격   = round(3 × ilvl × 배율)                         (하급 ×0.8 · 상급 ×1.3)
-  const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
-  const MATERIALS = {
-    metal: ['구리', '청동', '철', '강철', '은강', '흑철', '월은', '성철', '용강', '별철'],
-    hide: ['삼베', '무두가죽', '강화가죽', '늑대가죽', '비늘가죽', '은사', '월사', '성사', '용린', '별사'],
-    wood: [
-      '버드나무',
-      '자작나무',
-      '참나무',
-      '물푸레나무',
-      '주목',
-      '흑단',
-      '월계수',
-      '신목',
-      '용혈목',
-      '별가지'
+  // ===== 장비·물약 체계 (0.5.0 — 1~5등급 세트·무기 75종) =====
+  //   아이템 등급 1~5: 일반 · 고급 · 희귀 · 영웅 · 전설  (6~10등급 신화/고대/유물/신성/초월은 사용하지 않는다)
+  //   방어구: 5세트 × 5부위(갑옷·투구·장갑·신발·방패) = 25종, 같은 세트 2/3/5개 착용 시 세트 효과
+  //   무기: 15종(단검·숏소드·롱소드·대검·창·메이스·배틀메이스·사이드·쌍검·활·워해머·도끼·폴엑스·장궁·석궁) × 5등급 = 75종
+  //   + 기존 마법 무기 호환: 지팡이·완드 5등급(마법 등급·마법 위력 유지, 75종 체계와 별도)
+  const ITEM_GRADE_LABELS = { 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설' };
+  const ITEM_GRADE_ANCHOR = { 1: 1, 2: 9, 3: 20, 4: 32, 5: 46 }; // 등급별 기준 아이템 레벨
+  const ITEM_GRADE_REQ = { 1: 1, 2: 6, 3: 12, 4: 18, 5: 24 };
+  const WEAPON_TYPES = [
+    { id: 'dagger', group: '단검', stat: 'agility', scale: 0.76, acc: 12, art: 'dagger', names: ['낡은 단검', '날카로운 단검', '예리한 단검', '암살자의 단검', '죽음의 단검'] },
+    { id: 'shortsword', group: '숏소드', stat: 'might', scale: 0.86, acc: 10, art: 'sword', names: ['견습자의 숏소드', '강철의 숏소드', '예리한 숏소드', '기사단의 숏소드', '왕의 숏소드'] },
+    { id: 'longsword', group: '롱소드', stat: 'might', scale: 0.98, acc: 5, art: 'sword', names: ['무딘 롱소드', '강철의 롱소드', '명장의 롱소드', '기사왕의 롱소드', '성검 롱소드'] },
+    { id: 'greatsword', group: '대검', stat: 'might', scale: 1.28, acc: -11, art: 'sword', names: ['무거운 대검', '파괴의 대검', '잔혹한 대검', '학살자의 대검', '멸망의 대검'] },
+    { id: 'spear', group: '창', stat: 'might', scale: 1.05, acc: 0, art: 'spear', names: ['사냥꾼의 창', '관통의 창', '꿰뚫는 창', '용기사의 창', '용살자의 창'] },
+    { id: 'mace', group: '메이스', stat: 'might', scale: 1.08, acc: 2, art: 'axe', names: ['무거운 메이스', '강타의 메이스', '파괴의 메이스', '심판의 메이스', '신벌의 메이스'] },
+    { id: 'battlemace', group: '배틀메이스', stat: 'might', scale: 1.18, acc: -4, art: 'axe', names: ['전투의 배틀메이스', '강철의 배틀메이스', '파쇄의 배틀메이스', '정복자의 배틀메이스', '파멸의 배틀메이스'] },
+    { id: 'scythe', group: '사이드', stat: 'might', scale: 1.12, acc: -2, art: 'axe', names: ['낡은 사이드', '망령의 사이드', '죽음의 사이드', '사신의 사이드', '영혼 수확자의 사이드'] },
+    { id: 'dualsword', group: '쌍검', stat: 'agility', scale: 0.94, acc: 8, art: 'dagger', names: ['투사의 쌍검', '날카로운 쌍검', '피바람의 쌍검', '광전사의 쌍검', '학살자의 쌍검'] },
+    { id: 'bow', group: '활', stat: 'agility', scale: 0.88, acc: 8, art: 'bow', names: ['사냥꾼의 활', '정교한 활', '명중의 활', '명궁의 활', '천공의 활'] },
+    { id: 'warhammer', group: '워해머', stat: 'might', scale: 1.24, acc: -8, art: 'axe', names: ['무거운 워해머', '강철의 워해머', '분쇄의 워해머', '거인의 워해머', '천벌의 워해머'] },
+    { id: 'axe', group: '도끼', stat: 'might', scale: 1.16, acc: -6, art: 'axe', names: ['벌목꾼의 도끼', '날카로운 도끼', '절단의 도끼', '광전사의 도끼', '파괴신의 도끼'] },
+    { id: 'poleaxe', group: '폴엑스', stat: 'might', scale: 1.1, acc: -2, art: 'spear', names: ['병사의 폴엑스', '강철의 폴엑스', '관통의 폴엑스', '처형자의 폴엑스', '참살의 폴엑스'] },
+    { id: 'longbow', group: '장궁', stat: 'agility', scale: 0.98, acc: 5, art: 'bow', names: ['사냥꾼의 장궁', '정교한 장궁', '관통의 장궁', '폭풍의 장궁', '천상의 장궁'] },
+    { id: 'crossbow', group: '석궁', stat: 'agility', scale: 1.05, acc: 2, art: 'bow', names: ['수렵용 석궁', '강화 석궁', '관통의 석궁', '파괴자의 석궁', '심판의 석궁'] }
+  ];
+  const CASTER_WEAPONS = [
+    { id: 'staff', group: '지팡이', stat: 'intelligence', scale: 0.82, acc: 5, art: 'staff', magic: true, names: ['마른가지 지팡이', '견습 마법사의 지팡이', '룬새김 지팡이', '별빛 지팡이', '현자의 지팡이'] },
+    { id: 'wand', group: '완드', stat: 'intelligence', scale: 0.72, acc: 10, art: 'staff', magic: true, names: ['자작나무 완드', '견습 마법사의 완드', '수정 완드', '별무리 완드', '심안의 완드'] }
+  ];
+  const ELEMENT_FIRE = { id: 'fire', name: '화염', status: 'burn', statusName: '화상', chance: 35, turns: 2, text: '불길이 스며 화상을 입힙니다.' };
+  const ELEMENT_SHOCK = { id: 'shock', name: '번개', status: 'shock', statusName: '감전', chance: 35, turns: 2, text: '전류가 퍼져 감전시킵니다.' };
+  const ELEMENT_FROST = { id: 'frost', name: '서리', status: 'slow', statusName: '둔화', chance: 35, turns: 2, text: '서리가 몸을 덮쳐 둔화시킵니다.' };
+  // 속성 무기: 이름에 어울리는 4·5등급 무기에 화염(화상)·번개(감전)·서리(둔화)를 부여한다.
+  const WEAPON_ELEMENTS = {
+    'greatsword-g5': ELEMENT_FIRE,
+    'spear-g5': ELEMENT_FIRE,
+    'axe-g5': ELEMENT_FIRE,
+    'mace-g4': ELEMENT_FIRE,
+    'warhammer-g5': ELEMENT_SHOCK,
+    'mace-g5': ELEMENT_SHOCK,
+    'bow-g5': ELEMENT_SHOCK,
+    'crossbow-g5': ELEMENT_SHOCK,
+    'longbow-g5': ELEMENT_FROST,
+    'scythe-g5': ELEMENT_FROST,
+    'dagger-g5': ELEMENT_FROST
+  };
+  // 0.5.0 — 무기 옵션 스킬(무기군별 2종). 등급이 높을수록 확률적으로 최대 2개까지 붙는다.
+  const SKILL_STATUS = { burn: '화상', shock: '감전', slow: '둔화' };
+  const SKILL_LIBRARY = {
+    dagger: [
+      { id: 'dagger-vitals', name: '급소 찌르기', mp: 3, cooldown: 1, power: 1.55, acc: 95, pierce: 0.5, desc: '방어력 절반만 적용하는 급소 일격' },
+      { id: 'dagger-shadow', name: '그림자 연격', mp: 5, cooldown: 2, power: 1.85, acc: 90, status: 'slow', chance: 35, desc: '그림자처럼 파고들어 둔화를 남기는 연격' }
+    ],
+    shortsword: [
+      { id: 'short-flurry', name: '연속 베기', mp: 3, cooldown: 1, power: 1.45, acc: 95, desc: '빠르게 두 번 그어 내는 연속 베기' },
+      { id: 'short-break', name: '방패 부수기', mp: 2, cooldown: 1, power: 1.65, acc: 90, pierce: 0.3, desc: '방패째 밀어붙여 방어를 부수는 일격' }
+    ],
+    longsword: [
+      { id: 'long-doom', name: '단죄의 일격', mp: 4, cooldown: 2, power: 1.65, acc: 92, critBonus: 10, desc: '죄를 묻듯 내리치는 단죄의 베기' },
+      { id: 'long-royal', name: '왕도 베기', mp: 5, cooldown: 2, power: 1.5, acc: 95, critBonus: 6, desc: '왕도의 검식 — 정확하고 단단한 베기' }
+    ],
+    greatsword: [
+      { id: 'great-crush', name: '분쇄 강타', mp: 5, cooldown: 2, power: 1.95, acc: 85, desc: '무게를 실어 내리치는 분쇄의 강타' },
+      { id: 'great-earth', name: '대지 가르기', mp: 6, cooldown: 3, power: 1.75, acc: 88, status: 'slow', chance: 25, desc: '대지를 갈라 충격을 남기는 일격' }
+    ],
+    spear: [
+      { id: 'spear-pierce', name: '관통 찌르기', mp: 3, cooldown: 1, power: 1.6, acc: 92, pierce: 0.4, desc: '방어를 뚫고 곧게 찌르는 창' },
+      { id: 'spear-dragon', name: '용살창 돌격', mp: 5, cooldown: 2, power: 1.8, acc: 90, desc: '용을 겨루듯 몸을 실어 내지르는 돌격' }
+    ],
+    mace: [
+      { id: 'mace-holy', name: '성스러운 강타', mp: 4, cooldown: 2, power: 1.55, acc: 92, status: 'shock', chance: 30, desc: '성스러운 빛을 실어 감전을 남기는 강타' },
+      { id: 'mace-bell', name: '신벌의 종소리', mp: 5, cooldown: 2, power: 1.7, acc: 90, status: 'shock', chance: 45, desc: '메이스의 종소리가 번쩍여 감전시킨다' }
+    ],
+    battlemace: [
+      { id: 'battle-crush', name: '갑옷 부수기', mp: 3, cooldown: 1, power: 1.65, acc: 90, pierce: 0.35, desc: '강철 갑옷째 부수는 내려치기' },
+      { id: 'battle-smash', name: '파쇄의 일격', mp: 5, cooldown: 2, power: 1.85, acc: 88, desc: '뼈와 철을 함께 부러뜨리는 파쇄 일격' }
+    ],
+    scythe: [
+      { id: 'scythe-ghost', name: '혼령 베기', mp: 4, cooldown: 2, power: 1.65, acc: 92, heal: 0.2, desc: '혼령을 베어 생명력을 20% 되찾는다' },
+      { id: 'scythe-reap', name: '사신의 수확', mp: 6, cooldown: 3, power: 1.9, acc: 88, status: 'slow', chance: 35, desc: '사신의 낫이 영혼을 스쳐 둔화시킨다' }
+    ],
+    dualsword: [
+      { id: 'dual-blood', name: '핏빛 연격', mp: 4, cooldown: 1, power: 1.85, acc: 92, desc: '두 자루가 엇갈려 피어나는 핏빛 연격' },
+      { id: 'dual-fury', name: '광전의 난무', mp: 5, cooldown: 2, power: 1.7, acc: 93, critBonus: 8, desc: '광전사처럼 쉼 없이 쏟아내는 난무' }
+    ],
+    bow: [
+      { id: 'bow-pierce', name: '관통 사격', mp: 3, cooldown: 1, power: 1.5, acc: 95, pierce: 0.3, desc: '화살이 갑옷을 꿰뚫는 관통 사격' },
+      { id: 'bow-volley', name: '연속 화살', mp: 5, cooldown: 2, power: 1.8, acc: 90, desc: '잇달아 날아가는 연속 화살' }
+    ],
+    warhammer: [
+      { id: 'hammer-crush', name: '분쇄 강타', mp: 5, cooldown: 2, power: 1.95, acc: 85, desc: '워해머를 전신으로 내리찍는 강타' },
+      { id: 'hammer-thunder', name: '천벌의 망치', mp: 6, cooldown: 3, power: 1.7, acc: 90, status: 'shock', chance: 50, desc: '천벌을 부르는 번개 망치' }
+    ],
+    axe: [
+      { id: 'axe-fury', name: '광폭 베기', mp: 3, cooldown: 1, power: 1.75, acc: 90, desc: '힘껏 가로지르는 광폭한 베기' },
+      { id: 'axe-cleave', name: '절단의 일격', mp: 5, cooldown: 2, power: 1.85, acc: 88, desc: '갈비를 노리는 절단의 도끼질' }
+    ],
+    poleaxe: [
+      { id: 'pole-execute', name: '처형 베기', mp: 4, cooldown: 2, power: 1.75, acc: 90, critBonus: 8, desc: '처형대의 도끼처럼 내려찍는 일격' },
+      { id: 'pole-charge', name: '참살 돌격', mp: 5, cooldown: 2, power: 1.85, acc: 88, desc: '폴엑스를 기울여 돌진하는 참살' }
+    ],
+    longbow: [
+      { id: 'longbow-storm', name: '폭풍 화살', mp: 5, cooldown: 2, power: 1.7, acc: 92, desc: '폭풍을 실어 먼 곳을 꿰뚫는 화살' },
+      { id: 'longbow-pierce', name: '관통 장전', mp: 4, cooldown: 2, power: 1.6, acc: 95, pierce: 0.4, desc: '강장궁에 관통 화살을 물린다' }
+    ],
+    crossbow: [
+      { id: 'cross-steel', name: '강철 볼트', mp: 4, cooldown: 1, power: 1.8, acc: 92, desc: '강철 볼트를 기계음과 함께 내지른다' },
+      { id: 'cross-judge', name: '심판의 볼트', mp: 6, cooldown: 3, power: 1.7, acc: 90, status: 'shock', chance: 40, desc: '심판의 번개를 물린 볼트' }
     ]
   };
-  const POTION_GRADES = [
-    '미약한',
-    '순한',
-    '맑은',
-    '진한',
-    '농축된',
-    '정제된',
-    '영험한',
-    '신비한',
-    '성스러운',
-    '별빛'
-  ];
-  const families = [
-    {
-      id: 'helmet',
-      group: '투구',
-      slot: 'helmet',
-      noun: '투구',
-      stat: 'defense',
-      armor: true,
-      armorClass: '중갑',
-      weight: 0.9
-    },
-    {
-      id: 'armor',
-      group: '갑옷',
-      slot: 'armor',
-      noun: '갑옷',
-      lightNoun: '겉옷',
-      stat: 'defense',
-      armor: true,
-      armorClass: 'alternate',
-      weight: 1.6
-    },
-    {
-      id: 'gloves',
-      group: '장갑',
-      slot: 'gloves',
-      noun: '장갑',
-      stat: 'defense',
-      armor: true,
-      armorClass: '경갑',
-      weight: 0.65
-    },
-    {
-      id: 'sword',
-      group: '검',
-      slot: 'weapon',
-      noun: '검',
-      stat: 'attack',
-      material: 'metal',
-      weaponStat: 'might',
-      attackScale: 0.9,
-      accuracyBonus: 5
-    },
-    {
-      id: 'dao',
-      group: '도',
-      slot: 'weapon',
-      noun: '도',
-      stat: 'attack',
-      material: 'metal',
-      weaponStat: 'might',
-      attackScale: 0.95,
-      accuracyBonus: 3
-    },
-    {
-      id: 'spear',
-      group: '창',
-      slot: 'weapon',
-      noun: '창',
-      stat: 'attack',
-      material: 'metal',
-      weaponStat: 'might',
-      attackScale: 1.05,
-      accuracyBonus: 0
-    },
-    {
-      id: 'axe',
-      group: '도끼',
-      slot: 'weapon',
-      noun: '도끼',
-      stat: 'attack',
-      material: 'metal',
-      weaponStat: 'might',
-      attackScale: 1.18,
-      accuracyBonus: -7
-    },
-    {
-      id: 'greatsword',
-      group: '대검',
-      slot: 'weapon',
-      noun: '대검',
-      stat: 'attack',
-      material: 'metal',
-      weaponStat: 'might',
-      attackScale: 1.28,
-      accuracyBonus: -11
-    },
-    {
-      id: 'bow',
-      group: '활',
-      slot: 'weapon',
-      noun: '활',
-      stat: 'attack',
-      material: 'wood',
-      weaponStat: 'agility',
-      attackScale: 0.88,
-      accuracyBonus: 8
-    },
-    {
-      id: 'dagger',
-      group: '단검',
-      slot: 'weapon',
-      noun: '단검',
-      stat: 'attack',
-      material: 'metal',
-      weaponStat: 'agility',
-      attackScale: 0.76,
-      accuracyBonus: 12
-    },
-    {
-      id: 'staff',
-      group: '지팡이',
-      slot: 'weapon',
-      noun: '지팡이',
-      stat: 'attack',
-      material: 'wood',
-      weaponStat: 'intelligence',
-      magic: true,
-      attackScale: 0.82,
-      accuracyBonus: 5
-    },
-    {
-      id: 'wand',
-      group: '완드',
-      slot: 'weapon',
-      noun: '완드',
-      stat: 'attack',
-      material: 'wood',
-      weaponStat: 'intelligence',
-      magic: true,
-      attackScale: 0.72,
-      accuracyBonus: 10
-    },
-    {
-      id: 'shield',
-      group: '방패',
-      slot: 'shield',
-      noun: '방패',
-      stat: 'defense',
-      armor: true,
-      armorClass: '중갑',
-      weight: 1.2
-    },
-    {
-      id: 'boots',
-      group: '신발',
-      slot: 'boots',
-      noun: '장화',
-      stat: 'defense',
-      armor: true,
-      armorClass: '경갑',
-      weight: 0.65
+  function hash01(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
     }
+    return (h >>> 0) / 4294967296;
+  }
+  // 등급별 확률: 1등급 0% · 2등급 30% 1개 · 3등급 82% 1개(그중 12% 2개) · 4등급 1개 확정 + 50% 2개 · 5등급 2개 확정
+  function rollWeaponSkills(familyId, grade, id) {
+    const lib = SKILL_LIBRARY[familyId];
+    if (!lib || grade <= 1) return [];
+    const r = hash01(id),
+      r2 = hash01(id + '#2');
+    if (grade === 2) return r < 0.3 ? [lib[0]] : [];
+    if (grade === 3) return r < 0.2 ? [lib[0], lib[1]] : r < 0.82 ? [lib[0]] : [];
+    if (grade === 4) return r2 < 0.5 ? [lib[0], lib[1]] : [lib[0]];
+    return [lib[0], lib[1]];
+  }
+  const ARMOR_SETS = [
+    { id: 'set-1', grade: 1, name: '낡은 모험가 세트', levelReq: 1, ilvl: 1, bonuses: { 2: { hp: 8 }, 3: { defense: 2 }, 5: { hp: 15, damageReduction: 3 } } },
+    { id: 'set-2', grade: 2, name: '견습 기사의 세트', levelReq: 6, ilvl: 9, bonuses: { 2: { defense: 3 }, 3: { hp: 15 }, 5: { attack: 3, hp: 25 } } },
+    { id: 'set-3', grade: 3, name: '강철의 기사 세트', levelReq: 12, ilvl: 20, bonuses: { 2: { defense: 6 }, 3: { hp: 30 }, 5: { attack: 5, damageReduction: 5 } } },
+    { id: 'set-4', grade: 4, name: '은빛 수호자 세트', levelReq: 18, ilvl: 32, bonuses: { 2: { defense: 10 }, 3: { hp: 50, mp: 15 }, 5: { attack: 8, critical: 5, damageReduction: 8 } } },
+    { id: 'set-5', grade: 5, name: '용맹한 성기사 세트', levelReq: 24, ilvl: 46, bonuses: { 2: { defense: 16, hp: 60 }, 3: { attack: 10, critical: 6 }, 5: { attack: 18, defense: 10, damageReduction: 12, hp: 120, mp: 30 } } }
   ];
-  // 하급·상급: 수치가 반드시 한 단계 이상 달라지도록 보정한다(작은 수치에서 반올림으로 같아지지 않게).
+  const ARMOR_PIECES = [
+    { id: 'armor', group: '갑옷', noun: '갑옷', weight: 1.6, armorClass: '중갑' },
+    { id: 'helmet', group: '투구', noun: '투구', weight: 0.9, armorClass: '중갑' },
+    { id: 'gloves', group: '장갑', noun: '장갑', weight: 0.65, armorClass: '경갑' },
+    { id: 'boots', group: '신발', noun: '신발', weight: 0.65, armorClass: '경갑' },
+    { id: 'shield', group: '방패', noun: '방패', weight: 1.2, armorClass: '중갑' }
+  ];
+  const POTION_GRADES = ['미약한', '순한', '맑은', '진한', '농축된', '정제된', '영험한', '신비한', '성스러운', '별빛'];
+  const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
   const qualityValue = (value, mult) => {
     let r = Math.round(value * mult);
     if (mult > 1 && r <= value) r = value + 1;
@@ -1178,65 +949,77 @@
     return Math.max(1, r);
   };
   const generatedBases = [];
-  families.forEach(f => {
-    for (let i = 0; i < 50; i++) {
-      const ilvl = i + 1,
-        band = Math.floor(i / 5),
-        step = i % 5,
-        id = `${f.id}-${String(i).padStart(2, '0')}`,
-        levelReq = 1 + Math.floor((i * 29) / 49),
-        armorClass = f.armor
-          ? f.armorClass === 'alternate'
-            ? ilvl % 2 === 0
-              ? '중갑'
-              : '경갑'
-            : f.armorClass
-          : null,
-        material = armorClass
-          ? (armorClass === '중갑' ? MATERIALS.metal : MATERIALS.hide)[band]
-          : MATERIALS[f.material][band],
-        noun = f.lightNoun && armorClass === '경갑' ? f.lightNoun : f.noun,
-        name = `${material} ${noun} ${ROMAN[step]}`;
-      let power,
-        hpBonus = 0,
-        statBonus = {},
-        value;
-      if (f.stat === 'attack') {
-        power = Math.max(1, Math.round((2 + 2 * ilvl) * f.attackScale));
-        statBonus = { [f.weaponStat]: Math.floor(ilvl / 10) };
-        value = Math.max(3, Math.round(3 * ilvl * f.attackScale));
-      } else {
-        const raw = 1 + Math.floor(ilvl * 1.5);
-        power = Math.max(1, Math.round(raw * f.weight * (armorClass === '중갑' ? 1.1 : 0.9)));
-        if (armorClass === '중갑') hpBonus = Math.round(f.weight * (2 + 0.5 * ilvl));
-        else statBonus = { agility: Math.max(1, Math.round(f.weight * (0.5 + ilvl / 20))) };
-        value = Math.max(3, Math.round(3 * ilvl * f.weight));
-      }
-      const accuracyBonus = f.accuracyBonus || 0,
-        magicTier = f.magic ? (ilvl >= 34 ? 3 : ilvl >= 17 ? 2 : 1) : undefined;
-      generatedBases.push(id);
-      DATA.items[id] = {
-        name,
-        group: f.group,
-        slot: f.slot,
-        tier: ilvl,
-        itemLevel: ilvl,
-        levelReq,
-        [f.stat]: power,
-        ...(hpBonus ? { hpBonus } : {}),
-        statBonus,
-        family: f.id,
-        armorClass,
-        weaponStat: f.weaponStat,
-        accuracyBonus,
-        magicTier,
-        // 지팡이는 마법 위력이 높고, 완드는 조금 낮은 대신 명중 보정(+10)과 가격에서 앞선다.
-        magicPower: f.magic ? Math.round(4 + ilvl * (f.id === 'wand' ? 1.5 : 2)) : undefined,
-        value,
-        description: `아이템 레벨 ${ilvl} · ${armorClass ? armorClass + ' · ' : ''}${f.stat === 'attack' ? '공격력' : '방어력'} +${power}${accuracyBonus ? ` · 명중 ${accuracyBonus > 0 ? '+' : ''}${accuracyBonus}%` : ''}${statBonus.agility ? ` · 민첩 +${statBonus.agility}` : ''}${hpBonus ? ` · 생명력 +${hpBonus}` : ''}${f.magic ? ` · 마법 등급 ${magicTier}` : ''} · 요구 레벨 ${levelReq}`
-      };
-    }
-  });
+  const elementText = el => `${el.name} 속성 — ${el.statusName}(${el.turns}턴) ${el.chance}%`;
+  function buildWeapon(def, g) {
+    const ilvl = ITEM_GRADE_ANCHOR[g],
+      id = `${def.id}-g${g}`,
+      name = def.names[g - 1],
+      attack = Math.max(1, Math.round((2 + 2 * ilvl) * def.scale)),
+      statBonus = { [def.stat]: Math.max(0, Math.floor(ilvl / 15)) },
+      magicTier = def.magic ? (ilvl >= 32 ? 3 : ilvl >= 20 ? 2 : 1) : undefined,
+      magicPower = def.magic ? Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2)) : undefined,
+      element = WEAPON_ELEMENTS[id] || undefined,
+      value = Math.max(3, Math.round(3 * ilvl * def.scale)),
+      skills = def.magic ? [] : rollWeaponSkills(def.id, g, id);
+    DATA.items[id] = {
+      name,
+      group: def.group,
+      slot: 'weapon',
+      tier: g,
+      grade: g,
+      gradeLabel: ITEM_GRADE_LABELS[g],
+      itemLevel: g,
+      levelReq: ITEM_GRADE_REQ[g],
+      attack,
+      statBonus,
+      family: def.id,
+      weaponStat: def.stat,
+      accuracyBonus: def.acc,
+      magicTier,
+      magicPower,
+      element,
+      skills,
+      artFamily: def.art,
+      value,
+      description: `${ITEM_GRADE_LABELS[g]} 등급 · 공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''}${def.magic ? '' : ` · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'}`} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
+    };
+    generatedBases.push(id);
+  }
+  for (const def of [...WEAPON_TYPES, ...CASTER_WEAPONS]) for (let g = 1; g <= 5; g++) buildWeapon(def, g);
+  function buildArmor(set, piece) {
+    const g = set.grade,
+      ilvl = set.ilvl,
+      id = `${piece.id}-g${g}`,
+      setPrefix = set.name.replace(/ 세트$/, ''),
+      name = `${setPrefix} ${piece.noun}`,
+      raw = 1 + Math.floor(ilvl * 1.5),
+      power = Math.max(1, Math.round(raw * piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9))),
+      hpBonus = piece.armorClass === '중갑' ? Math.round(piece.weight * (2 + 0.5 * ilvl)) : 0,
+      statBonus = piece.armorClass === '중갑' ? {} : { agility: Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) },
+      value = Math.max(3, Math.round(3 * ilvl * piece.weight));
+    DATA.items[id] = {
+      name,
+      group: piece.group,
+      slot: piece.id,
+      tier: g,
+      grade: g,
+      gradeLabel: ITEM_GRADE_LABELS[g],
+      itemLevel: g,
+      levelReq: set.levelReq,
+      defense: power,
+      ...(hpBonus ? { hpBonus } : {}),
+      statBonus,
+      family: piece.id,
+      armorClass: piece.armorClass,
+      setId: set.id,
+      setName: set.name,
+      setPiece: piece.id,
+      value,
+      description: `${set.name} · ${ITEM_GRADE_LABELS[g]} 등급 · ${piece.armorClass} · 방어력 +${power}${statBonus.agility ? ` · 민첩 +${statBonus.agility}` : ''}${hpBonus ? ` · 생명력 +${hpBonus}` : ''} · 요구 레벨 ${set.levelReq}`
+    };
+    generatedBases.push(id);
+  }
+  for (const set of ARMOR_SETS) for (const piece of ARMOR_PIECES) buildArmor(set, piece);
   for (let i = 0; i < 50; i++) {
     const ilvl = i + 1,
       band = Math.floor(i / 5),
@@ -1268,10 +1051,7 @@
       for (const key of ['attack', 'defense', 'hpBonus', 'mpBonus'])
         if (Number.isFinite(base[key])) variant[key] = qualityValue(base[key], mult);
       variant.statBonus = Object.fromEntries(
-        Object.entries(base.statBonus || {}).map(([key, value]) => [
-          key,
-          value ? qualityValue(value, mult) : 0
-        ])
+        Object.entries(base.statBonus || {}).map(([key, value]) => [key, value ? qualityValue(value, mult) : 0])
       );
       if (Number.isFinite(base.value)) variant.value = Math.max(2, Math.round(base.value * priceMult));
       if (base.heal)
@@ -1401,19 +1181,37 @@
   regions.forEach(r => {
     r.monsters = Object.keys(monsters).filter(id => monsters[id].regionId === r.id);
     r.tier = monsterTierForLevel(r.level);
-    r.gradeLabel = MONSTER_TIERS[r.tier].gradeLabel;
+    r.gradeLabel = MONSTER_TIERS[r.tier].title;
   });
+  const TIER_MONSTER_KINDS = Object.fromEntries(
+    Object.entries(rosterByTier).map(([t, list]) => [t, list.map(s => s.name)])
+  );
   window.CROWN_WORLD = {
     kingdoms,
     villages,
     regions,
     monsters,
-    families,
+    families: [...WEAPON_TYPES, ...CASTER_WEAPONS, ...ARMOR_PIECES],
     placeNames,
     legacyItemNames,
     MONSTER_TIERS,
+    MONSTER_GRADE_INFO,
+    MONSTER_ROSTER,
+    MONSTER_EXCLUDED,
     TIER_MONSTER_KINDS,
-    monsterTierForLevel
+    monsterTierForLevel,
+    expectedDropGrade,
+    monsterSpecialFor,
+    ITEM_GRADE_LABELS,
+    ITEM_GRADE_ANCHOR,
+    ITEM_GRADE_REQ,
+    WEAPON_TYPES,
+    CASTER_WEAPONS,
+    WEAPON_ELEMENTS,
+    ARMOR_SETS,
+    ARMOR_PIECES,
+    SKILL_LIBRARY,
+    SKILL_STATUS
   };
   Object.assign(DATA.monsters, monsters);
   for (const [id, item] of Object.entries(DATA.items)) ITEM_BY_NAME[item.name] = Object.assign({ id }, item);

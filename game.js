@@ -219,58 +219,35 @@ function monsterTierForLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   return L <= 4 ? 1 : L <= 8 ? 2 : L <= 12 ? 3 : 4;
 }
-const MONSTER_GRADE_LABELS = { 1: '일반', 2: '정예', 3: '위험', 4: '재앙', 5: '보스' };
+/* 0.5.0 — 몬스터 등급 5단계(이름 접두사 기반): 일반 · 강화 · 정예 · 희귀 · 보스
+ * 티어(1~4, 레벨 구간)와 등급(5단계)은 서로 다른 축이다. 예) 1티어 희귀 '저주받은 유령', 3티어 정예 '잔혹한 그리핀'. */
+const MONSTER_GRADE_LABELS = { 1: '일반', 2: '강화', 3: '정예', 4: '희귀', 5: '보스' };
 const MONSTER_GRADE_KEYS = {
   일반: 'normal',
+  강화: 'enhanced',
   정예: 'elite',
-  위험: 'danger',
-  재앙: 'calamity',
+  희귀: 'rare',
   보스: 'boss'
+};
+const MONSTER_TIER_DEFAULT_GRADE = { 1: '일반', 2: '강화', 3: '정예', 4: '보스' };
+const MONSTER_SPECIAL_TEXT = {
+  광폭: '생명력이 절반 아래로 떨어지면 공격력 +30%',
+  맹독: '30% 확률로 맹독을 묻혀 추가 피해',
+  화염: '30% 확률로 불길을 붙여 추가 피해',
+  냉기: '30% 확률로 냉기를 스며들게 해 추가 피해',
+  흡혈: '입힌 피해의 30%를 생명력으로 회복'
 };
 function monsterTierInfo(tier) {
   return (
     window.CROWN_WORLD?.MONSTER_TIERS?.[tier] ||
     {
-      1: {
-        tier: 1,
-        gradeLabel: '일반',
-        title: '1티어 · 일반',
-        minLevel: 1,
-        maxLevel: 4,
-        stage: 'early',
-        stageLabel: '초반 · 변경지와 첫 번째 왕국 초입'
-      },
-      2: {
-        tier: 2,
-        gradeLabel: '정예',
-        title: '2티어 · 정예',
-        minLevel: 4,
-        maxLevel: 8,
-        stage: 'mid',
-        stageLabel: '초중반 · 깊은 숲·늪·산맥·마을 외곽'
-      },
-      3: {
-        tier: 3,
-        gradeLabel: '위험',
-        title: '3티어 · 위험',
-        minLevel: 8,
-        maxLevel: 13,
-        stage: 'late',
-        stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변'
-      },
-      4: {
-        tier: 4,
-        gradeLabel: '재앙',
-        title: '4티어 · 재앙',
-        minLevel: 12,
-        maxLevel: 30,
-        stage: 'endgame',
-        stageLabel: '후반 · 용화염 문·신들의 무덤'
-      }
+      1: { tier: 1, title: '1티어 · 초반', minLevel: 1, maxLevel: 4, stage: 'early', stageLabel: '초반 · 변경지와 첫 번째 왕국 초입' },
+      2: { tier: 2, title: '2티어 · 중반', minLevel: 5, maxLevel: 8, stage: 'mid', stageLabel: '중반 · 깊은 숲·늪·산맥·마을 외곽' },
+      3: { tier: 3, title: '3티어 · 중후반', minLevel: 9, maxLevel: 12, stage: 'late', stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변' },
+      4: { tier: 4, title: '4티어 · 재앙', minLevel: 13, maxLevel: 30, stage: 'endgame', stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.19+)' }
     }[tier] || {
       tier,
-      gradeLabel: MONSTER_GRADE_LABELS[tier] || '일반',
-      title: tier + '티어 · ' + (MONSTER_GRADE_LABELS[tier] || '일반'),
+      title: tier + '티어',
       minLevel: 1,
       maxLevel: 30,
       stage: 'early',
@@ -286,9 +263,9 @@ function monsterTierOf(enemy) {
   return monsterTierForLevel(enemy?.level || 1);
 }
 function monsterGradeLabelOf(enemy) {
-  if (enemy?.gradeLabel) return enemy.gradeLabel;
+  if (enemy?.gradeLabel && MONSTER_GRADE_KEYS[enemy.gradeLabel]) return enemy.gradeLabel;
   if (enemy?.isBoss) return '보스';
-  return MONSTER_GRADE_LABELS[monsterTierOf(enemy)] || '일반';
+  return MONSTER_TIER_DEFAULT_GRADE[monsterTierOf(enemy)] || '일반';
 }
 function monsterGradeKeyOf(enemy) {
   return MONSTER_GRADE_KEYS[monsterGradeLabelOf(enemy)] || 'normal';
@@ -321,18 +298,18 @@ function combatPower(enemyLevel) {
     enemyDefense = Math.ceil(Math.max(1, enemyLevel) * 0.5),
     hit = accuracyVs(enemyLevel) / 100,
     damage = Math.max(1, 3.5 + d.attack - enemyDefense) * hit * (1 + (d.critical / 100) * 0.5),
-    ehp = game.maxHp / ((1 - armorMitigation(d.defense, enemyLevel)) * (1 - d.evasion / 100));
+    ehp = game.maxHp / ((1 - armorMitigation(d.defense, enemyLevel)) * (1 - d.evasion / 100) * (1 - (d.damageReduction || 0) / 100));
   return Math.sqrt(damage * ehp);
 }
-// 기준 플레이어: 인간, 보너스 포인트를 힘 40% / 민첩 30% / 체력 30%로 배분, 해당 레벨 상점 장비(진행도 −2티어)를 갖춘 상태
+// 기준 플레이어: 인간, 보너스 포인트를 힘 40% / 민첩 30% / 체력 30%로 배분, 해당 레벨 상점 등급 장비를 갖춘 상태
 function referenceGame(level) {
   const L = Math.max(1, Math.round(level)),
     race = DATA.races.human,
     points = L - 1,
     asMight = Math.round(points * 0.4),
     asAgility = Math.round(points * 0.3),
-    t = Math.max(0, tierForLevel(L) - 2),
-    id = (family, d = 0) => `${family}-${String(Math.max(0, t - d)).padStart(2, '0')}`;
+    g = itemGradeForLevel(L),
+    id = (family, d = 0) => `${family}-g${Math.max(1, g - d)}`;
   return {
     level: L,
     nature: 'might',
@@ -346,7 +323,7 @@ function referenceGame(level) {
       luck: 5
     },
     equipment: {
-      weapon: id('sword'),
+      weapon: id('longsword'),
       armor: id('armor'),
       helmet: id('helmet'),
       shield: id('shield'),
@@ -377,6 +354,99 @@ function adaptiveScale(enemyLevel) {
 }
 function tierForLevel(level) {
   return Math.max(0, Math.min(49, Math.floor(((level - 1) * 49) / 29)));
+}
+/* ===== 아이템 등급(1~5: 일반/고급/희귀/영웅/전설) · 등급별 분포 =====
+ * 레벨 구간: Lv.1~4 초반 · 5~9 중반 · 10~15 중후반 · 16+ 후반~최종장
+ * 상점·드롭·보상 모두 이 등급표와 레벨 구간으로만 정해진다. */
+function itemGradeForLevel(level) {
+  const L = Math.max(1, Math.min(30, Math.round(Number(level) || 1)));
+  return L <= 4 ? 1 : L <= 9 ? 2 : L <= 15 ? 3 : L <= 22 ? 4 : 5;
+}
+function progressBandForLevel(level) {
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  return L <= 4 ? 'early' : L <= 9 ? 'mid' : L <= 15 ? 'late' : 'end';
+}
+/* 몬스터 등급(5단계) × 레벨 구간별 장비 드롭 등급 확률표([1등급..5등급]). */
+const DROP_GRADE_TABLE = {
+  early: {
+    일반: [0.85, 0.15, 0, 0, 0],
+    강화: [0.6, 0.4, 0, 0, 0],
+    정예: [0.35, 0.65, 0, 0, 0],
+    희귀: [0.2, 0.8, 0, 0, 0],
+    보스: [0, 1, 0, 0, 0]
+  },
+  mid: {
+    일반: [0.2, 0.8, 0, 0, 0],
+    강화: [0.05, 0.85, 0.1, 0, 0],
+    정예: [0, 0.5, 0.5, 0, 0],
+    희귀: [0, 0.35, 0.6, 0.05, 0],
+    보스: [0, 0.35, 0.6, 0.05, 0]
+  },
+  late: {
+    일반: [0, 0.25, 0.75, 0, 0],
+    강화: [0, 0.1, 0.8, 0.1, 0],
+    정예: [0, 0, 0.55, 0.4, 0.05],
+    희귀: [0, 0, 0.3, 0.55, 0.15],
+    보스: [0, 0, 0.2, 0.55, 0.25]
+  },
+  end: {
+    일반: [0, 0, 0.15, 0.85, 0],
+    강화: [0, 0, 0.05, 0.85, 0.1],
+    정예: [0, 0, 0, 0.6, 0.4],
+    희귀: [0, 0, 0, 0.45, 0.55],
+    보스: [0, 0, 0, 0.2, 0.8]
+  }
+};
+function rollDropGrade(monster, levelOverride) {
+  const band = progressBandForLevel(levelOverride || monster?.level || 1),
+    grade = MONSTER_GRADE_KEYS[monster?.gradeLabel] ? monster.gradeLabel : monsterGradeLabelOf(monster),
+    row = DROP_GRADE_TABLE[band]?.[grade] || DROP_GRADE_TABLE[band].일반,
+    roll = Math.random();
+  let acc = 0;
+  for (let i = 0; i < row.length; i++) {
+    acc += row[i];
+    if (roll < acc) return i + 1;
+  }
+  return 1;
+}
+const DROP_GEAR_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow', 'armor', 'helmet', 'gloves', 'boots', 'shield'];
+const DROP_WEAPON_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow'];
+const DROP_ARMOR_FAMILIES = ['armor', 'helmet', 'gloves', 'boots', 'shield'];
+function rollEquipDropId(monster, gradeOverride) {
+  const family = DROP_GEAR_FAMILIES[Math.floor(Math.random() * DROP_GEAR_FAMILIES.length)],
+    grade = gradeOverride || rollDropGrade(monster),
+    id = `${family}-g${grade}`;
+  return DATA.items[id] ? id : null;
+}
+/* ===== 방어구 세트 효과 (같은 세트 2 / 3 / 5개 착용) ===== */
+const SET_STAGE_LABELS = { hp: '생명력', mp: '기력', attack: '공격력', defense: '방어력', critical: '치명타', evasion: '회피', damageReduction: '피해 감소' };
+function equippedSetState() {
+  const pieces = (window.CROWN_WORLD?.ARMOR_SETS || []);
+  const counts = {};
+  for (const slot of ['armor', 'helmet', 'gloves', 'boots', 'shield']) {
+    const item = equippedItem(slot);
+    if (item?.setId) counts[item.setId] = (counts[item.setId] || 0) + 1;
+  }
+  let best = null;
+  for (const [setId, count] of Object.entries(counts)) {
+    const def = pieces.find(s => s.id === setId);
+    if (!def) continue;
+    if (!best || count > best.count) best = { def, count };
+  }
+  if (!best) return { count: 0, def: null, bonuses: {}, stages: [] };
+  const bonuses = {};
+  const stages = [2, 3, 5].map(need => {
+    const active = best.count >= need,
+      bonus = best.def.bonuses?.[need] || {};
+    if (active) for (const [key, value] of Object.entries(bonus)) bonuses[key] = (bonuses[key] || 0) + value;
+    return { need, active, bonus };
+  });
+  return { count: best.count, def: best.def, bonuses, stages };
+}
+function setBonusLabel(bonus) {
+  return Object.entries(bonus)
+    .map(([key, value]) => `${SET_STAGE_LABELS[key] || key} +${value}${key === 'critical' || key === 'evasion' || key === 'damageReduction' ? '%' : ''}`)
+    .join(' · ');
 }
 // 자기보다 낮은 레벨 적에게서는 경험치가 줄고(−10%/레벨, 최소 25%), 높은 적에게서는 늘어난다(+10%/레벨, 최대 150%)
 function xpLevelFactor(enemyLevel, playerLevel) {
@@ -410,14 +480,15 @@ for (const [id, level, mult, category, species] of [
   ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }, '악마형', '상급 마족']
 ]) {
   const tier = id === 'demon' ? 4 : monsterTierForLevel(level),
-    info = monsterTierInfo(tier);
+    info = monsterTierInfo(tier),
+    gradeLabel = id === 'demon' ? '보스' : id === 'dragon' ? '정예' : id === 'orc' ? '강화' : '일반';
   Object.assign(
     DATA.monsters[id],
     {
       level,
       adaptive: false,
       tier,
-      gradeLabel: id === 'demon' ? '보스' : info.gradeLabel,
+      gradeLabel,
       tierName: info.title,
       minLevel: info.minLevel,
       maxLevel: info.maxLevel,
@@ -589,16 +660,22 @@ function evasionForLevel(level) {
 }
 function derivedStats() {
   const gear = equipmentBonuses(),
-    armor = Object.values(game.equipment || {}).reduce((n, ref) => n + (resolveItem(ref)?.defense || 0), 0),
+    set = equippedSetState(),
+    setBonus = set.bonuses || {},
+    armor =
+      Object.values(game.equipment || {}).reduce((n, ref) => n + (resolveItem(ref)?.defense || 0), 0) +
+      (setBonus.defense || 0),
     defense = armor + Math.floor(totalStat('vitality') / 5),
     weapon = equippedItem('weapon') || {};
   return {
-    attack: Math.max(1, Math.floor(totalStat('might') / 3) + (weapon.attack || 2)),
+    attack: Math.max(1, Math.floor(totalStat('might') / 3) + (weapon.attack || 2) + (setBonus.attack || 0)),
     defense,
     magicAttack: Math.max(0, totalStat('intelligence') + Math.floor(weapon.magicPower || 0)),
     accuracy: accuracyVs(game.level),
-    evasion: Math.min(75, Math.max(0, 5 + totalStat('agility') * 0.35)),
-    critical: Math.min(75, Math.max(1, 5 + totalStat('agility') * 0.25 + totalStat('luck') * 0.25)),
+    evasion: Math.min(75, Math.max(0, 5 + totalStat('agility') * 0.35 + (setBonus.evasion || 0))),
+    critical: Math.min(75, Math.max(1, 5 + totalStat('agility') * 0.25 + totalStat('luck') * 0.25 + (setBonus.critical || 0))),
+    damageReduction: Math.min(60, setBonus.damageReduction || 0),
+    set,
     gear
   };
 }
@@ -726,8 +803,9 @@ function syncEquipmentVitals() {
     },
     { hp: 0, mp: 0 }
   );
-  game.maxHp = (game.baseMaxHp ?? game.maxHp) + totalStat('vitality') * 5 + bonus.hp;
-  game.maxMp = (game.baseMaxMp ?? game.maxMp) + totalStat('wisdom') * 3 + bonus.mp;
+  const setBonus = equippedSetState().bonuses || {};
+  game.maxHp = (game.baseMaxHp ?? game.maxHp) + totalStat('vitality') * 5 + bonus.hp + (setBonus.hp || 0);
+  game.maxMp = (game.baseMaxMp ?? game.maxMp) + totalStat('wisdom') * 3 + bonus.mp + (setBonus.mp || 0);
   game.hp = Math.min(game.hp, game.maxHp);
   game.mp = Math.min(game.mp, game.maxMp);
 }
@@ -760,9 +838,10 @@ function gradeDrop(id, boss = false) {
   return id;
 }
 function bumpTier(id) {
-  const m = /^([a-z]+)-(\d{2})$/.exec(id);
-  if (!m || !DATA.items[id]?.slot) return id;
-  const bumped = `${m[1]}-${String(Math.min(49, Number(m[2]) + Math.floor(Math.random() * 4))).padStart(2, '0')}`;
+  // 0.5.0 — 1~5등급 체계: 드물게(25%) 등급을 한 단계 올린다.
+  const m = /^([a-z]+)-g(\d)$/.exec(id);
+  if (!m || !DATA.items[id]?.slot || Math.random() >= 0.25) return id;
+  const bumped = `${m[1]}-g${Math.min(5, Number(m[2]) + 1)}`;
   return DATA.items[bumped] ? bumped : id;
 }
 function gainMonsterLoot(monster) {
@@ -770,8 +849,10 @@ function gainMonsterLoot(monster) {
 }
 function gainMonsterLootImpl(monster) {
   const names = [],
+    bossGrade = monster.isBoss || monster.gradeLabel === '보스',
     multiplier =
       (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) *
+      (bossGrade ? 1.4 : 1) *
       (monster.trackBonus ? 1.25 : 1) *
       (monster.scale || 1);
   if (monster.loot && Math.random() < 0.1 * multiplier) {
@@ -781,9 +862,12 @@ function gainMonsterLootImpl(monster) {
     }
   }
   if (monster.drops?.length && Math.random() < 0.072 * multiplier) {
-    const picked = monster.drops[Math.floor(Math.random() * monster.drops.length)],
-      id = gradeDrop(monster.isBoss ? picked : bumpTier(picked), monster.isBoss);
-    if (addItem(id)) names.push(DATA.items[id]?.name || id);
+    // 0.5.0 — 몬스터 등급(일반~보스) × 레벨 구간 확률표로 장비 등급(1~5)을 정한다.
+    const id0 = rollEquipDropId(monster);
+    if (id0) {
+      const id = gradeDrop(bossGrade ? id0 : bumpTier(id0), bossGrade);
+      if (addItem(id)) names.push(DATA.items[id]?.name || id);
+    }
   }
   return names;
 }
@@ -900,7 +984,7 @@ function applyStoryTheme() {
   $('#location-kicker').textContent = game.location || name;
 }
 function inventoryEffect(item) {
-  return (item.itemLevel ? `아이템 Lv.${item.itemLevel} · ` : '') + inventoryEffectCore(item);
+  return (item.gradeLabel ? '' : item.itemLevel ? `아이템 Lv.${item.itemLevel} · ` : '') + inventoryEffectCore(item);
 }
 function inventoryEffectCore(item) {
   if (item.heal) {
@@ -915,16 +999,19 @@ function inventoryEffectCore(item) {
     }
     return `이번 사용량 · ${parts.join(' · ')}`;
   }
+  const gradePrefix = `${item.quality ? item.quality + ' · ' : ''}${item.gradeLabel ? item.gradeLabel + ' 등급 · ' : ''}`,
+    elementSuffix = item.element ? ` · ${item.element.name} 속성 — ${item.element.statusName} ${item.element.chance}%` : '',
+    skillSuffix = item.skills?.length ? ` · 스킬 ${item.skills.map(s => s.name).join(' / ')}` : '';
   if (item.slot === 'weapon')
-    return `${item.quality ? item.quality + ' · ' : ''}${item.specialSkill ? '유물 · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+    return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   if (['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot))
-    return `${item.armorClass ? item.armorClass + ' · ' : ''}${item.quality ? item.quality + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 기력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 기력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+    return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 기력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 기력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   return item.description || '특별한 능력치 효과 없음';
 }
 function inventoryCategory(item) {
   const slots = ['helmet', 'armor', 'gloves', 'boots', 'shield'],
     armorGroups = ['투구', '갑옷', '장갑', '신발', '방패'],
-    weaponGroups = ['무기', '검', '도', '창', '도끼', '대검', '활', '단검', '지팡이', '완드'],
+    weaponGroups = ['무기', '검', '도', '창', '도끼', '대검', '활', '단검', '지팡이', '완드', '롱소드', '숏소드', '메이스', '배틀메이스', '사이드', '쌍검', '워해머', '폴엑스', '장궁', '석궁'],
     lootGroups = ['전리품', '재료', '퀘스트', '탐험품', '이야기'];
   let category;
   if (item.slot === 'weapon' || weaponGroups.includes(item.group)) category = '무기';
@@ -1035,12 +1122,16 @@ function renderEquipment() {
         name = item?.name || '비어 있음',
         effects = [];
       if (item) {
+        if (item.gradeLabel) effects.push(`${item.gradeLabel} 등급`);
+        if (item.setName) effects.push(item.setName);
         if (item.slot === 'weapon') {
           effects.push(`공격력 +${item.attack || 2}`);
           if (item.accuracyBonus)
             effects.push(`명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%`);
           if (item.magicTier)
             effects.push(`마법 등급 ${item.magicTier} · 마법 위력 +${item.magicPower || 0}`);
+          if (item.element) effects.push(`${item.element.name}(${item.element.statusName})`);
+          if (item.skills?.length) effects.push(`스킬 ${item.skills.map(s => s.name).join(' / ')}`);
         }
         if (item.defense) effects.push(`방어력 +${item.defense}`);
         if (item.hpBonus) effects.push(`생명력 +${item.hpBonus}`);
@@ -1061,6 +1152,29 @@ function renderEquipment() {
       return card;
     })
   );
+  const bonusHost = $('#gear-set-bonus');
+  if (bonusHost) {
+    bonusHost.replaceChildren();
+    const setState = equippedSetState();
+    if (setState.def) {
+      bonusHost.append(
+        el('strong', 'set-bonus-title', `${setState.def.name} · ${setState.count}/5`),
+        el('span', 'set-bonus-summary', `착용 ${setState.count}부위 — 2 / 3 / 5세트 효과`)
+      );
+      for (const stage of setState.stages)
+        bonusHost.append(
+          el(
+            'span',
+            'set-bonus-stage' + (stage.active ? ' active' : ''),
+            `${stage.active ? '✦' : '○'} ${stage.need}세트 ${setBonusLabel(stage.bonus)}`
+          )
+        );
+      if (Object.keys(setState.bonuses).length)
+        bonusHost.append(el('small', 'set-bonus-total', `적용 중 · ${setBonusLabel(setState.bonuses)}`));
+    } else {
+      bonusHost.append(el('small', 'set-bonus-empty', '같은 세트 방어구 2 / 3 / 5개를 갖추면 세트 효과가 발동합니다.'));
+    }
+  }
 }
 function render() {
   applyStoryTheme();
@@ -1096,7 +1210,8 @@ function render() {
       ['회피율', `${Math.round(derived.evasion)}%`],
       ['생명력', `${game.hp}/${game.maxHp}`],
       ['체력', totalStat('vitality')],
-      ['치명타 확률', `${Math.round(derived.critical)}%`]
+      ['치명타 확률', `${Math.round(derived.critical)}%`],
+      ['피해 감소', `${derived.damageReduction || 0}%`]
     ];
     for (const [name, value] of rows) {
       const row = el('div', 'status-value');
@@ -1529,7 +1644,21 @@ const COMBAT_ART_SCENES = {
   'fire_elemental.jpg': '용암이 번지는 화산 동굴에서 불꽃으로 몸을 이룬 불의 정령과 맞선 모험가',
   'frost_elemental.jpg': '눈보라 휘몰아치는 얼음 산길에서 빙결로 몸을 이룬 서리 정령과 맞선 모험가',
   'cultist_knight.jpg':
-    '촛불 흔들리는 폐예배당에서 향로와 저주받은 대검을 든 가면의 이단 심문관·광신도 기사와 맞선 모험가'
+    '촛불 흔들리는 폐예배당에서 향로와 저주받은 대검을 든 가면의 이단 심문관·광신도 기사와 맞선 모험가',
+  // 0.5.0 추가 13종 — 고정 몬스터 로스터에 맞춘 정밀 유화풍 일러스트
+  'wolf_hound.jpg': '안개 낀 황혼의 숲길에서 거대한 늑대와 웃는 하이에나 무리에게 맞선 모험가',
+  'werewolf.jpg': '달빛 드는 숲 공터에서 찢어진 옷과 검은 털을 드러낸 거대 늑대인간과 맞선 모험가',
+  'imp.jpg': '횃불 흔들리는 폐허 회랑에서 불씨를 흩날리며 단검을 든 붉은 임프와 맞선 모험가',
+  'necromancer.jpg': '안개 낀 묘지 석실에서 푸른 영혼불 지팡이를 든 사제 복의 네크로맨서와 맞선 모험가',
+  'storm_elemental.jpg': '폭풍이 몰아치는 산등성이에서 번개로 몸을 이룬 폭풍 정령과 맞선 모험가',
+  'cerberus.jpg': '불씨 날리는 검은 협곡에서 사슬을 끊고 달려드는 머리 셋의 지옥견 케르베로스와 맞선 모험가',
+  'demon_lord.jpg': '용암이 흐르는 심연 옥좌 앞에서 불꽃 대검을 든 유각 대악마 군주와 맞선 모험가',
+  'black_dragon.jpg': '일식이 덮은 폐성 위로 날개를 펼친 흑요석 비늘의 블랙 드래곤과 맞선 모험가',
+  'white_dragon.jpg': '눈보라 휘몰아치는 얼어붙은 폐성당에서 서릿발을 뿜는 화이트 드래곤과 맞선 모험가',
+  'red_dragon.jpg': '불타는 전장 위로 날개를 펼친 진홍 비늘의 레드 드래곤과 맞선 모험가',
+  'gold_dragon.jpg': '잿빛 구름 사이 새벽빛이 드는 산 위 폐허에서 황금 비늘의 골드 드래곤과 맞선 모험가',
+  'death_dragon.jpg': '폐허 묘지 위로 영혼불이 타오르는 해골 날개의 데스 드래곤과 맞선 모험가',
+  'titan.jpg': '황혼의 산길에 우뚝 선 룬 새김 바위와 쇠의 거대 타이탄을 올려다보는 모험가'
 };
 // 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
 const COMBAT_ART_BY_CATEGORY = {
@@ -1597,12 +1726,30 @@ const COMBAT_ART_BY_TIER = {
  * 위에서부터 먼저 걸리는 규칙이 이기므로, 좁은 이름(강철 골렘·박쥐 귀족·악마견)을 넓은 이름보다 앞에 둔다.
  * 값이 함수면 tier를 받아 파일을 돌려준다. */
 const COMBAT_ART_NAME_RULES = [
+  // 0.5.0 — 고정 로스터 59종의 이름에 맞춘 전용 일러스트(좁은 이름을 먼저)
+  [/데스 드래곤/, 'death_dragon.jpg'],
+  [/블랙 드래곤/, 'black_dragon.jpg'],
+  [/화이트 드래곤/, 'white_dragon.jpg'],
+  [/레드 드래곤/, 'red_dragon.jpg'],
+  [/골드 드래곤/, 'gold_dragon.jpg'],
+  [/고대의? 드래곤|화염룡/, 'dragon.jpg'],
+  [/케르베로스|헬하운드/, 'cerberus.jpg'],
+  [/파멸의 데몬|데몬 로드|타락한 대악마|심연의 발록|대악마|발록|악마|마족|지옥 기사/, 'demon_lord.jpg'],
+  [/임프/, 'imp.jpg'],
+  [/서큐버스/, 'demon_boss.jpg'],
+  [/늑대인간/, 'werewolf.jpg'],
+  [/늑대|들개|하이에나/, 'wolf_hound.jpg'],
+  [/네크로맨서/, 'necromancer.jpg'],
+  [/스톰 엘리멘탈|폭풍의|폭풍 정령|번개 정령/, 'storm_elemental.jpg'],
+  [/파이어 엘리멘탈|불타는|불의 정령/, 'fire_elemental.jpg'],
+  [/파멸의 골렘/, 'iron_golem.jpg'],
+  [/타이탄|영겁의/, 'titan.jpg'],
   // 언데드 — 살이 썩은 좀비·미라·망령·흡혈귀·해골을 각각 구분
   [/좀비|구울|부패한 시체/, 'zombie.jpg'],
   [/미라/, 'mummy.jpg'],
-  [/흡혈귀|박쥐 귀족/, 'vampire.jpg'],
-  [/해골|듀라한/, 'undead.jpg'],
-  [/리치|밴시|망령|리퍼|유령선 선원/, 'lich_wraith.jpg'],
+  [/흡혈귀|뱀파이어|박쥐 귀족/, 'vampire.jpg'],
+  [/해골|스켈레톤|듀라한/, 'undead.jpg'],
+  [/리치|밴시|망령|리퍼|유령선 선원|유령/, 'lich_wraith.jpg'],
   // 구성체 — 가고일(석조 날개) / 강철 골렘·룬 수호자(철갑) / 돌·진흙 골렘(construct) / 미믹
   [/가고일/, 'gargoyle.jpg'],
   [/강철 골렘|룬 수호자/, 'iron_golem.jpg'],
@@ -1611,13 +1758,13 @@ const COMBAT_ART_NAME_RULES = [
   // 동물·벌레·파충류
   [/슬라임/, 'slime.jpg'],
   [/거미|전갈|지네|벌레/, 'spider_insect.jpg'],
-  [/독사|악어|바실리스크|리자드맨/, 'snake_reptile.jpg'],
+  [/독사|코브라|악어|바실리스크|리자드맨/, 'snake_reptile.jpg'],
   [/(?:^|\s)곰(?:\s|$)|멧돼지/, 'bear_boar.jpg'],
-  [/큰까마귀|박쥐떼|하피|그리핀|콕카트리스|(?:^|\s)매(?:\s|$)/, 'bird_harpy.jpg'],
+  [/큰까마귀|박쥐|하피|그리핀|콕카트리스|(?:^|\s)매(?:\s|$)/, 'bird_harpy.jpg'],
   [/만드라고라|식인 식물|들버섯|뿌리 정령/, 'plant_monster.jpg'],
   [/문어|늪 괴물|켈피/, 'tentacle_abyss.jpg'],
   [/미노타우로스|사이클롭스/, 'minotaur_cyclops.jpg'],
-  [/히드라|키메라|만티코어|스핑크스/, 'hydra_chimera.jpg'],
+  [/히드라|키메라|[만맨]티코어|스핑크스/, 'hydra_chimera.jpg'],
   // 정령 — 불·서리는 전용 일러스트, 나머지 정령은 spirit
   [/불의 정령/, 'fire_elemental.jpg'],
   [/서리 정령/, 'frost_elemental.jpg'],
@@ -2136,48 +2283,17 @@ function startCombatImpl(monsterId, label, after, opening = null) {
     log(opening.text || `매복을 성공해 적의 생명력을 ${openingDamage} 깎았습니다.`, 'system');
   }
   combat.trackBonus = opening?.loot === true;
-  const preview = attackPreview(),
-    technique =
-      { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기';
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
-  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}</small><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="choices" style="margin-top:10px"><button class="choice-button" id="attack"><span class="choice-number">⚔</span><span class="choice-copy"><strong>공격한다</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">⬟</span><span class="choice-copy"><strong>틈을 노리며 방어한다</strong><small>80% 확률로 피해의 20%만 받음 · 20%는 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">✦</span><span class="choice-copy"><strong>${technique}</strong><small>기본 공격 피해의 130% × 주사위 보너스 · 현재 기력 10% 소모 · 명중 90%</small></span></button><button class="choice-button" id="insight"><span class="choice-number">◉</span><span class="choice-copy"><strong>심안으로 허점을 본다</strong><small id="insight-preview">전투당 1회 · 이번 전투 명중 +10%p · 치명타 +5%p · 상대의 허점을 꿰뚫는다</small></span></button><button class="choice-button" id="flee"><span class="choice-number">↗</span><span class="choice-copy"><strong>도망가기</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button></div>`;
-  panel.querySelector('#attack').onclick = () => combatTurn('attack');
-  panel.querySelector('#defend').onclick = () => combatTurn('defend');
-  panel.querySelector('#skill').onclick = () => combatTurn('skill');
-  panel.querySelector('#flee').onclick = () => combatTurn('flee');
-  panel.querySelector('#insight').onclick = () => openCombatInsight();
+  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="combat-insight" class="combat-log-toggle" title="심안으로 허점을 본다">◉ 심안</button><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div><div class="choices combat-main-choices" id="combat-choices" style="margin-top:10px"></div>`;
+  panel.querySelector('#combat-insight').onclick = () => openCombatInsight();
+  panel.querySelector('#repeat-action').onclick = () => {
+    if (lastCombatAction) combatTurn(lastCombatAction);
+  };
   const logToggle = panel.querySelector('#combat-log-toggle');
   if (logToggle) logToggle.onclick = () => setCompactCombatLog(!combatCompactLog);
   syncCombatLogToggle();
-  for (const spell of availableSpells()) {
-    const b = document.createElement('button');
-    b.className = 'choice-button';
-    b.dataset.spell = spell.id;
-    b.innerHTML =
-      '<span class="choice-number">✦</span><span class="choice-copy"><strong>' +
-      spell.name +
-      '</strong><small>명중률 ' +
-      Math.round(accuracyVs(level, 'intelligence')) +
-      '% · 기력 ' +
-      spell.cost +
-      ' 소모 · 마법 등급 ' +
-      spell.tier +
-      (spell.scale > 1 ? ' · 위력 ×' + spell.scale : '') +
-      '</small></span>';
-    b.onclick = () => combatTurn('spell:' + spell.id);
-    panel.querySelector('.choices').append(b);
-  }
-  // '이전 행동 다시' 버튼: 마지막으로 성공적으로 실행한 전투 행동을 기억해 한 번에 되풀이한다.
-  const repeat = document.createElement('button');
-  repeat.className = 'choice-button hidden';
-  repeat.id = 'repeat-action';
-  repeat.innerHTML =
-    '<span class="choice-number">↻</span><span class="choice-copy"><strong>이전 행동 다시</strong><small id="repeat-preview"></small></span>';
-  repeat.onclick = () => {
-    if (lastCombatAction) combatTurn(lastCombatAction);
-  };
-  panel.querySelector('.choices').append(repeat);
+  renderCombatMainChoices();
   syncRepeatActionButton();
   syncCombatInsightButton();
   syncCombatStage(true);
@@ -2187,6 +2303,84 @@ function availableSpells() {
   const item = equippedItem('weapon'),
     tier = item?.magicTier || 0;
   return DATA.spells.filter(x => tier >= x.tier);
+}
+/* ===== 0.5.0 — 무기 옵션 스킬(최대 2개) · 전투 선택지 4개(공격/방어/스킬/도망) ===== */
+function weaponSkillList() {
+  const weapon = equippedItem('weapon');
+  return Array.isArray(weapon?.skills) ? weapon.skills : [];
+}
+function combatCooldownOf(skillId) {
+  return (combat?.cooldowns && combat.cooldowns[skillId]) || 0;
+}
+function renderCombatMainChoices() {
+  const host = $('#combat-choices');
+  if (!host || !combat) return;
+  const preview = attackPreview(),
+    skills = weaponSkillList();
+  host.innerHTML = `<button class="choice-button" id="attack"><span class="choice-number">Ⅰ</span><span class="choice-copy"><strong>공격</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">Ⅱ</span><span class="choice-copy"><strong>방어</strong><small>틈을 노려 막는다 — 80% 확률로 피해의 20%만 받음 · 20% 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">Ⅲ</span><span class="choice-copy"><strong>스킬</strong><small>${skills.length ? '무기 스킬 ' + skills.length + '개 — ' + skills.map(s => s.name).join(' / ') : combat.magicTier || equippedItem('weapon')?.magicTier ? '마법 스킬 선택' : '착용한 무기에 부여된 스킬이 없습니다'}</small></span></button><button class="choice-button" id="flee"><span class="choice-number">Ⅳ</span><span class="choice-copy"><strong>도망</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button>`;
+  host.querySelector('#attack').onclick = () => combatTurn('attack');
+  host.querySelector('#defend').onclick = () => combatTurn('defend');
+  host.querySelector('#skill').onclick = () => openCombatSkills();
+  host.querySelector('#flee').onclick = () => combatTurn('flee');
+}
+function openCombatSkills() {
+  const host = $('#combat-choices');
+  if (!host || !combat) return;
+  const skills = weaponSkillList(),
+    spells = availableSpells(),
+    enemyLevel = combat.level || game.level,
+    statusNames = { burn: '화상', shock: '감전', slow: '둔화' };
+  host.innerHTML = '';
+  const note = el('p', 'combat-skill-note', '');
+  if (!skills.length && !spells.length) {
+    note.textContent = '착용한 무기에 부여된 스킬이 없습니다. 등급이 높은 무기에는 스킬이 최대 2개까지 붙습니다.';
+    host.append(note);
+  } else if (skills.length) {
+    note.textContent = `무기 스킬 ${skills.length}개 — 하나를 골라 실행합니다.`;
+    host.append(note);
+  }
+  skills.forEach((sk, i) => {
+    const cd = combatCooldownOf(sk.id),
+      noMp = game.mp < sk.mp,
+      b = el('button', 'choice-button');
+    b.dataset.skill = sk.id;
+    b.disabled = cd > 0 || noMp;
+    b.innerHTML = `<span class="choice-number">✦</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 기력 −${sk.mp} · 쿨다운 ${sk.cooldown}턴 · 위력 ×${sk.power}${sk.status ? ` · ${statusNames[sk.status] || sk.status} ${sk.chance || 35}%` : ''}${cd > 0 ? ` · 재사용까지 ${cd}턴` : noMp ? ' · 기력 부족' : ''}</small></span>`;
+    b.onclick = () => combatTurn('skill:' + i);
+    host.append(b);
+  });
+  if (spells.length) {
+    const spellNote = el('p', 'combat-skill-note', '마법 스킬 — 지팡이·완드의 마법 등급으로 쓸 수 있습니다.');
+    host.append(spellNote);
+    for (const spell of spells) {
+      const noMp = game.mp < spell.cost,
+        b = el('button', 'choice-button');
+      b.dataset.spell = spell.id;
+      b.disabled = noMp;
+      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(Math.min(95, accuracyVs(enemyLevel, 'intelligence') + (combat.insightOpen ? 10 : 0)))}% · 기력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 기력 부족' : ''}</small></span>`;
+      b.onclick = () => combatTurn('spell:' + spell.id);
+      host.append(b);
+    }
+  }
+  const back = el('button', 'choice-button combat-skill-back');
+  back.id = 'skill-back';
+  back.innerHTML = '<span class="choice-number">←</span><span class="choice-copy"><strong>뒤로</strong><small>전투 선택지로 돌아간다</small></span>';
+  back.onclick = () => renderCombatMainChoices();
+  host.append(back);
+}
+function renderCombatStatuses() {
+  const host = $('#combat-statuses');
+  if (!host || !combat) return;
+  host.replaceChildren();
+  if (combat.gradeLabel) {
+    const badge = el('span', `status-chip grade-${MONSTER_GRADE_KEYS[combat.gradeLabel] || 'normal'}`, `${combat.gradeLabel} 등급`);
+    host.append(badge);
+  }
+  if (combat.special) host.append(el('span', 'status-chip special', `특수 능력 · ${combat.special}`));
+  if (combat.status) {
+    const label = { burn: '화상', shock: '감전', slow: '둔화' }[combat.status.key] || combat.status.key;
+    host.append(el('span', `status-chip status-${combat.status.key}`, `${label} ${combat.status.turns}턴`));
+  }
 }
 function applyCombatDamage(amount) {
   if (!combat?.pack) {
@@ -2224,18 +2418,20 @@ function renderCombatMeters() {
   bar('#combat-player-hp', ((combatHpHold ?? game.hp) / game.maxHp) * 100);
   bar('#combat-player-mp', (game.mp / game.maxMp) * 100);
   bar('#combat-enemy-hp', (combat.hp / combat.maxHp) * 100);
+  renderCombatStatuses();
   syncCombatStage();
 }
 /* ===== 심안(에하드의 마안) 능동 사용 · 이전 행동 다시 · 간략 로그 =====
  * 심안은 전투 중 한 번 직접 열어 이번 전투의 명중 +10%p·치명타 +5%p와 상대의 허점을 얻는다.
  * 필드에서는 campaign.js의 『심안을 연다』가 같은 역할을 한다. */
 function combatActionLabel(action) {
-  if (action === 'attack') return '공격한다';
-  if (action === 'defend') return '틈을 노리며 방어한다';
-  if (action === 'skill')
-    return (
-      { human: '왕도 수호격', elf: '은잎 연속사격', dwarf: '산맥 룬강타' }[game.race] || '종족의 비기'
-    );
+  if (action === 'attack') return '공격';
+  if (action === 'defend') return '방어';
+  if (action === 'skill') return '스킬';
+  if (action?.startsWith('skill:')) {
+    const sk = weaponSkillList()[Number(action.slice(6))];
+    return sk ? sk.name : '무기 스킬';
+  }
   if (action?.startsWith('spell:')) {
     const spell = DATA.spells.find(s => s.id === action.slice(6));
     return spell ? spell.name : '주문';
@@ -2252,25 +2448,15 @@ function syncRepeatActionButton() {
   btn.classList.remove('hidden');
   const strong = btn.querySelector('strong');
   if (strong) strong.textContent = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
-  const small = btn.querySelector('#repeat-preview');
-  if (small) {
-    const spell = lastCombatAction.startsWith('spell:')
-      ? DATA.spells.find(s => s.id === lastCombatAction.slice(6))
-      : null;
-    if (spell && game.mp < spell.cost)
-      small.textContent = `기력 부족 (필요 ${spell.cost}) — 지금 누르면 기력이 모자랍니다`;
-    else if (lastCombatAction === 'skill' && game.mp <= 0) small.textContent = '기력이 없습니다';
-    else small.textContent = '같은 행동을 한 번 더 실행합니다';
-  }
+  btn.title = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
 }
 function syncCombatInsightButton() {
-  const btn = $('#insight');
+  const btn = $('#combat-insight');
   if (!btn || !combat) return;
-  const small = btn.querySelector('#insight-preview');
   if (combat.insightUsed) {
     btn.disabled = true;
     btn.classList.add('is-used');
-    if (small) small.textContent = '심안 개안 — 이번 전투 명중 +10%p · 치명타 +5%p 적용 중';
+    btn.textContent = '◉ 심안 개안 중';
   }
 }
 function openCombatInsight() {
@@ -2295,15 +2481,10 @@ function openCombatInsight() {
     `◉ 심안이 열립니다 — ${c.name}의 허점이 꿰뚫립니다. (Lv ${lvl} · 공격 ${c.attack} · 방어 ${c.defense || 0}) 이번 전투 명중 +10%p · 치명타 +5%p · 허점: ${weak}`,
     'system'
   );
+  renderCombatMainChoices();
   const acc = attackPreview(),
     preview = $('#attack-preview');
   if (preview) preview.textContent = `명중률 ${acc.accuracy}% · 예상 피해 약 ${acc.damage} · 심안 +10%p`;
-  document.querySelectorAll('#combat-panel .choices .choice-button[data-spell]').forEach(btn => {
-    const spell = DATA.spells.find(s => s.id === btn.dataset.spell),
-      small = btn.querySelector('small');
-    if (spell && small)
-      small.textContent = `명중률 ${Math.round(Math.min(95, accuracyVs(lvl, 'intelligence') + 10))}% · 기력 ${spell.cost} 소모 · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}`;
-  });
   syncCombatInsightButton();
   syncRepeatActionButton();
   renderCombatMeters();
@@ -2387,23 +2568,39 @@ function combatTurn(action) {
     game.mp += regenMp;
     log('유물 갑옷 효과 — 생명력 +' + regenHp + ' · 기력 +' + regenMp, 'system');
   }
+  // 스킬 쿨다운은 턴마다 1씩 줄어든다.
+  if (c.cooldowns) for (const k of Object.keys(c.cooldowns)) c.cooldowns[k] = Math.max(0, c.cooldowns[k] - 1);
   const spellId = action.startsWith('spell:') ? action.slice(6) : null,
     spell = spellId ? DATA.spells.find(x => x.id === spellId) : null;
+  const skillIdx = action.startsWith('skill:') ? Number(action.slice(6)) : -1,
+    weaponSkill = skillIdx >= 0 ? weaponSkillList()[skillIdx] : null;
+  if (skillIdx >= 0 && !weaponSkill) {
+    log('착용한 무기에 그 스킬이 없습니다.', 'system');
+    renderCombatMainChoices();
+    return;
+  }
   if (spell) {
     if (game.mp < spell.cost) {
-      log('기력이 모자랍니다.', 'system');
+      log('기력이 모자랍니다. (필요 ' + spell.cost + ')', 'system');
+      renderCombatMainChoices();
       return;
     }
     game.mp -= spell.cost;
   }
-  if (action === 'skill') {
-    if (game.mp <= 0) {
-      log('종족 기술을 쓸 기력이 없습니다.', 'system');
+  if (weaponSkill) {
+    if (combatCooldownOf(weaponSkill.id) > 0) {
+      log(`${weaponSkill.name}은(는) 아직 재사용 대기 중입니다. (${combatCooldownOf(weaponSkill.id)}턴)`, 'system');
+      renderCombatMainChoices();
       return;
     }
-    const skillCost = Math.max(1, Math.round(game.mp * 0.1));
-    game.mp -= skillCost;
-    log('종족 기술 사용 — 현재 기력의 10%인 ' + skillCost + ' 소모 (반올림)', 'system');
+    if (game.mp < weaponSkill.mp) {
+      log(`기력이 모자랍니다. ${weaponSkill.name} 필요 기력 ${weaponSkill.mp}.`, 'system');
+      renderCombatMainChoices();
+      return;
+    }
+    game.mp -= weaponSkill.mp;
+    (c.cooldowns ||= {})[weaponSkill.id] = weaponSkill.cooldown + 1;
+    log(`무기 스킬 ${weaponSkill.name} — 기력 ${weaponSkill.mp} 소모 · 쿨다운 ${weaponSkill.cooldown}턴`, 'system');
   }
   const playerDie = rollLuckyD9(totalStat('luck')),
     monsterDie = 1 + Math.floor(Math.random() * 9),
@@ -2413,12 +2610,11 @@ function combatTurn(action) {
     derived = derivedStats(),
     insightAccuracy = c.insightOpen ? 10 : 0,
     // 명중은 한 번만 판정한다. 표시되는 명중률이 곧 실제 확률이다.
-    accuracy =
-      action === 'skill'
-        ? 90
-        : spell
-          ? Math.min(95, accuracyVs(enemyLevel, 'intelligence') + insightAccuracy)
-          : Math.min(95, accuracyVs(enemyLevel) + insightAccuracy),
+    accuracy = weaponSkill
+      ? Math.min(95, (weaponSkill.acc || 90) + insightAccuracy)
+      : spell
+        ? Math.min(95, accuracyVs(enemyLevel, 'intelligence') + insightAccuracy)
+        : Math.min(95, accuracyVs(enemyLevel) + insightAccuracy),
     hit = action !== 'defend' && Math.random() * 100 < accuracy;
   // 마지막으로 실제 실행된 전투 행동을 기억해 '이전 행동 다시' 버튼에 연결한다.
   lastCombatAction = action;
@@ -2443,7 +2639,7 @@ function combatTurn(action) {
     dealtDamage = 0;
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
-      critical = Math.random() * 100 < derived.critical + (c.insightOpen ? 5 : 0),
+      critical = Math.random() * 100 < derived.critical + (c.insightOpen ? 5 : 0) + (weaponSkill?.critBonus || 0),
       base = spell
         ? Math.floor((derived.magicAttack + spell.power) * (spell.scale || 1)) +
           Math.floor(Math.random() * 4)
@@ -2461,11 +2657,11 @@ function combatTurn(action) {
           dragonEdge *
           insightEdge
       ),
-      afterDefense = Math.max(1, rawDamage - (combat.defense || 0)),
+      pierce = weaponSkill?.pierce || 0,
+      afterDefense = Math.max(1, rawDamage - Math.floor((combat.defense || 0) * (1 - pierce))),
       diceMultiplier = playerAdvantage ? 1 + powerBonus : 1,
-      ordinaryDamage = Math.max(1, Math.floor(afterDefense * diceMultiplier)),
-      damage =
-        action === 'skill' ? Math.max(1, Math.floor(afterDefense * 1.3 * diceMultiplier)) : ordinaryDamage;
+      skillMult = weaponSkill ? weaponSkill.power : 1,
+      damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult));
     didHit = true;
     didCrit = critical;
     dealtDamage = damage;
@@ -2475,36 +2671,53 @@ function combatTurn(action) {
         '에게 ' +
         damage +
         ' 피해를 줍니다.' +
-        (action === 'skill'
-          ? ' (기본 공격 ' +
-            Math.floor(afterDefense) +
-            ' × 130% × 주사위 ' +
-            (playerAdvantage ? '보너스 ' + Math.round(powerBonus * 100) + '%' : '보정 없음') +
-            ' · 명중률 90%)'
-          : ' (명중률 ' +
-            Math.round(accuracy) +
-            '%' +
-            (spell ? ' · 주문 ' + spell.name + (spell.scale > 1 ? ' 위력 ×' + spell.scale : '') : '') +
-            ' · 방어력 ' +
-            (combat.defense || 0) +
-            ' 차감 · d9 보정 ' +
-            (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
-            (critical ? ' · 치명타 ×1.5!' : '') +
-            (c.insightOpen ? ' · 심안 명중 +10%p' : '') +
-            (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
-            (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
-            (insightEdge > 1 ? ' · 심안이 본 약점 +10%' : '') +
-            (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
-            ')'),
+        ' (명중률 ' +
+        Math.round(accuracy) +
+        '%' +
+        (weaponSkill ? ' · 무기 스킬 ' + weaponSkill.name + ' 위력 ×' + weaponSkill.power + (pierce ? ' · 방어 ' + Math.round(pierce * 100) + '% 무시' : '') : '') +
+        (spell ? ' · 마법 스킬 ' + spell.name + (spell.scale > 1 ? ' 위력 ×' + spell.scale : '') : '') +
+        ' · 방어력 ' +
+        Math.floor((combat.defense || 0) * (1 - pierce)) +
+        ' 차감 · d9 보정 ' +
+        (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
+        (critical ? ' · 치명타 ×1.5!' : '') +
+        (c.insightOpen ? ' · 심안 명중 +10%p' : '') +
+        (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
+        (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
+        (insightEdge > 1 ? ' · 심안이 본 약점 +10%' : '') +
+        (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
+        ')',
       'system'
     );
+    if (weaponSkill?.heal) {
+      const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.ceil(damage * weaponSkill.heal)));
+      if (heal > 0) {
+        game.hp += heal;
+        log(`${weaponSkill.name} — 생명력 ${heal} 회복`, 'system');
+      }
+    }
+    // 속성 상태이상 부여: 무기 속성 또는 스킬 속성
+    const statusKey = weaponSkill?.status || weapon?.element?.status || null,
+      statusChance = weaponSkill?.status ? weaponSkill.chance || 35 : weapon?.element?.chance || 0,
+      statusLabel = { burn: '화상', shock: '감전', slow: '둔화' }[statusKey],
+      statusSource = weaponSkill?.status ? weaponSkill.name : weapon?.element?.name || '속성';
+    if (statusKey && Math.random() * 100 < statusChance) {
+      c.status = { key: statusKey, turns: 2, label: statusLabel };
+      log(`${statusSource}의 ${statusLabel}이(가) ${combat.name}에게 스며듭니다. (${statusLabel} 2턴)`, 'system');
+    }
   } else if (action !== 'defend')
     log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
+  // 화상 틱 — 적의 반격 전에 피해를 줘 처치(승리) 판정에 포함한다.
+  if (c.status?.key === 'burn' && combat.hp > 0) {
+    const burnDmg = Math.max(1, Math.round(combat.maxHp * 0.04));
+    applyCombatDamage(burnDmg);
+    log(`화상 — ${combat.name}이(가) ${burnDmg} 피해를 입습니다.`, 'system');
+  }
   /* ---------- 0.4.6 전투 모션: 계산된 결과를 비트별로 나누어 연출한다 ----------
      플레이어 공격(약 520~620ms) → 적 피격 → 적 공격(약 500ms) → 플레이어 피격 → (승리/패배/해제)
      연출이 도는 동안에는 버튼을 잠가 두 번 눌러도 같은 턴이 두 번 처리되지 않는다. */
   const won = combat.hp <= 0 ? combat : null;
-  const kind = action === 'defend' ? 'guard' : action === 'skill' ? 'skill' : spell ? 'spell' : 'attack';
+  const kind = action === 'defend' ? 'guard' : weaponSkill ? 'skill' : spell ? 'spell' : 'attack';
   const impactAt = { attack: 210, skill: 250, spell: 300, guard: 0 }[kind];
   const playerBeatEnd = { attack: 520, skill: 560, spell: 620, guard: 440 }[kind];
   const enemyHits = [];
@@ -2521,9 +2734,31 @@ function combatTurn(action) {
           eLevel = enemy.level || enemyLevel,
           enemyDie = i === 0 ? monsterDie : 1 + Math.floor(Math.random() * 9),
           enemyHasAdvantage = enemyDie > playerDie,
-          enemyBonus = Math.abs(playerDie - enemyDie) * 0.05,
-          incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1),
-          reducedDamage = mitigatedDamage(incoming, armor, eLevel),
+          enemyBonus = Math.abs(playerDie - enemyDie) * 0.05;
+        let specialMult = 1,
+          specialNote = '';
+        const special = combat.special;
+        if (special === '광폭' && combat.hp < combat.maxHp * 0.5) {
+          specialMult *= 1.3;
+          specialNote += ' · 특수 능력 광폭 ×1.3';
+        } else if (special === '맹독' && Math.random() < 0.3) {
+          specialMult *= 1.2;
+          specialNote += ' · 특수 능력 맹독 +20%';
+        } else if (special === '화염' && Math.random() < 0.3) {
+          specialMult *= 1.2;
+          specialNote += ' · 특수 능력 화염 +20%';
+        } else if (special === '냉기' && Math.random() < 0.3) {
+          specialMult *= 1.2;
+          specialNote += ' · 특수 능력 냉기 +20%';
+        }
+        const statusMult = c.status?.key === 'shock' ? 0.75 : c.status?.key === 'slow' ? 0.85 : 1;
+        if (statusMult < 1)
+          specialNote += c.status.key === 'shock' ? ' · 감전으로 공격 ×0.75' : ' · 둔화로 공격 ×0.85';
+        const incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1) * specialMult * statusMult,
+          reducedDamage = Math.max(
+            1,
+            Math.round(mitigatedDamage(incoming, armor, eLevel) * (1 - (derived.damageReduction || 0) / 100))
+          ),
           damage =
             action === 'defend'
               ? Math.random() < 0.2
@@ -2534,6 +2769,13 @@ function combatTurn(action) {
                 : reducedDamage;
         game.hp -= damage;
         enemyActed = true;
+        if (special === '흡혈' && damage > 0 && !combat.pack) {
+          const drain = Math.min(combat.maxHp - combat.hp, Math.ceil(damage * 0.3));
+          if (drain > 0) {
+            combat.hp += drain;
+            specialNote += ' · 특수 능력 흡혈 +' + drain;
+          }
+        }
         enemyHits.push({ name: enemy.name, damage, guarded: action === 'defend' });
         if (damage) tookDamage = true;
         else if (action !== 'defend') didEvade = true;
@@ -2548,18 +2790,28 @@ function combatTurn(action) {
               armor +
               '로 ' +
               Math.round(armorMitigation(armor, eLevel) * 100) +
-              '% 감소 · d9 보정 ' +
+              '% 감소' +
+              (derived.damageReduction ? ' · 피해 감소 ' + derived.damageReduction + '%' : '') +
+              ' · d9 보정 ' +
               (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
               (action === 'defend' ? ' · 피해 20%만 받음' : '') +
+              specialNote +
               ')',
             'system'
           );
         else
           log(
-            enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)',
+            enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)' + specialNote,
             'system'
           );
         if (game.hp <= 0) break;
+      }
+      if (c.status) {
+        c.status.turns--;
+        if (c.status.turns <= 0) {
+          log(`${c.status.label || '상태이상'}이(가) 가라앉았습니다.`, 'system');
+          delete c.status;
+        }
       }
     }
   }
@@ -2658,6 +2910,7 @@ function combatTurn(action) {
     seq.at(playerBeatEnd, () =>
       seq.finish(() => {
         renderCombatMeters();
+        renderCombatMainChoices();
         render();
       })
     );
@@ -2694,6 +2947,7 @@ function combatTurn(action) {
   seq.at(lastImpact + 330, () =>
     seq.finish(() => {
       renderCombatMeters();
+      renderCombatMainChoices();
       render();
       if (playerDied) {
         combat = null;
@@ -2975,7 +3229,7 @@ function ending(text, kind = '') {
 }
 const SAVE_KEY = 'crown-of-ash-save-v1',
   AUTOSAVE_KEY = 'crown-of-ash-autosave-v1',
-  SCHEMA_VERSION = 3,
+  SCHEMA_VERSION = 4,
   SLOT_KEYS = {
     '1': 'crown-of-ash-save-slot-1',
     '2': 'crown-of-ash-save-slot-2',
@@ -3045,6 +3299,32 @@ function upgradeSavedCharacter(saved) {
         ITEM_BY_NAME[ref]?.id || window.CROWN_WORLD?.legacyItemNames?.()[ref] || '비어 있음';
     }
     saved.xpNext = xpForLevel(saved.level || 1);
+  }
+  if (version < 4) {
+    // 0.5.0 — 옛 50단계 ilvl 장비 ID(family-NN / -low / -high)를 1~5등급 장비 ID(family-gN)로 옮긴다.
+    const legacyMap = { sword: 'longsword', dao: 'longsword', bow: 'longbow' };
+    const migrateId = id => {
+      if (!id || id === '비어 있음' || DATA.items[id]) return id;
+      const m = /^([a-z]+)-(\d{2})(?:-(low|high))?$/.exec(id);
+      if (!m) return id;
+      const fam = legacyMap[m[1]] || m[1],
+        g = Math.max(1, Math.min(5, 1 + Math.floor(Number(m[2]) / 10))),
+        base = `${fam}-g${g}`;
+      const next = m[3] && DATA.items[`${base}-${m[3]}`] ? `${base}-${m[3]}` : base;
+      return DATA.items[next] ? next : id;
+    };
+    for (const [slot, ref] of Object.entries(saved.equipment || {})) saved.equipment[slot] = migrateId(ref);
+    if (Array.isArray(saved.inventory)) {
+      const merged = new Map();
+      for (const stack of saved.inventory) {
+        if (!stack?.id) continue;
+        const id = migrateId(stack.id);
+        const prev = merged.get(id);
+        if (prev) prev.count += stack.count || 1;
+        else merged.set(id, { ...stack, id });
+      }
+      saved.inventory = [...merged.values()];
+    }
   }
   saved.schemaVersion = SCHEMA_VERSION;
   grantNatureMilestones(saved);
@@ -3442,7 +3722,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.4.9';
+const V43_APP_VERSION = '0.5.0';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

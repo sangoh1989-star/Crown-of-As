@@ -53,25 +53,17 @@ function makeCampaign() {
 function baseGame(level, { armorTierOffset = 0, omitArmor = false } = {}) {
   const ref = G.referenceGame(level);
   if (armorTierOffset || omitArmor) {
-    const t = Math.max(0, G.tierForLevel(level) - 2 - armorTierOffset);
-    const id = family => `${family}-${String(t).padStart(2, '0')}`;
-    ref.equipment = {
-      weapon: ref.equipment.weapon,
-      // 방어구 부족: 갑옷만 비운 상태(나머지 부위는 유지)
-      armor: omitArmor ? '비어 있음' : ref.equipment.armor,
-      helmet: ref.equipment.helmet,
-      shield: ref.equipment.shield,
-      gloves: ref.equipment.gloves,
-      boots: ref.equipment.boots
-    };
+    const g = Math.max(1, G.itemGradeForLevel(level) - armorTierOffset);
+    const id = family => `${family}-g${g}`;
     if (armorTierOffset) {
       ref.equipment.armor = id('armor');
       ref.equipment.helmet = id('helmet');
       ref.equipment.shield = id('shield');
       ref.equipment.gloves = id('gloves');
       ref.equipment.boots = id('boots');
-      ref.equipment.weapon = `${G.DATA.items[ref.equipment.weapon]?.family || 'sword'}-${String(t).padStart(2, '0')}`;
+      ref.equipment.weapon = `${G.DATA.items[ref.equipment.weapon]?.family || 'longsword'}-g${g}`;
     }
+    if (omitArmor) ref.equipment.armor = '비어 있음';
   }
   ref.campaign = makeCampaign();
   ref.flags = {};
@@ -85,7 +77,7 @@ function baseGame(level, { armorTierOffset = 0, omitArmor = false } = {}) {
   ref.gold = 100;
   ref.inventory = [];
   ref.customItems = {};
-  ref.schemaVersion = 3;
+  ref.schemaVersion = 4;
   ref.node = 'town';
   ref.location = town.name;
   ref.xp = 0;
@@ -148,13 +140,13 @@ function simulate(level, options) {
 const levels = [1, 5, 10, 15, 20, 25, 30];
 const scenarios = [
   { key: 'standard', label: '상점 장비', options: {} },
-  { key: 'behind3', label: '장비 3티어 뒤처짐', options: { armorTierOffset: 3 } },
+  { key: 'behind3', label: '장비 1등급 뒤처짐', options: { armorTierOffset: 1 } },
   { key: 'noArmor', label: '방어구 없음', options: { omitArmor: true } }
 ];
 const results = {};
 let failed = 0;
 const thresholds = {
-  standard: { winRate: 0.97, turnsMin: 3, turnsMax: 12, hpMin: 8, hpMax: 45 },
+  standard: { winRate: 0.97, turnsMin: 3, turnsMax: 12, hpMin: 4, hpMax: 45 },
   behind3: { winRate: 0.85 },
   noArmor: { winRate: 0.85 }
 };

@@ -168,7 +168,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     const g = G.getGame();
     G.startCombat('bestiary-001', '스모크 전투', 'smoke-after');
     assert(G.getCombat(), '스모크 전투 시작 실패');
-    const insight = doc.querySelector('#insight');
+    const insight = doc.querySelector('#combat-insight');
     assert(insight && !insight.disabled, '심안 버튼 없음');
     insight.click();
     assert(G.getCombat().insightUsed && G.getCombat().insightOpen, '전투 심안 미적용');
@@ -186,7 +186,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(G.getLastCombatAction() === 'attack', '마지막 전투 행동 미기록');
     const repeat = doc.querySelector('#repeat-action');
     assert(repeat && !repeat.classList.contains('hidden'), '이전 행동 다시 버튼이 숨겨져 있음');
-    assert(repeat.textContent.includes('공격한다'), '이전 행동 라벨 없음');
+    assert(repeat.title.includes('공격') || repeat.textContent.includes('공격'), '이전 행동 라벨 없음');
     resolveCombat(h);
     // 지도 표시
     const map = h.window.CROWN_CAMPAIGN.mapHtml();
@@ -225,28 +225,31 @@ test('옛 세이브(schemaVersion 없음 + 옛 장비 이름) 보정', () => {
   delete snapshot.schemaVersion;
   snapshot.equipment.weapon = legacyName;
   snapshot.xpNext = 1;
+  const oldId = legacy[legacyName],
+    oldNum = Number(/^sword-(\d{2})/.exec(oldId)[1]),
+    expectedWeapon = `longsword-g${1 + Math.floor(oldNum / 10)}`;
   const upgraded = G.upgradeSavedCharacter(snapshot);
-  assert(upgraded.schemaVersion === 3, 'schemaVersion 3 미기록');
-  assert(upgraded.equipment.weapon === legacy[legacyName], `옛 장비 이름 매핑 실패: ${upgraded.equipment.weapon}`);
+  assert(upgraded.schemaVersion === 4, 'schemaVersion 4 미기록');
+  assert(upgraded.equipment.weapon === expectedWeapon, `옛 장비 이름 매핑 실패: ${upgraded.equipment.weapon} ≠ ${expectedWeapon}`);
   assert(upgraded.xpNext === G.xpForLevel(upgraded.level), 'xpNext 재계산 실패');
   assert(Array.isArray(upgraded.campaign.visitedTowns), 'visitedTowns 기본값 없음');
 });
 
 test('장비 착용 전/후 스탯 비교 표시', () => {
   const g = G.getGame();
-  G.addItem('sword-05');
-  const cmp = G.equipmentComparison({ ...G.DATA.items['sword-05'], id: 'sword-05' });
+  G.getGame().level = Math.max(6, G.getGame().level);
+  G.addItem('longsword-g2');
+  const cmp = G.equipmentComparison({ ...G.DATA.items['longsword-g2'], id: 'longsword-g2' });
   assert(cmp && cmp.deltas.length > 0, '비교 델타 없음');
   const atk = cmp.deltas.find(d => d.label === '공격력');
   assert(atk && atk.delta > 0, '공격력 증가 델타 없음');
-  const html = G.equipmentComparisonHtml({ ...G.DATA.items['sword-05'], id: 'sword-05' });
+  const html = G.equipmentComparisonHtml({ ...G.DATA.items['longsword-g2'], id: 'longsword-g2' });
   assert(html.includes('착용 비교') && html.includes('cmp-delta up'), '비교 HTML 형식 오류');
   const before = G.derivedStats().attack;
-  G.getGame().level = Math.max(5, G.getGame().level);
-  G.equipItem('sword-05');
-  assert(G.getGame().equipment.weapon === 'sword-05', '장착 실패');
+  G.equipItem('longsword-g2');
+  assert(G.getGame().equipment.weapon === 'longsword-g2', '장착 실패');
   assert(G.derivedStats().attack > before, '장착 후 공격력 미상승');
-  assert(!G.getGame().inventory.some(s => s.id === 'sword-05'), '장착 후 인벤토리 잔존');
+  assert(!G.getGame().inventory.some(s => s.id === 'longsword-g2'), '장착 후 인벤토리 잔존');
 });
 
 test('간략 로그 축약 규칙', () => {
@@ -345,9 +348,9 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
 
   test('대장간 세공 — 부족 시 차감 없음·충분 시 특정 전리품만 소모', () => {
     const g = G2.getGame();
-    g.inventory = [{ id: 'sword-00', count: 1 }, { id: 'hpPotion', count: 2 }, { id: 'hareHide', count: 3 }];
+    g.inventory = [{ id: 'longsword-g1', count: 1 }, { id: 'hpPotion', count: 2 }, { id: 'hareHide', count: 3 }];
     g.gold = 500;
-    const recipe = dbg2.forgeRecipe(G2.DATA.items['sword-00'], 'sword-00-high', 2);
+    const recipe = dbg2.forgeRecipe(G2.DATA.items['longsword-g1'], 'longsword-g1-high', 2);
     assert(recipe.needs.length === 2, '일반→상급 레시피는 주+보조 2종이어야 함');
     assert(recipe.needs.every(n => G2.DATA.items[n.id] && ['전리품', '재료'].includes(G2.DATA.items[n.id].group)), '레시피 재료가 실제 전리품이 아님');
     dbg2.showForge(town2);
@@ -356,7 +359,7 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     assert(btn.disabled === true, '재료 부족인데 세공 버튼이 활성');
     assert(btn.innerHTML.includes('필요 재료:') && btn.innerHTML.includes('부족'), '필요 재료/부족 사유 표시 없음');
     btn.click();
-    assert(g.inventory.some(s => s.id === 'sword-00'), '재료 부족인데 세공이 진행됨');
+    assert(g.inventory.some(s => s.id === 'longsword-g1'), '재료 부족인데 세공이 진행됨');
     assert(g.gold === 500, '재료 부족인데 수수료가 차감됨');
     for (const n of recipe.needs) for (let i = 0; i < n.count; i++) G2.addItem(n.id);
     dbg2.showForge(town2);
@@ -365,8 +368,8 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     const needText = btn.innerHTML;
     assert(needText.includes('필요 재료:') && recipe.needs.every(n => needText.includes(G2.DATA.items[n.id].name)), '필요 재료 이름/수량 표시 누락');
     btn.click();
-    assert(g.inventory.some(s => s.id === 'sword-00-high'), '세공 결과 장비 없음');
-    assert(!g.inventory.some(s => s.id === 'sword-00'), '세공 원본 장비가 남아 있음');
+    assert(g.inventory.some(s => s.id === 'longsword-g1-high'), '세공 결과 장비 없음');
+    assert(!g.inventory.some(s => s.id === 'longsword-g1'), '세공 원본 장비가 남아 있음');
     for (const n of recipe.needs) assert(!g.inventory.some(s => s.id === n.id), `세공 재료 미소모/과소모: ${n.id}`);
     assert(g.inventory.find(s => s.id === 'hpPotion')?.count === 2, '관계없는 물약이 소모됨');
     assert(g.inventory.find(s => s.id === 'hareHide')?.count === 3, '관계없는 재료가 소모됨');
@@ -467,6 +470,84 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     assert(G2.v43StandingFor(town2.kingdom).basis.some(b => b.includes('전리품 납품 의뢰')), '왕국 우호도 근거에 납품 의뢰 없음');
   });
 }
+
+console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세트/무기·스킬 옵션');
+{
+  const W3 = h.window.CROWN_WORLD,
+    D3 = G.DATA.items,
+    G3 = G;
+  test('고정 몬스터 59종·4티어 배치·드래곤 Lv.19+', () => {
+    assert(W3.MONSTER_ROSTER.length === 59, `로스터 수 ${W3.MONSTER_ROSTER.length}`);
+    const names = [...new Set(Object.values(W3.monsters).map(m => m.name))];
+    assert(names.length === 59, `고유 이름 ${names.length}`);
+    const banned = ['날뛰는 슬라임', '사악한 다크 엘프', '심연의 크라켄', '천둥의 썬더버드', '신화의 피닉스', '천상의 세라핌', '타락한 아크엔젤', '멸망의 월드 이터', '태초의 신룡', '고대의 드레곤'];
+    assert(!names.some(n => banned.includes(n)), '제외 대상 이름이 남아 있음');
+    assert(names.includes('고대의 드래곤'), '고대의 드래곤 오타 교정 누락');
+    const early = Object.values(W3.monsters).filter(m => m.level <= 4);
+    assert(early.every(m => m.tier === 1), '초반 티어 오류');
+    assert(!early.some(m => /드래곤|리치|데몬|대악마|발록|타이탄|케르베로스|히드라|키메라/.test(m.name)), '초반에 고위 괴물 출현');
+    const dragons = Object.values(W3.monsters).filter(m => /드래곤/.test(m.name));
+    assert(dragons.every(m => m.level >= 19 && m.tier === 4), '드래곤 레벨 19+ 규칙 위반');
+  });
+  test('몬스터 등급 5단계(일반~보스)와 이름 접두사', () => {
+    const grades = new Set(Object.values(W3.monsters).map(m => m.gradeLabel));
+    assert(['일반', '강화', '정예', '희귀', '보스'].every(g => grades.has(g)), '5단계 등급 누락');
+    const elite = Object.values(W3.monsters).find(m => m.gradeLabel === '정예');
+    assert(elite.special, '정예 특수 능력 없음');
+    const rare = Object.values(W3.monsters).find(m => m.gradeLabel === '희귀');
+    assert(rare.gradeKey === 'rare', '희귀 gradeKey 오류');
+  });
+  test('방어구 5세트 × 5부위 = 25종 · 세트 2/3/5 효과', () => {
+    const sets = ['낡은 모험가 세트', '견습 기사의 세트', '강철의 기사 세트', '은빛 수호자 세트', '용맹한 성기사 세트'];
+    const pieces = ['갑옷', '투구', '장갑', '신발', '방패'];
+    for (const set of sets) for (const pce of pieces) {
+      const prefix = set.replace(/ 세트$/, '');
+      const item = Object.values(D3).find(i => i.name === `${prefix} ${pce}`);
+      assert(item && item.setName === set, `세트 부위 누락: ${prefix} ${pce}`);
+    }
+    assert(!Object.values(D3).some(i => /불멸의 정복자|심연의 군주|용의 지배자|신화의 수호자|창세의 절대자/.test(i.name || '')), '삭제 대상 세트가 남아 있음');
+    const g = G3.getGame();
+    g.equipment = { ...g.equipment, armor: 'armor-g4', helmet: 'helmet-g4', gloves: 'gloves-g4', boots: 'boots-g4', shield: 'shield-g4' };
+    G3.syncEquipmentVitals();
+    const d = G3.derivedStats();
+    assert(d.set.def.name === '은빛 수호자 세트' && d.set.count === 5, '세트 카운트 오류');
+    assert(d.set.bonuses.defense === 10 && d.set.bonuses.attack === 8 && d.set.bonuses.damageReduction === 8, '5세트 효과 오류');
+  });
+  test('무기 15종 × 5등급 = 75종 · 스킬 0~2개 확률', () => {
+    const fams = ['단검', '숏소드', '롱소드', '대검', '창', '메이스', '배틀메이스', '사이드', '쌍검', '활', '워해머', '도끼', '폴엑스', '장궁', '석궁'];
+    let count = 0;
+    for (const grp of fams) {
+      const list = Object.values(D3).filter(i => i.group === grp && i.slot === 'weapon' && !i.quality);
+      assert(list.length === 5, `${grp} 등급 수 ${list.length}`);
+      count += list.length;
+    }
+    assert(count === 75, `무기 75종 아님: ${count}`);
+    assert(!Object.values(D3).some(i => /신화 등급|고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '6~10등급 흔적');
+    const g5 = D3['longsword-g5'], g1 = D3['longsword-g1'];
+    assert(g1.skills.length === 0, '1등급 무기에 스킬이 붙음');
+    assert(g5.skills.length === 2, '5등급 무기 스킬 2개 아님');
+    assert(D3['spear-g5'].element?.status === 'burn', '속성 무기 화상 누락');
+  });
+  test('전투 선택지 4개(공격/방어/스킬/도망) · 스킬 선택 화면', () => {
+    const g = G3.getGame();
+    g.level = Math.max(24, g.level);
+    g.equipment.weapon = 'longsword-g5';
+    g.hp = g.maxHp;
+    G3.startCombat('bestiary-001', '스킬 점검', 'smoke-after');
+    const main = doc.querySelector('#combat-choices');
+    const ids = [...main.children].map(n => n.id).filter(Boolean);
+    assert(ids.length === 4 && ['attack', 'defend', 'skill', 'flee'].every(id => ids.includes(id)), `메인 선택지 4개 아님: ${ids}`);
+    doc.querySelector('#skill').click();
+    const skillBtns = [...doc.querySelector('#combat-choices').children].filter(n => n.dataset.skill);
+    assert(skillBtns.length === 2, `스킬 선택지 2개 아님: ${skillBtns.length}`);
+    assert(doc.querySelector('#skill-back'), '뒤로 버튼 없음');
+    skillBtns[0].click();
+    assert(G3.getLastCombatAction() === 'skill:0', '스킬 실행 기록 없음');
+    if (G3.getCombat()) G3.combatTurn('flee');
+    if (G3.getCombat()) resolveCombat(h);
+  });
+}
+
 
 console.log(`\n통과 ${passed} · 실패 ${failures.length}`);
 if (failures.length) {

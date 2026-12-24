@@ -460,7 +460,10 @@ function loadGame() {
     equipmentComparison, equipmentComparisonHtml, renderInventory, renderEquipment,
     v43StandingFor, v43RelicStates, v43Objective, v43RefreshQuest, combatArtFor,
     setCompactCombatLog, compactCombatLines, syncRepeatActionButton,
-    roll, rollLuckyD9, gainMonsterLoot, startFinaleFight, showInn: null
+    roll, rollLuckyD9, gainMonsterLoot, startFinaleFight, showInn: null,
+    itemGradeForLevel, progressBandForLevel, DROP_GRADE_TABLE, rollDropGrade, rollEquipDropId,
+    equippedSetState, setBonusLabel, weaponSkillList, renderCombatMainChoices, openCombatSkills,
+    DROP_GEAR_FAMILIES, DROP_WEAPON_FAMILIES, DROP_ARMOR_FAMILIES
   };`;
   vm.runInContext(exportCode, ctx, { filename: 'tools/epilogue.js' });
   return {

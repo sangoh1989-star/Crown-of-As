@@ -15,6 +15,8 @@
   //   초반에 드래곤·상위 악마·거인·가고일·골렘·오우거·트롤이 등장할 수 없다.
   function monsterSpawnAllowed(m, level) {
     if (!m) return false;
+    // 드래곤 계열은 레벨 19 이상의 후반부에서만 출현한다(레벨 차 ±1 경계 포함).
+    if (/드래곤/.test(m.name || '') && level < 19) return false;
     const lv = m.level || 1,
       tier = m.tier || monsterTierForLevel(lv),
       cap = monsterTierForLevel(level);
@@ -54,22 +56,31 @@
     '엘모'
   ];
   const GEAR_FAMILIES = [
-    'sword',
-    'dao',
-    'spear',
-    'axe',
-    'greatsword',
-    'bow',
     'dagger',
+    'shortsword',
+    'longsword',
+    'greatsword',
+    'spear',
+    'mace',
+    'battlemace',
+    'scythe',
+    'dualsword',
+    'bow',
+    'warhammer',
+    'axe',
+    'poleaxe',
+    'longbow',
+    'crossbow',
     'staff',
     'wand',
-    'helmet',
     'armor',
+    'helmet',
     'gloves',
     'boots',
     'shield'
   ];
-  const gearId = (family, tier) => `${family}-${String(Math.max(0, Math.min(49, tier))).padStart(2, '0')}`;
+  // 0.5.0 — 1~5등급 장비 ID(family-g1..g5)
+  const gearId = (family, grade) => `${family}-g${Math.max(1, Math.min(5, Number(grade) || 1))}`;
   function randomFieldCount() {
     return 8 + Math.floor(Math.random() * 5);
   }
@@ -597,29 +608,31 @@
   function shopTier(town) {
     const c = ensureCampaign(),
       progress = Math.max(storyLevel(c), Math.min(30, game.level));
-    // 상점은 현재 진행도보다 2티어 낮은 일반 장비만 판다. 드롭은 같은 진행도 티어에서 +0~3티어가 나오므로 항상 상점 이상이다.
-    return Math.max(0, tierForLevel(progress) - 2);
+    // 0.5.0 — 상점 등급은 진행도(스토리 챕터·레벨)로만 정한다: 초반 1등급 → 중반 2등급 → 중후반 3등급 → 후반 4~5등급.
+    return itemGradeForLevel(progress);
   }
   function storeItems(town, shop) {
-    const t = shopTier(town);
+    const g = shopTier(town);
     if (shop === '무기점') {
       const villageIndex = Math.max(
           0,
           W.villages.findIndex(x => x.id === town.id)
         ),
-        weapons = ['sword', 'bow', 'staff', 'axe', 'dagger', 'greatsword', 'dao', 'spear', 'wand'],
+        weapons = ['shortsword', 'bow', 'staff', 'axe', 'dagger', 'greatsword', 'longsword', 'spear', 'warhammer', 'mace', 'crossbow', 'poleaxe', 'dualsword', 'scythe', 'battlemace', 'longbow', 'wand'],
         armor = ['armor', 'helmet', 'gloves', 'shield', 'boots'],
         weaponStart = (villageIndex * 2) % weapons.length,
         armorStart = (villageIndex + Math.floor(villageIndex / 3)) % armor.length,
-        alternateArmor = t < 49 ? t + 1 : t - 1,
+        lowerGrade = g > 1 ? g - 1 : g,
+        higherGrade = g < 5 ? g + 1 : g,
         ids = [
-          `${armor[0]}-${String(t).padStart(2, '0')}`,
-          `${armor[0]}-${String(alternateArmor).padStart(2, '0')}`,
-          `${armor[1 + (armorStart % 4)]}-${String(Math.max(0, t - (armorStart % 2))).padStart(2, '0')}`
+          `${armor[0]}-g${g}`,
+          `${armor[0]}-g${lowerGrade}`,
+          `${armor[1 + (armorStart % 4)]}-g${g}`,
+          `${armor[2 + (armorStart % 2)]}-g${lowerGrade}`
         ];
-      for (let i = 0; i < 3; i++)
+      for (let i = 0; i < 4; i++)
         ids.push(
-          `${weapons[(weaponStart + i * 3) % weapons.length]}-${String(Math.max(0, t - (i === 2 ? 1 : 0))).padStart(2, '0')}`
+          `${weapons[(weaponStart + i * 3) % weapons.length]}-g${i === 3 ? higherGrade : g}`
         );
       return [...new Set(ids)].filter(
         id => DATA.items[id] && !DATA.items[id].quality && !DATA.items[id].specialSkill
@@ -634,8 +647,8 @@
       'dragonScale',
       'bandage'
     ];
-    // 0.4.9 — 잡화점은 생명력 회복제(HP 25%)·기력 회복제(MP 25%) 단일 제품 2종 + 현재 구간 재료만 판다.
-    return ['hpPotion', 'mpPotion', mats[Math.min(mats.length - 1, Math.floor(t / 8))]];
+    // 잡화점은 생명력 회복제(HP 25%)·기력 회복제(MP 25%) 단일 제품 2종 + 현재 구간 재료만 판다.
+    return ['hpPotion', 'mpPotion', mats[Math.min(mats.length - 1, Math.max(0, g - 1))]];
   }
   function cindex(town) {
     return Math.floor(W.villages.findIndex(x => x.id === town.id) / 3) % 3;
@@ -1168,7 +1181,7 @@
       rewardGold = 18 + level * 5 + count * 9 + (tier - 1) * 8,
       rewardXp = 12 + level * 4 + count * 5,
       rewardFamily = GEAR_FAMILIES[(townIdx + serial) % GEAR_FAMILIES.length],
-      rewardId = gearId(rewardFamily, Math.min(49, tierForLevel(level) + 2 + (serial % 2)));
+      rewardId = gearId(rewardFamily, Math.min(5, itemGradeForLevel(level) + (serial % 2 ? 1 : 0)));
     return {
       townId: town.id,
       requester: npcFor(town, 1),
@@ -1947,7 +1960,7 @@
       if (Math.random() < 0.35) {
         d.event = 'boss';
         const level = Math.max(d.field.region.level, game.level) + 2,
-          band = tierForLevel(level),
+          bossGrade = Math.min(5, itemGradeForLevel(level) + 1),
           bossTier = Math.max(2, monsterTierForLevel(level)),
           bossInfo = monsterTierInfo(bossTier),
           caveBossTable = {
@@ -1975,8 +1988,8 @@
           name: d.field.name + '의 ' + bossDef.name,
           ...monsterStatsForLevel(level, { hp: 2.2, attack: 1.25, defense: 1.3, xp: 4 }),
           loot: 'cave-boss-cache',
-          drops: ['sword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
-            gearId(type, band + 4)
+          drops: ['longsword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
+            gearId(type, bossGrade)
           ),
           level,
           tier: bossTier,
@@ -3468,13 +3481,13 @@
     renderCombatMeters();
   };
   function createStarRelic(level, { name: sourceName } = {}) {
-    const band = tierForLevel(level),
+    const grade = Math.min(5, itemGradeForLevel(level) + 1),
       id = `boss-relic-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
     if (Math.random() < 0.5) {
-      const type = ['sword', 'axe', 'dagger', 'bow', 'staff', 'greatsword', 'spear'][
-          Math.floor(Math.random() * 7)
+      const type = ['longsword', 'axe', 'dagger', 'bow', 'staff', 'greatsword', 'spear', 'warhammer', 'scythe'][
+          Math.floor(Math.random() * 9)
         ],
-        base = DATA.items[gearId(type, band)],
+        base = DATA.items[gearId(type, grade)],
         name = `${base.name} · 별의 유물`,
         item = {
           name,
@@ -3496,7 +3509,7 @@
       addItem(id);
       return name;
     }
-    const base = DATA.items[gearId('armor', band)],
+    const base = DATA.items[gearId('armor', grade)],
       name = `${base.name} · 별의 수호 갑옷`,
       regen = Math.max(2, Math.ceil(level / 5)),
       hp = Math.random() < 0.5,
@@ -3537,11 +3550,9 @@
           (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) *
           (monster.scale || 1)
     ) {
-      // 드롭은 상점(진행도 −3티어)보다 항상 같거나 높은 티어에서 나온다
-      const band = tierForLevel(Math.max(region.level, monster.level || 1) + (monster.isBoss ? 4 : 0)),
-        type = GEAR_FAMILIES[Math.floor(Math.random() * GEAR_FAMILIES.length)],
-        id = gearId(type, band + Math.floor(Math.random() * 4));
-      if (DATA.items[id] && addItem(id)) names.push(DATA.items[id].name);
+      // 0.5.0 — 몬스터 등급 × 레벨 구간 확률표로 장비 등급을 정한다.
+      const id = rollEquipDropId(monster);
+      if (id && addItem(id)) names.push(DATA.items[id].name);
     }
     if (monster.isBoss && Math.random() < 0.15)
       names.push(createStarRelic(Math.max(region?.level || 1, monster.level || 1)));
@@ -3708,6 +3719,7 @@
       showShop,
       showForge,
       showBrew,
+      spawnableMonsterIds,
       forgeRecipe,
       forgeGroup,
       recipeStatus,

@@ -5,6 +5,8 @@
 
 0.4.1에서는 UI를 중세 판타지 양피지·연대기·철제·금빛 문장 분위기로 재디자인하고, 전투가 열릴 때 몬스터 유형별로 미리 생성한 중세 다크 판타지 일러스트(`assets/combat/*.jpg`, 9종)를 보여줍니다. 0.4.0에서는 필드 탐험에 지형별 사건(10지형 × 4종, 최근 사건 중복 방지)이 추가되고, 마을 광장에서 어린 시절·성년의 선택이 NPC 재등장 사건으로 되돌아옵니다. 여관과 첫 화면에는 수동 저장 슬롯 3개와 자동 저장 1개가 생겼고, 몬스터 이름이 `접두어 · 종 · 역할` 형식으로 정리되었으며, 지팡이·완드와 주문 등급의 마법 밸런스가 조정되었습니다.
 
+0.5.0에서는 사용자가 직접 정리한 **고정 몬스터 59종**(93개 목록에서 세계관·중복 34건 제외, `고대의 드레곤`→`고대의 드래곤` 교정)을 4단계 티어(드래곤은 Lv.19+)와 **5단계 등급(일반·강화·정예·희귀·보스)**에 배치하고, 정밀 유화풍 전투 일러스트 **13종**을 더해 총 **45종**으로 늘렸습니다. 아이템은 **1~5등급(일반·고급·희귀·영웅·전설)** 5단계만 쓰며 방어구 **5세트×5부위**(낡은 모험가·견습 기사의·강철의 기사·은빛 수호자·용맹한 성기사 세트, 2/3/5개 세트 효과), 무기 **15종×5등급=75종**, 무기 옵션 **스킬 0~2개**와 화염·번개·서리 속성 상태이상을 도입했습니다. 전투 선택지는 **공격·방어·스킬·도망 4개**로 정리했고, 몬스터 등급×레벨 구간 확률표로 드롭·상점·보상 등급을 분포시켰습니다. 인터페이스는 **펼친 양피지 두루마리·가죽 고서·황동 장식·왁스 인장**의 중세 스크롤 RPG 감성으로 다듬었습니다.
+
 0.4.9에서는 몬스터 이름과 일러스트의 매칭을 대폭 고쳤습니다 — 기존 14종에 중세 다크 판타지 수채화·잉크 판화 화풍의 전투 일러스트 **18종**을 더해 총 **32종**으로 늘리고(`zombie`·`mummy`·`lich_wraith`·`vampire`·`iron_golem`·`slime`·`spider_insect`·`snake_reptile`·`bear_boar`·`bird_harpy`·`plant_monster`·`mimic`·`tentacle_abyss`·`minotaur_cyclops`·`hydra_chimera`·`fire_elemental`·`frost_elemental`·`cultist_knight`), 이름 기반 우선 매칭으로 개편해 **골렘·진흙 골렘은 돌 골렘(`construct`)**, **강철 골렘·룬 수호자는 철갑 골렘(`iron_golem`)**, **가고일만 `gargoyle`**로 가며, **좀비·구울·부패한 시체는 `zombie`**, **해골 계열은 `undead`**로 분리됩니다. 같은 버전에서 잡화점 회복제를 **생명력 회복제(HP 25%)·기력 회복제(MP 25%)** 단일 제품 2종으로 바꾸고 보관 한도를 종류별 **10개**로 올렸으며, 상점 구매가를 기준가의 2.75배(회복제 30닢)로 올려 `sellValue < buyCost`를 유지했습니다. 대장간 세공은 무작위 개수 소모 대신 부위·유형·단계에 맞는 **특정 전리품 레시피**를 요구하고, 마을 광장에는 정확한 전리품을 납품하는 **납품 의뢰**(퀘스트/일지 연동·우호도 +2·중복 방지·갱신)를, 잡화점에는 약초·전리품으로 회복제를 만드는 **전리품 조제**를 추가했습니다.
 
 0.4.8에서는 스토리·편의성·시스템을 다듬었습니다 — 3갈래 결말과 `dark` 결말이 신뢰·구해 낸 사람들·봉인의 조각·용의 맹세·수도 사건·세 왕국 우호도를 서술과 요약에 더 분명히 반영하고, 왕국별 핵심 NPC(왕실 서기관 세리안 / 잎사귀 수호자 아를렌 / 장인 라그니)가 광장에서 다시 만나며, 마을별 소문·의뢰 문구가 확장됩니다. 인벤토리에 장비 착용 전/후 스탯 비교, 전투에 ‘이전 행동 다시’ 버튼과 ‘간략 로그’ 토글, 양피지 세계지도 위에 방문한 마을·수도 사건 완료·다음 갈림길 표시를 넣었습니다. 에하드의 마안(심안)은 필드와 전투에서 직접 누르는 능동 행동이 되었고(필드·전투 각 1회), 결말을 본 기록이 기기에 남아 다음 회차에 기억 문장과 보너스 스탯 1점으로 이어집니다. 같은 버전에서 `tools/` 자동 점검 도구도 복원했고, 원격 `main`의 0.4.4~0.4.7 변경(고딕 다크 판타지 UI·몬스터 티어·전투 모션과 타격 이미지·무기별 일러스트·양피지 지도)을 그대로 유지한 채 0.4.7 코드 위에 통합했습니다.
@@ -30,9 +32,9 @@
 | `설계서.md`                        | 세계관, 성장·전투 공식, 적·NPC, 이야기 분기 설계 (현재 코드 기준) |
 | `CHANGELOG.md`                     | 버전별 변경 기록                                                  |
 | `index.html`                       | 화면 구조 (타이틀·인물 생성·풀스크린 모험 화면·통합 오버레이·저장 슬롯 목록) |
-| `style.css`                        | 고딕 다크 판타지 테마(슬레이트·은백색 필리그리), 상단 상태 바·찢긴 양피지 장면 액자·서사 창·번호 버튼·하단 내비게이션·통합 오버레이, 전투 일러스트 프레임/모션, 반응형 레이아웃·접근성 규칙 |
+| `style.css`                        | 중세 스크롤 RPG 테마(양피지 두루마리·가죽 고서·황동 장식·왁스 인장) + 고딕 다크 판타지 기반, 상단 상태 바·찢긴 양피지 장면 액자·서사 창·번호 버튼·하단 내비게이션·통합 오버레이, 전투 일러스트 프레임/모션, 반응형 레이아웃·접근성 규칙 |
 | `game.js`                          | 캐릭터 성장, 판정·전투 공식, 몬스터 티어(1~4)·등급 배지, 전투 일러스트 매칭, 전투 공격·피격 모션 시퀀스, 인벤토리, 유년기~결말 스크립트, 저장, v0.4.3~0.4.6 UI(상태 바·지역 장면 매칭·번호 선택지·오버레이 6탭·도감) |
-| `assets/combat/*.jpg`              | 몬스터 이름별 중세 전투 일러스트 **32종** (960×540 JPEG, AI 생성): 기존 14종(`beast`·`goblin_orc`·`goblin_scout`·`orc_gnoll`·`ogre_troll`·`gargoyle`·`wyvern_drake`·`rogue`·`undead`·`demon_boss`·`dragon`·`giant`·`construct`·`spirit`) + 0.4.9 추가 18종(`zombie`·`mummy`·`lich_wraith`·`vampire`·`iron_golem`·`slime`·`spider_insect`·`snake_reptile`·`bear_boar`·`bird_harpy`·`plant_monster`·`mimic`·`tentacle_abyss`·`minotaur_cyclops`·`hydra_chimera`·`fire_elemental`·`frost_elemental`·`cultist_knight`) |
+| `assets/combat/*.jpg`              | 몬스터 이름별 중세 전투 일러스트 **45종** (0.4.9까지 32종 (960×540 JPEG, AI 생성): 기존 14종(`beast`·`goblin_orc`·`goblin_scout`·`orc_gnoll`·`ogre_troll`·`gargoyle`·`wyvern_drake`·`rogue`·`undead`·`demon_boss`·`dragon`·`giant`·`construct`·`spirit`) + 0.4.9 추가 18종(`zombie`·`mummy`·`lich_wraith`·`vampire`·`iron_golem`·`slime`·`spider_insect`·`snake_reptile`·`bear_boar`·`bird_harpy`·`plant_monster`·`mimic`·`tentacle_abyss`·`minotaur_cyclops`·`hydra_chimera`·`fire_elemental`·`frost_elemental`·`cultist_knight`) + 0.5.0 추가 13종(`wolf_hound`·`werewolf`·`imp`·`necromancer`·`storm_elemental`·`cerberus`·`demon_lord`·`black_dragon`·`white_dragon`·`red_dragon`·`gold_dragon`·`death_dragon`·`titan`) |
 | `assets/combat/player/*.jpg`      | 무기별 주인공 전투 일러스트 7종 (512×512 JPEG, AI 생성): `player_sword`·`player_axe`·`player_spear`·`player_bow`·`player_dagger`·`player_staff`·`player_unarmed` |
 | `assets/fx/hit_*.webp`             | 타격 이미지 4종 (512×512 투명 WebP): `hit_slash`(참격)·`hit_claw`(발톱)·`hit_magic`(룬 원진)·`hit_crit`(파열) |
 | `assets/scenes/world_map_parchment.jpg` | 세 왕국 양피지 세계지도 (1280×720 JPEG) — 지도 위 마커·도로·현재 위치는 `campaign.js`·`style.css`가 그림 위에 그린다 |
@@ -52,7 +54,7 @@
 
 - `node tools/run-all.js` 또는 `npm test` — 정적 점검 → 데이터 감사 → 시나리오 스모크 → 전투 밸런스(––check)를 차례대로 실행합니다.
 - `node tools/check-static.js` — JS 문법, `index.html` 참조·`?v=`, CSS 중괄호·글자 크기, 절대 경로(`file://` 호환).
-- `node tools/audit-data.js` — 마을 32·지역 80·지명 1,080·몬스터 320·장비·물약·지형 사건 40종 등 데이터 무결성.
+- `node tools/audit-data.js` — 마을 32·지역 80·지명 1,080·고정 몬스터 59종(개체 320)·5등급 세트/무기 75종·일러스트 45종·등급 분포 등 데이터 무결성.
 - `node tools/smoke-scenario.js` — 실제 스크립트를 Node vm + 최소 DOM 대역에서 굴려 유년기→마을→광장→필드(심안)→전투→저장→결말까지 21개 시나리오 확인.
 - `node tools/simulate-combat.js --check` — 실제 전투 함수로 Lv1~30 밸런스 기준 확인. (DOM 대역은 게임의 ‘모션 줄이기’ 모드로 전투 연출을 동기 실행합니다.)
 
@@ -66,7 +68,7 @@ DOM 대역은 레이아웃·CSS를 그리지 않으므로 화면 배치·모바�
 - **설정 창(0.4.3~0.4.4):** 모험 중 상단 우측 ⚙ 설정 버튼에서도 수동 슬롯 저장·불러오기·내보내기·삭제(두 번 누르면 삭제)와 자동 저장 불러오기를 할 수 있습니다. 도감·일지 탭의 ‘마주친 괴물’ 기록은 브라우저(`localStorage` `crown-of-ash-codex-v1`)에 쌓입니다.
 - **첫 화면:** “최근 저장 불러오기”로 가장 최근 저장을 바로 불러오거나, “저장 슬롯 보기”에서 자동 저장과 슬롯 1~3을 골라 불러옵니다.
 - **내보내기/가져오기:** JSON으로 내보내 다른 기기에서 첫 화면의 “저장 파일 가져오기”로 이어 할 수 있습니다. 가져온 저장은 빈 수동 슬롯(없으면 슬롯 1)에 들어갑니다.
-- **옛 저장 호환:** 예전 단일 수동 저장 키(`crown-of-ash-save-v1`)는 처음 불러올 때 빈 수동 슬롯으로 자동 이전됩니다. 저장 데이터에는 `schemaVersion`(현재 3)이 있고, 불러올 때 이전 형식을 보정합니다.
+- **옛 저장 호환:** 예전 단일 수동 저장 키(`crown-of-ash-save-v1`)는 처음 불러올 때 빈 수동 슬롯으로 자동 이전됩니다. 저장 데이터에는 `schemaVersion`(현재 4)이 있고, 불러올 때 이전 형식을 보정합니다.
 
 ## GitHub에 올리기
 
