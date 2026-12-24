@@ -8957,6 +8957,21 @@ body:not(.is-playing) .prologue-card,
   color: #ffe9b0 !important;
 }
 
+/* 전투 중에는 서사 창의 선택지 목록을 숨긴다 */
+.game-layout.combat-active .story-window .story-choices {
+  display: none;
+}
+.game-layout.combat-active .story-window {
+  margin: 12px 0 14px;
+  padding: 16px 18px 10px;
+}
+.game-layout.combat-active .story-window::before {
+  top: -9px;
+}
+.game-layout.combat-active .story-window::after {
+  bottom: -9px;
+}
+
 /* ---------- 번호 토큰(#choices): 황동 테두리 + 왁스 숫자 ---------- */
 .game-layout .choices-column {
   padding: 0 4px 2px;
