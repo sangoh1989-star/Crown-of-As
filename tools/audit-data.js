@@ -445,6 +445,125 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   check(earlyDrops[0] + earlyDrops[1] === earlyDrops.reduce((a, b) => a + b, 0) && earlyDrops[2] + earlyDrops[3] + earlyDrops[4] === 0, '초반(Lv1~4) 드롭은 1~2등급만(일반/고급)', earlyDrops.join('/'));
 }
 
+
+section('8) 0.5.1 — 인물 대표 일러스트 · 무기군별 특성 · 등급 밸런스 · 텍스트 정합');
+{
+  const charFiles = G.characterArtFiles();
+  const charDir = path.join(__dirname, '..', 'assets', 'characters');
+  const missingChar = charFiles.filter(f => !fs.existsSync(path.join(charDir, f)));
+  check(charFiles.length === 18 && missingChar.length === 0, '인물 대표 일러스트 18종(3종족 × 6천성)', missingChar.join(', '));
+  check(
+    G.characterArtFile('human', 'might') === 'human_might.jpg' &&
+      G.characterArtFile('elf', 'luck') === 'elf_luck.jpg' &&
+      G.characterArtFile('dwarf', 'wisdom') === 'dwarf_wisdom.jpg',
+    '인물 일러스트 파일명 규칙 {race}_{nature}.jpg'
+  );
+
+  // ----- 무기 15종군 × 5등급: 능력치 단조 증가 + 특성 대비 -----
+  const FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow'];
+  const W5 = id => DATA.items[`${id}-g5`];
+  const wProblems = [];
+  for (const fam of FAMILIES) {
+    const list = [1, 2, 3, 4, 5].map(g => DATA.items[`${fam}-g${g}`]);
+    if (list.some(w => !w)) { wProblems.push(`${fam} 누락`); continue; }
+    for (let i = 1; i < list.length; i++) {
+      if (list[i].attack <= list[i - 1].attack) wProblems.push(`${fam} g${i + 1} 공격 역전`);
+      if (list[i].value <= list[i - 1].value) wProblems.push(`${fam} g${i + 1} 가격 역전`);
+      if (list[i].accuracyBonus !== list[i - 1].accuracyBonus) wProblems.push(`${fam} g${i + 1} 명중 변동`);
+    }
+    if (!list.every(w => Number.isFinite(w.critBonus) && Number.isFinite(w.armorPen) && Number.isFinite(w.evasionBonus) && w.weaponTrait))
+      wProblems.push(`${fam} 특성 필드 누락`);
+  }
+  check(wProblems.length === 0, '무기 15종군×5등급 — 공격·가격 단조 증가 + 특성 필드 완비', wProblems.slice(0, 4).join(' / '));
+  check(
+    W5('dagger').accuracyBonus > W5('greatsword').accuracyBonus && W5('greatsword').attack > W5('dagger').attack,
+    '단검 명중 > 대검 명중 · 대검 공격 > 단검 공격'
+  );
+  check(W5('dagger').critBonus >= 12 && W5('dagger').critBonus > W5('longsword').critBonus, '단검 치명타 매우 높음 > 롱소드');
+  check(W5('dualsword').accuracyBonus >= 8 && W5('dualsword').critBonus >= 8 && W5('dualsword').evasionBonus > 0, '쌍검 명중·치명 높음 + 회피 소폭↑');
+  check(W5('shortsword').accuracyBonus >= 5 && Math.abs(W5('shortsword').attack - W5('longsword').attack) < W5('longsword').attack * 0.2, '숏소드·롱소드 균형');
+  check(W5('warhammer').armorPen >= 0.25 && W5('warhammer').armorPen > W5('longsword').armorPen && W5('warhammer').accuracyBonus < W5('longsword').accuracyBonus, '워해머 방어 무시 매우 높음 · 명중 낮음');
+  check(W5('mace').armorPen > 0 && W5('battlemace').armorPen > W5('mace').armorPen && W5('battlemace').attack > W5('mace').attack, '메이스 < 배틀메이스 방어 무시·공격');
+  check(W5('spear').accuracyBonus >= 8 && W5('spear').armorPen > 0 && W5('poleaxe').armorPen >= 0.2 && W5('poleaxe').attack > W5('spear').attack, '창 명중 높음·관통 소폭 / 폴엑스 공격·방어 무시 높음');
+  check(W5('axe').critBonus >= 8 && W5('scythe').critBonus >= 10 && W5('scythe').accuracyBonus < 0, '도끼·사이드 치명타 계열 특성');
+  check(W5('bow').accuracyBonus >= 8 && W5('longbow').attack > W5('bow').attack && W5('longbow').critBonus > W5('bow').critBonus, '활 명중형 / 장궁 고공격·고치명');
+  check(W5('crossbow').armorPen >= 0.2 && W5('crossbow').accuracyBonus > 0, '석궁 방어 무시 높음 · 명중 보통↑');
+  check(
+    DATA.items['dagger-g5'].description.includes('빠른 급소 타격') &&
+      DATA.items['greatsword-g5'].description.includes('명중 -10%') &&
+      DATA.items['warhammer-g5'].description.includes('방어 무시 30%') &&
+      String(h.run(`inventoryEffect(DATA.items['dagger-g5'])`)).includes('치명 +14%'),
+    '무기 특성 문구가 설명·인벤토리 카드에 표시'
+  );
+  // 실제 전투 파생 수치 반영 확인
+  const temp = JSON.parse(JSON.stringify(G.referenceGame(24)));
+  G.setGame(temp);
+  temp.equipment.weapon = 'dagger-g5';
+  G.syncEquipmentVitals();
+  const dDagger = G.derivedStats();
+  temp.equipment.weapon = 'greatsword-g5';
+  G.syncEquipmentVitals();
+  const dGreat = G.derivedStats();
+  temp.equipment.weapon = 'warhammer-g5';
+  G.syncEquipmentVitals();
+  const dHammer = G.derivedStats();
+  check(
+    dDagger.accuracy > dGreat.accuracy && dGreat.attack > dDagger.attack && dDagger.critical > dGreat.critical && dHammer.armorPen === 30,
+    'derivedStats에 무기 명중·공격·치명·방어 무시 반영'
+  );
+  check(
+    String(G.itemGradeForLevel ? 'ok' : 'no') === 'ok' && DATA.items['staff-g5'].armorPen > 0 && DATA.items['wand-g5'].accuracyBonus >= 8,
+    '지팡이·완드 호환 특성 유지'
+  );
+
+  // ----- 방어구 세트 2/3/5 효과 단조 증가 -----
+  const WEIGHTS = { attack: 4, defense: 3, hp: 0.5, mp: 0.3, critical: 3, evasion: 3, damageReduction: 3 };
+  const score = b => Object.entries(b || {}).reduce((sum, [k, v]) => sum + v * (WEIGHTS[k] || 1), 0);
+  let setProblems = [];
+  for (const stage of [2, 3, 5]) {
+    const arr = W.ARMOR_SETS.map(s => score(s.bonuses?.[stage]));
+    for (let i = 1; i < arr.length; i++) if (!(arr[i] > arr[i - 1])) setProblems.push(`${stage}세트 g${i + 1} ${arr[i]} <= g${i} ${arr[i - 1]}`);
+  }
+  for (const piece of ['armor', 'helmet', 'gloves', 'boots', 'shield']) {
+    const list = [1, 2, 3, 4, 5].map(g => DATA.items[`${piece}-g${g}`]);
+    for (let i = 1; i < list.length; i++) {
+      if (!(list[i].defense > list[i - 1].defense)) setProblems.push(`${piece} g${i + 1} 방어력 역전`);
+      if (!(list[i].value > list[i - 1].value)) setProblems.push(`${piece} g${i + 1} 가격 역전`);
+    }
+  }
+  check(setProblems.length === 0, '방어구 5세트 25종 — 부위별 능력치·가격 단조 증가 + 2/3/5세트 효과 1<2<3<4<5', setProblems.slice(0, 4).join(' / '));
+
+  // ----- 몬스터 5등급: 같은 레벨에서 상위 등급이 하위 등급을 항상 앞선다 -----
+  const lvMap = {};
+  for (const m of Object.values(W.monsters)) {
+    if (!m.species) continue;
+    (lvMap[m.level] ||= []).push(m);
+  }
+  const inv = [];
+  for (const [lv, arr] of Object.entries(lvMap)) {
+    for (const a of arr)
+      for (const b of arr) {
+        if (a.gradeRank >= b.gradeRank) continue;
+        for (const key of ['hp', 'attack', 'xp'])
+          if (a[key] > b[key]) inv.push(`Lv${lv} ${a.name}(${a.gradeLabel}) ${key} ${a[key]} > ${b.name}(${b.gradeLabel}) ${b[key]}`);
+      }
+  }
+  check(inv.length === 0, '같은 레벨에서 상위 등급 > 하위 등급 (HP·공격·경험치 역전 0)', inv.slice(0, 4).join(' / '));
+  const gradeGold = ['일반', '강화', '정예', '희귀', '보스'].map(g => W.MONSTER_GRADE_INFO?.[g]?.mult?.gold ?? 0);
+  check(gradeGold.every((v, i) => i === 0 || v > gradeGold[i - 1]), '등급별 골드 보상 배율 단조 증가', gradeGold.join(' / '));
+  check(
+    Object.values(W.monsters).every(m => !m.species || ['일반', '강화'].includes(m.gradeLabel) ? true : Boolean(m.special)),
+    '정예·희귀·보스 개체 전부 특수 능력 보유'
+  );
+
+  // ----- 텍스트 출력 오류: 조사 자리표시자 · 전투 질문 기호 잔존 검사 -----
+  const srcFiles = ['game.js', 'world-content.js', 'campaign.js', 'story-events.js'].map(f => [f, fs.readFileSync(path.join(__dirname, '..', f), 'utf8')]);
+  const badJosa = srcFiles.filter(([, txt]) => /을\(를\)|이\(가\)|은\(는\)|와\(과\)/.test(txt)).map(([f]) => f);
+  check(badJosa.length === 0, '스크립트에 조사 자리표시자 을(를)·이(가) 잔존 0', badJosa.join(', '));
+  const indexSrc = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  check(!indexSrc.includes('&gt; 무엇을') && !indexSrc.includes('❧'), '질문 문구 기호(❧ >) 정리');
+}
+
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);
 if (problems.length) {
   problems.forEach(p => console.log('  ✗ ' + p));

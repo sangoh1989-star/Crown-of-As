@@ -521,7 +521,7 @@
       kind: isCave ? '동굴·유적' : '필드',
       biome: k.biome,
       level: 1 + Math.floor((i * 29) / 79),
-      description: `${name}은(는) ${k.name}의 오래된 변경. 재의 별이 밝아진 뒤 괴물과 봉인의 기운이 번져 왔다.`
+      description: `${josa(name, '은/는')} ${k.name}의 오래된 변경. 재의 별이 밝아진 뒤 괴물과 봉인의 기운이 번져 왔다.`
     });
   }
   const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
@@ -564,12 +564,13 @@
       stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.19+)'
     }
   };
+  // 0.5.1 — 등급 간 격차를 벌려 같은 레벨대에서 상위 등급이 하위 등급을 항상 앞서도록 정비(HP·공격·방어·XP·골드 모두 단조 상승).
   const MONSTER_GRADE_INFO = {
-    일반: { key: 'normal', rank: 1, mult: { hp: 1.0, attack: 1.0, xp: 1.0 }, desc: '기본 개체' },
-    강화: { key: 'enhanced', rank: 2, mult: { hp: 1.08, attack: 1.06, xp: 1.05 }, desc: '능력치가 오른 개체' },
-    정예: { key: 'elite', rank: 3, mult: { hp: 1.16, attack: 1.12, xp: 1.12 }, special: true, desc: '특수 능력을 지닌 개체' },
-    희귀: { key: 'rare', rank: 4, mult: { hp: 1.24, attack: 1.18, xp: 1.2 }, special: true, rareDrop: true, desc: '희귀 이상 아이템을 드롭하는 개체' },
-    보스: { key: 'boss', rank: 5, mult: { hp: 1.4, attack: 1.28, defense: 1.1, xp: 1.35 }, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
+    일반: { key: 'normal', rank: 1, mult: { hp: 1.0, attack: 1.0, defense: 1.0, xp: 1.0, gold: 1.0 }, desc: '기본 개체' },
+    강화: { key: 'enhanced', rank: 2, mult: { hp: 1.12, attack: 1.1, defense: 1.06, xp: 1.08, gold: 1.08 }, desc: '능력치가 오른 개체' },
+    정예: { key: 'elite', rank: 3, mult: { hp: 1.26, attack: 1.21, defense: 1.14, xp: 1.18, gold: 1.2 }, special: true, desc: '특수 능력을 지닌 개체' },
+    희귀: { key: 'rare', rank: 4, mult: { hp: 1.42, attack: 1.32, defense: 1.24, xp: 1.3, gold: 1.36 }, special: true, rareDrop: true, desc: '희귀 이상 아이템을 드롭하는 개체' },
+    보스: { key: 'boss', rank: 5, mult: { hp: 1.62, attack: 1.48, defense: 1.35, xp: 1.5, gold: 4 }, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
   };
   // 고정 몬스터 로스터 59종: [이름, 티어, 등급, 레벨, 분류]
   const MONSTER_ROSTER = [
@@ -692,17 +693,19 @@
     return Math.max(1, Math.min(5, base + shift));
   }
   const monsters = {};
+  // 0.5.1 — 종족형 차이는 ±5% 이내의 개성으로 다듬어, 등급(강화·정예·희귀·보스) 상승이 항상 HP·공격 순위를 앞서게 한다.
   const CATEGORY_STATS = {
-    용족: { hp: 1.25, attack: 1.1 },
-    거인형: { hp: 1.3, attack: 1.05 },
-    구성체: { hp: 1.2, defense: 1.5 },
-    동물형: { hp: 0.9, attack: 1.05 },
-    식물형: { hp: 0.95, attack: 0.95 },
-    정령형: { hp: 0.85, attack: 1.15 },
-    언데드형: { hp: 1.05 },
-    악마형: { attack: 1.15 },
-    오크형: { hp: 1.1 },
-    고블린형: { hp: 0.9 }
+    용족: { hp: 1.05, attack: 1.04 },
+    거인형: { hp: 1.05, attack: 1.0 },
+    구성체: { hp: 1.02, defense: 1.15 },
+    동물형: { hp: 0.96, attack: 1.03 },
+    식물형: { hp: 0.97, attack: 0.97 },
+    정령형: { hp: 0.95, attack: 1.05 },
+    언데드형: { hp: 1.02 },
+    악마형: { attack: 1.05 },
+    오크형: { hp: 1.03 },
+    고블린형: { hp: 0.95 },
+    인간형: { hp: 0.98 }
   };
   const TIER_STATS = {
     1: { hp: 0.95, attack: 0.96, xp: 0.95 },
@@ -764,7 +767,7 @@
       drops = [dropWeapon, dropArmor, level < 8 ? 'hpSmall' : level < 16 ? 'hpMedium' : level < 24 ? 'hpLarge' : 'hpHuge', level < 8 ? 'mpSmall' : level < 16 ? 'mpMedium' : level < 24 ? 'mpLarge' : 'mpHuge'];
     usedMonsterNames.add(name);
     const lootId = `loot-${i + 1}`,
-      lootValue = 2 + level * 2 + (tier - 1) * 4;
+      lootValue = 2 + level * 2 + (tier - 1) * 4 + (gradeInfo.rank - 1) * 3;
     DATA.items[lootId] = {
       name: `${name}의 ${parts[i % parts.length]}`,
       group: '전리품',
@@ -805,26 +808,28 @@
   const ITEM_GRADE_LABELS = { 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설' };
   const ITEM_GRADE_ANCHOR = { 1: 1, 2: 9, 3: 20, 4: 32, 5: 46 }; // 등급별 기준 아이템 레벨
   const ITEM_GRADE_REQ = { 1: 1, 2: 6, 3: 12, 4: 18, 5: 24 };
+  // 0.5.1 — 15종 무기군별 특성: 공격력(scale)·명중(acc)·치명타(crit)·방어 무시(pen)·회피(eva)·특성어(trait)
+  //   단검=낮은 공격/높은 명중·치명, 대검=매우 높은 공격/낮은 명중, 워해머·석궁=방어 무시 등
   const WEAPON_TYPES = [
-    { id: 'dagger', group: '단검', stat: 'agility', scale: 0.76, acc: 12, art: 'dagger', names: ['낡은 단검', '날카로운 단검', '예리한 단검', '암살자의 단검', '죽음의 단검'] },
-    { id: 'shortsword', group: '숏소드', stat: 'might', scale: 0.86, acc: 10, art: 'sword', names: ['견습자의 숏소드', '강철의 숏소드', '예리한 숏소드', '기사단의 숏소드', '왕의 숏소드'] },
-    { id: 'longsword', group: '롱소드', stat: 'might', scale: 0.98, acc: 5, art: 'sword', names: ['무딘 롱소드', '강철의 롱소드', '명장의 롱소드', '기사왕의 롱소드', '성검 롱소드'] },
-    { id: 'greatsword', group: '대검', stat: 'might', scale: 1.28, acc: -11, art: 'sword', names: ['무거운 대검', '파괴의 대검', '잔혹한 대검', '학살자의 대검', '멸망의 대검'] },
-    { id: 'spear', group: '창', stat: 'might', scale: 1.05, acc: 0, art: 'spear', names: ['사냥꾼의 창', '관통의 창', '꿰뚫는 창', '용기사의 창', '용살자의 창'] },
-    { id: 'mace', group: '메이스', stat: 'might', scale: 1.08, acc: 2, art: 'axe', names: ['무거운 메이스', '강타의 메이스', '파괴의 메이스', '심판의 메이스', '신벌의 메이스'] },
-    { id: 'battlemace', group: '배틀메이스', stat: 'might', scale: 1.18, acc: -4, art: 'axe', names: ['전투의 배틀메이스', '강철의 배틀메이스', '파쇄의 배틀메이스', '정복자의 배틀메이스', '파멸의 배틀메이스'] },
-    { id: 'scythe', group: '사이드', stat: 'might', scale: 1.12, acc: -2, art: 'axe', names: ['낡은 사이드', '망령의 사이드', '죽음의 사이드', '사신의 사이드', '영혼 수확자의 사이드'] },
-    { id: 'dualsword', group: '쌍검', stat: 'agility', scale: 0.94, acc: 8, art: 'dagger', names: ['투사의 쌍검', '날카로운 쌍검', '피바람의 쌍검', '광전사의 쌍검', '학살자의 쌍검'] },
-    { id: 'bow', group: '활', stat: 'agility', scale: 0.88, acc: 8, art: 'bow', names: ['사냥꾼의 활', '정교한 활', '명중의 활', '명궁의 활', '천공의 활'] },
-    { id: 'warhammer', group: '워해머', stat: 'might', scale: 1.24, acc: -8, art: 'axe', names: ['무거운 워해머', '강철의 워해머', '분쇄의 워해머', '거인의 워해머', '천벌의 워해머'] },
-    { id: 'axe', group: '도끼', stat: 'might', scale: 1.16, acc: -6, art: 'axe', names: ['벌목꾼의 도끼', '날카로운 도끼', '절단의 도끼', '광전사의 도끼', '파괴신의 도끼'] },
-    { id: 'poleaxe', group: '폴엑스', stat: 'might', scale: 1.1, acc: -2, art: 'spear', names: ['병사의 폴엑스', '강철의 폴엑스', '관통의 폴엑스', '처형자의 폴엑스', '참살의 폴엑스'] },
-    { id: 'longbow', group: '장궁', stat: 'agility', scale: 0.98, acc: 5, art: 'bow', names: ['사냥꾼의 장궁', '정교한 장궁', '관통의 장궁', '폭풍의 장궁', '천상의 장궁'] },
-    { id: 'crossbow', group: '석궁', stat: 'agility', scale: 1.05, acc: 2, art: 'bow', names: ['수렵용 석궁', '강화 석궁', '관통의 석궁', '파괴자의 석궁', '심판의 석궁'] }
+    { id: 'dagger', group: '단검', stat: 'agility', scale: 0.76, acc: 12, crit: 14, art: 'dagger', trait: '빠른 급소 타격', names: ['낡은 단검', '날카로운 단검', '예리한 단검', '암살자의 단검', '죽음의 단검'] },
+    { id: 'shortsword', group: '숏소드', stat: 'might', scale: 0.86, acc: 7, crit: 4, art: 'sword', trait: '균형 잡힌 기본검', names: ['견습자의 숏소드', '강철의 숏소드', '예리한 숏소드', '기사단의 숏소드', '왕의 숏소드'] },
+    { id: 'longsword', group: '롱소드', stat: 'might', scale: 0.98, acc: 5, crit: 5, art: 'sword', trait: '기사의 정석', names: ['무딘 롱소드', '강철의 롱소드', '명장의 롱소드', '기사왕의 롱소드', '성검 롱소드'] },
+    { id: 'greatsword', group: '대검', stat: 'might', scale: 1.28, acc: -10, crit: 2, art: 'sword', trait: '묵직한 일격', names: ['무거운 대검', '파괴의 대검', '잔혹한 대검', '학살자의 대검', '멸망의 대검'] },
+    { id: 'spear', group: '창', stat: 'might', scale: 1.05, acc: 8, crit: 2, pen: 0.1, art: 'spear', trait: '긴 리치 찌르기', names: ['사냥꾼의 창', '관통의 창', '꿰뚫는 창', '용기사의 창', '용살자의 창'] },
+    { id: 'mace', group: '메이스', stat: 'might', scale: 1.08, acc: 0, crit: 2, pen: 0.15, art: 'axe', trait: '균형 둔기', names: ['무거운 메이스', '강타의 메이스', '파괴의 메이스', '심판의 메이스', '신벌의 메이스'] },
+    { id: 'battlemace', group: '배틀메이스', stat: 'might', scale: 1.18, acc: -3, crit: 2, pen: 0.25, art: 'axe', trait: '전투 강타', names: ['전투의 배틀메이스', '강철의 배틀메이스', '파쇄의 배틀메이스', '정복자의 배틀메이스', '파멸의 배틀메이스'] },
+    { id: 'scythe', group: '사이드', stat: 'might', scale: 1.12, acc: -3, crit: 12, pen: 0.05, art: 'axe', trait: '수확의 치명타', names: ['낡은 사이드', '망령의 사이드', '죽음의 사이드', '사신의 사이드', '영혼 수확자의 사이드'] },
+    { id: 'dualsword', group: '쌍검', stat: 'agility', scale: 0.94, acc: 9, crit: 9, eva: 4, art: 'dagger', trait: '연타 · 회피', names: ['투사의 쌍검', '날카로운 쌍검', '피바람의 쌍검', '광전사의 쌍검', '학살자의 쌍검'] },
+    { id: 'bow', group: '활', stat: 'agility', scale: 0.88, acc: 10, crit: 6, art: 'bow', trait: '안정적 원거리', names: ['사냥꾼의 활', '정교한 활', '명중의 활', '명궁의 활', '천공의 활'] },
+    { id: 'warhammer', group: '워해머', stat: 'might', scale: 1.24, acc: -7, crit: 0, pen: 0.3, art: 'axe', trait: '갑옷 분쇄', names: ['무거운 워해머', '강철의 워해머', '분쇄의 워해머', '거인의 워해머', '천벌의 워해머'] },
+    { id: 'axe', group: '도끼', stat: 'might', scale: 1.16, acc: -4, crit: 8, pen: 0.05, art: 'axe', trait: '강타 · 출혈', names: ['벌목꾼의 도끼', '날카로운 도끼', '절단의 도끼', '광전사의 도끼', '파괴신의 도끼'] },
+    { id: 'poleaxe', group: '폴엑스', stat: 'might', scale: 1.1, acc: -3, crit: 3, pen: 0.25, art: 'spear', trait: '중장갑 파쇄', names: ['병사의 폴엑스', '강철의 폴엑스', '관통의 폴엑스', '처형자의 폴엑스', '참살의 폴엑스'] },
+    { id: 'longbow', group: '장궁', stat: 'agility', scale: 1.04, acc: -2, crit: 10, pen: 0.05, art: 'bow', trait: '묵직한 장궁', names: ['사냥꾼의 장궁', '정교한 장궁', '관통의 장궁', '폭풍의 장궁', '천상의 장궁'] },
+    { id: 'crossbow', group: '석궁', stat: 'agility', scale: 1.05, acc: 4, crit: 3, pen: 0.22, art: 'bow', trait: '장갑 관통', names: ['수렵용 석궁', '강화 석궁', '관통의 석궁', '파괴자의 석궁', '심판의 석궁'] }
   ];
   const CASTER_WEAPONS = [
-    { id: 'staff', group: '지팡이', stat: 'intelligence', scale: 0.82, acc: 5, art: 'staff', magic: true, names: ['마른가지 지팡이', '견습 마법사의 지팡이', '룬새김 지팡이', '별빛 지팡이', '현자의 지팡이'] },
-    { id: 'wand', group: '완드', stat: 'intelligence', scale: 0.72, acc: 10, art: 'staff', magic: true, names: ['자작나무 완드', '견습 마법사의 완드', '수정 완드', '별무리 완드', '심안의 완드'] }
+    { id: 'staff', group: '지팡이', stat: 'intelligence', scale: 0.82, acc: 5, crit: 0, pen: 0.08, art: 'staff', magic: true, trait: '마력 구현', names: ['마른가지 지팡이', '견습 마법사의 지팡이', '룬새김 지팡이', '별빛 지팡이', '현자의 지팡이'] },
+    { id: 'wand', group: '완드', stat: 'intelligence', scale: 0.72, acc: 10, crit: 2, pen: 0.05, art: 'staff', magic: true, trait: '빠른 주문', names: ['자작나무 완드', '견습 마법사의 완드', '수정 완드', '별무리 완드', '심안의 완드'] }
   ];
   const ELEMENT_FIRE = { id: 'fire', name: '화염', status: 'burn', statusName: '화상', chance: 35, turns: 2, text: '불길이 스며 화상을 입힙니다.' };
   const ELEMENT_SHOCK = { id: 'shock', name: '번개', status: 'shock', statusName: '감전', chance: 35, turns: 2, text: '전류가 퍼져 감전시킵니다.' };
@@ -975,13 +980,17 @@
       family: def.id,
       weaponStat: def.stat,
       accuracyBonus: def.acc,
+      critBonus: def.crit || 0,
+      armorPen: def.pen || 0,
+      evasionBonus: def.eva || 0,
+      weaponTrait: def.trait || '',
       magicTier,
       magicPower,
       element,
       skills,
       artFamily: def.art,
       value,
-      description: `${ITEM_GRADE_LABELS[g]} 등급 · 공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''}${def.magic ? '' : ` · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'}`} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
+      description: `${ITEM_GRADE_LABELS[g]} 등급 · ${def.trait ? def.trait + ' · ' : ''}공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${def.crit ? ` · 치명 +${def.crit}%` : ''}${def.pen ? ` · 방어 무시 ${Math.round(def.pen * 100)}%` : ''}${def.eva ? ` · 회피 +${def.eva}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''}${def.magic ? '' : ` · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'}`} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
     };
     generatedBases.push(id);
   }

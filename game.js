@@ -513,15 +513,29 @@ const $ = s => document.querySelector(s),
     return n;
   };
 const legacyWeaponProfiles = {
-  ironSword: { attack: 5, accuracyBonus: 4, weaponStat: 'might' },
-  twinDaggers: { attack: 4, accuracyBonus: 11, weaponStat: 'agility' },
-  ashStaff: { attack: 4, accuracyBonus: 6, weaponStat: 'intelligence', magicTier: 1 },
-  pilgrimMace: { attack: 7, accuracyBonus: 0, weaponStat: 'might' },
-  orcAxe: { attack: 9, accuracyBonus: -6, weaponStat: 'might' },
-  starStaff: { attack: 8, accuracyBonus: 5, weaponStat: 'intelligence', magicTier: 2 },
-  silverBow: { attack: 7, accuracyBonus: 8, weaponStat: 'agility' },
-  elfBow: { attack: 4, accuracyBonus: 10, weaponStat: 'agility' },
-  runeHammer: { attack: 8, accuracyBonus: -5, weaponStat: 'might' }
+  ironSword: { attack: 5, accuracyBonus: 4, weaponStat: 'might', critBonus: 5, weaponTrait: '기사의 정석' },
+  twinDaggers: { attack: 4, accuracyBonus: 11, weaponStat: 'agility', critBonus: 12, evasionBonus: 2, weaponTrait: '빠른 급소 타격' },
+  ashStaff: {
+    attack: 4,
+    accuracyBonus: 6,
+    weaponStat: 'intelligence',
+    magicTier: 1,
+    armorPen: 0.08,
+    weaponTrait: '마력 구현'
+  },
+  pilgrimMace: { attack: 7, accuracyBonus: 0, weaponStat: 'might', critBonus: 2, armorPen: 0.15, weaponTrait: '균형 둔기' },
+  orcAxe: { attack: 9, accuracyBonus: -6, weaponStat: 'might', critBonus: 8, armorPen: 0.05, weaponTrait: '강타 · 출혈' },
+  starStaff: {
+    attack: 8,
+    accuracyBonus: 5,
+    weaponStat: 'intelligence',
+    magicTier: 2,
+    armorPen: 0.08,
+    weaponTrait: '마력 구현'
+  },
+  silverBow: { attack: 7, accuracyBonus: 8, weaponStat: 'agility', critBonus: 6, weaponTrait: '안정적 원거리' },
+  elfBow: { attack: 4, accuracyBonus: 10, weaponStat: 'agility', critBonus: 6, weaponTrait: '안정적 원거리' },
+  runeHammer: { attack: 8, accuracyBonus: -5, weaponStat: 'might', armorPen: 0.3, weaponTrait: '갑옷 분쇄' }
 };
 const legacyArmorProfiles = {
   leatherCap: { armorClass: '경갑', defense: 2, agility: 1 },
@@ -747,20 +761,34 @@ function evasionForLevel(level) {
 }
 function derivedStats() {
   const gear = equipmentBonuses(),
+    stat = key => Math.min(99, (game.stats[key] || 0) + (gear[key] || 0)),
     set = equippedSetState(),
     setBonus = set.bonuses || {},
     armor =
       Object.values(game.equipment || {}).reduce((n, ref) => n + (resolveItem(ref)?.defense || 0), 0) +
       (setBonus.defense || 0),
-    defense = armor + Math.floor(totalStat('vitality') / 5),
+    defense = armor + Math.floor(stat('vitality') / 5),
     weapon = equippedItem('weapon') || {};
   return {
-    attack: Math.max(1, Math.floor(totalStat('might') / 3) + (weapon.attack || 2) + (setBonus.attack || 0)),
+    attack: Math.max(1, Math.floor(stat('might') / 3) + (weapon.attack || 2) + (setBonus.attack || 0)),
     defense,
-    magicAttack: Math.max(0, totalStat('intelligence') + Math.floor(weapon.magicPower || 0)),
-    accuracy: accuracyVs(game.level),
-    evasion: Math.min(75, Math.max(0, 5 + totalStat('agility') * 0.35 + (setBonus.evasion || 0))),
-    critical: Math.min(75, Math.max(1, 5 + totalStat('agility') * 0.25 + totalStat('luck') * 0.25 + (setBonus.critical || 0))),
+    magicAttack: Math.max(0, stat('intelligence') + Math.floor(weapon.magicPower || 0)),
+    accuracy: Math.min(
+      95,
+      Math.max(5, 70 + stat('agility') * 0.9 + (weapon.accuracyBonus || 0) - evasionForLevel(game.level))
+    ),
+    evasion: Math.min(
+      75,
+      Math.max(0, 5 + stat('agility') * 0.35 + (weapon.evasionBonus || 0) + (setBonus.evasion || 0))
+    ),
+    critical: Math.min(
+      75,
+      Math.max(
+        1,
+        5 + stat('agility') * 0.25 + stat('luck') * 0.25 + (weapon.critBonus || 0) + (setBonus.critical || 0)
+      )
+    ),
+    armorPen: Math.min(85, Math.max(0, Math.round((weapon.armorPen || 0) * 100))),
     damageReduction: Math.min(60, setBonus.damageReduction || 0),
     set,
     gear
@@ -783,6 +811,7 @@ function equipmentDerivedSnapshot(equipment) {
       accuracy: Math.round(d.accuracy),
       evasion: Math.round(d.evasion),
       critical: Math.round(d.critical),
+      armorPen: d.armorPen || 0,
       maxHp: temp.maxHp,
       maxMp: temp.maxMp,
       stats
@@ -803,6 +832,7 @@ function equipmentComparison(item) {
   add('명중률', before.accuracy, after.accuracy, '%p');
   add('회피율', before.evasion, after.evasion, '%p');
   add('치명타', before.critical, after.critical, '%p');
+  add('방어 무시', before.armorPen, after.armorPen, '%p');
   add('최대 생명력', before.maxHp, after.maxHp);
   add('최대 기력', before.maxMp, after.maxMp);
   for (const key of STAT_KEYS) add(DATA.stats[key], before.stats[key], after.stats[key]);
@@ -876,7 +906,7 @@ function useItem(id) {
   game.hp += hp;
   game.mp += mp;
   log(
-    `${item.name}을(를) 사용해 ${hp ? `생명력 ${hp} (${item.heal.hp}%)` : ''}${hp && mp ? ' · ' : ''}${mp ? `기력 ${mp} (${item.heal.mp}%)` : ''} 회복했습니다.`,
+    `${josa(item.name, '을/를')} 사용해 ${hp ? `생명력 ${hp} (${item.heal.hp}%)` : ''}${hp && mp ? ' · ' : ''}${mp ? `기력 ${mp} (${item.heal.mp}%)` : ''} 회복했습니다.`,
     'system'
   );
   render();
@@ -909,7 +939,7 @@ function equipItem(id) {
   if (priorId) addItem(priorId);
   game.equipment[item.slot] = id;
   syncEquipmentVitals();
-  log(`${item.name}을(를) 착용했습니다.`, 'system');
+  log(`${josa(item.name, '을/를')} 착용했습니다.`, 'system');
   render();
 }
 const COIN_RATE = 0.5;
@@ -1090,7 +1120,7 @@ function inventoryEffectCore(item) {
     elementSuffix = item.element ? ` · ${item.element.name} 속성 — ${item.element.statusName} ${item.element.chance}%` : '',
     skillSuffix = item.skills?.length ? ` · 스킬 ${item.skills.map(s => s.name).join(' / ')}` : '';
   if (item.slot === 'weapon')
-    return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+    return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}${item.weaponTrait ? item.weaponTrait + ' · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''}${item.critBonus ? ` · 치명 +${item.critBonus}%` : ''}${item.armorPen ? ` · 방어 무시 ${Math.round(item.armorPen * 100)}%` : ''}${item.evasionBonus ? ` · 회피 +${item.evasionBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   if (['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot))
     return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 기력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 기력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   return item.description || '특별한 능력치 효과 없음';
@@ -1212,9 +1242,13 @@ function renderEquipment() {
         if (item.gradeLabel) effects.push(`${item.gradeLabel} 등급`);
         if (item.setName) effects.push(item.setName);
         if (item.slot === 'weapon') {
+          if (item.weaponTrait) effects.push(item.weaponTrait);
           effects.push(`공격력 +${item.attack || 2}`);
           if (item.accuracyBonus)
             effects.push(`명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%`);
+          if (item.critBonus) effects.push(`치명 +${item.critBonus}%`);
+          if (item.armorPen) effects.push(`방어 무시 ${Math.round(item.armorPen * 100)}%`);
+          if (item.evasionBonus) effects.push(`회피 +${item.evasionBonus}%`);
           if (item.magicTier)
             effects.push(`마법 등급 ${item.magicTier} · 마법 위력 +${item.magicPower || 0}`);
           if (item.element) effects.push(`${item.element.name}(${item.element.statusName})`);
@@ -1319,13 +1353,15 @@ function render() {
   $('#nature-name').textContent = n.name;
   $('#nature-desc').textContent = n.desc;
   $('#nature-progress').textContent = `관련 판정 보너스 +1 · ${n.label} ${totalStat(n.stat)}`;
-  renderInventory();
+  if (v43IsOverlayOpen() && v43Tab === 'inventory') {
+    renderInventory();
+    renderEquipment();
+  }
   $('#gold').textContent = game.gold;
   $('#calendar-label').textContent =
     `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
   $('#location-kicker').textContent = game.location;
   applyStoryTheme();
-  renderEquipment();
   renderCombatMeters();
 }
 function log(text, kind = 'story') {
@@ -1447,7 +1483,7 @@ function sceneImpl(id) {
     birth() {
       title.textContent = '첫 울음, 오래된 별';
       log(
-        `${game.name}이(가) ${game.location}의 작은 집에서 태어났습니다. 그날 밤, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐습니다. 마을의 현자들은 그것을 ‘재의 별’이라 불렀고, 옛 왕도 드라고니아가 페르소스로 이름을 바꾸고 타락한 왕 모데우스가 드래곤의 알을 ‘신들의 무덤’에 던지던 날의 봉인이 다시 흔들린 징조라 수군거렸습니다.\n어머니는 아이의 손목에서 희미한 은빛 고리를 보았습니다. 고리는 새벽이면 사라졌고, 누구에게도 말하지 않았습니다. 다만 천 년 전 ‘만물의 현자’ 에하드가 선대의 마안을 이어받아 드래곤을 잠재웠다는 전설만큼은, 아이가 자랄 때까지 마을의 자장가로 남았습니다.`
+        `${josa(game.name, '이/가')} ${game.location}의 작은 집에서 태어났습니다. 그날 밤, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐습니다. 마을의 현자들은 그것을 ‘재의 별’이라 불렀고, 옛 왕도 드라고니아가 페르소스로 이름을 바꾸고 타락한 왕 모데우스가 드래곤의 알을 ‘신들의 무덤’에 던지던 날의 봉인이 다시 흔들린 징조라 수군거렸습니다.\n어머니는 아이의 손목에서 희미한 은빛 고리를 보았습니다. 고리는 새벽이면 사라졌고, 누구에게도 말하지 않았습니다. 다만 천 년 전 ‘만물의 현자’ 에하드가 선대의 마안을 이어받아 드래곤을 잠재웠다는 전설만큼은, 아이가 자랄 때까지 마을의 자장가로 남았습니다.`
       );
       add('시간의 흐름을 받아들인다', '유년기의 기억으로', () => {
         game.age = 5;
@@ -2746,7 +2782,7 @@ function combatTurn(action) {
   }
   if (weaponSkill) {
     if (combatCooldownOf(weaponSkill.id) > 0) {
-      log(`${weaponSkill.name}은(는) 아직 재사용 대기 중입니다. (${combatCooldownOf(weaponSkill.id)}턴)`, 'system');
+      log(`${josa(weaponSkill.name, '은/는')} 아직 재사용 대기 중입니다. (${combatCooldownOf(weaponSkill.id)}턴)`, 'system');
       renderCombatMainChoices();
       return;
     }
@@ -2814,7 +2850,7 @@ function combatTurn(action) {
           dragonEdge *
           insightEdge
       ),
-      pierce = weaponSkill?.pierce || 0,
+      pierce = Math.min(0.85, Math.max(weaponSkill?.pierce || 0, weapon?.armorPen || 0)),
       afterDefense = Math.max(1, rawDamage - Math.floor((combat.defense || 0) * (1 - pierce))),
       diceMultiplier = playerAdvantage ? 1 + powerBonus : 1,
       skillMult = weaponSkill ? weaponSkill.power : 1,
@@ -2831,7 +2867,9 @@ function combatTurn(action) {
         ' (명중률 ' +
         Math.round(accuracy) +
         '%' +
-        (weaponSkill ? ' · 무기 스킬 ' + weaponSkill.name + ' 위력 ×' + weaponSkill.power + (pierce ? ' · 방어 ' + Math.round(pierce * 100) + '% 무시' : '') : '') +
+        (weaponSkill ? ' · 무기 스킬 ' + weaponSkill.name + ' 위력 ×' + weaponSkill.power : '') +
+        (weapon?.armorPen ? ' · 무기 방어 무시 ' + Math.round(weapon.armorPen * 100) + '%' : '') +
+        (weaponSkill?.pierce ? ' · 스킬 방어 무시 ' + Math.round(weaponSkill.pierce * 100) + '%' : '') +
         (spell ? ' · 마법 스킬 ' + spell.name + (spell.scale > 1 ? ' 위력 ×' + spell.scale : '') : '') +
         ' · 방어력 ' +
         Math.floor((combat.defense || 0) * (1 - pierce)) +
@@ -2860,7 +2898,7 @@ function combatTurn(action) {
       statusSource = weaponSkill?.status ? weaponSkill.name : weapon?.element?.name || '속성';
     if (statusKey && Math.random() * 100 < statusChance) {
       c.status = { key: statusKey, turns: 2, label: statusLabel };
-      log(`${statusSource}의 ${statusLabel}이(가) ${combat.name}에게 스며듭니다. (${statusLabel} 2턴)`, 'system');
+      log(`${statusSource}의 ${josa(statusLabel, '이/가')} ${combat.name}에게 스며듭니다. (${statusLabel} 2턴)`, 'system');
     }
   } else if (action !== 'defend')
     log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
@@ -2868,7 +2906,7 @@ function combatTurn(action) {
   if (c.status?.key === 'burn' && combat.hp > 0) {
     const burnDmg = Math.max(1, Math.round(combat.maxHp * 0.04));
     applyCombatDamage(burnDmg);
-    log(`화상 — ${combat.name}이(가) ${burnDmg} 피해를 입습니다.`, 'system');
+    log(`화상 — ${josa(combat.name, '이/가')} ${burnDmg} 피해를 입습니다.`, 'system');
   }
   /* ---------- 0.4.6 전투 모션: 계산된 결과를 비트별로 나누어 연출한다 ----------
      플레이어 공격(약 520~620ms) → 적 피격 → 적 공격(약 500ms) → 플레이어 피격 → (승리/패배/해제)
@@ -2894,8 +2932,11 @@ function combatTurn(action) {
           enemyBonus = Math.abs(playerDie - enemyDie) * 0.05;
         let specialMult = 1,
           specialNote = '';
-        const special = combat.special;
-        if (special === '광폭' && combat.hp < combat.maxHp * 0.5) {
+        // 무리 전투에서는 각 구성원의 특수 능력을 쓴다(첫 개체만 보지 않도록).
+        const special = enemy.special || combat.special,
+          specialHp = combat.pack ? enemy.hp : combat.hp,
+          specialMaxHp = combat.pack ? enemy.maxHp : combat.maxHp;
+        if (special === '광폭' && specialHp < specialMaxHp * 0.5) {
           specialMult *= 1.3;
           specialNote += ' · 특수 능력 광폭 ×1.3';
         } else if (special === '맹독' && Math.random() < 0.3) {
@@ -2926,10 +2967,15 @@ function combatTurn(action) {
                 : reducedDamage;
         game.hp -= damage;
         enemyActed = true;
-        if (special === '흡혈' && damage > 0 && !combat.pack) {
-          const drain = Math.min(combat.maxHp - combat.hp, Math.ceil(damage * 0.3));
+        if (special === '흡혈' && damage > 0) {
+          const poolCur = combat.pack ? enemy.hp : combat.hp,
+            poolMax = combat.pack ? enemy.maxHp : combat.maxHp,
+            drain = Math.min(poolMax - poolCur, Math.ceil(damage * 0.3));
           if (drain > 0) {
-            combat.hp += drain;
+            if (combat.pack) {
+              enemy.hp += drain;
+              combat.hp = Math.min(combat.maxHp, combat.hp + drain);
+            } else combat.hp += drain;
             specialNote += ' · 특수 능력 흡혈 +' + drain;
           }
         }
@@ -2966,7 +3012,7 @@ function combatTurn(action) {
       if (c.status) {
         c.status.turns--;
         if (c.status.turns <= 0) {
-          log(`${c.status.label || '상태이상'}이(가) 가라앉았습니다.`, 'system');
+          log(`${josa(c.status.label || '상태이상', '이/가')} 가라앉았습니다.`, 'system');
           delete c.status;
         }
       }
@@ -3034,7 +3080,12 @@ function combatTurn(action) {
         const loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
           wonTierForGold = monsterTierOf(won),
           tierGoldMult = 1 + 0.12 * (wonTierForGold - 1),
-          coinValue = Math.ceil(won.xp / 5) * COIN_RATE * (won.isBoss ? 4 : 1) * tierGoldMult,
+          gradeKeyForGold = monsterGradeKeyOf(won),
+          gradeGoldMult =
+            won.isBoss || gradeKeyForGold === 'boss'
+              ? 4
+              : { normal: 1, enhanced: 1.08, elite: 1.2, rare: 1.36 }[gradeKeyForGold] || 1,
+          coinValue = Math.ceil(won.xp / 5) * COIN_RATE * gradeGoldMult * tierGoldMult,
           coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
         game.gold += coins;
         const xpFactor = xpLevelFactor(won.level || game.level, game.level),
@@ -3042,9 +3093,10 @@ function combatTurn(action) {
         gainXp(xpGain);
         combat = null;
         $('#combat-panel').classList.add('hidden');
-        if (won.after.startsWith('ending'))
+        if (won.after?.startsWith('ending'))
           ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
-        else scene(won.after);
+        else if (won.after) scene(won.after);
+        else render();
         log(
           won.name +
             ' 처치 보상 — 경험치 ' +
@@ -4201,7 +4253,7 @@ function v43Objective() {
 /* ---------- 지표 갱신 ---------- */
 function v43SetText(sel, text) {
   const node = $(sel);
-  if (node) node.textContent = text;
+  if (node && node.textContent !== String(text)) node.textContent = text;
 }
 function v43RefreshStatus() {
   if (!game) return;
@@ -4428,8 +4480,11 @@ function v44SaveCodex() {
     /* 저장 공간을 쓸 수 없으면 이번 화면에만 남긴다 */
   }
 }
+let v44RecordedCombat = null;
 function v44RecordBeast() {
-  if (!combat?.name) return;
+  // 같은 전투 객체는 한 번만 기록한다(전투 로그·렌더마다 조우 횟수가 부풀지 않게).
+  if (!combat?.name || v44RecordedCombat === combat) return;
+  v44RecordedCombat = combat;
   v44LoadCodex();
   const tier = monsterTierOf(combat),
     gradeLabel = monsterGradeLabelOf(combat);
@@ -4743,6 +4798,10 @@ function v43ApplyTab() {
   else if (v43Tab === 'map') v43RefreshMap();
   else if (v43Tab === 'codex') v44RefreshCodex();
   else if (v43Tab === 'settings') v43RefreshSettings();
+  else if (v43Tab === 'inventory') {
+    renderInventory();
+    renderEquipment();
+  }
 }
 function v43OpenOverlay(tab = 'status') {
   const overlay = $('#overlay');
@@ -4796,16 +4855,29 @@ function refreshV43UI() {
   updateHudPortrait();
   v43SetScene(v43SceneForState());
   v43RefreshStatus();
-  v43RefreshRelics();
-  v43RefreshStandings();
-  v43RefreshCharms();
   v44RecordBeast();
   if (v43IsOverlayOpen()) {
+    v43RefreshRelics();
+    v43RefreshStandings();
+    v43RefreshCharms();
     if (v43Tab === 'quest') v43RefreshQuest();
     else if (v43Tab === 'map') v43RefreshMap();
     else if (v43Tab === 'codex') v44RefreshCodex();
     else if (v43Tab === 'settings') v43RefreshSettings();
+    else if (v43Tab === 'inventory') {
+      renderInventory();
+      renderEquipment();
+    }
   }
+}
+let v43UiRefreshQueued = false;
+function scheduleRefreshV43UI() {
+  if (v43UiRefreshQueued) return;
+  v43UiRefreshQueued = true;
+  requestAnimationFrame(() => {
+    v43UiRefreshQueued = false;
+    refreshV43UI();
+  });
 }
 
 const v43BaseRender = render;
@@ -4822,11 +4894,7 @@ log = function (text, kind = 'story') {
   for (const line of String(out).split('\n')) v43Log.push({ kind, text: line });
   if (v43Log.length > 120) v43Log.splice(0, v43Log.length - 120);
   v43BaseLog(out, kind);
-  refreshV43UI();
-  if (v43IsOverlayOpen()) {
-    if (v43Tab === 'quest') v43RefreshQuest();
-    else if (v43Tab === 'codex') v44RefreshCodex();
-  }
+  scheduleRefreshV43UI();
 };
 
 (function initV43UI() {

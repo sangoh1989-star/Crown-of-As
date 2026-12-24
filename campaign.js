@@ -475,7 +475,7 @@
       ariaLabel = `세이룬 대륙 양피지 지도. ${W.kingdoms
         .map(k => `${k.name}(${k.biome}) ${W.villages.filter(v => v.kingdom === k.id).length}개 마을`)
         .join(', ')}과 세 수도, 신들의 무덤·옛 왕도 드라고니아·용화염 문이 표시되어 있습니다.`;
-    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="img" aria-label="${ariaLabel}"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div><div class="map-caption">양피지 지도 위 숫자는 각 왕국의 순례 마을, ★는 수도입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문 또는 다음 갈림길이고, 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)를 나타냅니다. 마을 이름은 아래 목록에서 확인할 수 있습니다.</div><div class="map-kingdom-lists">${legend}</div></div>`;
+    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="img" aria-label="${ariaLabel}"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg" alt="" draggable="false" decoding="async" loading="lazy" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div><div class="map-caption">양피지 지도 위 숫자는 각 왕국의 순례 마을, ★는 수도입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문 또는 다음 갈림길이고, 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)를 나타냅니다. 마을 이름은 아래 목록에서 확인할 수 있습니다.</div><div class="map-kingdom-lists">${legend}</div></div>`;
   }
 
   function homeKingdom() {
@@ -915,7 +915,7 @@
           game.gold -= cost;
           addItem(id);
           render();
-          showShop(town, shop, 'buy', `${item.name}을(를) ${cost}닢에 샀습니다.`);
+          showShop(town, shop, 'buy', `${josa(item.name, '을/를')} ${cost}닢에 샀습니다.`);
         });
       }
       if (shop === '무기점')
@@ -1106,27 +1106,27 @@
   // 같은 소문·의뢰라도 왕국과 마을에 따라 화자와 말투가 달라지도록 번갈아 쓴다.
   const RUMOR_TEMPLATES = {
     river: [
-      a => `${a.who}: “${a.place} 쪽 강바람에 ${a.monster} 냄새가 섞여 있소. 놈은 ${a.item}을(를) 지녔다더군.”`,
-      a => `${a.who}: “뱃사공들이 ${a.place}에서 ${a.monster} 목격담을 전해 왔어요. ${a.item}이(가) 그 근처에 있다고 합니다.”`,
+      a => `${a.who}: “${a.place} 쪽 강바람에 ${a.monster} 냄새가 섞여 있소. 놈은 ${josa(a.item, '을/를')} 지녔다더군.”`,
+      a => `${a.who}: “뱃사공들이 ${a.place}에서 ${a.monster} 목격담을 전해 왔어요. ${josa(a.item, '이/가')} 그 근처에 있다고 합니다.”`,
       a => `${a.who}: “${a.town} 공고판에도 붙었지요 — ${a.place}의 ${a.monster}, 그리고 ${a.item}. 조심해서 다녀오시오.”`,
-      a => `${a.who}: “강물이 부니 ${a.place}의 ${a.monster}이(가) 더 가까이 내려왔소. ${a.item}을(를) 노린다는 얘기도 있고.”`
+      a => `${a.who}: “강물이 부니 ${a.place}의 ${josa(a.monster, '이/가')} 더 가까이 내려왔소. ${josa(a.item, '을/를')} 노린다는 얘기도 있고.”`
     ],
     leaf: [
-      a => `${a.who}: “달빛이 기울면 ${a.place}에서 ${a.monster}이(가) 나온답니다. 숲이 ${a.item}을(를) 품고 있다고 말하더군요.”`,
-      a => `${a.who}: “이끼 냄새가 짙어진 곳 — ${a.place} 말이에요. 거기 ${a.monster}이(가) 자리를 잡았고 ${a.item} 흔적이 남아 있어요.”`,
-      a => `${a.who}: “${a.town}의 오래된 노래에도 나오는 곳이지요, ${a.place}. 그곳의 ${a.monster}이(가) ${a.item}을(를) 지녔다고 해요.”`,
-      a => `${a.who}: “숲길을 걷다 ${a.place}에서 ${a.monster}을(를) 보았어요. 발밑에는 ${a.item}이(가) 떨어져 있었고요.”`
+      a => `${a.who}: “달빛이 기울면 ${a.place}에서 ${josa(a.monster, '이/가')} 나온답니다. 숲이 ${josa(a.item, '을/를')} 품고 있다고 말하더군요.”`,
+      a => `${a.who}: “이끼 냄새가 짙어진 곳 — ${a.place} 말이에요. 거기 ${josa(a.monster, '이/가')} 자리를 잡았고 ${a.item} 흔적이 남아 있어요.”`,
+      a => `${a.who}: “${a.town}의 오래된 노래에도 나오는 곳이지요, ${a.place}. 그곳의 ${josa(a.monster, '이/가')} ${josa(a.item, '을/를')} 지녔다고 해요.”`,
+      a => `${a.who}: “숲길을 걷다 ${a.place}에서 ${josa(a.monster, '을/를')} 보았어요. 발밑에는 ${josa(a.item, '이/가')} 떨어져 있었고요.”`
     ],
     stone: [
-      a => `${a.who}: “화덕 냄새가 나는 길 — ${a.place} 말이오. ${a.monster}이(가) 자리를 틀었고 ${a.item}을(를) 끌고 다닌다더군.”`,
+      a => `${a.who}: “화덕 냄새가 나는 길 — ${a.place} 말이오. ${josa(a.monster, '이/가')} 자리를 틀었고 ${josa(a.item, '을/를')} 끌고 다닌다더군.”`,
       a => `${a.who}: “광부들이 ${a.place}에서 ${a.monster}에게 쫓겨 돌아왔소. 녀석이 지닌 건 ${a.item}이라 하오.”`,
       a => `${a.who}: “${a.town}의 두꺼운 돌벽도 소문까지는 막지 못하는군. ${a.place}의 ${a.monster}, ${a.item} — 들어 봤겠지.”`,
-      a => `${a.who}: “산길 ${a.place} 쪽에서 ${a.monster}의 발자국이 발견됐소. ${a.item}을(를) 묻어 두었을지도 모르지.”`
+      a => `${a.who}: “산길 ${a.place} 쪽에서 ${a.monster}의 발자국이 발견됐소. ${josa(a.item, '을/를')} 묻어 두었을지도 모르지.”`
     ],
     common: [
-      a => `${a.who}: “${a.place}에서 ${a.monster}가 나타났소. 놈은 ${a.item}을(를) 지녔다고 하니 조심하시오.”`,
-      a => `${a.who}: “${a.town}에 들어오는 길손들이 ${a.place}의 ${a.monster} 이야기를 해 주더군요. ${a.item}이(가) 함께 있다니 한번 살펴보세요.”`,
-      a => `${a.who}: “소문이라면 ${a.place}의 ${a.monster}이(가) 최근이지요. ${a.item}을(를) 찾는 이들이 벌써 몇 명이라오.”`
+      a => `${a.who}: “${a.place}에서 ${josa(a.monster, '이/가')} 나타났소. 놈은 ${josa(a.item, '을/를')} 지녔다고 하니 조심하시오.”`,
+      a => `${a.who}: “${a.town}에 들어오는 길손들이 ${a.place}의 ${a.monster} 이야기를 해 주더군요. ${josa(a.item, '이/가')} 함께 있다니 한번 살펴보세요.”`,
+      a => `${a.who}: “소문이라면 ${a.place}의 ${josa(a.monster, '이/가')} 최근이지요. ${josa(a.item, '을/를')} 찾는 이들이 벌써 몇 명이라오.”`
     ]
   };
   const townOrder = town => Math.max(0, W.villages.findIndex(v => v.id === town.id));
@@ -1142,21 +1142,21 @@
     });
   }
   const REQUEST_TEMPLATES = [
-    a => `${josa(a.who, '이/가')} ${a.monsterName}의 전리품 ${a.itemName}을(를) 구해 달라고 부탁합니다.`,
-    a => `${josa(a.who, '이/가')} 다가와 말을 겁니다. “${a.town} 사정으로 ${a.monsterName}에게서 나오는 ${a.itemName}이(가) 꼭 필요하오.”`,
+    a => `${josa(a.who, '이/가')} ${a.monsterName}의 전리품 ${josa(a.itemName, '을/를')} 구해 달라고 부탁합니다.`,
+    a => `${josa(a.who, '이/가')} 다가와 말을 겁니다. “${a.town} 사정으로 ${a.monsterName}에게서 나오는 ${josa(a.itemName, '이/가')} 꼭 필요하오.”`,
     a => `${josa(a.who, '이/가')} ${a.town}의 공고판에 붙은 의뢰를 가리킵니다 — ${a.monsterName}의 ${a.itemName}, 보상은 장비로.`,
-    a => `${josa(a.who, '이/가')} 낡은 쪽지를 내밀며 ${a.monsterName}의 ${a.itemName}을(를) 구해 오면 후하게 보답하겠다고 합니다.`,
+    a => `${josa(a.who, '이/가')} 낡은 쪽지를 내밀며 ${a.monsterName}의 ${josa(a.itemName, '을/를')} 구해 오면 후하게 보답하겠다고 합니다.`,
     a => `${a.who}: “${a.town}에서 ${a.monsterName} 때문에 골치가 크오. ${a.itemName}만 가져다주면 고맙겠소.”`
   ];
   const REQUEST_REMIND_TEMPLATES = [
-    a => `${a.who}: “${a.itemName}을(를) 구해 주기로 하셨지요.”`,
-    a => `${a.who}: “아직 ${a.itemName}을(를) 찾는 중이신가요? 기다리고 있겠습니다.”`,
-    a => `${a.who}: “${a.monsterName}에게서 ${a.itemName}을(를) 얻으시면 잊지 말고 들러 주세요.”`
+    a => `${a.who}: “${josa(a.itemName, '을/를')} 구해 주기로 하셨지요.”`,
+    a => `${a.who}: “아직 ${josa(a.itemName, '을/를')} 찾는 중이신가요? 기다리고 있겠습니다.”`,
+    a => `${a.who}: “${a.monsterName}에게서 ${josa(a.itemName, '을/를')} 얻으시면 잊지 말고 들러 주세요.”`
   ];
   const REQUEST_TURNIN_TEMPLATES = [
     (a, reward) => `${a.who}: “${a.itemName}! 드디어 받았습니다.” ${reward}`,
     (a, reward) => `${a.town} 광장에 소문이 퍼집니다 — ${a.who}의 의뢰를 해결했다고요. ${reward}`,
-    (a, reward) => `${a.who}: “${a.itemName}을(를) 살펴보니 틀림없군요. 약속대로 보답하겠습니다.” ${reward}`
+    (a, reward) => `${a.who}: “${josa(a.itemName, '을/를')} 살펴보니 틀림없군요. 약속대로 보답하겠습니다.” ${reward}`
   ];
   /* ===== 0.4.9 전리품 납품 의뢰(퀘스트) =====
    * 마을 광장 공고판에 현재 진행도에서 실제로 드롭되는 특정 전리품(monster.lootId)을 요구하는 의뢰를 건다.
@@ -1723,7 +1723,7 @@
           if (cur.rewardId && DATA.items[cur.rewardId]) {
             if (addItem(cur.rewardId)) rewardParts.push('장비 ' + DATA.items[cur.rewardId].name);
           }
-          const reward = '보상으로 ' + rewardParts.join(' · ') + '을(를) 받았습니다.';
+          const reward = '보상으로 ' + rewardParts.join(' · ') + ' 받았습니다.';
           render();
           const turnIn =
             REQUEST_TURNIN_TEMPLATES[townOrder(town) % REQUEST_TURNIN_TEMPLATES.length]({
@@ -1738,7 +1738,7 @@
         );
       } else
         log(
-          `요청한 ${itemName}을(를) ${need}개 중 ${owned}개만 가지고 있습니다. 해당 괴물이 나오는 필드를 찾아보세요.`
+          `요청한 ${josa(itemName, '을/를')} ${need}개 중 ${owned}개만 가지고 있습니다. 해당 괴물이 나오는 필드를 찾아보세요.`
         );
       button('의뢰를 거둬들인다', '진행 중인 납품 의뢰를 포기하고 새 의뢰를 받는다', () => {
         c.request = null;
@@ -1915,7 +1915,7 @@
             id = pool[Math.floor(Math.random() * pool.length)];
           d.event = 'monster';
           log(
-            '휴식 중 ' + W.monsters[id].name + '이(가) 습격했습니다. 회복하지 못한 채 전투가 시작됩니다.',
+            '휴식 중 ' + josa(W.monsters[id].name, '이/가') + ' 습격했습니다. 회복하지 못한 채 전투가 시작됩니다.',
             'system'
           );
           startCombat(
@@ -1931,7 +1931,7 @@
         game.mp += mp;
         render();
         showDungeonFloor(
-          '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 기력 ' + mp + '을(를) 회복했습니다.'
+          '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 기력 ' + mp + '를 회복했습니다.'
         );
       });
     if (d.betweenWaves) {
@@ -2032,8 +2032,8 @@
             gained = addItem(id);
           showDungeonFloor(
             '행운이 따라 꾸러미에서 ' +
-              (gained ? DATA.items[id]?.name || id : '물약 보관 한도에 걸린 물건') +
-              '을(를) 확인했습니다.'
+              josa(gained ? DATA.items[id]?.name || id : '물약 보관 한도에 걸린 물건', '을/를') +
+              ' 확인했습니다.'
           );
         } else
           showDungeonFloor(
@@ -2070,7 +2070,7 @@
         }
       );
       if (n === 5 && !d.bossDefeated)
-        button(d.name + '을(를) 나와 다음 필드로 건너간다', '마지막 층 탐험을 마치고 여정을 계속한다', () => {
+        button(josa(d.name, '을/를') + ' 나와 다음 필드로 건너간다', '마지막 층 탐험을 마치고 여정을 계속한다', () => {
           c.dungeon = null;
           advanceField();
         });
@@ -2163,8 +2163,8 @@
           ? ' 광장 소문대로 ' +
             field.rumor.monster +
             ' 흔적과 ' +
-            field.rumor.item +
-            '이(가) 이 근처에 있습니다.'
+            josa(field.rumor.item, '이/가') +
+            ' 이 근처에 있습니다.'
           : '')
     );
     if (game.startedJourney && !field.insight && Math.random() < 0.14)
@@ -2196,7 +2196,7 @@
           let reward = '노인은 고맙다는 말만 남기고 길을 떠났습니다. 보상은 없었습니다.';
           if (Math.random() < elderRewardChance) {
             const id = ['hpSmall', 'mpSmall', 'wildHerbs'][Math.floor(Math.random() * 3)];
-            if (addItem(id)) reward = '노인이 답례로 ' + (DATA.items[id]?.name || id) + '을(를) 건넸습니다.';
+            if (addItem(id)) reward = '노인이 답례로 ' + josa(DATA.items[id]?.name || id, '을/를') + ' 건넸습니다.';
             else reward = '노인이 답례를 건넸지만 물약 보관 한도에 걸렸습니다.';
           }
           field.specialEventResolved = true;
@@ -2217,7 +2217,7 @@
             gainXp(5 + o.region.level);
             const id = Math.random() < 0.5 ? 'hpSmall' : 'mpSmall';
             addItem(id);
-            showField(field, '전령이 감사 인사와 ' + DATA.items[id].name + '을(를) 건넸습니다.');
+            showField(field, '전령이 감사 인사와 ' + josa(DATA.items[id].name, '을/를') + ' 건넸습니다.');
           } else showField(field, '전령을 안전한 곳으로 옮겼지만 편지는 빗물에 젖어 읽을 수 없었습니다.');
         });
         button('위험을 피하고 지나간다', '전령에게 길을 알려주고 떠난다', () => {
@@ -2310,7 +2310,7 @@
           log(
             '휴식 중 ' +
               DATA.monsters[id].name +
-              '이(가) 습격해 왔습니다! 회복하지 못한 채 전투가 시작됩니다.',
+              '에게 습격당했습니다! 회복하지 못한 채 전투가 시작됩니다.',
             'system'
           );
           startCombat(id, '휴식 중 기습', 'field-rest');
@@ -2323,7 +2323,7 @@
         render();
         showField(
           field,
-          '몬스터를 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 기력 ' + mp + '을(를) 회복했습니다.'
+          '몬스터를 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 기력 ' + mp + '를 회복했습니다.'
         );
       });
       if (field.dungeonAvailable && !field.dungeonVisited)
@@ -3326,7 +3326,7 @@
       c.visitedFields++;
     }
     if (c.currentField?.rumor && !c.currentField.rumorUsed)
-      note = `광장 소문에 적힌 ${c.currentField.rumor.item}은(는) 이 필드에 남겨 두고 길을 이어갑니다.`;
+      note = `광장 소문에 적힌 ${josa(c.currentField.rumor.item, '은/는')} 이 필드에 남겨 두고 길을 이어갑니다.`;
     c.rumor = null;
     c.routeBase = null;
     c.forkOptions = null;
