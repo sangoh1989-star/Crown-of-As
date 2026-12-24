@@ -7717,3 +7717,202 @@ body.reduce-motion .game-layout .bottom-nav-btn {
     min-width: 0;
   }
 }
+
+/* ============================================================
+   0.4.8 — 장비 착용 비교 · 간략 로그 · 심안 · 세계지도 상태 · 이전 회차 기억
+   (0.4.4 고딕 다크 판타지 테마와 0.4.7 양피지 세계지도에 맞춘 색·위치)
+   ============================================================ */
+.inventory-compare-wrap {
+  display: block;
+}
+.inventory-compare {
+  display: block;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--v44-muted, #a6b1bf);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cmp-delta {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cmp-delta.up {
+  color: #a9d78f;
+}
+.cmp-delta.down {
+  color: #e2907c;
+}
+.combat-log-toggle {
+  flex: none;
+  margin-left: auto;
+  padding: 4px 9px;
+  font: 600 12px var(--sans);
+  color: #dfe7f0;
+  background: linear-gradient(180deg, rgba(34, 43, 56, 0.85), rgba(14, 18, 25, 0.9));
+  border: 1px solid rgba(214, 224, 236, 0.42);
+  border-radius: 2px;
+  cursor: pointer;
+}
+.combat-log-toggle:hover,
+.combat-log-toggle:focus-visible {
+  border-color: #f4f8fc;
+  color: #ffffff;
+  background: linear-gradient(180deg, rgba(54, 68, 88, 0.95), rgba(22, 29, 40, 0.95));
+}
+.combat-log-toggle.is-active {
+  background: linear-gradient(180deg, rgba(86, 100, 122, 0.95), rgba(28, 36, 50, 0.95));
+  border-color: #e8eef6;
+  color: #ffffff;
+}
+#combat-panel .choice-button.is-used {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ---------- 세계지도 진행 표시 (0.4.8 — 0.4.7 양피지 지도 위에 얹는다) ---------- */
+.map-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c3cbd8;
+}
+.map-status-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.map-status-item i {
+  font-style: normal;
+}
+.ms-dot {
+  color: #e9d8ab;
+}
+.ms-star {
+  color: #f0cf85;
+}
+.ms-diamond {
+  color: #9fd0c9;
+}
+.pm-town.is-visited .pm-dot {
+  border-color: #f0d88e;
+}
+.map-visited-ring {
+  position: absolute;
+  inset: 0;
+  border: 1.5px dashed rgba(240, 216, 142, 0.92);
+  border-radius: 50%;
+  transform: scale(1.28);
+  pointer-events: none;
+  filter: drop-shadow(0 0 4px rgba(240, 216, 142, 0.6));
+}
+.map-visited-tick {
+  position: absolute;
+  left: calc(100% - 4px);
+  top: -8px;
+  color: #f6e3a6;
+  font: 700 12px var(--sans);
+  line-height: 1;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 4px #000;
+  pointer-events: none;
+}
+.map-event-mark {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 1px);
+  transform: translateX(-50%);
+  color: #ffd978;
+  font: 700 14px var(--sans);
+  line-height: 1;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 6px rgba(240, 207, 133, 0.9);
+  pointer-events: none;
+}
+.pm-town.is-event-done .pm-dot {
+  border-color: #ffe9a8;
+  box-shadow:
+    0 0 0 2px rgba(255, 233, 168, 0.45),
+    0 0 12px rgba(240, 207, 133, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+.pm-town.is-event-done .pm-name {
+  border-color: rgba(255, 224, 160, 0.85);
+  color: #ffe9ae;
+}
+.pm-next-fork {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.pm-next-fork-mark {
+  color: #9fe0d8;
+  font-size: clamp(13px, 1.4vw, 18px);
+  line-height: 1;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 8px rgba(143, 208, 200, 0.95);
+}
+.pm-next-fork-name {
+  margin-top: 1px;
+  padding: 1px 6px;
+  border: 1px solid rgba(159, 224, 216, 0.65);
+  border-radius: 2px;
+  background: rgba(10, 20, 22, 0.88);
+  color: #d6f5ef;
+  font: 600 clamp(10px, 1vw, 12px) / 1.25 var(--sans);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+.map-kingdom-list li.visited {
+  color: #d9e3ef;
+}
+.map-kingdom-list li.visited::marker {
+  color: #e9d8ab;
+}
+.map-kingdom-list li.event-done {
+  color: #ffe09a;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .pm-next-fork-name {
+    display: none;
+  }
+  .map-visited-tick {
+    left: calc(100% - 3px);
+    top: -6px;
+    font-size: 10px;
+  }
+  .map-event-mark {
+    font-size: 12px;
+  }
+}
+
+/* ---------- 이전 회차의 기억 (첫 화면) ---------- */
+.hero-memory {
+  margin: 10px 0 2px;
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #e7edf4;
+  background: linear-gradient(180deg, rgba(24, 31, 40, 0.82), rgba(10, 14, 20, 0.88));
+  border: 1px solid rgba(214, 224, 236, 0.34);
+  border-left: 3px solid #dfe6ee;
+  border-radius: 2px;
+  word-break: keep-all;
+}
+.hero-memory .memory-mark {
+  margin-right: 4px;
+  color: #f0d88e;
+}
