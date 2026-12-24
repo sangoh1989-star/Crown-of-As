@@ -8998,12 +8998,25 @@ body:not(.is-playing) .prologue-card,
   text-shadow: 0 1px 2px rgba(30, 16, 4, 0.9);
 }
 
-/* ---------- 모바일: 가로 넘침 0 유지 ---------- */
+/* ---------- 모바일: 가로 넘침 0 유지, 두루마리와 선택지가 잘리지 않게 ---------- */
+@media (max-width: 899px) {
+  .game-layout .story-window {
+    max-height: none;
+    margin: 12px 0 14px;
+    padding: 18px 14px 12px;
+  }
+  .game-layout .story-feed {
+    max-height: 30vh;
+  }
+  .game-layout .story-window .story-choices {
+    max-height: none;
+    overflow: visible;
+  }
+}
 @media (max-width: 700px) {
   .game-layout .story-window {
     margin: 12px 0 14px;
-    padding: 18px 14px 12px;
-    max-height: min(38vh, 330px);
+    padding: 16px 12px 10px;
   }
   .game-layout .story-window::before,
   .game-layout .story-window::after {
