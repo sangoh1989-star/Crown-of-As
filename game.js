@@ -1544,7 +1544,8 @@ let combatStageTimer = null,
   combatBusy = false,
   combatSequenceToken = 0,
   combatSequenceTimers = [],
-  combatClassTimers = new Map();
+  combatClassTimers = new Map(),
+  combatHpHold = null;
 function combatEsc(value) {
   return String(value ?? '').replace(
     /[&<>"']/g,
@@ -1871,6 +1872,7 @@ function resetCombatAnimState() {
   combatSequenceToken++;
   for (const id of combatSequenceTimers) clearTimeout(id);
   combatSequenceTimers = [];
+  combatHpHold = null;
   clearStageAnimClasses();
   setCombatBusy(false);
 }
@@ -1899,6 +1901,7 @@ function startCombatSequence() {
     for (const id of combatSequenceTimers) clearTimeout(id);
     combatSequenceTimers = [];
     clearStageAnimClasses();
+    combatHpHold = null;
     setCombatBusy(false);
     fn?.();
   };
@@ -2000,7 +2003,7 @@ function renderCombatMeters() {
       const node = $(selector);
       if (node) node.style.width = `${Math.max(0, Math.min(100, value))}%`;
     };
-  set('#combat-player-hp-text', `${game.hp}/${game.maxHp}`);
+  set('#combat-player-hp-text', `${combatHpHold ?? game.hp}/${game.maxHp}`);
   set('#combat-player-mp-text', `${game.mp}/${game.maxMp}`);
   set(
     '#combat-enemy-text',
@@ -2008,14 +2011,15 @@ function renderCombatMeters() {
       ? `${combat.pack.filter(enemy => enemy.hp > 0).length}마리 남음 · ${Math.max(0, combat.hp)}/${combat.maxHp}`
       : `${Math.max(0, combat.hp)}/${combat.maxHp}`
   );
-  bar('#combat-player-hp', (game.hp / game.maxHp) * 100);
+  bar('#combat-player-hp', ((combatHpHold ?? game.hp) / game.maxHp) * 100);
   bar('#combat-player-mp', (game.mp / game.maxMp) * 100);
   bar('#combat-enemy-hp', (combat.hp / combat.maxHp) * 100);
   syncCombatStage();
 }
 function combatTurn(action) {
   if (!combat || combatBusy) return;
-  const c = combat,
+  const hpBeforeTurn = game.hp,
+    c = combat,
     enemyLevel = c.level || game.level;
   if (action === 'flee') {
     const baseChance =
@@ -2241,6 +2245,8 @@ function combatTurn(action) {
   }
 
   const seq = startCombatSequence();
+  /* 내 생명력 막대는 적 공격이 적중하는 순간에 줄어들도록, 그 전까지는 턴 시작 시점(회복분 포함)의 값을 보여 준다. */
+  combatHpHold = Math.min(game.maxHp, hpBeforeTurn + (regenHp || 0));
   const playerActionClass = {
     attack: 'is-attack',
     skill: 'is-skill',
@@ -2331,6 +2337,7 @@ function combatTurn(action) {
   seq.at(enemyBeatStart, () => setStageAnimClass('is-enemy-turn', 430));
   enemyHits.forEach((hit, i) => {
     seq.at(enemyImpactAt + i * 90, () => {
+      if (i === 0) combatHpHold = null;
       renderCombatMeters();
       render();
       if (hit.damage > 0) {

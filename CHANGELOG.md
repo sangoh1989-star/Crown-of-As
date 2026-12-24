@@ -25,9 +25,10 @@
 - `is-enemy-turn`: 몬스터 쪽 일러스트가 앞으로 크게 달려들듯 확대되며(`stage-enemy-lunge`), 주인공 쪽으로 세 갈래 발톱 자국(`.fx-claw`)이 그어진다. 무리 전투에서는 마릿수만큼 90ms 간격으로 연속 타격이 들어온다.
 - 플레이어 피격 `is-hit`: 전투 액자 전체가 좌우로 반동하며 흔들리고(`stage-frame-shake`), 일러스트가 왼쪽으로 움찔 물러나며(`stage-art-hurt`), 화면 가장자리에 진홍 비네트(`.fx-hit`)가 번진다.
 - 플레이어 쪽(왼쪽 24%)에서 `-N` / `방어 -N` 숫자가 떠오르고, 내 생명력·기력 막대(`.combat-player-vitals.is-hurt`)가 흔들리며 붉게 번쩍인다. 회피 시 `is-evade`와 “회피” 숫자, 푸른 막대 광채.
+- 내 생명력 막대는 계산 직후에 먼저 줄지 않고, 적 공격이 적중하는 비트에서 줄어든다(`combatHpHold`로 피격 전까지 직전 값을 표시).
 
 **캐시 버스팅·문서**
-- `index.html` `?v=` 갱신: `style.css` 26→28, `game.js` 33→35 (`world-content.js` 19, `campaign.js` 26, `story-events.js` 5는 변경 없음). `V43_APP_VERSION = '0.4.6'`.
+- `index.html` `?v=` 갱신: `style.css` 26→28, `game.js` 33→36 (`world-content.js` 19, `campaign.js` 26, `story-events.js` 5는 변경 없음). `V43_APP_VERSION = '0.4.6'`.
 - `README.md`에 0.4.6 항목을 추가했다.
 
 **이펙트 정렬 (`updateCombatStageArtBox`)**
