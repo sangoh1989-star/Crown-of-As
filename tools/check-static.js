@@ -179,6 +179,23 @@ if (heroSlot && heroW && artL && Number(heroSlot[1]) + Number(heroW[1]) <= Numbe
   ok('전투 화면 좌우 슬롯 분리(주인공 오른쪽 끝 ≤ 몬스터 왼쪽 시작)', `${heroSlot[1]}+${heroW[1]} ≤ ${artL[1]}`);
 else fail('전투 화면 슬롯 겹침 가능', 'CSS --hero-l/--hero-w/--art-l 확인');
 
+console.log('6) 0.5.4 구조 확인');
+const parchmentFile = path.join(ROOT, 'assets', 'ui', 'dark_parchment.jpg');
+if (fs.existsSync(parchmentFile) && css.includes("url('assets/ui/dark_parchment.jpg')"))
+  ok('어두운 양피지 질감 텍스처 연결', 'assets/ui/dark_parchment.jpg');
+else fail('어두운 양피지 텍스처 누락', 'assets/ui/dark_parchment.jpg 또는 CSS 상대 경로');
+if (css.includes('grid-template-columns: minmax(0, min(1480px, 100%))'))
+  ok('서사·선택지 컬럼 확장', '최대 1480px (0.5.3: 900px)');
+else fail('서사·선택지 컬럼 확장 CSS 누락');
+if (css.includes('min-height: 220px;') && css.includes('min-height: 96px;'))
+  ok('서사 창·서사 본문 세로 여유 확보(max-height 해제)');
+else fail('서사 창 세로 확장 CSS 누락');
+if (gameJs.includes("const COMBAT_ART_VER = '0.5.4'") && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
+  ok('전투 일러스트 캐시 버스팅(?v=0.5.4)');
+else fail('전투 일러스트 캐시 버스팅 누락');
+if (css.includes('"}') || css.includes("}, {")) fail('CSS 깨진 구문 의심', 'gap: 10px;" 형태');
+else ok('CSS 깨진 구문 없음');
+
 if (notes.length) {
   console.log('\n참고:');
   notes.forEach(n => console.log('  - ' + n));
