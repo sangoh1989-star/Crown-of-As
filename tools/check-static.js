@@ -231,9 +231,11 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.10'") && pkg.version === '0.5.10')
-  ok('버전 0.5.10', `package.json ${pkg.version}`);
-else fail('버전 0.5.10 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.11'") && pkg.version === '0.5.11')
+  ok('버전 0.5.11', `package.json ${pkg.version}`);
+else fail('버전 0.5.11 미반영', `package.json ${pkg.version}`);
+if (pkg.version === '0.5.11' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
+else notes.push('전투 일러스트 캐시 버전을 확인하세요.');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -257,18 +259,28 @@ const designDoc056 = ['### 0.5.6 — 전투 화면 세로 확장'];
 if (designDoc056.every(k => designDoc.includes(k))) ok('설계서 0.5.6 절');
 else fail('설계서 0.5.6 절 누락');
 
-console.log('9) 0.5.7 장면 액자(앤티크 브론즈 프레임) 확인');
+console.log('9) 0.5.7 장면 액자 → 0.5.11 상단 풀블리드 비주얼 확인');
 const sceneFrameBlock = (css.match(/\/\* ---------- 장면 액자 \(0\.5\.7[\s\S]*?\/\* ---------- 서사 컬럼/) || [''])[0];
-if (!sceneFrameBlock) fail('0.5.7 장면 액자 CSS 블록 누락');
+if (!sceneFrameBlock) fail('장면 액자 CSS 블록 누락');
 else {
   const staleWhite = /#f4f1e8|#dcd7c9|#b6b09f|clip-path:\s*polygon\(2\.20%/.test(sceneFrameBlock);
   if (!staleWhite) ok('찢긴 흰 종이 테두리(scene-frame-edge 폴리곤·밝은 종이 그라디언트) 제거');
   else fail('옛 흰 종이 테두리 CSS 잔존');
-  const frameKeys = ['border: 1px solid #8a6a3a', 'linear-gradient(155deg, #7a5a2e', 'box-shadow:\n    0 0 0 1px rgba(6, 4, 2, 0.92)', 'inset 0 0 34px 6px rgba(3, 5, 8, 0.62)', 'object-fit: cover', 'width: calc(100% - 12px)'];
-  const missingFrame = frameKeys.filter(k => !sceneFrameBlock.includes(k));
-  if (!missingFrame.length) ok('앤티크 브론즈 액자·안쪽 베벨 비네트·이미지 풀블리드(cover)');
-  else fail('0.5.7 장면 액자 CSS 누락', missingFrame.join(' | '));
 }
+const v0511FrameKeys = [
+  '.game-layout .scene-frame,',
+  'flex: 1 1 0;',
+  'min-height: 0;',
+  '.game-layout .scene-frame img {',
+  '.game-layout .scene-location {',
+  'font-family: var(--font-heading) !important;'
+];
+if (css.indexOf('0.5.11 — CK3형') > 0) {
+  const v0511Frame = css.slice(css.indexOf('0.5.11 — CK3형'));
+  const missingFrame = v0511FrameKeys.filter(k => !v0511Frame.includes(k));
+  if (!missingFrame.length) ok('0.5.11 장면 프레임(상단 최대 영역 flex·풀블리드 cover·Hankc 지역명)');
+  else fail('0.5.11 장면 프레임 CSS 누락', missingFrame.join(' | '));
+} else fail('0.5.11 CSS 레이어 없음');
 if (gameJs.includes('`${V43_SCENES[key]}?v=${V43_APP_VERSION}`')) ok('장면 일러스트 캐시 버스팅(?v=앱 버전)');
 else fail('장면 일러스트 ?v= 캐시 버스팅 누락');
 if (html.includes('id="scene-frame-img" src="assets/scenes/hero_ruins.jpg?v=0.5.7"')) ok('index.html 초기 장면 이미지 ?v=0.5.7');
@@ -282,23 +294,20 @@ const v058Css = css.slice(css.indexOf('0.5.8 — A안'));
 if (v058Css.length > 0) ok('0.5.8 CSS 레이어 존재');
 else fail('0.5.8 CSS 레이어 누락');
 for (const [file, key] of [
-  ['assets/ui/obsidian_stone.jpg', "url('assets/ui/obsidian_stone.jpg')"],
-  ['assets/ui/dark_leather.jpg', "url('assets/ui/dark_leather.jpg')"]
+  ['assets/ui/cold_stone.jpg', "url('assets/ui/cold_stone.jpg')"],
+  ['assets/ui/cold_leather.jpg', "url('assets/ui/cold_leather.jpg')"],
+  ['assets/ui/cold_slate.jpg', "url('assets/ui/cold_slate.jpg')"]
 ]) {
-  if (fs.existsSync(path.join(ROOT, file)) && v058Css.includes(key)) ok(`0.5.8 재질 텍스처 연결 — ${file}`);
-  else fail('0.5.8 재질 텍스처 누락', file);
+  if (fs.existsSync(path.join(ROOT, file)) && v058Css.includes(key)) ok(`0.5.11 콜드 재질 텍스처 연결 — ${file}`);
+  else fail('콜드 재질 텍스처 누락', file);
 }
 const v058Keys = [
-  '--ui-bronze: #8c6b3b;',
-  '--ui-bronze-bright: #e2b866;',
-  '--ui-ivory: #f2e6cf;',
-  '--ui-crimson: #8d231b;',
-  'border-radius: 50%;\n  background: radial-gradient(circle at 35% 30%, #a83226 0%, var(--ui-crimson) 52%, var(--ui-crimson-deep) 100%);',
   '.overlay-tab.is-active {',
   '.overlay .bag-pane .inventory-item::before {',
   '.overlay .bag-pane .inventory-item[data-category=',
   "content: '⚔';",
-  'data-category'
+  'data-category',
+  '.overlay-frame::after'
 ];
 const missingV058 = v058Keys.filter(k => !v058Css.includes(k));
 if (!missingV058.length) ok('A안 구조(흑철·브론즈·가죽 카드·크림슨 왁스 인장·활성 탭·카테고리 아이콘)');
@@ -308,17 +317,13 @@ if (v058Css.includes('url("data:image/svg+xml') && v058Css.includes('.overlay-fr
 else fail('0.5.8 모서리 필리그리 브래킷 누락');
 if (gameJs.includes('row.dataset.category = category;')) ok('인벤토리 카테고리 데이터 속성(아이콘 색상 포인트)');
 else fail('인벤토리 data-category 누락');
-const fontLink = /rel="stylesheet"\s+href="https:\/\/fonts\.googleapis\.com\/css2\?[^"]*Cinzel[^"]*Gowun\+Batang[^"]*Noto\+Serif\+KR[^"]*display=swap/.test(html);
-if (fontLink) ok('index.html Google Fonts <link>(Cinzel · Noto Serif KR · Gowun Batang · display=swap)');
-else fail('index.html Google Fonts <link> 누락');
-if (!css.includes('@import')) ok('style.css 외부 @import 제거(폰트는 index.html link로 통일)');
+const fontLink = /rel="stylesheet"\s+href="https:\/\/cdn\.jsdelivr\.net\/gh\/orioncactus\/pretendard@v1\.3\.9\/dist\/web\/variable\/pretendardvariable-dynamic-subset\.min\.css"/.test(html);
+if (fontLink) ok('index.html Pretendard Variable <link>(jsDelivr)');
+else fail('index.html Pretendard <link> 누락');
+if (!/fonts\.googleapis\.com/.test(html)) ok('index.html 옛 Google Fonts(Cinzel·Gowun Batang·Noto Serif KR) <link> 제거');
+else fail('index.html에 옛 Google Fonts <link> 잔존');
+if (!css.includes('@import')) ok('style.css 외부 @import 제거(@font-face로 직접 로드)');
 else notes.push('style.css에 @import가 남아 있습니다.');
-const fontStackOk =
-  /--display: 'Cinzel', 'Noto Serif KR', 'Gowun Batang'[\s\S]*?serif;/.test(v058Css) &&
-  /--serif: 'Gowun Batang', 'Noto Serif KR', 'Nanum Myeongjo', 'Batang'[\s\S]*?serif;/.test(v058Css) &&
-  /--sans: 'Noto Serif KR', 'Gowun Batang', 'Nanum Myeongjo', 'Batang'[\s\S]*?serif;/.test(v058Css);
-if (fontStackOk) ok('명조 폴백 체인(--display · --serif · --sans · --v44-serif, 고딕 폴백 없음)');
-else fail('0.5.8 폰트 폴백 체인 누락');
 if (/0\.5\.8/.test(gameJs) && /## 0\.5\.8/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')))
   ok('CHANGELOG 0.5.8 항목');
 else fail('CHANGELOG 0.5.8 항목 누락');
@@ -403,13 +408,104 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=49', 'game.js?v=51'];
+const v0510Cache = ['style.css?v=50', 'game.js?v=52'];
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
-if (!missingV0510Cache.length) ok('0.5.10 캐시 버스팅(style 49 · game 51)');
-else fail('0.5.10 캐시 버스팅 누락', missingV0510Cache.join(' | '));
+if (!missingV0510Cache.length) ok('0.5.11 캐시 버스팅(style 50 · game 52)');
+else fail('0.5.11 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
 if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
+
+console.log('13) 0.5.11 CK3형 3단 레이아웃 · 콜드 애쉬 팔레트 · 3단 폰트 · 숫자키 확인');
+const v0511 = css.slice(css.indexOf('0.5.11 — CK3형'));
+if (v0511.length > 0) ok('0.5.11 CSS 레이어 존재');
+else fail('0.5.11 CSS 레이어 누락');
+const paletteKeys = [
+  '--ash-900: #0c0e12;',
+  '--ash-850: #13161b;',
+  '--ash-800: #1a1e24;',
+  '--ash-700: #222730;',
+  '--steel-700: #3e4550;',
+  '--steel-600: #5c6572;',
+  '--steel-400: #848f9c;',
+  '--bone-100: #e6e8ec;',
+  '--ash-txt: #98a0ac;',
+  '--blood: #8c2626;',
+  '--blood-hi: #b03a3a;',
+  '--wax: #7a1e1e;',
+  '--mana: #345d85;'
+];
+const missingPalette = paletteKeys.filter(k => !v0511.includes(k));
+if (!missingPalette.length) ok('콜드 애쉬 팔레트 토큰(배경·건메탈 테두리·본화이트·딥 크림슨·마나 블루)');
+else fail('0.5.11 팔레트 토큰 누락', missingPalette.join(' | '));
+const warmLeft = /#8c6b3b|#e2b866|#b68e4f|#f2e6cf|#b8a17d|#a9743a|#d9b46a/i.test(css);
+if (!warmLeft) ok('황토·금빛·브론즈 웜톤 색상값 제거(노란기 0%)');
+else fail('웜톤 색상값 잔존');
+const fontFaces = ['@font-face', "font-family: 'Hankc';", 'Hankc.woff2', "font-family: 'MaruBuri';", 'MaruBuri-Regular.woff2', '--font-heading:', "--font-ui: 'Pretendard Variable', 'Pretendard'"];
+const missingFonts = fontFaces.filter(k => !v0511.includes(k));
+if (!missingFonts.length) ok('3단 폰트 @font-face(한겨레결체 Hankc · MaruBuri · Pretendard Variable)');
+else fail('3단 폰트 정의 누락', missingFonts.join(' | '));
+const headingSelectors = ['.overlay-head h2,', '.overlay .block-title,', '.overlay-tab,', '.overlay .gear-item,', '.overlay .inventory-name,', '.game-layout .story-top h1,'];
+const headingOk = headingSelectors.every(k => v0511.includes(k)) && /font-family: var\(--font-heading\) !important;[\s\S]{0,80}font-weight: 400 !important;/.test(v0511);
+if (headingOk) ok('제목·섹션 소제목·모달 탭·카드명 = Hankc 400(가짜 굵기 없음)');
+else fail('Hankc 제목 폰트 규칙 누락');
+const narrativeOk = v0511.includes('.game-layout .story-feed,') && v0511.includes('font-family: var(--font-title) !important;');
+if (narrativeOk) ok('서사 대사·이야기·전투 로그 = MaruBuri');
+else fail('MaruBuri 서사 폰트 규칙 누락');
+const layoutKeys = [
+  "grid-template-areas:\n      'visual'\n      'story'\n      'dock';",
+  "grid-template-areas:\n      'visual'\n      'story'\n      'choices'\n      'dock';",
+  '.game-layout .frame-stack {',
+  '.game-layout .combat-strip {',
+  '.game-layout .combat-choices-slot .choices {',
+  'grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));',
+  '.game-layout .dock-bar {',
+  '.game-layout .dock-bar .compact-gauges {',
+  '.game-layout .dock-bar .bottom-nav {',
+  'justify-content: space-between;',
+  '.game-layout .cgauge.hp .cgauge-track i {',
+  'background: linear-gradient(180deg, #b03a3a 0%, #8c2626 45%, #6e1a1a 100%);',
+  '.game-layout .cgauge.mp .cgauge-track i {',
+  'background: linear-gradient(180deg, #4c7db0 0%, #345d85 45%, #1e3b57 100%);'
+];
+const missingLayout = layoutKeys.filter(k => !v0511.includes(k));
+if (!missingLayout.length) ok('CK3형 3단 레이아웃(visual→story/choices→dock) · HP/MP 딥 크림슨·마나 블루 바');
+else fail('0.5.11 레이아웃 CSS 누락', missingLayout.join(' | '));
+const dockBlock = (html.match(/<footer class="dock-bar"[\s\S]*?<\/footer>/) || [''])[0];
+const gaugeAt = dockBlock.indexOf('class="compact-gauges"'), navAt = dockBlock.indexOf('class="bottom-nav"');
+if (gaugeAt >= 0 && navAt > gaugeAt) ok('하단 독 왼쪽 = HP/MP 게이지, 오른쪽 = 아이콘 독(DOM 순서)');
+else fail('하단 독 좌우 순서 오류', 'dock-bar 안 compact-gauges가 bottom-nav보다 먼저여야 함');
+const navBtnCount = (dockBlock.match(/class="bottom-nav-btn"/g) || []).length;
+const navSvgs = (dockBlock.match(/<svg /g) || []).length;
+if (navBtnCount === 6 && navSvgs === 6) ok('하단 아이콘 독 6타일(상태·장비·인벤토리·퀘스트·지도·도감) + 라인 SVG');
+else fail('하단 아이콘 독 구성 이상', `버튼 ${navBtnCount} · SVG ${navSvgs}`);
+if (html.includes('id="combat-strip"') && html.includes('id="combat-choices-slot"')) ok('전투 정보 스트립·전투 선택지 슬롯 존재');
+else fail('전투 스트립/선택지 슬롯 누락');
+const layoutOrder = ['class="frame-stack"', 'class="story-column"', 'id="combat-choices-slot"', 'class="dock-bar"'].every((k, i, arr) => i === 0 || html.indexOf(arr[i - 1]) < html.indexOf(k));
+if (layoutOrder) ok('게임 화면 DOM 순서: 비주얼 → 서사 → 전투 선택지 → 하단 독');
+else fail('게임 화면 DOM 순서 확인 실패');
+const ashFrame = path.join(ROOT, 'assets', 'ui', 'illust_frame_ash.png');
+if (fs.existsSync(ashFrame) && v0511.includes("border-image: url('assets/ui/illust_frame_ash.png') 32 / 9px / 0 stretch;")) ok('전투 일러스트 9px 액자 = 콜드 강철 톤(illust_frame_ash.png)');
+else fail('전투 일러스트 콜드 액자 누락');
+const combatKeyGuard = ["event.repeat", "isContentEditable", "combat-active", "num > 4", "if (!/^[1-9]$/.test(event.key)) return;"];
+const missingGuard = combatKeyGuard.filter(k => !gameJs.includes(k));
+if (!missingGuard.length) ok('숫자키 단축(전투 1~4 · 필드 1~9) + 안전 가드(repeat·수정키·입력필드·모달)');
+else fail('숫자키 안전 가드 누락', missingGuard.join(' | '));
+const guardCount = (gameJs.match(/document\.addEventListener\('keydown'/g) || []).length;
+if (guardCount === 2) ok('keydown 핸들러 2개(숫자 선택 통합 1 + Esc 닫기 1)');
+else notes.push(`keydown 핸들러 ${guardCount}개 — 중복 여부 확인`);
+for (const k of ['#combat-choices-slot', '#combat-strip', '#combat-choices']) {
+  if (gameJs.includes(k)) ok(`전투 레이아웃 JS 연결 ${k}`);
+  else fail('0.5.11 JS 연결 누락', k);
+}
+const docsV0511 = [
+  [/## 0\.5\.11/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.11/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.11 —/, '설계서.md', designDoc]
+];
+const missingDocs = docsV0511.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs.length) ok('CHANGELOG·README·설계서 0.5.11 항목');
+else fail('0.5.11 문서 항목 누락', missingDocs.join(', '));
 
 if (notes.length) {
   console.log('\n참고:');
