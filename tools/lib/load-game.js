@@ -376,7 +376,7 @@ function createStorage() {
 
 function loadGame() {
   const doc = createDocument();
-  // index.html의 정적 요소(#story-feed, #choices, #combat-panel 등)를 id/class 수준으로 먼저 등록한다.
+  // index.html의 정적 요소(#story-feed, #story-choices, #combat-panel 등)를 id/class 수준으로 먼저 등록한다.
   parseHtmlInto(doc.body, fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), doc);
   const storage = createStorage();
   const sandbox = {
@@ -455,6 +455,9 @@ function loadGame() {
     readEndingChronicle, recordEndingSeen, endingMemorySummary, updateEndingMemoryUI,
     upgradeSavedCharacter, writeSave, writeSaveSlot, readSave, loadSavedGame, loadSlot,
     autoSave, listSaves, saveCurrentGame, exportSave, reset, drawSetup, updateLoadButton,
+    deleteSaveSlot, importSaveText, keyForSlot, migrateLegacySave, pluralMonsterName, josa,
+    monsterGradeDropOf, monsterDropChance, monsterDropContextMultiplier, MONSTER_GRADE_DROP, DROP_GRADE_TABLE,
+    v44FieldScene, v44TerrainClassOf, FIELD_SCENE_RULES, V43_SCENES,
     characterArtFile, characterArtSrc, characterArtFiles, updateCreationShowcase,
     syncEquipmentVitals, derivedStats, totalStat, accuracyVs, monsterStatsForLevel, xpForLevel,
     tierForLevel, adaptiveScale, referencePower, combatPower, referenceGame, withGame,
@@ -479,19 +482,21 @@ function loadGame() {
 }
 
 /* ---- 테스트 도우미 ---- */
-function choiceButtons(doc, rootSel = '#choices') {
+function choiceButtons(doc, rootSel = '#story-choices') {
   const root = doc.querySelector(rootSel);
   if (!root) return [];
-  return root.children.filter(c => c.classList.contains('choice-button'));
+  return root.children.filter(
+    c => c.classList.contains('story-choice-line') || c.classList.contains('choice-button')
+  );
 }
-function findChoice(doc, text, rootSel = '#choices') {
+function findChoice(doc, text, rootSel = '#story-choices') {
   return (
     choiceButtons(doc, rootSel).find(
       c => c.innerHTML.includes(text) || c.textContent.includes(text)
     ) || null
   );
 }
-function clickChoice(doc, text, rootSel = '#choices') {
+function clickChoice(doc, text, rootSel = '#story-choices') {
   const btn = findChoice(doc, text, rootSel);
   if (!btn) {
     const labels = choiceButtons(doc, rootSel)
@@ -502,7 +507,7 @@ function clickChoice(doc, text, rootSel = '#choices') {
   btn.click();
   return btn;
 }
-function choiceLabels(doc, rootSel = '#choices') {
+function choiceLabels(doc, rootSel = '#story-choices') {
   return choiceButtons(doc, rootSel).map(c =>
     c.innerHTML.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
   );

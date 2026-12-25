@@ -109,17 +109,18 @@
   }
   function clear() {
     $('#story-feed').replaceChildren();
-    $('#choices').replaceChildren();
+    $('#story-choices').replaceChildren();
   }
   function button(label, sub, fn, opts = {}) {
-    const b = el('button', 'choice-button' + (opts.disabled ? ' is-disabled' : ''));
-    b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${label}</strong><small>${sub || ''}</small></span>`;
+    const b = el('button', 'story-choice-line' + (opts.disabled ? ' is-disabled' : ''));
+    b.type = 'button';
+    b.innerHTML = `<span class="sc-num">✧</span><span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>`;
     if (opts.disabled) {
       b.disabled = true;
       b.setAttribute('aria-disabled', 'true');
       b.onclick = () => {};
     } else b.onclick = fn;
-    $('#choices').append(b);
+    $('#story-choices').append(b);
   }
   function npcFor(town, offset) {
     const i = Math.max(
@@ -530,7 +531,7 @@
     });
     button(
       '저장 슬롯 관리 · 저장·불러오기·내보내기',
-      '수동 슬롯 3개 + 자동 저장 1개 · 슬롯을 골라 저장하거나 불러오고 JSON으로 내보낸다',
+      '저장 슬롯 1개 · 자동 저장도 같은 슬롯에 저장되고, JSON으로 내보낼 수 있다',
       () => showSaveSlots(town)
     );
     button('주인과 이야기한다', '최근 길을 오간 손님들의 소식', () => {
@@ -546,30 +547,29 @@
     game.location = `${town.name} · 은촛불 여관`;
     clear();
     $('#story-title').textContent = '여관 · 저장 슬롯';
-    $('#location-kicker').textContent = `${town.name} · 수동 슬롯 3개 + 자동 저장 1개`;
+    $('#location-kicker').textContent = `${town.name} · 저장 슬롯 1개`;
     render();
     log(
-      '여관 주인이 낡은 장부를 펼칩니다. 수동 저장 슬롯 세 곳과 자동 저장 한 곳 중에서 고르세요. 저장·불러오기·내보내기를 모두 여기서 할 수 있습니다.'
+      '여관 주인이 낡은 장부를 펼칩니다. 여정은 하나의 저장 슬롯에만 저장됩니다. 마을이나 갈림길에 서면 자동으로도 저장되며, 저장·불러오기·내보내기는 모두 이 슬롯 하나에서 합니다.'
     );
     if (note) log(note, 'system');
     for (const slot of saves) {
       const meta = slot.exists
         ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''} · ${format(slot.savedAt)}`
         : '아직 저장된 게임이 없습니다';
-      if (!slot.auto)
-        button(
-          `${slot.label}${slot.exists ? '에 덮어쓰기 저장' : '에 저장'}`,
-          meta,
-          () => {
-            const ok = window.CROWN_SAVES?.writeSlot?.(slot.id);
-            showSaveSlots(
-              town,
-              ok
-                ? `${slot.label}에 여정을 저장했습니다. 이 화면에서 불러오기와 내보내기도 할 수 있습니다.`
-                : '저장에 실패했습니다. 브라우저의 저장 공간을 확인해 주세요.'
-            );
-          }
-        );
+      button(
+        `${slot.label}${slot.exists ? '에 덮어쓰기 저장' : '에 저장'}`,
+        meta,
+        () => {
+          const ok = window.CROWN_SAVES?.writeSlot?.(slot.id);
+          showSaveSlots(
+            town,
+            ok
+              ? `${slot.label}에 여정을 저장했습니다. 이 화면에서 불러오기와 내보내기도 할 수 있습니다.`
+              : '저장에 실패했습니다. 브라우저의 저장 공간을 확인해 주세요.'
+          );
+        }
+      );
       if (slot.exists) {
         button(`${slot.label} 불러오기`, `이 슬롯에서 이어 간다 · ${meta}`, () => {
           window.CROWN_SAVES?.loadSlot?.(slot.id);
@@ -2075,7 +2075,7 @@
           advanceField();
         });
     }
-    if (!$('#choices').children.length) {
+    if (!$('#story-choices').children.length) {
       if (d.encounters < d.encounterTarget) {
         button(
           n + '층 탐험을 계속한다',
@@ -2350,7 +2350,7 @@
   // 필드마다 한 번 직접 열어 괴물의 약점·매복/추적/조사 보정과 다가올 지형 사건의 판정을 미리 본다.
   function previewFieldEvent(terrainClass) {
     const c = ensureCampaign(),
-      pool = TERRAIN_EVENT_POOLS[terrainClass] || TERRAIN_EVENT_POOLS.other,
+      pool = terrainEventPool(terrainClass),
       recent = c.recentFieldEvents || [],
       available = pool.filter(e => !recent.includes(e.id));
     return (available.length ? available : pool)[0] || null;
@@ -3145,22 +3145,73 @@
     ]
   };
   function terrainClassOf(field) {
-    const known = ['water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin'];
+    const known = [
+      'water',
+      'marsh',
+      'forest',
+      'plain',
+      'hill',
+      'mountain',
+      'ravine',
+      'road',
+      'ruin',
+      'desert',
+      'rock',
+      'snow',
+      'volcano',
+      'cave',
+      'mine',
+      'underground',
+      'crypt',
+      'graveyard',
+      'coast',
+      'lake'
+    ];
     if (known.includes(field.terrainClass)) return field.terrainClass;
     const t = field.terrain || '';
+    if (/사막|모래벌|모래언덕|오아시스|마른 강바닥/.test(t)) return 'desert';
+    if (/설산|설원|만년설|빙하|눈사태|얼음 협곡|눈 덮인/.test(t)) return 'snow';
+    if (/화산|용암|분화구|화덕 비탈/.test(t)) return 'volcano';
+    if (/광산|폐광|채석장/.test(t)) return 'mine';
+    if (/왕릉|납골당|지하묘|수몰전당/.test(t)) return 'crypt';
+    if (/공동묘지|묘지/.test(t)) return 'graveyard';
+    if (/지하/.test(t)) return 'underground';
+    if (/동굴|뿌리굴|룬굴|용혈|봉인굴|화산굴/.test(t)) return 'cave';
+    if (/돌산|바위산|암산|화강암|암벽|바위|채석|돌봉/.test(t)) return 'rock';
     if (/숲|수림|고목|덤불|낙엽|솔숲/.test(t)) return 'forest';
     if (/늪|습지|소택|갈대|삼각주|갯벌/.test(t)) return 'marsh';
     if (/골|협곡|계곡|골짜기/.test(t)) return 'ravine';
-    if (/산|봉|고개|능선|암벽|절벽|비탈|분화구|화덕/.test(t)) return 'mountain';
+    if (/산|봉|고개|능선|비탈|낭떠러지/.test(t)) return 'mountain';
     if (/언덕|둑|제방/.test(t)) return 'hill';
     if (/길|다리|삼거리|장터/.test(t)) return 'road';
     if (/들|평원|평지|밭|벌|둔치/.test(t)) return 'plain';
     if (/물|여울|호반|개울|폭포|저수지|포구|수로|샘|못|연못|나루/.test(t)) return 'water';
     return 'other';
   }
+  /* 새 지형 분류(사막·돌산·설산·동굴 등)는 필드 일러스트를 고르는 데 쓰고, 사건은 가장 가까운 기존 사건 묶음으로 연다. */
+  const TERRAIN_EVENT_ALIAS = {
+    desert: 'plain',
+    rock: 'mountain',
+    snow: 'mountain',
+    volcano: 'mountain',
+    cave: 'other',
+    mine: 'other',
+    underground: 'other',
+    crypt: 'ruin',
+    graveyard: 'ruin',
+    coast: 'water',
+    lake: 'water'
+  };
+  function terrainEventPool(terrainClass) {
+    return (
+      TERRAIN_EVENT_POOLS[terrainClass] ||
+      TERRAIN_EVENT_POOLS[TERRAIN_EVENT_ALIAS[terrainClass]] ||
+      TERRAIN_EVENT_POOLS.other
+    );
+  }
   function pickFieldEvent(terrainClass, preferredId = null) {
     const c = ensureCampaign(),
-      pool = TERRAIN_EVENT_POOLS[terrainClass] || TERRAIN_EVENT_POOLS.other,
+      pool = terrainEventPool(terrainClass),
       recent = c.recentFieldEvents || [];
     let available = pool.filter(e => !recent.includes(e.id));
     if (!available.length) {
@@ -3404,7 +3455,7 @@
     baseStartCombat(id, label, after, opening);
     if (!combat) return;
     if (field?.insight) combat.insightEdge = true;
-    if (field) $('#choices').replaceChildren();
+    if (field) $('#story-choices').replaceChildren();
     if (m.description) $('#combat-panel').append(el('p', 'monster-lore', m.description));
     if (field?.rumor)
       $('#combat-panel').append(
@@ -3459,19 +3510,21 @@
       combat.loot = members[0].loot;
       // 매복 선제 피해·추적 전리품 보너스가 무리 구성원에게도 그대로 이어지게 한다
       for (const enemy of members) enemy.trackBonus = combat.trackBonus;
-      combat.name = '괴물 무리';
+      // 0.5.3 — 복수형은 '~ 무리'로 표기한다(예: 사나운 늑대 무리). 원본 이름·일러스트 매칭용 name은 그대로 둔다.
+      combat.packName = pluralMonsterName(m?.name || combat.name);
+      combat.name = combat.packName;
       const heading = $('#combat-panel .combat-head strong');
-      if (heading) heading.textContent = '⚔ ' + label + ' · ' + count + '마리 동시 출현';
+      if (heading) heading.textContent = '⚔ ' + label + ' · ' + combat.packName + ' ' + count + '마리';
       const enemyLabel = $('#combat-panel .combat-enemy-meter .combat-meter-label span');
-      if (enemyLabel) enemyLabel.textContent = '남은 괴물 무리';
+      if (enemyLabel) enemyLabel.textContent = combat.packName;
       $('#combat-panel').append(
-        el('p', 'monster-lore', '동시 출현 · ' + members.map(enemy => enemy.name).join(' · '))
+        el('p', 'monster-lore', combat.packName + ' · 동시 출현 · ' + members.map(enemy => enemy.name).join(' · '))
       );
       const topMember = [combat, ...members].reduce((best, enemy) =>
         (enemy.tier || 0) > (best.tier || 0) ? enemy : best
       );
       $('#combat-enemy-meta').innerHTML =
-        `${monsterGradeBadgeHtml(topMember)} Lv ${combat.level} · 공격 ${combat.attack} · 방어 ${combat.defense} · 무리 ${count}마리`;
+        `${monsterGradeBadgeHtml(topMember)} ${combatEsc(combat.packName)} · Lv ${combat.level} · 공격 ${combat.attack} · 방어 ${combat.defense} · ${count}마리`;
       const preview = $('#attack-preview');
       if (preview) {
         const p = attackPreview();
@@ -3543,15 +3596,10 @@
       field.rumorUsed = true;
     }
     const region = game.campaign?.currentRegion;
-    if (
-      region &&
-      Math.random() <
-        0.055 *
-          (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) *
-          (monster.scale || 1)
-    ) {
-      // 0.5.0 — 몬스터 등급 × 레벨 구간 확률표로 장비 등급을 정한다.
-      const id = rollEquipDropId(monster);
+    if (region && Math.random() < monsterDropChance(monster, 'fieldEquip')) {
+      // 0.5.0 — 몬스터 등급 × 레벨 구간 확률표로 장비 등급을 정한다. 0.5.3부터 등급별 확률·상승확률을 쓴다.
+      const id0 = rollEquipDropId(monster),
+        id = id0 ? bumpTier(id0, monsterGradeDropOf(monster).bump) : null;
       if (id && addItem(id)) names.push(DATA.items[id].name);
     }
     if (monster.isBoss && Math.random() < 0.15)

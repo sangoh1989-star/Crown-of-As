@@ -150,12 +150,34 @@ for (const key of [
   'crown-of-ash-endings-v1',
   'crown-of-ash-compact-log'
 ]) {
+  // crown-of-ash-autosave-v1은 0.5.3부터 옛 자동 저장을 슬롯 1로 옮기는 레거시 키로만 남긴다.
   const all = gameJs + campaignJs;
   if (all.includes(key)) ok(`저장 키 ${key}`);
   else notes.push(`저장 키 언급 없음: ${key}`);
 }
 const versions = [...html.matchAll(/\?v=(\d+)/g)].map(m => Number(m[1]));
 ok('index.html ?v= 버전', versions.join(', '));
+
+console.log('5) 0.5.3 구조 확인');
+if (/crown-of-ash-save-slot-[23]/.test(gameJs + campaignJs)) fail('단일 저장 슬롯 위반', '슬롯 2·3 키 참조 잔존');
+else ok('저장 키는 슬롯 1개(슬롯 2·3 참조 없음)');
+if (html.includes('choices-column') || /id="choices"/.test(html)) fail('선택지 하단 숫자 칸 잔존', 'index.html choices-column/#choices');
+else if (/<div id="story-choices"/.test(html) && gameJs.includes("$('#story-choices')")) ok('메인 선택지는 #story-choices 하나(#choices 숫자 칸 제거)');
+else fail('메인 선택지 컨테이너 확인 실패');
+if (/#choices(?![A-Za-z0-9_-])/.test(gameJs + campaignJs + css)) fail('죽은 #choices 참조 잔존');
+else ok('죽은 #choices 참조 없음');
+const fieldScenes = [
+  'field_desert', 'field_swamp', 'field_rock_mountain', 'field_snow_mountain', 'field_cave', 'field_mine',
+  'field_underground', 'field_crypt', 'field_volcano', 'field_canyon', 'field_lake', 'field_coast',
+  'field_hills', 'field_meadow', 'field_forest_path', 'field_ruins_field', 'field_graveyard'
+];
+const missingFieldScenes = fieldScenes.filter(k => !gameJs.includes(`${k}: 'assets/scenes/${k}.jpg'`));
+if (missingFieldScenes.length) fail('필드 일러스트 매핑 누락', missingFieldScenes.join(', '));
+else ok('필드 일러스트 17종 V43_SCENES 매핑', `${fieldScenes.length}종`);
+const heroSlot = /--hero-l:\s*([\d.]+)/.exec(css), heroW = /--hero-w:\s*([\d.]+)/.exec(css), artL = /--art-l:\s*([\d.]+)/.exec(css);
+if (heroSlot && heroW && artL && Number(heroSlot[1]) + Number(heroW[1]) <= Number(artL[1]))
+  ok('전투 화면 좌우 슬롯 분리(주인공 오른쪽 끝 ≤ 몬스터 왼쪽 시작)', `${heroSlot[1]}+${heroW[1]} ≤ ${artL[1]}`);
+else fail('전투 화면 슬롯 겹침 가능', 'CSS --hero-l/--hero-w/--art-l 확인');
 
 if (notes.length) {
   console.log('\n참고:');

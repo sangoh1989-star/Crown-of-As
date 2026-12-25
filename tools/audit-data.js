@@ -64,7 +64,10 @@ check(
   W.regions.every(r => Array.isArray(r.monsters) && r.monsters.length > 0),
   '지역별 몬스터 목록 비어 있지 않음'
 );
-const terrainClasses = new Set(['water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin']);
+const terrainClasses = new Set([
+  'water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin',
+  'desert', 'rock', 'snow', 'volcano', 'cave', 'mine', 'underground', 'crypt', 'graveyard'
+]);
 let placeTotal = 0;
 const allPlaceNames = [];
 for (const k of W.kingdoms) {
@@ -603,6 +606,147 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
   check(preload.length >= 12 && preload.length <= 16 && new Set(preload).size === preload.length, '초기 프리로드 12~16종(중복 0)', String(preload.length));
   check(preloadNotRoster.length === 0, '프리로드가 전부 로스터 전용 일러스트(구형 카테고리 그림 0)', preloadNotRoster.join(', '));
   check(tier1.length === 16 && tier1.every(f => preload.includes(f)), '1티어 초반 몬스터 16종 전부 프리로드', `${tier1.filter(f => preload.includes(f)).length}/${tier1.length}`);
+}
+
+section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬롯 · ~무리 · 등급 능력치/드랍');
+{
+  // ----- 필드 일러스트 17종: 파일 존재 + 이름 키워드/지형 매칭 + 실제 지명 1080개 전부 매칭 -----
+  const scenes = G.V43_SCENES;
+  const missingSceneFiles = Object.entries(scenes).filter(([, p]) => !fs.existsSync(path.join(__dirname, '..', p)));
+  check(missingSceneFiles.length === 0, '장면 배경 파일 전부 존재(깨진 참조 0건)', missingSceneFiles.slice(0, 4).map(([k]) => k).join(', '));
+  const fieldKeys = Object.keys(scenes).filter(k => k.startsWith('field_'));
+  check(fieldKeys.length === 17, '필드 일러스트 17종 등록(기존 forest_deep·mountain_pass 등과 별도)', String(fieldKeys.length));
+  const samples = [
+    [{ name: '붉은 사막', terrain: '사막', terrainClass: 'desert' }, 'field_desert'],
+    [{ name: '안개 늪', terrain: '늪', terrainClass: 'marsh' }, 'field_swamp'],
+    [{ name: '돌산', terrain: '돌산', terrainClass: 'rock' }, 'field_rock_mountain'],
+    [{ name: '설산', terrain: '설산', terrainClass: 'snow' }, 'field_snow_mountain'],
+    [{ name: '잊힌 동굴', terrain: '동굴', terrainClass: 'cave' }, 'field_cave'],
+    [{ name: '버려진 광산', terrain: '광산', terrainClass: 'mine' }, 'field_mine'],
+    [{ name: '지하 수로', terrain: '지하 수로', terrainClass: 'underground' }, 'field_underground'],
+    [{ name: '왕릉', terrain: '왕릉', terrainClass: 'crypt' }, 'field_crypt'],
+    [{ name: '용암 대지', terrain: '용암 지대', terrainClass: 'volcano' }, 'field_volcano'],
+    [{ name: '이끼 골', terrain: '이끼 골', terrainClass: 'ravine' }, 'field_canyon'],
+    [{ name: '달빛 연못', terrain: '달빛 연못', terrainClass: 'water' }, 'field_lake'],
+    [{ name: '조약돌 해변', terrain: '조약돌 해변', terrainClass: 'water' }, 'field_coast'],
+    [{ name: '잎새 터널', terrain: '잎새 터널', terrainClass: 'forest' }, 'field_forest_path'],
+    [{ name: '큰키나무 군락', terrain: '큰키나무 군락', terrainClass: 'forest' }, 'forest_deep'],
+    [{ name: '부서진 수도원 터', terrain: '수도원 터', terrainClass: 'ruin' }, 'ruins_chapel'],
+    [{ name: '허물어진 시장 터', terrain: '시장 터', terrainClass: 'ruin' }, 'field_ruins_field'],
+    [{ name: '풍차 언덕', terrain: '풍차 언덕', terrainClass: 'hill' }, 'field_hills'],
+    [{ name: '보리밭', terrain: '보리밭', terrainClass: 'plain' }, 'field_meadow'],
+    [{ name: '공동묘지', terrain: '공동묘지', terrainClass: 'graveyard' }, 'field_graveyard'],
+    [{ name: '자작나무 숲', terrain: '자작숲', terrainClass: 'forest' }, 'forest_deep']
+  ];
+  const wrong = samples.filter(([f, exp]) => G.v44FieldScene(f) !== exp).map(([f, exp]) => `${f.name}→${G.v44FieldScene(f)}≠${exp}`);
+  check(wrong.length === 0, '필드 이름 키워드·지형 → 일러스트 매칭(20종 표본)', wrong.slice(0, 4).join(' / '));
+  const allPlaces = Object.values(W.placeNames).flat();
+  const unmapped = allPlaces.filter(p => !scenes[G.v44FieldScene(p)]);
+  check(unmapped.length === 0, '필드 지명 1,080개 전부 존재하는 장면으로 매칭(깨진 참조 0)', unmapped.slice(0, 3).map(p => p.name).join(', '));
+  const keywords = { 사막: 0, 돌산: 0, 동굴: 0, 설산: 0, 화산: 0, 왕릉: 0, 납골당: 0, 광산: 0, 지하: 0 };
+  for (const p of allPlaces) for (const k of Object.keys(keywords)) if (p.name.includes(k)) keywords[k]++;
+  check(Object.values(keywords).every(n => n > 0), '새 필드 지명 키워드(사막·돌산·동굴·설산·화산·왕릉·납골당·광산·지하) 배치', JSON.stringify(keywords));
+  const byScene = {};
+  for (const p of allPlaces) { const s = G.v44FieldScene(p); byScene[s] = (byScene[s] || 0) + 1; }
+  console.log('  · 필드 지명 → 장면 분포 ' + Object.entries(byScene).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
+
+  // ----- 단일 저장 슬롯 -----
+  const slotKey = 'crown-of-ash-save-slot-1';
+  G.setGame({
+    name: '점검자',
+    race: 'human',
+    level: 3,
+    gold: 10,
+    stats: { might: 5, agility: 5, wisdom: 5, intelligence: 5, vitality: 5, luck: 5 },
+    equipment: {},
+    inventory: [],
+    flags: {},
+    calendar: { year: 843, month: 1 },
+    schemaVersion: 4,
+    campaign: { currentTown: dummyTown, visitedTowns: [dummyTown.id], completed: {} }
+  });
+  h.storage.removeItem('crown-of-ash-save-slot-1');
+  h.storage.removeItem('crown-of-ash-save-slot-migrated-v1');
+  check(G.keyForSlot('1') === slotKey && G.keyForSlot('2') === null && G.keyForSlot('3') === null && G.keyForSlot('auto') === null, '슬롯 키는 1번만 허용(2·3·auto 거절)');
+  check(h.window.CROWN_SAVES.slot === '1' && h.window.CROWN_SAVES.slotKey === slotKey, 'CROWN_SAVES는 슬롯 1 고정');
+  const before = G.writeSaveSlot('1');
+  check(before === true, '슬롯 1 저장 성공');
+  const savedPayload = h.storage.getItem(slotKey);
+  check(G.writeSaveSlot('2') === false && G.writeSaveSlot('3') === false && G.writeSaveSlot('auto') === false, '슬롯 2·3·auto 저장 거절');
+  check(h.storage.getItem('crown-of-ash-save-slot-2') === null && h.storage.getItem('crown-of-ash-save-slot-3') === null, '슬롯 2·3 키는 만들어지지 않음');
+  check(G.autoSave() === true && Boolean(G.readSave(slotKey)), '자동 저장도 같은 슬롯 1에 통합 저장');
+  check(h.storage.getItem('crown-of-ash-autosave-v1') === null, '새 자동 저장은 옛 autosave 키를 쓰지 않음');
+  const list = G.listSaves();
+  check(list.length === 1 && list[0].id === '1' && list[0].label === '저장 슬롯', '저장 목록은 슬롯 1 하나');
+  check(G.loadSlot('2') === false && G.loadSlot('3') === false && G.loadSlot('auto') === false, '슬롯 2·3·auto 불러오기 거절');
+  check(G.exportSave('2') === false && G.exportSave('3') === false, '슬롯 2·3 내보내기 거절');
+  // 옛 자동 저장 → 슬롯 1 이전(비파괴: 옛 슬롯 2 데이터는 유지)
+  G.deleteSaveSlot('1');
+  h.storage.removeItem('crown-of-ash-save-slot-migrated-v1');
+  h.storage.setItem('crown-of-ash-autosave-v1', savedPayload);
+  h.storage.setItem('crown-of-ash-save-slot-2', savedPayload);
+  G.migrateLegacySave();
+  check(h.storage.getItem(slotKey) === savedPayload, '옛 자동 저장 → 슬롯 1로 한 번 이전');
+  check(h.storage.getItem('crown-of-ash-save-slot-2') === savedPayload, '옛 슬롯 2 데이터는 삭제하지 않고 보존');
+  G.deleteSaveSlot('1');
+  G.migrateLegacySave();
+  check(h.storage.getItem(slotKey) === null, '한 번 이전한 뒤에는 슬롯 1 삭제 시 옛 자동 저장이 되살아나지 않음');
+  h.storage.removeItem('crown-of-ash-autosave-v1');
+  h.storage.removeItem('crown-of-ash-save-slot-2');
+  h.storage.removeItem('crown-of-ash-save-slot-migrated-v1');
+
+  // ----- 복수형 ~ 무리 -----
+  const plural = G.pluralMonsterName,
+    j = G.josa;
+  check(
+    plural('사나운 늑대') === '사나운 늑대 무리' && plural('괴물 무리') === '괴물 무리' && plural('') === '괴물 무리',
+    '복수형 ~ 무리 표기(이미 무리로 끝나면 중복 없음)'
+  );
+  check(
+    j(plural('고블린'), '이/가') === '고블린 무리가' && j(plural('고블린'), '을/를') === '고블린 무리를' && j(plural('고블린'), '와/과') === '고블린 무리와',
+    '~무리 뒤 조사 처리(가/를/와)'
+  );
+  const artFn = h.run('combatArtFor');
+  const wolf = Object.values(W.monsters).find(m => m.name === '사나운 늑대');
+  const wolfArt = artFn(wolf, wolf.category, wolf.tier, wolf.gradeLabel);
+  const wolfPluralArt = artFn({ ...wolf, name: plural(wolf.name) }, wolf.category, wolf.tier, wolf.gradeLabel);
+  check(Boolean(wolfArt) && wolfArt === wolfPluralArt, '~무리 표기가 붙어도 원본 종(species)으로 일러스트 매칭', `${wolfArt}`);
+
+  // ----- 몬스터 등급별 능력치·드랍 -----
+  const gradeOrder = ['일반', '강화', '정예', '희귀', '보스'];
+  const gradeInfo = W.MONSTER_GRADE_INFO;
+  const statProblems = [];
+  for (const k of ['hp', 'attack', 'defense', 'xp', 'gold']) {
+    const arr = gradeOrder.map(g => gradeInfo[g].mult[k]);
+    for (let i = 1; i < arr.length; i++) if (!(arr[i] > arr[i - 1])) statProblems.push(`${k} ${gradeOrder[i - 1]} ${arr[i - 1]} ≥ ${gradeOrder[i]} ${arr[i]}`);
+  }
+  check(statProblems.length === 0, '등급별 능력치 배율(HP·공격·방어·XP·골드) 5종 단조 증가', statProblems.join(' / '));
+  const dropTable = G.DROP_GRADE_TABLE;
+  const dropProblems = [], expectationSummary = [];
+  for (const band of ['early', 'mid', 'late', 'end']) {
+    const exps = gradeOrder.map(g => dropTable[band][g].reduce((s, p, i) => s + p * (i + 1), 0));
+    expectationSummary.push(`${band} ${exps.map(v => v.toFixed(2)).join('<')}`);
+    for (let i = 1; i < exps.length; i++) if (!(exps[i] > exps[i - 1])) dropProblems.push(`${band} ${gradeOrder[i - 1]} ${exps[i - 1].toFixed(2)} ≥ ${gradeOrder[i]} ${exps[i].toFixed(2)}`);
+    for (const g of gradeOrder) {
+      const sum = dropTable[band][g].reduce((a, b) => a + b, 0);
+      if (Math.abs(sum - 1) > 1e-6) dropProblems.push(`${band} ${g} 확률 합 ${sum}`);
+    }
+  }
+  check(dropProblems.length === 0, '등급이 높을수록 기대 아이템 등급 상승(구간별 단조 증가)', dropProblems.slice(0, 4).join(' / '));
+  console.log('  · 기대 드롭 등급 ' + expectationSummary.join(' · '));
+  const rates = G.MONSTER_GRADE_DROP;
+  check(
+    gradeOrder.every((g, i) => i === 0 || (rates[g].loot > rates[gradeOrder[i - 1]].loot && rates[g].equip > rates[gradeOrder[i - 1]].equip && rates[g].fieldEquip > rates[gradeOrder[i - 1]].fieldEquip && rates[g].bump > rates[gradeOrder[i - 1]].bump)),
+    '등급별 드랍 확률·등급 상승 확률 단조 증가',
+    gradeOrder.map(g => `${g} ${Math.round(rates[g].equip * 100)}%`).join(' < ')
+  );
+  check(
+    Math.max(...gradeOrder.map(g => rates[g].loot)) <= 0.2 && Math.max(...gradeOrder.map(g => rates[g].equip)) <= 0.15,
+    '등급별 드랍 확률은 보수적 상한 유지(전리품 ≤20% · 장비 ≤15%)',
+    `전리품 ${Math.round(rates.보스.loot * 100)}% · 장비 ${Math.round(rates.보스.equip * 100)}%`
+  );
+  const capped = gradeOrder.map(g => G.monsterDropChance({ gradeLabel: g, isDungeon: true, isRare: true, trackBonus: true, scale: 2 }, 'equip'));
+  check(Math.max(...capped) <= 0.28 + 1e-9, '보정이 겹쳐도 장비 드랍 확률은 상한(28%) 이내', capped.map(v => Math.round(v * 100) + '%').join(', '));
 }
 
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);

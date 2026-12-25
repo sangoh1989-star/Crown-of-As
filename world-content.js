@@ -199,7 +199,17 @@
       '주인 없는',
       '비바람 맞은',
       '허물어진'
-    ]
+    ],
+    // 0.5.3 — 새 필드 지형 분류(사막·돌산·설산·화산·동굴·광산·지하·왕릉·공동묘지)
+    desert: ['드넓은', '메마른', '모래 바람 부는', '타는 듯한', '황량한', '끝없는', '붉은', '마른'],
+    rock: ['가파른', '험한', '깎아지른', '바위투성이', '메마른', '높은', '거친', '울부짖는'],
+    snow: ['서리 내린', '눈 덮인', '얼어붙은', '눈보라 치는', '하얗게 덮인', '차가운', '눈사태 내린', '고요한'],
+    volcano: ['불타는', '그을린', '재가 내리는', '뜨거운', '용암이 흐르는', '연기 서린', '검게 탄', '숨 막히는'],
+    cave: ['깊은', '어두운', '이끼 낀', '바람 소리 나는', '젖은', '숨은', '잊힌', '울리는'],
+    mine: ['버려진', '무너진', '녹슨', '오래된', '광맥이 드러난', '먼지 쌓인', '잊힌', '험한'],
+    underground: ['깊은', '어두운', '젖은', '메아리치는', '숨은', '오래된', '차가운', '잊힌'],
+    crypt: ['오래된', '잊힌', '저주받은', '텅 빈', '무너진', '낡은', '차가운', '봉인된'],
+    graveyard: ['버려진', '안개 낀', '이끼 낀', '낡은', '잊힌', '외로운', '저주받은', '고요한']
   };
   const landmarks = [
     '두 그루 느티나무',
@@ -331,7 +341,10 @@
       ['여울목', 'water'],
       ['제방', 'hill'],
       ['억새밭', 'plain'],
-      ['조약돌 해변', 'water']
+      ['조약돌 해변', 'water'],
+      ['마른 강바닥', 'desert'],
+      ['모래언덕', 'desert'],
+      ['동굴 어귀', 'cave']
     ],
     leaf: [
       ['숲', 'forest'],
@@ -365,7 +378,10 @@
       ['늪가 오솔길', 'marsh'],
       ['가시덤불', 'forest'],
       ['송진 숲길', 'forest'],
-      ['이끼 바위', 'hill']
+      ['이끼 바위', 'hill'],
+      ['이끼 동굴', 'cave'],
+      ['뿌리 동굴', 'cave'],
+      ['숲속 지하 수로', 'underground']
     ],
     stone: [
       ['고개', 'mountain'],
@@ -399,7 +415,29 @@
       ['눈사태 비탈', 'mountain'],
       ['바람 고개', 'mountain'],
       ['용광로 둑', 'hill'],
-      ['바위 숲', 'forest']
+      ['바위 숲', 'forest'],
+      ['사막', 'desert'],
+      ['모래벌', 'desert'],
+      ['붉은 모래평원', 'desert'],
+      ['오아시스', 'desert'],
+      ['돌산', 'rock'],
+      ['바위산', 'rock'],
+      ['암산', 'rock'],
+      ['돌봉우리', 'rock'],
+      ['설산', 'snow'],
+      ['만년설 고개', 'snow'],
+      ['설원', 'snow'],
+      ['화산', 'volcano'],
+      ['용암 대지', 'volcano'],
+      ['동굴', 'cave'],
+      ['동굴 어귀', 'cave'],
+      ['폐광', 'mine'],
+      ['광산', 'mine'],
+      ['지하도', 'underground'],
+      ['지하 수로', 'underground'],
+      ['납골당', 'crypt'],
+      ['왕릉', 'crypt'],
+      ['공동묘지', 'graveyard']
     ]
   };
   const townSuffix = {
@@ -564,13 +602,14 @@
       stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.19+)'
     }
   };
-  // 0.5.1 — 등급 간 격차를 벌려 같은 레벨대에서 상위 등급이 하위 등급을 항상 앞서도록 정비(HP·공격·방어·XP·골드 모두 단조 상승).
+  // 0.5.1 — 등급 간 격차를 벌려 같은 레벨대에서 상위 등급이 하위 등급을 항상 앞서도록 정비.
+  // 0.5.3 — 등급별 능력치를 더 뚜렷하게 계단식으로 올리고(HP·공격·방어·XP·골드 모두 단조 상승) 보상 배율도 올렸다.
   const MONSTER_GRADE_INFO = {
     일반: { key: 'normal', rank: 1, mult: { hp: 1.0, attack: 1.0, defense: 1.0, xp: 1.0, gold: 1.0 }, desc: '기본 개체' },
-    강화: { key: 'enhanced', rank: 2, mult: { hp: 1.12, attack: 1.1, defense: 1.06, xp: 1.08, gold: 1.08 }, desc: '능력치가 오른 개체' },
-    정예: { key: 'elite', rank: 3, mult: { hp: 1.26, attack: 1.21, defense: 1.14, xp: 1.18, gold: 1.2 }, special: true, desc: '특수 능력을 지닌 개체' },
-    희귀: { key: 'rare', rank: 4, mult: { hp: 1.42, attack: 1.32, defense: 1.24, xp: 1.3, gold: 1.36 }, special: true, rareDrop: true, desc: '희귀 이상 아이템을 드롭하는 개체' },
-    보스: { key: 'boss', rank: 5, mult: { hp: 1.62, attack: 1.48, defense: 1.35, xp: 1.5, gold: 4 }, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
+    강화: { key: 'enhanced', rank: 2, mult: { hp: 1.2, attack: 1.16, defense: 1.1, xp: 1.15, gold: 1.15 }, desc: '능력치가 오른 개체' },
+    정예: { key: 'elite', rank: 3, mult: { hp: 1.48, attack: 1.38, defense: 1.24, xp: 1.35, gold: 1.4 }, special: true, desc: '특수 능력을 지닌 개체' },
+    희귀: { key: 'rare', rank: 4, mult: { hp: 1.85, attack: 1.68, defense: 1.42, xp: 1.65, gold: 1.8 }, special: true, rareDrop: true, desc: '희귀 이상 아이템을 드롭하는 개체' },
+    보스: { key: 'boss', rank: 5, mult: { hp: 2.4, attack: 2.05, defense: 1.65, xp: 2.1, gold: 5 }, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
   };
   // 고정 몬스터 로스터 59종: [이름, 티어, 등급, 레벨, 분류]
   const MONSTER_ROSTER = [
@@ -690,6 +729,7 @@
     const L = Math.max(1, Math.min(30, level || 1)),
       base = Math.min(4, 1 + Math.floor((L - 1) / 8)); // Lv1~8 1, 9~16 2, 17~24 3, 25~30 4
     const shift = { 일반: 0, 강화: 0, 정예: 1, 희귀: 1, 보스: 2 }[gradeLabel] ?? 0;
+    // 0.5.3부터 실제 드랍 등급은 game.js DROP_GRADE_TABLE(등급×구간)이 정하며, 이 값은 생성 시 기본 장비 ID용이다.
     return Math.max(1, Math.min(5, base + shift));
   }
   const monsters = {};

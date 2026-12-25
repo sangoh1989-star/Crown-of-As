@@ -270,6 +270,13 @@ function monsterGradeLabelOf(enemy) {
 function monsterGradeKeyOf(enemy) {
   return MONSTER_GRADE_KEYS[monsterGradeLabelOf(enemy)] || 'normal';
 }
+/* 0.5.3 — 몬스터가 여러 마리(무리)면 이름을 '~ 무리'로 표기한다. 이미 '무리'로 끝나면 그대로 둔다.
+ * '무리'는 받침이 없어 조사(가/를/와)가 자연스럽게 붙는다(예: 사나운 늑대 무리가, 고블린 무리를). */
+function pluralMonsterName(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return '괴물 무리';
+  return /무리$/.test(clean) ? clean : `${clean} 무리`;
+}
 function monsterGradeBadgeHtml(enemy) {
   const label = monsterGradeLabelOf(enemy),
     key = MONSTER_GRADE_KEYS[label] || 'normal',
@@ -366,37 +373,61 @@ function progressBandForLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   return L <= 4 ? 'early' : L <= 9 ? 'mid' : L <= 15 ? 'late' : 'end';
 }
-/* 몬스터 등급(5단계) × 레벨 구간별 장비 드롭 등급 확률표([1등급..5등급]). */
+/* 몬스터 등급(5단계) × 레벨 구간별 장비 드롭 등급 확률표([1등급..5등급]).
+ * 0.5.3 — 등급이 높을수록 기대 드롭 등급이 계단식으로 올라가도록 조정(구간별 최대 등급 한도는 유지). */
 const DROP_GRADE_TABLE = {
   early: {
-    일반: [0.85, 0.15, 0, 0, 0],
-    강화: [0.6, 0.4, 0, 0, 0],
-    정예: [0.35, 0.65, 0, 0, 0],
-    희귀: [0.2, 0.8, 0, 0, 0],
-    보스: [0, 1, 0, 0, 0]
+    일반: [0.88, 0.12, 0, 0, 0],
+    강화: [0.72, 0.28, 0, 0, 0],
+    정예: [0.5, 0.5, 0, 0, 0],
+    희귀: [0.3, 0.7, 0, 0, 0],
+    보스: [0.1, 0.9, 0, 0, 0]
   },
   mid: {
-    일반: [0.2, 0.8, 0, 0, 0],
-    강화: [0.05, 0.85, 0.1, 0, 0],
-    정예: [0, 0.5, 0.5, 0, 0],
-    희귀: [0, 0.35, 0.6, 0.05, 0],
-    보스: [0, 0.35, 0.6, 0.05, 0]
+    일반: [0.3, 0.65, 0.05, 0, 0],
+    강화: [0.18, 0.72, 0.1, 0, 0],
+    정예: [0.05, 0.65, 0.3, 0, 0],
+    희귀: [0, 0.55, 0.42, 0.03, 0],
+    보스: [0, 0.4, 0.52, 0.08, 0]
   },
   late: {
-    일반: [0, 0.25, 0.75, 0, 0],
-    강화: [0, 0.1, 0.8, 0.1, 0],
-    정예: [0, 0, 0.55, 0.4, 0.05],
-    희귀: [0, 0, 0.3, 0.55, 0.15],
-    보스: [0, 0, 0.2, 0.55, 0.25]
+    일반: [0, 0.4, 0.58, 0.02, 0],
+    강화: [0, 0.3, 0.6, 0.1, 0],
+    정예: [0, 0.12, 0.58, 0.27, 0.03],
+    희귀: [0, 0.05, 0.45, 0.4, 0.1],
+    보스: [0, 0, 0.35, 0.45, 0.2]
   },
   end: {
-    일반: [0, 0, 0.15, 0.85, 0],
-    강화: [0, 0, 0.05, 0.85, 0.1],
-    정예: [0, 0, 0, 0.6, 0.4],
-    희귀: [0, 0, 0, 0.45, 0.55],
-    보스: [0, 0, 0, 0.2, 0.8]
+    일반: [0, 0, 0.35, 0.62, 0.03],
+    강화: [0, 0, 0.2, 0.65, 0.15],
+    정예: [0, 0, 0.08, 0.58, 0.34],
+    희귀: [0, 0, 0.02, 0.48, 0.5],
+    보스: [0, 0, 0, 0.28, 0.72]
   }
 };
+/* 0.5.3 — 등급별 드랍 확률(절대 수치는 낮게 유지)과 '장비 등급 한 단계 상승' 확률.
+ * loot: 전리품, equip: 장비 드랍, fieldEquip: 필드 추가 장비 드랍, bump: 드랍된 장비를 한 등급 위로 올릴 확률. */
+const MONSTER_GRADE_DROP = {
+  일반: { loot: 0.09, equip: 0.065, fieldEquip: 0.035, bump: 0.1 },
+  강화: { loot: 0.11, equip: 0.08, fieldEquip: 0.045, bump: 0.16 },
+  정예: { loot: 0.13, equip: 0.095, fieldEquip: 0.055, bump: 0.22 },
+  희귀: { loot: 0.15, equip: 0.11, fieldEquip: 0.07, bump: 0.28 },
+  보스: { loot: 0.18, equip: 0.13, fieldEquip: 0.085, bump: 0.34 }
+};
+/* 드랍 확률 상한 — 등급·보정이 겹쳐도 지나치게 쏟아지지 않게 보수적으로 제한한다. */
+const DROP_CHANCE_CAP = { loot: 0.4, equip: 0.28, fieldEquip: 0.2 };
+function monsterGradeDropOf(monster) {
+  const grade = MONSTER_GRADE_KEYS[monster?.gradeLabel] ? monster.gradeLabel : monsterGradeLabelOf(monster);
+  return MONSTER_GRADE_DROP[grade] || MONSTER_GRADE_DROP.일반;
+}
+function monsterDropContextMultiplier(monster) {
+  return (monster?.isRare ? 2 : monster?.isDungeon ? 1.5 : 1) * (monster?.trackBonus ? 1.25 : 1) * (monster?.scale || 1);
+}
+function monsterDropChance(monster, kind = 'equip') {
+  const table = monsterGradeDropOf(monster),
+    base = table[kind] ?? table.equip;
+  return Math.min(DROP_CHANCE_CAP[kind] ?? DROP_CHANCE_CAP.equip, base * monsterDropContextMultiplier(monster));
+}
 function rollDropGrade(monster, levelOverride) {
   const band = progressBandForLevel(levelOverride || monster?.level || 1),
     grade = MONSTER_GRADE_KEYS[monster?.gradeLabel] ? monster.gradeLabel : monsterGradeLabelOf(monster),
@@ -954,10 +985,10 @@ function gradeDrop(id, boss = false) {
   }
   return id;
 }
-function bumpTier(id) {
-  // 0.5.0 — 1~5등급 체계: 드물게(25%) 등급을 한 단계 올린다.
+function bumpTier(id, chance = 0.25) {
+  // 0.5.0 — 1~5등급 체계: 일정 확률로 등급을 한 단계 올린다. 0.5.3부터 몬스터 등급별 확률을 받는다.
   const m = /^([a-z]+)-g(\d)$/.exec(id);
-  if (!m || !DATA.items[id]?.slot || Math.random() >= 0.25) return id;
+  if (!m || !DATA.items[id]?.slot || Math.random() >= chance) return id;
   const bumped = `${m[1]}-g${Math.min(5, Number(m[2]) + 1)}`;
   return DATA.items[bumped] ? bumped : id;
 }
@@ -967,22 +998,20 @@ function gainMonsterLoot(monster) {
 function gainMonsterLootImpl(monster) {
   const names = [],
     bossGrade = monster.isBoss || monster.gradeLabel === '보스',
-    multiplier =
-      (monster.isBoss ? 1.5 : monster.isRare ? 2 : monster.isDungeon ? 1.5 : 1) *
-      (bossGrade ? 1.4 : 1) *
-      (monster.trackBonus ? 1.25 : 1) *
-      (monster.scale || 1);
-  if (monster.loot && Math.random() < 0.1 * multiplier) {
+    drop = monsterGradeDropOf(monster),
+    lootChance = monsterDropChance(monster, 'loot'),
+    equipChance = monsterDropChance(monster, 'equip');
+  if (monster.loot && Math.random() < lootChance) {
     const base = DATA.items[monster.loot] || ITEM_BY_NAME[monster.loot];
     if (base && addItem(monster.loot)) {
       names.push(base.name || monster.loot);
     }
   }
-  if (monster.drops?.length && Math.random() < 0.072 * multiplier) {
+  if (monster.drops?.length && Math.random() < equipChance) {
     // 0.5.0 — 몬스터 등급(일반~보스) × 레벨 구간 확률표로 장비 등급(1~5)을 정한다.
     const id0 = rollEquipDropId(monster);
     if (id0) {
-      const id = gradeDrop(bossGrade ? id0 : bumpTier(id0), bossGrade);
+      const id = gradeDrop(bumpTier(id0, drop.bump), bossGrade);
       if (addItem(id)) names.push(DATA.items[id]?.name || id);
     }
   }
@@ -1471,11 +1500,10 @@ function sceneImpl(id) {
   const feed = $('#story-feed');
   feed.replaceChildren();
   const title = $('#story-title');
-  const choices = $('#choices');
+  const choices = $('#story-choices');
   choices.replaceChildren();
   const add = (label, sub, fn) => {
-    const b = el('button', 'choice-button');
-    b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${label}</strong><small>${sub || ''}</small></span>`;
+    const b = storyChoiceButton(label, sub);
     b.onclick = fn;
     choices.append(b);
   };
@@ -1678,7 +1706,7 @@ function startFinaleFight(after) {
   render();
 }
 function addEndingChoice() {
-  const c = $('#choices');
+  const c = $('#story-choices');
   c.replaceChildren();
   const hint = kind => endingChoiceHint(kind);
   const endings = [
@@ -1699,8 +1727,7 @@ function addEndingChoice() {
     ]
   ];
   for (const [label, sub, fn] of endings) {
-    const b = el('button', 'choice-button');
-    b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${label}</strong><small>${sub}</small></span>`;
+    const b = storyChoiceButton(label, sub);
     b.onclick = fn;
     c.append(b);
   }
@@ -2213,13 +2240,15 @@ function buildCombatStage(enemies) {
     art = prof.art,
     backdropLabel = COMBAT_ART_THEMES[combatBackdropKey()] || COMBAT_ART_THEMES.river,
     heroName = game?.name || '여행자',
-    enemyTitle = `${prof.name}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''}`,
+    isPack = Boolean(combat?.pack) || enemies.length > 1,
+    packTitle = combat?.packName || pluralMonsterName(prof.name),
+    enemyTitle = isPack ? packTitle : `${prof.name}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''}`,
     heroTag = `${heroName} · ${hero.raceName} · ${hero.weaponLabel}${hero.shield ? ' · 방패' : ''}`,
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
-    alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category}) 적과 겨루는 장면. 배경: ${backdropLabel}.`,
+    alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category})${isPack ? '와' : ' 적과'} 겨루는 장면. 배경: ${backdropLabel}.`,
     src = `${COMBAT_ART_DIR}${art.file}`,
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(prof.name)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -2232,23 +2261,44 @@ function buildCombatStage(enemies) {
   };
 }
 function updateCombatStageArtBox() {
-  /* object-fit: contain으로 가운데 그려지는 일러스트의 실제 영역을 CSS 변수로 넘겨 이펙트·숫자를 그림 안에 맞춘다. */
+  /* object-fit: contain으로 그려지는 실제 그림 영역을 CSS 변수로 넘겨 이펙트·숫자를 그림 안에 맞춘다.
+   * 0.5.3 — 주인공(왼쪽 슬롯)과 몬스터(오른쪽 슬롯)의 그림 영역을 따로 계산해 겹치지 않게 배치한다. */
   const stage = $('#combat-stage');
   if (!stage) return;
-  const img = stage.querySelector('.combat-stage-art');
   const sw = stage.clientWidth,
     sh = stage.clientHeight;
-  if (!img || !sw || !sh) return;
-  const nw = img.naturalWidth || 16,
-    nh = img.naturalHeight || 9;
-  let dw = sw,
-    dh = sh;
-  if (sw / sh > nw / nh) dw = (sh * nw) / nh;
-  else dh = (sw * nh) / nw;
-  stage.style.setProperty('--art-l', ((sw - dw) / 2 / sw).toFixed(4));
-  stage.style.setProperty('--art-t', ((sh - dh) / 2 / sh).toFixed(4));
-  stage.style.setProperty('--art-w', (dw / sw).toFixed(4));
-  stage.style.setProperty('--art-h', (dh / sh).toFixed(4));
+  if (!sw || !sh) return;
+  const stageRect = stage.getBoundingClientRect ? stage.getBoundingClientRect() : null;
+  const measure = (sel, prefix, fallback, naturalFallback) => {
+    const img = stage.querySelector(sel);
+    const box = img && img.getBoundingClientRect ? img.getBoundingClientRect() : null;
+    let left, top, width, height;
+    if (box && box.width > 0 && box.height > 0 && stageRect) {
+      left = box.left - stageRect.left;
+      top = box.top - stageRect.top;
+      width = box.width;
+      height = box.height;
+    } else {
+      left = sw * fallback[0];
+      top = sh * fallback[1];
+      width = sw * fallback[2];
+      height = sh * fallback[3];
+    }
+    const nw = img?.naturalWidth || naturalFallback[0],
+      nh = img?.naturalHeight || naturalFallback[1];
+    let dw = width,
+      dh = height;
+    if (width / height > nw / nh) dw = (height * nw) / nh;
+    else dh = (width * nh) / nw;
+    left += (width - dw) / 2;
+    top += (height - dh) / 2;
+    stage.style.setProperty(`--${prefix}-l`, (left / sw).toFixed(4));
+    stage.style.setProperty(`--${prefix}-t`, (top / sh).toFixed(4));
+    stage.style.setProperty(`--${prefix}-w`, (dw / sw).toFixed(4));
+    stage.style.setProperty(`--${prefix}-h`, (dh / sh).toFixed(4));
+  };
+  measure('.combat-stage-art', 'art', [0.42, 0, 0.56, 1], [16, 9]);
+  measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);
 }
 window.addEventListener('resize', () => updateCombatStageArtBox());
 function syncCombatStage(force = false) {
@@ -2280,6 +2330,8 @@ function syncCombatStage(force = false) {
     img.addEventListener('load', updateCombatStageArtBox);
     if (img.complete && img.naturalWidth === 0) fallback();
   }
+  const heroImg = stage.querySelector('.combat-hero-art');
+  if (heroImg) heroImg.addEventListener('load', updateCombatStageArtBox);
   updateCombatStageArtBox();
 }
 function combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed }) {
@@ -3439,27 +3491,26 @@ function ending(text, kind = '') {
     `레벨 ${game.level} · 경험 ${game.xp} · 은화 ${game.gold} · 모험에서 얻은 물건 ${game.inventory.length}개`,
     'system'
   );
-  $('#choices').replaceChildren();
-  const b = el('button', 'choice-button');
-  b.innerHTML =
-    `<span class="choice-number">↻</span><span class="choice-copy"><strong>새로운 인물로 다시 시작</strong><small>다른 혈통과 선택으로 이야기를 다시 걷습니다${
-      memory ? ` · 지금까지 본 결말 ${memory.kinds.length}/4` : ''
-    }</small></span>`;
+  $('#story-choices').replaceChildren();
+  const b = storyChoiceButton(
+    '새로운 인물로 다시 시작',
+    `다른 혈통과 선택으로 이야기를 다시 걷습니다${memory ? ` · 지금까지 본 결말 ${memory.kinds.length}/4` : ''}`
+  );
   b.onclick = reset;
-  $('#choices').append(b);
+  $('#story-choices').append(b);
   updateEndingMemoryUI();
   render();
 }
+/* 0.5.3 — 저장은 슬롯 1개만 쓴다. 자동 저장도 같은 슬롯 1에 통합 저장한다.
+ * 옛 단일 저장 키(crown-of-ash-save-v1)와 옛 자동 저장 키(crown-of-ash-autosave-v1)는
+ * 슬롯 1이 비어 있거나 옛 키가 더 최근일 때 한 번만 슬롯 1로 옮겨 온다(옛 키·옛 슬롯 2·3 데이터는 지우지 않음). */
 const SAVE_KEY = 'crown-of-ash-save-v1',
-  AUTOSAVE_KEY = 'crown-of-ash-autosave-v1',
+  LEGACY_AUTOSAVE_KEY = 'crown-of-ash-autosave-v1',
+  SAVE_MIGRATED_KEY = 'crown-of-ash-save-slot-migrated-v1',
   SCHEMA_VERSION = 4,
-  SLOT_KEYS = {
-    '1': 'crown-of-ash-save-slot-1',
-    '2': 'crown-of-ash-save-slot-2',
-    '3': 'crown-of-ash-save-slot-3'
-  },
-  MANUAL_SLOTS = ['1', '2', '3'],
-  SAVE_SLOT_LABELS = { auto: '자동 저장', '1': '슬롯 1', '2': '슬롯 2', '3': '슬롯 3' };
+  SLOT_KEYS = { '1': 'crown-of-ash-save-slot-1' },
+  MANUAL_SLOTS = ['1'],
+  SAVE_SLOT_LABELS = { '1': '저장 슬롯' };
 /* 런타임에 만들어지는 아이템(보스 유물 등)은 세이브에 함께 저장하고, 불러올 때 다시 등록한다. */
 function registerCustomItem(id, item) {
   DATA.items[id] = item;
@@ -3556,9 +3607,10 @@ function upgradeSavedCharacter(saved) {
 function validSavePayload(data) {
   return data?.version === 1 && data.game?.name && data.game?.campaign ? data : null;
 }
+/* 슬롯은 1번 하나뿐이다. 그 밖의 값('2', '3', 'auto' 등)은 null을 돌려 거절한다. */
 function keyForSlot(slotId) {
-  if (slotId === 'auto') return AUTOSAVE_KEY;
-  return SLOT_KEYS[String(slotId)] || null;
+  if (slotId === undefined || slotId === null || slotId === '') return SLOT_KEYS['1'];
+  return String(slotId) === '1' ? SLOT_KEYS['1'] : null;
 }
 function readSave(key) {
   if (!key) return null;
@@ -3575,12 +3627,12 @@ function formatSaveTime(iso) {
   const pad = n => String(n).padStart(2, '0');
   return `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
-function saveSummary(data, slotId) {
+function saveSummary(data, slotId = '1') {
   const c = data?.game?.campaign || {};
   return {
-    id: slotId,
-    label: SAVE_SLOT_LABELS[slotId] || String(slotId),
-    auto: slotId === 'auto',
+    id: '1',
+    label: SAVE_SLOT_LABELS['1'],
+    auto: false,
     exists: Boolean(data),
     savedAt: data?.savedAt || null,
     name: data?.game?.name || '',
@@ -3588,17 +3640,21 @@ function saveSummary(data, slotId) {
     town: c.currentTown?.name || c.lastTown?.name || data?.game?.location || ''
   };
 }
-/* 예전 단일 수동 저장 키(crown-of-ash-save-v1)를 빈 수동 슬롯으로 한 번 옮긴다. */
+/* 옛 단일 수동 저장 키와 옛 자동 저장 키를 슬롯 1로 한 번만 옮긴다.
+ * 슬롯 1이 없거나 옛 키가 더 최근이면 그 내용을 슬롯 1에 쓴다. 옛 키는 지우지 않고 그대로 둔다.
+ * 옛 슬롯 2·3 키는 읽지도 지우지도 않고 그대로 둔다. */
 function migrateLegacySave() {
   try {
-    const legacy = readSave(SAVE_KEY);
-    if (!legacy) return false;
-    // 빈 수동 슬롯이 있으면 그곳으로 옮긴다. 세 슬롯이 모두 차 있으면 옛 키를 그대로 둔다.
-    const target = MANUAL_SLOTS.find(slot => !localStorage.getItem(SLOT_KEYS[slot]));
-    if (!target) return false;
-    localStorage.setItem(SLOT_KEYS[target], JSON.stringify(legacy));
-    localStorage.removeItem(SAVE_KEY);
-    return true;
+    if (localStorage.getItem(SAVE_MIGRATED_KEY) === '1') return false;
+    const current = readSave(SLOT_KEYS['1']);
+    const legacy = [readSave(SAVE_KEY), readSave(LEGACY_AUTOSAVE_KEY)].filter(Boolean);
+    if (!legacy.length) return false;
+    legacy.sort((a, b) => String(b.savedAt || '').localeCompare(String(a.savedAt || '')));
+    const newest = legacy[0];
+    const write = !current || String(newest.savedAt || '').localeCompare(String(current.savedAt || '')) > 0;
+    if (write) localStorage.setItem(SLOT_KEYS['1'], JSON.stringify(newest));
+    localStorage.setItem(SAVE_MIGRATED_KEY, '1');
+    return write;
   } catch (error) {
     console.warn('Legacy save migration failed', error);
     return false;
@@ -3606,51 +3662,16 @@ function migrateLegacySave() {
 }
 function listSaves() {
   migrateLegacySave();
-  return ['auto', ...MANUAL_SLOTS].map(slot => saveSummary(readSave(keyForSlot(slot)), slot));
+  return [saveSummary(readSave(SLOT_KEYS['1']), '1')];
 }
 function newestSave() {
   migrateLegacySave();
-  const saves = ['auto', ...MANUAL_SLOTS]
-    .map(slot => readSave(keyForSlot(slot)))
-    .filter(Boolean);
-  saves.sort((a, b) => String(b.savedAt).localeCompare(String(a.savedAt)));
-  return saves[0] || null;
-}
-function renderSaveSlots() {
-  const host = $('#save-slots');
-  if (!host) return;
-  host.replaceChildren();
-  for (const slot of listSaves()) {
-    const card = el('div', 'save-slot-card' + (slot.exists ? '' : ' empty'));
-    const head = el('div', 'save-slot-head');
-    head.append(el('strong', '', slot.label));
-    head.append(el('small', '', slot.exists ? formatSaveTime(slot.savedAt) : '비어 있음'));
-    card.append(head);
-    card.append(
-      el(
-        'p',
-        'save-slot-meta',
-        slot.exists
-          ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''}`
-          : slot.auto
-            ? '여정 중 마을·갈림길에서 자동으로 저장됩니다'
-            : '여관의 저장 슬롯 관리에서 이 자리에 저장할 수 있습니다'
-      )
-    );
-    if (slot.exists) {
-      const loadButton = el('button', 'save-slot-load', '불러오기');
-      loadButton.type = 'button';
-      loadButton.onclick = () => loadSlot(slot.id);
-      card.append(loadButton);
-    }
-    host.append(card);
-  }
+  return readSave(SLOT_KEYS['1']);
 }
 function updateLoadButton() {
   const button = $('#load-saved');
   if (!button) return;
   button.classList.toggle('hidden', !newestSave());
-  renderSaveSlots();
   updateEndingMemoryUI();
 }
 function writeSave(key) {
@@ -3664,10 +3685,11 @@ function writeSave(key) {
     return false;
   }
 }
-function writeSaveSlot(slotId) {
-  return writeSave(keyForSlot(slotId));
+function writeSaveSlot(slotId = '1') {
+  const key = keyForSlot(slotId);
+  return key ? writeSave(key) : false;
 }
-function deleteSaveSlot(slotId) {
+function deleteSaveSlot(slotId = '1') {
   const key = keyForSlot(slotId);
   if (!key) return false;
   try {
@@ -3682,9 +3704,10 @@ function deleteSaveSlot(slotId) {
 function saveCurrentGame(slotId = '1') {
   return writeSaveSlot(slotId);
 }
-/* 마을 도착·갈림길에서 자동 저장. 불러오면 마지막으로 머문 마을 또는 갈림길에서 이어진다. */
+/* 마을 도착·갈림길·여관에서 자동 저장. 수동 저장과 같은 슬롯 1에 덮어쓴다.
+ * 불러오면 마지막으로 머문 마을 또는 갈림길에서 이어진다. */
 function autoSave() {
-  return writeSave(AUTOSAVE_KEY);
+  return writeSave(SLOT_KEYS['1']);
 }
 function exportSaveData(data) {
   if (!validSavePayload(data)) return false;
@@ -3704,9 +3727,11 @@ function exportSaveData(data) {
   }
 }
 function exportSave(slotId = null) {
-  if (slotId) {
-    const saved = readSave(keyForSlot(slotId));
-    if (saved) return exportSaveData(saved);
+  if (slotId !== null && slotId !== undefined && slotId !== '') {
+    const key = keyForSlot(slotId);
+    if (!key) return false;
+    const saved = readSave(key);
+    return saved ? exportSaveData(saved) : false;
   }
   if (!game?.campaign?.currentTown) return false;
   return exportSaveData({ version: 1, savedAt: new Date().toISOString(), game });
@@ -3718,14 +3743,11 @@ function parseSaveText(text) {
 }
 function importSaveText(text) {
   try {
-    const data = parseSaveText(text);
-    const emptySlot = MANUAL_SLOTS.find(slot => !readSave(SLOT_KEYS[slot])),
-      target = emptySlot || '1';
-    localStorage.setItem(SLOT_KEYS[target], JSON.stringify({ ...data, savedAt: new Date().toISOString() }));
+    const data = parseSaveText(text),
+      hadSave = Boolean(readSave(SLOT_KEYS['1']));
+    localStorage.setItem(SLOT_KEYS['1'], JSON.stringify({ ...data, savedAt: new Date().toISOString() }));
     updateLoadButton();
-    toast(
-      `저장 파일을 가져와 ${SAVE_SLOT_LABELS[target]}에 ${emptySlot ? '넣었습니다' : '덮어썼습니다'}. 불러옵니다.`
-    );
+    toast(`저장 파일을 가져와 저장 슬롯에 ${hadSave ? '덮어썼습니다' : '넣었습니다'}. 불러옵니다.`);
     return loadSavedGame(data);
   } catch (error) {
     toast('저장 파일을 읽을 수 없습니다. 이 게임에서 내보낸 JSON 파일인지 확인해 주세요.');
@@ -3762,10 +3784,15 @@ function loadSavedGame(payload = null) {
     return false;
   }
 }
-function loadSlot(slotId) {
-  const data = readSave(keyForSlot(slotId));
+function loadSlot(slotId = '1') {
+  const key = keyForSlot(slotId);
+  if (!key) {
+    toast('저장 슬롯은 1개만 사용합니다.');
+    return false;
+  }
+  const data = readSave(key);
   if (!data) {
-    toast('이 슬롯에는 저장된 게임이 없습니다.');
+    toast('저장 슬롯에 저장된 게임이 없습니다.');
     return false;
   }
   return loadSavedGame(data);
@@ -3777,6 +3804,8 @@ window.GAME_HOOKS = Object.assign(window.GAME_HOOKS || {}, {
   base: { scene: sceneImpl, startCombat: startCombatImpl, gainMonsterLoot: gainMonsterLootImpl }
 });
 window.CROWN_SAVES = {
+  slot: '1',
+  slotKey: SLOT_KEYS['1'],
   list: listSaves,
   latest: newestSave,
   save: saveCurrentGame,
@@ -3815,15 +3844,6 @@ function toast(s) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
 }
 $('#load-saved').onclick = () => loadSavedGame();
-$('#toggle-save-slots')?.addEventListener('click', () => {
-  const host = $('#save-slots'),
-    button = $('#toggle-save-slots');
-  if (!host) return;
-  const hidden = host.classList.toggle('hidden');
-  button.setAttribute('aria-expanded', String(!hidden));
-  button.textContent = hidden ? '저장 슬롯 보기' : '저장 슬롯 접기';
-  if (!hidden) renderSaveSlots();
-});
 $('#import-save').onclick = () => $('#import-file').click();
 $('#import-file').onchange = event => {
   const file = event.target.files?.[0];
@@ -3875,30 +3895,47 @@ const v43CloseEquipment = $('#close-equipment');
 if (v43CloseEquipment)
   v43CloseEquipment.onclick = () => document.querySelector('.journal-tab[data-panel="overview"]')?.click();
 
+/* ===== 메인 선택지: 서사 창 안 양피지 선택지 줄(#story-choices)이 유일한 선택지 목록이다 =====
+ * 0.5.3 — 선택지 아래에 따로 있던 숫자 칸을 없애고, 이 버튼이 곧 선택지가 된다. */
+function storyChoiceButton(label, sub, extraClass = '') {
+  const b = el('button', 'story-choice-line' + (extraClass ? ' ' + extraClass : ''));
+  b.type = 'button';
+  b.innerHTML = `<span class="sc-num">✧</span><span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>`;
+  return b;
+}
 /* ===== 키보드 단축키: 숫자 1~9로 선택지 고르기 ===== */
 function choiceButtons(root) {
   return root
-    ? [...root.children].filter(node => node.classList?.contains('choice-button') && !node.classList?.contains('hidden'))
+    ? [...root.children].filter(
+        node =>
+          node.classList &&
+          !node.classList.contains('hidden') &&
+          (node.classList.contains('story-choice-line') || node.classList.contains('choice-button'))
+      )
     : [];
 }
 function activeChoiceRoot() {
   const panel = $('#combat-panel');
-  return panel && !panel.classList.contains('hidden') ? panel.querySelector('.choices') : $('#choices');
+  return panel && !panel.classList.contains('hidden') ? panel.querySelector('.choices') : $('#story-choices');
 }
 function numberChoices() {
-  for (const root of [$('#choices'), $('#combat-panel .choices')]) {
+  for (const root of [$('#story-choices'), $('#combat-panel .choices')]) {
+    const combatRoot = Boolean(root) && root.id !== 'story-choices';
     choiceButtons(root).forEach((button, i) => {
-      let hint = button.querySelector(':scope > .key-hint');
       if (i >= 9) {
-        hint?.remove();
+        button.querySelector(':scope > .key-hint')?.remove();
         return;
       }
-      if (!hint) {
-        hint = el('span', 'key-hint');
-        hint.setAttribute('aria-hidden', 'true');
-        button.append(hint);
+      // 전투 선택지에만 오른쪽 숫자 단축 표시를 붙인다. 메인 선택지는 왼쪽 번호(sc-num)가 같은 역할을 한다.
+      if (combatRoot) {
+        let hint = button.querySelector(':scope > .key-hint');
+        if (!hint) {
+          hint = el('span', 'key-hint');
+          hint.setAttribute('aria-hidden', 'true');
+          button.append(hint);
+        }
+        if (hint.textContent !== String(i + 1)) hint.textContent = String(i + 1);
       }
-      if (hint.textContent !== String(i + 1)) hint.textContent = String(i + 1);
       button.setAttribute('aria-keyshortcuts', String(i + 1));
     });
   }
@@ -3939,14 +3976,32 @@ const V43_SCENES = {
   capital_elf: 'assets/scenes/capital_elf.jpg',
   kingdom_leaf: 'assets/scenes/kingdom_leaf.jpg',
   kingdom_stone: 'assets/scenes/kingdom_stone.jpg',
-  finale_grave: 'assets/scenes/finale_grave.jpg'
+  finale_grave: 'assets/scenes/finale_grave.jpg',
+  /* 0.5.3 — 필드 일러스트 17종: 필드 이름 키워드·지형에 맞춰 배치한다. */
+  field_desert: 'assets/scenes/field_desert.jpg',
+  field_swamp: 'assets/scenes/field_swamp.jpg',
+  field_rock_mountain: 'assets/scenes/field_rock_mountain.jpg',
+  field_snow_mountain: 'assets/scenes/field_snow_mountain.jpg',
+  field_cave: 'assets/scenes/field_cave.jpg',
+  field_mine: 'assets/scenes/field_mine.jpg',
+  field_underground: 'assets/scenes/field_underground.jpg',
+  field_crypt: 'assets/scenes/field_crypt.jpg',
+  field_volcano: 'assets/scenes/field_volcano.jpg',
+  field_canyon: 'assets/scenes/field_canyon.jpg',
+  field_lake: 'assets/scenes/field_lake.jpg',
+  field_coast: 'assets/scenes/field_coast.jpg',
+  field_hills: 'assets/scenes/field_hills.jpg',
+  field_meadow: 'assets/scenes/field_meadow.jpg',
+  field_forest_path: 'assets/scenes/field_forest_path.jpg',
+  field_ruins_field: 'assets/scenes/field_ruins_field.jpg',
+  field_graveyard: 'assets/scenes/field_graveyard.jpg'
 };
 const V43_PORTRAITS = {
   human: 'assets/portraits/human.jpg',
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.2';
+const V43_APP_VERSION = '0.5.3';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -3994,20 +4049,50 @@ function updateHudPortrait() {
 }
 
 /* ---------- 장면 배경: 지역·지형·수도·던전·막에 따른 매칭 ---------- */
+const FIELD_TERRAIN_CLASSES = [
+  'water',
+  'marsh',
+  'forest',
+  'plain',
+  'hill',
+  'mountain',
+  'ravine',
+  'road',
+  'ruin',
+  'desert',
+  'rock',
+  'snow',
+  'volcano',
+  'cave',
+  'mine',
+  'underground',
+  'crypt',
+  'graveyard',
+  'coast',
+  'lake'
+];
 function v44TerrainClassOf(field) {
   if (!field) return '';
-  const known = ['water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin'];
-  if (known.includes(field.terrainClass)) return field.terrainClass;
+  if (FIELD_TERRAIN_CLASSES.includes(field.terrainClass)) return field.terrainClass;
   const t = `${field.terrain || ''} ${field.name || ''}`;
+  if (/사막|모래벌|모래언덕|오아시스|마른 강바닥/.test(t)) return 'desert';
+  if (/설산|설원|만년설|빙하|눈사태|얼음 협곡|눈 덮인/.test(t)) return 'snow';
+  if (/화산|용암|분화구|화덕 비탈/.test(t)) return 'volcano';
+  if (/광산|폐광|채석장/.test(t)) return 'mine';
+  if (/왕릉|납골당|지하묘|수몰전당/.test(t)) return 'crypt';
+  if (/공동묘지|묘지/.test(t)) return 'graveyard';
+  if (/지하/.test(t)) return 'underground';
+  if (/동굴|뿌리굴|룬굴|용혈|봉인굴|화산굴/.test(t)) return 'cave';
+  if (/돌산|바위산|암산|화강암|암벽|바위|채석|돌봉/.test(t)) return 'rock';
   if (/숲|수림|고목|덤불|낙엽|솔숲/.test(t)) return 'forest';
   if (/늪|습지|소택|갈대|삼각주|갯벌|연못|반딧불/.test(t)) return 'marsh';
   if (/골|협곡|계곡|골짜기/.test(t)) return 'ravine';
-  if (/산|봉|고개|능선|암벽|절벽|비탈|분화구|화덕|화강암|낭떠러지/.test(t)) return 'mountain';
+  if (/산|봉|고개|능선|비탈|낭떠러지/.test(t)) return 'mountain';
   if (/언덕|둑|제방/.test(t)) return 'hill';
   if (/길|다리|삼거리|장터/.test(t)) return 'road';
   if (/들|평원|평지|밭|벌|둔치|목초지/.test(t)) return 'plain';
   if (/물|여울|호반|개울|폭포|저수지|포구|수로|샘|못|나루|해변|어귀|방죽|모래톱/.test(t)) return 'water';
-  if (/유적|폐허|수도원|예배당|성채|감시탑|제단|사당|교회|관문|성문|종탑|탑|터/.test(t)) return 'ruin';
+  if (/유적|폐허|수도원|예배당|성채|감시탑|제단|사당|교회|관문|성문|종탑|탑|터(?:\s|$)/.test(t)) return 'ruin';
   return '';
 }
 function v44SceneForTerrain(cls, kingdom = 'river') {
@@ -4017,6 +4102,58 @@ function v44SceneForTerrain(cls, kingdom = 'river') {
   if (cls === 'ruin') return 'ruins_chapel';
   if (cls === 'plain' || cls === 'hill' || cls === 'road') return 'plains_road';
   return kingdom === 'leaf' ? 'forest_deep' : kingdom === 'stone' ? 'mountain_pass' : 'plains_road';
+}
+/* 0.5.3 — 필드 이름 키워드를 먼저 보고, 없으면 지형 분류(terrainClass)로 장면을 고른다. */
+const FIELD_SCENE_RULES = [
+  [/사막|모래벌|모래언덕|모래 평원|붉은 모래|오아시스|마른 강바닥|황무지|불모지/, 'field_desert'],
+  [/설산|설원|만년설|빙하|눈사태|얼음 협곡|서리 고개|눈 덮인/, 'field_snow_mountain'],
+  [/화산|용암|분화구|화덕 비탈|잿빛 평원/, 'field_volcano'],
+  [/광산|폐광|채석장|광석 비탈/, 'field_mine'],
+  [/왕릉|납골당|지하묘|수몰전당/, 'field_crypt'],
+  [/공동묘지|묘지/, 'field_graveyard'],
+  [/지하/, 'field_underground'],
+  [/동굴|뿌리굴|룬굴|용혈|봉인굴|화산굴/, 'field_cave'],
+  [/돌산|바위산|암산|돌봉|바위 봉|화강암|암벽|절벽|바위|돌무더기|돌계단|석회|자갈 비탈/, 'field_rock_mountain'],
+  [/산|봉우리|고개|능선|비탈|낭떠러지|굴뚝/, 'mountain_pass'],
+  [/협곡|계곡|골짜기|이끼 골|철맥 골|증기 골|온천 골| 골(?:\s|$)/, 'field_canyon'],
+  [/늪|습지|소택|갯벌|삼각주|갈대밭|반딧불/, 'field_swamp'],
+  [/호수|호반|폭포|저수지|연못|달빛 연못|샘|개울|방죽|수로|못/, 'field_lake'],
+  [/나루|포구|여울|모래톱|강어귀|해변|물레길|배다리|해안/, 'field_coast'],
+  [/수도원|예배당|교회|제단|사당|성문|관문|종탑|감시탑|요새|봉화대|망루|등대|성채/, 'ruins_chapel'],
+  [/유적|폐허|성벽|터(?:\s|$)|탑|창고|시장|병영|선술집|여관|약방|대장간|방앗간|마구간|석공소|온실|곡물|세관|목욕|극장|관측소|순례자|우물가/, 'field_ruins_field'],
+  [/오솔길|고목|수림|안개 숲|잎새 터널|덤불|낙엽|송진|뿌리 터|버섯/, 'field_forest_path'],
+  [/길|삼거리|장터|다리/, 'plains_road'],
+  [/숲|자작숲|솔숲|큰키나무|나무/, 'forest_deep'],
+  [/언덕|둑|제방/, 'field_hills'],
+  [/들(?:\s|$)|평원|평지|밭|벌|목초지|초원/, 'field_meadow']
+];
+const FIELD_SCENE_BY_CLASS = {
+  water: 'field_lake',
+  marsh: 'field_swamp',
+  forest: 'forest_deep',
+  plain: 'field_meadow',
+  hill: 'field_hills',
+  mountain: 'mountain_pass',
+  ravine: 'field_canyon',
+  road: 'plains_road',
+  ruin: 'field_ruins_field',
+  desert: 'field_desert',
+  rock: 'field_rock_mountain',
+  snow: 'field_snow_mountain',
+  volcano: 'field_volcano',
+  cave: 'field_cave',
+  mine: 'field_mine',
+  underground: 'field_underground',
+  crypt: 'field_crypt',
+  graveyard: 'field_graveyard',
+  coast: 'field_coast',
+  lake: 'field_lake'
+};
+function v44FieldScene(field, kingdom = 'river') {
+  const text = `${field?.name || ''} ${field?.terrain || ''}`.trim();
+  for (const [pattern, key] of FIELD_SCENE_RULES) if (pattern.test(text)) return key;
+  const cls = v44TerrainClassOf(field);
+  return FIELD_SCENE_BY_CLASS[cls] || v44SceneForTerrain(cls, kingdom);
 }
 function v44TownScene(kingdom = 'river', capital = false) {
   if (capital)
@@ -4063,7 +4200,7 @@ function v43SceneForState() {
   // 현재 필드의 지형
   const field = c.currentField;
   if (field && (loc === field.name || loc.startsWith(field.name + ' ·'))) {
-    return v44SceneForTerrain(v44TerrainClassOf(field), field.region?.kingdom || kingdom);
+    return v44FieldScene(field, field.region?.kingdom || kingdom);
   }
   // 왕국 순례 완료 · 지도 · 국경
   if (/세이룬 왕국/.test(loc)) return 'capital_human';
@@ -4658,32 +4795,6 @@ function v44RefreshCodex() {
   }
 }
 
-/* ---------- 번호 선택지 미러 ---------- */
-function v44SyncStoryChoices() {
-  const host = $('#story-choices');
-  const root = $('#choices');
-  if (!host || !root) return;
-  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button'));
-  host.replaceChildren();
-  buttons.forEach((btn, i) => {
-    const title = btn.querySelector('.choice-copy strong')?.textContent?.trim() || btn.textContent.trim();
-    const sub = btn.querySelector('.choice-copy small')?.textContent?.trim() || '';
-    const line = el('button', 'story-choice-line');
-    line.type = 'button';
-    line.tabIndex = -1;
-    const body = el('span', 'sc-body');
-    body.append(el('strong', '', title));
-    if (sub) body.append(el('small', '', sub));
-    line.append(el('span', 'sc-num', `${i + 1}.`), body);
-    line.onclick = () => {
-      if (!btn.disabled) btn.click();
-    };
-    host.append(line);
-  });
-  host.classList.toggle('is-empty', !buttons.length);
-  host.classList.toggle('is-many', buttons.length >= 5);
-}
-
 function v43RefreshMap() {
   const host = $('#overlay-map');
   if (!host) return;
@@ -4706,7 +4817,7 @@ function v43RenderOverlaySaves() {
   const saves = window.CROWN_SAVES.list();
   host.replaceChildren();
   for (const slot of saves) {
-    const card = el('div', 'osave-card' + (slot.exists ? '' : ' empty') + (slot.auto ? ' auto' : ''));
+    const card = el('div', 'osave-card' + (slot.exists ? '' : ' empty'));
     const head = el('div', 'osave-head');
     head.append(
       el('strong', '', slot.label),
@@ -4717,12 +4828,10 @@ function v43RenderOverlaySaves() {
       'osave-meta',
       slot.exists
         ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''}`
-        : slot.auto
-          ? '마을 · 갈림길에서 자동으로 저장됩니다'
-          : '이 슬롯에 현재 여정을 저장할 수 있습니다'
+        : '마을 · 갈림길에서 자동으로 저장되며, 이곳에 현재 여정을 직접 저장할 수도 있습니다'
     );
     const actions = el('div', 'osave-actions');
-    if (!slot.auto) {
+    {
       const saveBtn = el('button', 'osave-btn primary', slot.exists ? '덮어쓰기 저장' : '저장');
       saveBtn.type = 'button';
       saveBtn.onclick = () => {
@@ -4848,17 +4957,20 @@ function v43SetHotChoice(button) {
 }
 function v43InitChoices(root) {
   if (!root) return;
-  const buttons = [...root.children].filter(node => node.classList?.contains('choice-button'));
-  if (root.id === 'choices') {
+  const buttons = [...root.children].filter(
+    node => node.classList?.contains('story-choice-line') || node.classList?.contains('choice-button')
+  );
+  if (root.id === 'story-choices') {
     buttons.forEach((btn, i) => {
-      const num = btn.querySelector('.choice-number');
-      if (num) num.textContent = String(i + 1);
-      const title = btn.querySelector('.choice-copy strong')?.textContent?.trim() || '';
-      const sub = btn.querySelector('.choice-copy small')?.textContent?.trim() || '';
+      const num = btn.querySelector('.sc-num');
+      if (num) num.textContent = `${i + 1}.`;
+      const title = btn.querySelector('.sc-body strong')?.textContent?.trim() || '';
+      const sub = btn.querySelector('.sc-body small')?.textContent?.trim() || '';
       btn.setAttribute('aria-label', `${i + 1}. ${title}${sub ? ' — ' + sub : ''}`);
       btn.title = `${title}${sub ? '\n' + sub : ''}`;
     });
-    v44SyncStoryChoices();
+    root.classList.toggle('is-empty', !buttons.length);
+    root.classList.toggle('is-many', buttons.length >= 5);
   }
   if (!root.querySelector('.is-hot')) v43SetHotChoice(buttons.find(node => !node.disabled) || null);
 }
@@ -4915,7 +5027,7 @@ log = function (text, kind = 'story') {
   const overlay = $('#overlay');
   const gameEl = $('#game');
   const combatPanel = $('#combat-panel');
-  const choicesRoot = $('#choices');
+  const choicesRoot = $('#story-choices');
   $('#hud-portrait')?.addEventListener('click', () => v43OpenOverlay('status'));
   document.querySelectorAll('[data-overlay]').forEach(btn =>
     btn.addEventListener('click', () => v43OpenOverlay(btn.dataset.overlay))
@@ -4956,7 +5068,7 @@ log = function (text, kind = 'story') {
   if (localStorage.getItem('crown-of-ash-compact-log') === '1') setCompactCombatLog(true, true);
 
   if (choicesRoot)
-    new MutationObserver(() => v43InitChoices($('#choices'))).observe(choicesRoot, { childList: true });
+    new MutationObserver(() => v43InitChoices(choicesRoot)).observe(choicesRoot, { childList: true });
   if (combatPanel) {
     new MutationObserver(() => {
       const active = !combatPanel.classList.contains('hidden');
@@ -4975,7 +5087,7 @@ log = function (text, kind = 'story') {
   }).observe(gameEl, { attributes: true, attributeFilter: ['class'] });
 
   const hotTarget = event =>
-    event.target?.closest?.('#choices > .choice-button, #combat-panel .choices > .choice-button');
+    event.target?.closest?.('#story-choices > .story-choice-line, #combat-panel .choices > .choice-button');
   document.addEventListener('mouseover', event => {
     const btn = hotTarget(event);
     if (btn) v43SetHotChoice(btn);
