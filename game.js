@@ -1780,9 +1780,10 @@ function attackPreview() {
  * 몬스터 유형별로 미리 생성한 중세 다크 판타지 일러스트를 보여준다.
  * 이미지는 ./assets/combat/ 의 상대 경로만 사용하므로 file:// 더블클릭과 GitHub Pages에서 그대로 동작한다. */
 const COMBAT_ART_DIR = './assets/combat/';
-const COMBAT_ART_VER = '0.5.10';
+const COMBAT_ART_VER = '0.5.17';
 /* 0.5.4 — 일러스트가 몬스터 단독 그림으로 바뀌어 브라우저 캐시를 우회한다.
- * 0.5.10 — 81종 JPEG에서 양피지 테두리를 걷어 내고 다시 저장해 캐시를 갱신한다. */
+ * 0.5.10 — 81종 JPEG에서 양피지 테두리를 걷어 내고 다시 저장해 캐시를 갱신한다.
+ * 0.5.17 — 신규 33종 일러스트를 더하고(총 114종) 캐시를 갱신한다. */
 function combatArtUrl(file) {
   return `${COMBAT_ART_DIR}${file}?v=${COMBAT_ART_VER}`;
 }
@@ -1886,7 +1887,41 @@ const COMBAT_ART_SCENES = {
   'death_knight.jpg': '달빛 드는 폐허 전장에서 흑갑마를 몰고 룬검을 든 데스나이트',
   'archdemon.jpg': '불길 드는 지하 대성당에서 검은 날개를 펼친 대악마',
   'balrog.jpg': '용암 협곡의 무너지는 다리 위에서 불꽃 채찍을 휘두르는 발록',
-  'ancient_lich.jpg': '푸른 영혼불 드는 거대한 폐허 옥좌의 전당에서 왕관을 띄운 고대 리치'
+  'ancient_lich.jpg': '푸른 영혼불 드는 거대한 폐허 옥좌의 전당에서 왕관을 띄운 고대 리치',
+  // 0.5.17 추가 33종 — 티어별 신규 몬스터 전용 유화풍 일러스트(몬스터 단독 · 960×540 · 테두리 없음)
+  'swamp_toad.jpg': '안개 낀 늪 물가에서 불룩한 몸을 드러낸 이끼 낀 늪 두꺼비',
+  'sand_lizard.jpg': '뼈가 반쯤 묻힌 붉은 모래언덕에서 가시 비늘을 세운 성난 모래 도마뱀',
+  'giant_leech.jpg': '검은 늪 물속에서 이빨 달린 입을 벌리고 솟아오른 거대 거머리',
+  'water_spider.jpg': '안개 낀 강가 갈대밭에서 공기 주머니를 등에 단 물가 물거미',
+  'swamp_crocodile.jpg': '안개 낀 늪 수로에서 이빨을 드러내며 몸을 일으킨 굶주린 늪 악어',
+  'drowned_ghoul.jpg': '검은 늪에서 물풀을 달고 기어 나오는 물에 불어난 늪지 익사자',
+  'swamp_crab.jpg': '안개 낀 늪 가장자리에서 집게발을 치켜든 집게발 갑각 괴수',
+  'mercenary.jpg': '연기 오르는 진창 숲길을 막아선 갑옷과 대검의 떠돌이 용병단장',
+  'lizardman.jpg': '안개 낀 늪에 무릎까지 잠긴 비늘 피부의 리자드맨 창병',
+  'shadow_panther.jpg': '어두운 안개 숲의 이끼 낀 고목 위를 노리는 검은 그림자 표범',
+  'thorn_vine.jpg': '어두운 숲에서 가시 덩굴을 뻗으며 입을 벌린 가시덩굴 식인꽃',
+  'frost_wolf.jpg': '눈보라 스민 설산 숲을 걷는 서리 서린 거대 늑대',
+  'fire_salamander.jpg': '연기 가득한 화산 동굴 바위를 기는 용암 균열의 불도마뱀 살라만더',
+  'river_angler.jpg': '안개 낀 강물 위로 이빨 달린 아가리를 벌린 큰입 강아귀',
+  'sand_centipede.jpg': '붉은 사막 모래를 헤치고 몸을 감아 올린 거대 사막 지네',
+  'sand_golem.jpg': '모래 폭풍 속 사막 유적에서 일어선 룬 빛나는 모래 골렘',
+  'cursed_gargoyle.jpg': '달빛 아래 묘지 석실 지붕에 웅크린 저주받은 석조 가고일',
+  'yeti.jpg': '눈보라 치는 설산 고개에 우뚝 선 흰 털투성이 설산 예티',
+  'ash_spirit.jpg': '용암 균열 위로 불티와 재를 휘몰며 떠오른 재의 화염 정령',
+  'bog_monster.jpg': '어두운 늪에서 이끼와 뿌리를 달고 일어서는 이끼 뒤덮인 늪 괴물',
+  'rune_guardian.jpg': '횃불 드는 폐허 회랑에 선 푸른 룬 빛의 룬 수호자',
+  'rock_giant.jpg': '안개 낀 바위산 고개를 내딛는 바위 덩어리 바위 거인',
+  'magma_golem.jpg': '용암 강이 흐르는 화산 동굴의 검은 암석 용암 골렘',
+  'frost_giant.jpg': '눈보라 휘몰아치는 얼음 산에서 도끼를 든 거대한 서리 거인',
+  'sphinx.jpg': '모래 폭풍 속 부서진 사막 유적에 웅크린 날개 달린 사막의 스핑크스',
+  'treant.jpg': '어두운 안개 숲에 우뚝 선 고목 나무정령',
+  'fire_giant.jpg': '용암 황무지와 재구름 사이를 걷는 불타는 대검의 불꽃 거인',
+  'blight_lord.jpg': '검은 늪에서 솟아오른 곰팡이와 뼈로 뒤덮인 부패한 늪의 군주',
+  'storm_giant.jpg': '먹구름 치는 바위 언덕에 선 번개 창의 폭풍 거인',
+  'frost_colossus.jpg': '눈보라 속 얼어붙은 산에 우뚝 선 얼음과 돌의 서리 거신',
+  'ruin_golem.jpg': '무너진 유적 한가운데 선 사원 돌과 청동의 폐허의 룬 골렘',
+  'forest_titan.jpg': '어두운 안개 숲을 내려다보는 거대한 고목의 고대 숲의 나무 거인',
+  'scorpion_king.jpg': '황혼의 바위 사막 절벽에 군림하는 뼈 왕관의 모래의 스콜피온 왕'
 };
 // 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
 const COMBAT_ART_BY_CATEGORY = {
@@ -1954,6 +1989,40 @@ const COMBAT_ART_BY_TIER = {
  * 위에서부터 먼저 걸리는 규칙이 이기므로, 좁은 이름(강철 골렘·박쥐 귀족·악마견)을 넓은 이름보다 앞에 둔다.
  * 값이 함수면 tier를 받아 파일을 돌려준다. */
 const COMBAT_ART_NAME_RULES = [
+  // 0.5.17 — 신규 33종 전용 일러스트. 기존의 넓은 규칙(악어·리자드맨·지네·물거미·늪 괴물·룬 수호자·가고일·거인·스핑크스·표범·늑대·용병·정령 등)보다 먼저 걸리도록 맨 위에 둔다.
+  [/불룩한 늪 두꺼비/, 'swamp_toad.jpg'],
+  [/성난 모래 도마뱀/, 'sand_lizard.jpg'],
+  [/거대 거머리/, 'giant_leech.jpg'],
+  [/물가 물거미/, 'water_spider.jpg'],
+  [/굶주린 늪 악어/, 'swamp_crocodile.jpg'],
+  [/늪지 익사자/, 'drowned_ghoul.jpg'],
+  [/집게발 갑각 괴수/, 'swamp_crab.jpg'],
+  [/떠돌이 용병단장/, 'mercenary.jpg'],
+  [/리자드맨 창병/, 'lizardman.jpg'],
+  [/그림자 표범/, 'shadow_panther.jpg'],
+  [/가시덩굴 식인꽃/, 'thorn_vine.jpg'],
+  [/서리 갈기 늑대/, 'frost_wolf.jpg'],
+  [/불도마뱀 살라만더/, 'fire_salamander.jpg'],
+  [/큰입 강아귀/, 'river_angler.jpg'],
+  [/거대 사막 지네/, 'sand_centipede.jpg'],
+  [/모래 골렘/, 'sand_golem.jpg'],
+  [/저주받은 가고일/, 'cursed_gargoyle.jpg'],
+  [/설산 예티/, 'yeti.jpg'],
+  [/재의 화염 정령/, 'ash_spirit.jpg'],
+  [/이끼 뒤덮인 늪 괴물/, 'bog_monster.jpg'],
+  [/룬 수호자/, 'rune_guardian.jpg'],
+  [/바위 거인/, 'rock_giant.jpg'],
+  [/용암 골렘/, 'magma_golem.jpg'],
+  [/서리 거인/, 'frost_giant.jpg'],
+  [/사막의 스핑크스/, 'sphinx.jpg'],
+  [/고목 나무정령/, 'treant.jpg'],
+  [/불꽃 거인/, 'fire_giant.jpg'],
+  [/부패한 늪의 군주/, 'blight_lord.jpg'],
+  [/폭풍 거인/, 'storm_giant.jpg'],
+  [/서리 거신/, 'frost_colossus.jpg'],
+  [/폐허의 룬 골렘/, 'ruin_golem.jpg'],
+  [/고대 숲의 나무 거인/, 'forest_titan.jpg'],
+  [/모래의 스콜피온 왕/, 'scorpion_king.jpg'],
   // 0.5.1 — 59종 전수 육안 검토: 이름마다 실제 그림이 1:1로 맞도록 전용 일러스트(좁은 이름을 먼저)
   // 드래곤 5색 + 고대 드래곤
   [/데스 드래곤/, 'death_dragon.jpg'],
@@ -2233,7 +2302,9 @@ function enemyStageProfile(enemy) {
     gradeKey = MONSTER_GRADE_KEYS[gradeLabel] || 'normal',
     isBoss = !!(enemy?.isBoss || enemy?.id === 'demon' || /나르벨|보스/.test(`${name} ${label}`)),
     isRare = !!(enemy?.isRare || /희귀/.test(`${name} ${label}`)),
-    artFile = combatArtFor(enemy, category, tier, gradeLabel);
+    /* 0.5.17(#2201) — 전투 시작 때 확정해 둔 일러스트(enemy.artFile / combat.lockedArtFile)가 있으면 그것을 그대로 쓴다.
+     * 턴이 지나거나 무리 개체가 쓰러져도 그림이 다시 계산되어 바뀌지 않는다. */
+    artFile = enemy?.artFile || enemy?.lockedArtFile || combatArtFor(enemy, category, tier, gradeLabel);
   return {
     category,
     name,
@@ -2268,8 +2339,9 @@ function combatStageSignature(enemies) {
         prof.gradeLabel,
         prof.art.file,
         prof.isBoss ? 1 : 0,
-        prof.isRare ? 1 : 0,
-        (enemy.hp ?? 1) > 0 ? 1 : 0
+        prof.isRare ? 1 : 0
+        /* 0.5.17(#2201) — 생존 여부(hp>0)는 서명에서 뺐다. 처치 순간 서명이 바뀌며 무대 DOM을 다시 그리면
+         * 같은 그림이라도 <img>가 새로 만들어져 깜빡이므로, 서명은 전투 시작 시점 값으로 고정한다. */
       ].join('~')
     );
   }
@@ -2277,7 +2349,9 @@ function combatStageSignature(enemies) {
 }
 function buildCombatStage(enemies) {
   const hero = heroStageProfile(),
-    main = enemies[0] || combat,
+    /* 0.5.17(#2201) — 무리 전투에서도 전투 시작 때의 대표 개체(combat.pack[0])를 계속 몬스터 일러스트의 주인으로 쓴다.
+     * 이전에는 생존한 개체(enemies[0])를 쓴 탓에 앞 개체가 쓰러지면 다른 종의 그림으로 바뀌었다. */
+    main = combat?.pack?.length ? combat.pack[0] : enemies[0] || combat,
     prof = enemyStageProfile(main),
     art = prof.art,
     backdropLabel = COMBAT_ART_THEMES[combatBackdropKey()] || COMBAT_ART_THEMES.river,
@@ -2405,10 +2479,11 @@ window.addEventListener('resize', () => updateCombatStageArtBox());
 function syncCombatStage(force = false) {
   const stage = $('#combat-stage');
   if (!stage || !combat) return;
+  /* 0.5.17(#2201) — 생존한 개체만 추리지 않고 전투 편성 전체(고정)로 무대 서명을 만든다.
+   * 그래서 개체가 쓰러져도 서명이 그대로라 무대(일러스트 img)가 다시 그려지지 않는다. */
   const all = combat.pack?.length ? combat.pack : [combat],
-    alive = all.filter(enemy => (enemy.hp ?? 1) > 0),
-    enemies = alive.length ? alive : all,
-    sig = combatStageSignature(enemies);
+    enemies = all,
+    sig = combatStageSignature(all);
   if (!force && stage.dataset.sig === sig) return;
   stage.dataset.sig = sig;
   const built = buildCombatStage(enemies);
@@ -2654,6 +2729,14 @@ function startCombatImpl(monsterId, label, after, opening = null) {
     combat.hp = Math.max(1, combat.hp - openingDamage);
     log(opening.text || `매복을 성공해 적의 생명력을 ${openingDamage} 깎았습니다.`, 'system');
   }
+  /* 0.5.17(#2201) — 전투 시작 시점에 몬스터 일러스트를 확정(락)한다.
+   * 이후 턴이 바뀌거나 무리 개체가 쓰러져도 이 그림이 바뀌지 않는다. 서로 다른 적을 만나는 새 전투에서는 새 그림으로 다시 락한다. */
+  combat.artFile = combat.lockedArtFile = combatArtFor(
+    combat,
+    guessEnemyCategory(combat),
+    monsterTierOf(combat),
+    monsterGradeLabelOf(combat)
+  );
   combat.trackBonus = opening?.loot === true;
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
@@ -4172,7 +4255,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.16';
+const V43_APP_VERSION = '0.5.17';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

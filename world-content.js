@@ -611,71 +611,134 @@
     희귀: { key: 'rare', rank: 4, mult: { hp: 1.85, attack: 1.68, defense: 1.42, xp: 1.65, gold: 1.8 }, special: true, rareDrop: true, desc: '희귀 이상 아이템을 드롭하는 개체' },
     보스: { key: 'boss', rank: 5, mult: { hp: 2.4, attack: 2.05, defense: 1.65, xp: 2.1, gold: 5 }, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
   };
-  // 고정 몬스터 로스터 59종: [이름, 티어, 등급, 레벨, 분류]
+  // 0.5.17 — 지형별 몬스터 생태(biome) 태그: 필드 지형 분류(terrainClass)·던전에 따라 어울리는 몬스터를 우선 추첨한다.
+  //   지형 분류 18종: water 물가·강가 / marsh 늪지·습지 / forest 숲·산림 / plain 평원·초원 / hill 언덕·구릉
+  //   mountain 산·고산 / ravine 협곡·계곡 / road 길·도로 / ruin 유적·폐허 / desert 사막·황무지 / rock 돌산·바위산
+  //   snow 설산·한랭 / volcano 화산·재의 땅 / cave 동굴 / mine 광산·폐광 / underground 지하·수로 / crypt 왕릉·납골당 / graveyard 공동묘지
+  const BIOME_LABELS = {
+    water: '물가·강가',
+    marsh: '늪지·습지',
+    forest: '숲·산림',
+    plain: '평원·초원',
+    hill: '언덕·구릉',
+    mountain: '산·고산',
+    ravine: '협곡·계곡',
+    road: '길·도로',
+    ruin: '유적·폐허',
+    desert: '사막·황무지',
+    rock: '돌산·바위산',
+    snow: '설산·한랭',
+    volcano: '화산·재의 땅',
+    cave: '동굴',
+    mine: '광산·폐광',
+    underground: '지하·수로',
+    crypt: '왕릉·납골당',
+    graveyard: '공동묘지'
+  };
+  const BIOME_KEYS = Object.keys(BIOME_LABELS);
+  // 고정 몬스터 로스터 92종(0.5.0 사용자 정리 59종 + 0.5.17 신규 33종): [이름, 티어, 등급, 레벨, 분류, [서식 지형(biomes)]]
+  //   티어별: 1티어 21종 · 2티어 22종 · 3티어 25종 · 4티어 24종
   const MONSTER_ROSTER = [
-    // 1티어 · 초반 (Lv.1~4) — 굶주린 고블린·사나운 늑대·난폭한 코볼트·야생 멧돼지·사나운 박쥐·흉포한 들개·독을 품은 거미·사악한 임프·굶주린 좀비·교활한 고블린 궁수·흉포한 스켈레톤·독니의 코브라·사나운 하이에나·저주받은 유령·광폭한 산적·독을 품은 전갈
-    ['굶주린 고블린', 1, '일반', 1, '고블린형'],
-    ['사나운 늑대', 1, '일반', 1, '동물형'],
-    ['야생 멧돼지', 1, '일반', 1, '동물형'],
-    ['사나운 박쥐', 1, '일반', 1, '동물형'],
-    ['난폭한 코볼트', 1, '강화', 2, '고블린형'],
-    ['흉포한 들개', 1, '강화', 2, '동물형'],
-    ['독을 품은 거미', 1, '일반', 2, '동물형'],
-    ['사악한 임프', 1, '강화', 2, '악마형'],
-    ['굶주린 좀비', 1, '일반', 3, '언데드형'],
-    ['교활한 고블린 궁수', 1, '강화', 3, '고블린형'],
-    ['흉포한 스켈레톤', 1, '강화', 3, '언데드형'],
-    ['독니의 코브라', 1, '일반', 3, '동물형'],
-    ['사나운 하이에나', 1, '일반', 4, '동물형'],
-    ['저주받은 유령', 1, '희귀', 4, '언데드형'],
-    ['광폭한 산적', 1, '정예', 4, '인간형'],
-    ['독을 품은 전갈', 1, '일반', 4, '동물형'],
-    // 2티어 · 중반 (Lv.5~8) — 난폭한 오크·사악한 구울·날카로운 하피·광폭한 늑대인간·저주받은 미라·맹독의 거대 거미·흉포한 오크 전사·피에 굶주린 구울 전사
-    ['난폭한 오크', 2, '강화', 5, '오크형'],
-    ['사악한 구울', 2, '강화', 5, '언데드형'],
-    ['날카로운 하피', 2, '강화', 6, '인간형'],
-    ['광폭한 늑대인간', 2, '정예', 6, '동물형'],
-    ['저주받은 미라', 2, '희귀', 7, '언데드형'],
-    ['맹독의 거대 거미', 2, '정예', 7, '동물형'],
-    ['흉포한 오크 전사', 2, '강화', 8, '오크형'],
-    ['피에 굶주린 구울 전사', 2, '정예', 8, '언데드형'],
-    // 3티어 · 중후반 (Lv.9~12) — 굶주린 트롤·흉포한 오우거·광기의 사이클롭스·얼어붙은 아이스 골렘·사악한 네크로맨서·불타는 파이어 엘리멘탈·폭풍의 스톰 엘리멘탈·피의 뱀파이어·흉포한 미노타우로스·지옥의 헬하운드·고대의 바실리스크·잔혹한 그리핀·저주의 밴시·광기의 리치·피의 듀라한·심연의 서큐버스·흉포한 와이번·맹독의 맨티코어
-    ['굶주린 트롤', 3, '강화', 9, '거인형'],
-    ['흉포한 오우거', 3, '강화', 9, '거인형'],
-    ['광기의 사이클롭스', 3, '정예', 9, '거인형'],
-    ['얼어붙은 아이스 골렘', 3, '정예', 9, '구성체'],
-    ['사악한 네크로맨서', 3, '정예', 9, '인간형'],
-    ['불타는 파이어 엘리멘탈', 3, '정예', 10, '정령형'],
-    ['폭풍의 스톰 엘리멘탈', 3, '정예', 10, '정령형'],
-    ['피의 뱀파이어', 3, '정예', 10, '언데드형'],
-    ['흉포한 미노타우로스', 3, '강화', 10, '거인형'],
-    ['지옥의 헬하운드', 3, '강화', 10, '악마형'],
-    ['고대의 바실리스크', 3, '희귀', 11, '용족'],
-    ['잔혹한 그리핀', 3, '정예', 11, '용족'],
-    ['저주의 밴시', 3, '희귀', 11, '언데드형'],
-    ['광기의 리치', 3, '정예', 11, '언데드형'],
-    ['피의 듀라한', 3, '정예', 11, '언데드형'],
-    ['심연의 서큐버스', 3, '희귀', 12, '악마형'],
-    ['흉포한 와이번', 3, '강화', 12, '용족'],
-    ['맹독의 맨티코어', 3, '정예', 12, '용족'],
-    // 4티어 · 재앙 (Lv.13~30, 드래곤은 Lv.19+) — 파멸의 데몬·고대의 키메라·지옥의 케르베로스·잔혹한 히드라·피의 데스나이트·타락한 대악마·심연의 발록·파멸의 골렘·파멸의 데몬 로드·영겁의 타이탄·심연의 고대 리치·고대의 드래곤·종말의 블랙 드래곤·심판의 화이트 드래곤·혼돈의 레드 드래곤·절망의 데스 드래곤·태초의 골드 드래곤
-    ['파멸의 데몬', 4, '보스', 13, '악마형'],
-    ['고대의 키메라', 4, '희귀', 14, '용족'],
-    ['지옥의 케르베로스', 4, '정예', 15, '악마형'],
-    ['잔혹한 히드라', 4, '정예', 15, '용족'],
-    ['피의 데스나이트', 4, '정예', 16, '언데드형'],
-    ['타락한 대악마', 4, '희귀', 17, '악마형'],
-    ['심연의 발록', 4, '희귀', 18, '악마형'],
-    ['파멸의 골렘', 4, '보스', 18, '구성체'],
-    ['고대의 드래곤', 4, '희귀', 19, '용족'],
-    ['파멸의 데몬 로드', 4, '보스', 19, '악마형'],
-    ['영겁의 타이탄', 4, '보스', 20, '거인형'],
-    ['종말의 블랙 드래곤', 4, '보스', 21, '용족'],
-    ['심연의 고대 리치', 4, '희귀', 21, '언데드형'],
-    ['심판의 화이트 드래곤', 4, '보스', 23, '용족'],
-    ['혼돈의 레드 드래곤', 4, '보스', 25, '용족'],
-    ['절망의 데스 드래곤', 4, '보스', 27, '용족'],
-    ['태초의 골드 드래곤', 4, '보스', 29, '용족']
+    // 1티어 · 초반 (Lv.1~4) — 기존 16종 + 0.5.17 신규 5종(물가·늪·사막 저티어 생태)
+    ['굶주린 고블린', 1, '일반', 1, '고블린형', ['forest', 'road', 'ruin', 'hill', 'plain']],
+    ['사나운 늑대', 1, '일반', 1, '동물형', ['forest', 'snow', 'hill', 'mountain', 'plain', 'ravine']],
+    ['야생 멧돼지', 1, '일반', 1, '동물형', ['forest', 'marsh', 'plain', 'hill']],
+    ['사나운 박쥐', 1, '일반', 1, '동물형', ['cave', 'mine', 'underground', 'crypt', 'graveyard', 'ruin']],
+    ['난폭한 코볼트', 1, '강화', 2, '고블린형', ['cave', 'mine', 'underground', 'rock', 'mountain']],
+    ['흉포한 들개', 1, '강화', 2, '동물형', ['road', 'plain', 'ruin', 'forest', 'hill', 'graveyard']],
+    ['독을 품은 거미', 1, '일반', 2, '동물형', ['forest', 'cave', 'marsh', 'ruin', 'underground']],
+    ['사악한 임프', 1, '강화', 2, '악마형', ['ruin', 'crypt', 'volcano', 'graveyard', 'underground']],
+    ['굶주린 좀비', 1, '일반', 3, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh', 'road']],
+    ['교활한 고블린 궁수', 1, '강화', 3, '고블린형', ['forest', 'hill', 'ruin', 'road', 'rock']],
+    ['흉포한 스켈레톤', 1, '강화', 3, '언데드형', ['crypt', 'graveyard', 'underground', 'ruin', 'cave']],
+    ['독니의 코브라', 1, '일반', 3, '동물형', ['marsh', 'water', 'forest']],
+    ['사나운 하이에나', 1, '일반', 4, '동물형', ['desert', 'plain', 'rock', 'road']],
+    ['저주받은 유령', 1, '희귀', 4, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh', 'underground', 'snow']],
+    ['광폭한 산적', 1, '정예', 4, '인간형', ['road', 'forest', 'ruin', 'hill', 'plain', 'mountain', 'ravine']],
+    ['독을 품은 전갈', 1, '일반', 4, '동물형', ['desert', 'rock', 'cave', 'ruin', 'volcano']],
+    // --- 0.5.17 신규 ---
+    ['불룩한 늪 두꺼비', 1, '일반', 1, '동물형', ['marsh', 'water', 'forest']],
+    ['성난 모래 도마뱀', 1, '일반', 1, '동물형', ['desert', 'rock']],
+    ['거대 거머리', 1, '강화', 2, '동물형', ['marsh', 'water']],
+    ['물가 물거미', 1, '강화', 2, '동물형', ['water', 'marsh']],
+    ['굶주린 늪 악어', 1, '정예', 4, '동물형', ['water', 'marsh']],
+    // 2티어 · 중반 (Lv.5~8) — 기존 8종 + 0.5.17 신규 14종(중반 단조로움 해소 · 늪/물가/사막/설산/화산/동굴 생태)
+    ['난폭한 오크', 2, '강화', 5, '오크형', ['mountain', 'hill', 'ruin', 'forest', 'rock']],
+    ['사악한 구울', 2, '강화', 5, '언데드형', ['graveyard', 'crypt', 'ruin', 'underground', 'marsh']],
+    ['날카로운 하피', 2, '강화', 6, '인간형', ['mountain', 'rock', 'ruin', 'hill']],
+    ['광폭한 늑대인간', 2, '정예', 6, '동물형', ['forest', 'mountain', 'ravine', 'hill', 'marsh']],
+    ['저주받은 미라', 2, '희귀', 7, '언데드형', ['crypt', 'graveyard', 'ruin', 'underground', 'desert']],
+    ['맹독의 거대 거미', 2, '정예', 7, '동물형', ['cave', 'forest', 'underground', 'ruin', 'mine']],
+    ['흉포한 오크 전사', 2, '강화', 8, '오크형', ['mountain', 'hill', 'ruin', 'road', 'plain']],
+    ['피에 굶주린 구울 전사', 2, '정예', 8, '언데드형', ['graveyard', 'crypt', 'underground', 'ruin', 'road']],
+    // --- 0.5.17 신규 ---
+    ['늪지 익사자', 2, '강화', 5, '언데드형', ['marsh', 'water']],
+    ['집게발 갑각 괴수', 2, '정예', 5, '동물형', ['water', 'marsh']],
+    ['떠돌이 용병단장', 2, '강화', 5, '인간형', ['road', 'plain', 'hill', 'ruin']],
+    ['리자드맨 창병', 2, '강화', 6, '용족', ['marsh', 'water', 'cave']],
+    ['그림자 표범', 2, '강화', 6, '동물형', ['forest', 'mountain', 'hill', 'ravine']],
+    ['가시덩굴 식인꽃', 2, '강화', 6, '식물형', ['forest', 'marsh']],
+    ['서리 갈기 늑대', 2, '정예', 6, '동물형', ['snow', 'mountain', 'forest']],
+    ['불도마뱀 살라만더', 2, '강화', 6, '동물형', ['volcano', 'cave']],
+    ['큰입 강아귀', 2, '강화', 7, '동물형', ['water', 'marsh']],
+    ['거대 사막 지네', 2, '정예', 7, '동물형', ['desert', 'rock', 'cave']],
+    ['모래 골렘', 2, '정예', 7, '구성체', ['desert', 'rock', 'ruin']],
+    ['저주받은 가고일', 2, '정예', 8, '구성체', ['ruin', 'crypt', 'graveyard', 'mountain']],
+    ['설산 예티', 2, '정예', 8, '거인형', ['snow', 'mountain']],
+    ['재의 화염 정령', 2, '정예', 8, '정령형', ['volcano', 'ruin', 'cave']],
+    // 3티어 · 중후반 (Lv.9~12) — 기존 18종 + 0.5.17 신규 7종
+    ['굶주린 트롤', 3, '강화', 9, '거인형', ['forest', 'mountain', 'cave', 'ravine']],
+    ['흉포한 오우거', 3, '강화', 9, '거인형', ['hill', 'mountain', 'road', 'ravine', 'plain']],
+    ['광기의 사이클롭스', 3, '정예', 9, '거인형', ['mountain', 'rock', 'ravine', 'ruin']],
+    ['얼어붙은 아이스 골렘', 3, '정예', 9, '구성체', ['snow', 'mountain']],
+    ['사악한 네크로맨서', 3, '정예', 9, '인간형', ['crypt', 'graveyard', 'ruin', 'underground']],
+    ['불타는 파이어 엘리멘탈', 3, '정예', 10, '정령형', ['volcano', 'cave', 'ruin']],
+    ['폭풍의 스톰 엘리멘탈', 3, '정예', 10, '정령형', ['mountain', 'plain', 'hill']],
+    ['피의 뱀파이어', 3, '정예', 10, '언데드형', ['crypt', 'ruin', 'graveyard']],
+    ['흉포한 미노타우로스', 3, '강화', 10, '거인형', ['ruin', 'underground', 'rock', 'mine']],
+    ['지옥의 헬하운드', 3, '강화', 10, '악마형', ['volcano', 'crypt', 'underground', 'road']],
+    ['고대의 바실리스크', 3, '희귀', 11, '용족', ['marsh', 'rock', 'ruin', 'cave']],
+    ['잔혹한 그리핀', 3, '정예', 11, '용족', ['mountain', 'rock', 'hill', 'plain']],
+    ['저주의 밴시', 3, '희귀', 11, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh']],
+    ['광기의 리치', 3, '정예', 11, '언데드형', ['crypt', 'ruin', 'underground', 'graveyard']],
+    ['피의 듀라한', 3, '정예', 11, '언데드형', ['graveyard', 'road', 'ruin']],
+    ['심연의 서큐버스', 3, '희귀', 12, '악마형', ['ruin', 'crypt', 'underground']],
+    ['흉포한 와이번', 3, '강화', 12, '용족', ['mountain', 'volcano', 'ravine']],
+    ['맹독의 맨티코어', 3, '정예', 12, '용족', ['desert', 'rock', 'ruin']],
+    // --- 0.5.17 신규 ---
+    ['이끼 뒤덮인 늪 괴물', 3, '정예', 10, '식물형', ['marsh', 'water', 'forest']],
+    ['룬 수호자', 3, '정예', 9, '구성체', ['ruin', 'crypt', 'underground', 'mine']],
+    ['바위 거인', 3, '강화', 10, '거인형', ['rock', 'mountain', 'ravine']],
+    ['용암 골렘', 3, '정예', 11, '구성체', ['volcano', 'cave', 'mine']],
+    ['서리 거인', 3, '정예', 12, '거인형', ['snow', 'mountain']],
+    ['사막의 스핑크스', 3, '희귀', 12, '용족', ['desert', 'ruin']],
+    ['고목 나무정령', 3, '정예', 12, '식물형', ['forest', 'marsh', 'water']],
+    // 4티어 · 재앙 (Lv.13~30, 드래곤은 Lv.19+) — 기존 17종 + 0.5.17 신규 7종(Lv.13~16 초입 보강)
+    ['파멸의 데몬', 4, '보스', 13, '악마형', ['ruin', 'volcano', 'crypt']],
+    ['고대의 키메라', 4, '희귀', 14, '용족', ['mountain', 'rock', 'ruin', 'desert']],
+    ['지옥의 케르베로스', 4, '정예', 15, '악마형', ['volcano', 'crypt', 'graveyard', 'road', 'plain', 'hill']],
+    ['잔혹한 히드라', 4, '정예', 15, '용족', ['marsh', 'water', 'cave']],
+    ['피의 데스나이트', 4, '정예', 16, '언데드형', ['graveyard', 'crypt', 'ruin', 'road']],
+    ['타락한 대악마', 4, '희귀', 17, '악마형', ['ruin', 'crypt', 'underground', 'volcano']],
+    ['심연의 발록', 4, '희귀', 18, '악마형', ['volcano', 'underground', 'cave', 'ravine']],
+    ['파멸의 골렘', 4, '보스', 18, '구성체', ['ruin', 'mountain', 'rock', 'underground', 'mine', 'plain', 'hill']],
+    ['고대의 드래곤', 4, '희귀', 19, '용족', ['mountain', 'volcano', 'ruin']],
+    ['파멸의 데몬 로드', 4, '보스', 19, '악마형', ['ruin', 'crypt', 'volcano']],
+    ['영겁의 타이탄', 4, '보스', 20, '거인형', ['mountain', 'rock', 'ruin']],
+    ['종말의 블랙 드래곤', 4, '보스', 21, '용족', ['mountain', 'volcano', 'crypt']],
+    ['심연의 고대 리치', 4, '희귀', 21, '언데드형', ['crypt', 'graveyard', 'underground', 'ruin']],
+    ['심판의 화이트 드래곤', 4, '보스', 23, '용족', ['snow', 'mountain']],
+    ['혼돈의 레드 드래곤', 4, '보스', 25, '용족', ['volcano', 'mountain']],
+    ['절망의 데스 드래곤', 4, '보스', 27, '용족', ['graveyard', 'crypt', 'mountain']],
+    ['태초의 골드 드래곤', 4, '보스', 29, '용족', ['mountain', 'ruin', 'plain']],
+    // --- 0.5.17 신규 ---
+    ['불꽃 거인', 4, '정예', 13, '거인형', ['volcano', 'rock', 'mountain']],
+    ['부패한 늪의 군주', 4, '희귀', 14, '식물형', ['marsh', 'water', 'forest']],
+    ['폭풍 거인', 4, '정예', 14, '거인형', ['mountain', 'hill', 'plain', 'ravine']],
+    ['서리 거신', 4, '정예', 15, '거인형', ['snow', 'mountain']],
+    ['폐허의 룬 골렘', 4, '정예', 16, '구성체', ['ruin', 'crypt', 'underground', 'mine']],
+    ['고대 숲의 나무 거인', 4, '희귀', 16, '식물형', ['forest', 'marsh', 'water', 'ravine']],
+    ['모래의 스콜피온 왕', 4, '정예', 17, '동물형', ['desert', 'rock']]
   ];
   // 사용자 목록에서 제외한 몬스터(중복 정리·세계관/톤 불일치) — 문서·검증용 기록
   const MONSTER_EXCLUDED = [
@@ -716,8 +779,8 @@
     { name: '불멸의 고대 드래곤', reason: '고대의 드래곤(68)과 중복 — 드래곤은 Lv.19+ 배치' }
   ];
   function monsterSpecialFor(name) {
-    if (/맹독|독|전갈|거미|코브라/.test(name)) return '맹독';
-    if (/화염|불타는|파이어|지옥|발록|헬하운드|케르베로스|대악마|데몬/.test(name)) return '화염';
+    if (/맹독|독|전갈|거미|코브라|스콜피온|지네/.test(name)) return '맹독';
+    if (/화염|불타는|파이어|지옥|발록|헬하운드|케르베로스|대악마|데몬|불꽃|용암|마그마|화산/.test(name)) return '화염';
     if (/얼어|아이스|서리|스톰|폭풍|번개/.test(name)) return '냉기';
     if (/흡혈|뱀파이어|구울|듀라한|리치|밴시|유령|네크로맨서/.test(name)) return '흡혈';
     return '광폭';
@@ -782,8 +845,8 @@
   };
   const rosterByTier = {};
   for (const row of MONSTER_ROSTER) {
-    const [name, tier, grade, level, category] = row;
-    (rosterByTier[tier] ||= []).push({ name, tier, grade, level, category });
+    const [name, tier, grade, level, category, biomes = []] = row;
+    (rosterByTier[tier] ||= []).push({ name, tier, grade, level, category, biomes });
   }
   const rosterCursor = { 1: 0, 2: 0, 3: 0, 4: 0 };
   const usedMonsterNames = new Set();
@@ -795,7 +858,18 @@
       isDragon = s => /드래곤/.test(s.name),
       near = tierRoster.filter(s => Math.abs(s.level - level) <= 1 && (level >= 19 || !isDragon(s))),
       pool = near.length ? near : tierRoster.filter(s => level >= 19 || !isDragon(s)),
-      sp = pool[rosterCursor[tier]++ % pool.length],
+      /* 0.5.17 — 티어 로스터를 공평한 라운드로빈으로 순회하되 이 레벨 근처(±1) 종만 고른다.
+       * 0.5.16까지는 'near 풀' 안에서만 커서를 돌려 종에 따라 320개체에서 아예 빠지거나 특정 레벨대에 몰리는 일이 있었다.
+       * 이제 커서는 티어 전체 로스터를 순서대로 지나가므로 92종 전원이 고르게 등장하고 지형 생태 분포도 안정된다. */
+      nearSet = new Set(near),
+      pickNear = () => {
+        for (let tries = 0; tries < tierRoster.length; tries++) {
+          const cand = tierRoster[rosterCursor[tier]++ % tierRoster.length];
+          if (!nearSet.size || nearSet.has(cand)) return cand;
+        }
+        return null;
+      },
+      sp = pickNear() || pool[0],
       gradeInfo = MONSTER_GRADE_INFO[sp.grade] || MONSTER_GRADE_INFO['일반'],
       category = sp.category,
       name = sp.name,
@@ -836,6 +910,8 @@
       stageLabel: tierInfo.stageLabel,
       ecology: category,
       category,
+      biomes: sp.biomes,
+      biomeKey: sp.biomes[0] || null,
       species: name,
       regionId: region.id,
       description: `${tierInfo.title}(${sp.grade}) · ${tierInfo.stageLabel}. ${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${category} ${name} 계열의 괴물. ${TIER_DESCRIPTIONS[tier]}`
@@ -1221,6 +1297,12 @@
   const TIER_MONSTER_KINDS = Object.fromEntries(
     Object.entries(rosterByTier).map(([t, list]) => [t, list.map(s => s.name)])
   );
+  // 0.5.17 — 종 이름 → 서식 지형 태그(로스터 원본 기준)
+  const BIOME_BY_MONSTER = Object.fromEntries(MONSTER_ROSTER.map(([name, , , , , biomes = []]) => [name, biomes]));
+  // 0.5.17 — 지형 분류별로 그 지형에 서식하는 종 이름 목록(지형×티어 감사·문서용)
+  const MONSTERS_BY_BIOME = Object.fromEntries(
+    BIOME_KEYS.map(b => [b, MONSTER_ROSTER.filter(row => (row[5] || []).includes(b)).map(row => row[0])])
+  );
   window.CROWN_WORLD = {
     kingdoms,
     villages,
@@ -1234,6 +1316,10 @@
     MONSTER_ROSTER,
     MONSTER_EXCLUDED,
     TIER_MONSTER_KINDS,
+    BIOME_LABELS,
+    BIOME_KEYS,
+    BIOME_BY_MONSTER,
+    MONSTERS_BY_BIOME,
     monsterTierForLevel,
     expectedDropGrade,
     monsterSpecialFor,

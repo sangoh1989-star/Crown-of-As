@@ -546,10 +546,12 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
   const W3 = h.window.CROWN_WORLD,
     D3 = G.DATA.items,
     G3 = G;
-  test('고정 몬스터 59종·4티어 배치·드래곤 Lv.19+', () => {
-    assert(W3.MONSTER_ROSTER.length === 59, `로스터 수 ${W3.MONSTER_ROSTER.length}`);
+  test('고정 몬스터 92종·4티어 배치·드래곤 Lv.19+', () => {
+    assert(W3.MONSTER_ROSTER.length === 92, `로스터 수 ${W3.MONSTER_ROSTER.length}`);
     const names = [...new Set(Object.values(W3.monsters).map(m => m.name))];
-    assert(names.length === 59, `고유 이름 ${names.length}`);
+    assert(names.length === 92, `고유 이름 ${names.length}`);
+    const byTier = [1, 2, 3, 4].map(t => W3.MONSTER_ROSTER.filter(r => r[1] === t).length);
+    assert(byTier.join(',') === '21,22,25,24', `티어별 로스터 수 ${byTier.join('/')}`);
     const banned = ['날뛰는 슬라임', '사악한 다크 엘프', '심연의 크라켄', '천둥의 썬더버드', '신화의 피닉스', '천상의 세라핌', '타락한 아크엔젤', '멸망의 월드 이터', '태초의 신룡', '고대의 드레곤'];
     assert(!names.some(n => banned.includes(n)), '제외 대상 이름이 남아 있음');
     assert(names.includes('고대의 드래곤'), '고대의 드래곤 오타 교정 누락');
@@ -729,7 +731,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(doc4.querySelector('#scene-frame-img').getAttribute('src').includes('field_wooden_chest.jpg?v=0.5.16') || doc4.querySelector('#scene-frame-img').src.includes('field_wooden_chest.jpg?v=0.5.16'), '나무상자 전용 장면 일러스트 미적용');
+    assert(doc4.querySelector('#scene-frame-img').getAttribute('src').includes('field_wooden_chest.jpg?v=0.5.17') || doc4.querySelector('#scene-frame-img').src.includes('field_wooden_chest.jpg?v=0.5.17'), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -789,6 +791,144 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     c.fieldChestCooldown = 0;
     assert(dbg4.rollFieldChest(c) === false, '확률 12% 초과 구간(0.5)에서 상자 발생');
     seedRandom(h4, SEED + 61);
+  });
+}
+
+
+console.log('\n[0.5.17] #2177 몬스터 92종 확장 · #2188 지형별 생태 매칭 · #2201 전투 중 일러스트 고정');
+{
+  const h5 = loadGame();
+  seedRandom(h5, SEED + 71);
+  const G5 = h5.exports,
+    W5 = h5.window.CROWN_WORLD,
+    doc5 = h5.document,
+    api5 = h5.window.CROWN_CAMPAIGN.api;
+  playToTown(h5, 'human');
+  const g5 = G5.getGame();
+
+  test('#2177 티어별 몬스터 확장 — 92종(1티어 21·2티어 22·3티어 25·4티어 24) · 320개체 전원 등장 · 2티어 14종 추가', () => {
+    const rows = W5.MONSTER_ROSTER;
+    const byTier = [1, 2, 3, 4].map(t => rows.filter(r => r[1] === t).length);
+    assert(rows.length === 92 && byTier.join(',') === '21,22,25,24', `로스터 ${rows.length} / 티어 ${byTier.join('/')}`);
+    const names320 = new Set(Object.values(W5.monsters).filter(m => m.species).map(m => m.name));
+    assert(names320.size === 92 && rows.every(r => names320.has(r[0])), `320개체 종 수 ${names320.size}`);
+    const t2New = ['늪지 익사자', '집게발 갑각 괴수', '떠돌이 용병단장', '리자드맨 창병', '그림자 표범', '가시덩굴 식인꽃', '서리 갈기 늑대', '불도마뱀 살라만더', '큰입 강아귀', '거대 사막 지네', '모래 골렘', '저주받은 가고일', '설산 예티', '재의 화염 정령'];
+    assert(t2New.every(n => rows.some(r => r[0] === n && r[1] === 2)), '2티어 신규 14종 누락');
+    const t1New = ['불룩한 늪 두꺼비', '성난 모래 도마뱀', '거대 거머리', '물가 물거미', '굶주린 늪 악어'];
+    assert(t1New.every(n => rows.some(r => r[0] === n && r[1] === 1)), '1티어 신규 5종 누락');
+    const lv5to8 = Object.values(W5.monsters).filter(m => m.level >= 5 && m.level <= 8 && m.species);
+    assert(new Set(lv5to8.map(m => m.name)).size >= 20, `Lv5~8 등장 종 ${new Set(lv5to8.map(m => m.name)).size}`);
+  });
+
+  test('#2188 지형별 생태 매칭 — 늪지·물가 필드에서 수중·습지 몬스터 우선(82%) · 사막/설산/화산도 각자 생태', () => {
+    assert(W5.BIOME_KEYS.length === 18 && W5.BIOME_LABELS.marsh === '늪지·습지' && W5.BIOME_LABELS.water === '물가·강가', '지형 생태 라벨 18종 오류');
+    h5.run('window.__origRandom0517 = Math.random');
+    h5.run(`(() => { let s = 777; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })()`);
+    const pick = (terrain, L, n = 120) => {
+      let hit = 0; const ids = [];
+      for (let i = 0; i < n; i++) {
+        const id = api5.pickFieldMonster(null, L, terrain);
+        ids.push(id);
+        if ((W5.monsters[id].biomes || []).includes(terrain)) hit++;
+      }
+      return { rate: hit / n, ids };
+    };
+    const water6 = pick('water', 6), marsh6 = pick('marsh', 6), desert6 = pick('desert', 7), snow7 = pick('snow', 8), volcano7 = pick('volcano', 7);
+    assert(water6.rate >= 0.7 && marsh6.rate >= 0.7, `물가 ${(water6.rate * 100).toFixed(0)}% · 늪지 ${(marsh6.rate * 100).toFixed(0)}%`);
+    assert(desert6.rate >= 0.7 && snow7.rate >= 0.7 && volcano7.rate >= 0.7, `사막 ${(desert6.rate * 100).toFixed(0)}% · 설산 ${(snow7.rate * 100).toFixed(0)}% · 화산 ${(volcano7.rate * 100).toFixed(0)}%`);
+    const waterNames = new Set(water6.ids.map(id => W5.monsters[id].name));
+    const swampNames = new Set(marsh6.ids.map(id => W5.monsters[id].name));
+    assert(['늪지 익사자', '집게발 갑각 괴수', '큰입 강아귀', '리자드맨 창병'].some(n => waterNames.has(n) || swampNames.has(n)), '물가·늪지 신규 수중·습지 몬스터가 추첨되지 않음');
+    const marsh4 = pick('marsh', 4);
+    const marsh4Names = new Set(marsh4.ids.map(id => W5.monsters[id].name));
+    assert(marsh4.rate >= 0.7 && ['물가 물거미', '거대 거머리', '굶주린 늪 악어', '독니의 코브라'].some(n => marsh4Names.has(n)), `Lv4 늪지 저티어 생태(물거미·거머리·악어·코브라) 미등장 (${(marsh4.rate * 100).toFixed(0)}%)`);
+    const water1 = pick('water', 1);
+    const water1Names = new Set(water1.ids.map(id => W5.monsters[id].name));
+    assert(water1.rate >= 0.7 && ['불룩한 늪 두꺼비', '거대 거머리', '물가 물거미'].some(n => water1Names.has(n)), 'Lv1 물가 저티어 생태(늪 두꺼비·거머리·물거미) 미등장');
+    // 필드 객체(terrainClass)를 넘겨도 같은 매칭
+    h5.run('Math.random = () => 0.1');
+    const fromField = api5.pickFieldMonster(null, 6, { terrain: '늪', terrainClass: 'marsh' });
+    assert((W5.monsters[fromField].biomes || []).includes('marsh'), '필드 객체 지형(marsh) 매칭 실패');
+    // 동굴 던전 풀은 동굴·광산·지하 생물 위주
+    const cavePool = api5.dungeonMonsterPool({ type: 'cave', field: { region: { level: 6, monsters: [] } } });
+    assert(cavePool.length >= 3 && cavePool.every(id => W5.monsters[id].biomes.some(b => ['cave', 'mine', 'underground'].includes(b))), '동굴 던전 풀이 동굴 생물 위주가 아님');
+    const cryptPool = api5.dungeonMonsterPool({ type: 'crypt', field: { region: { level: 6, monsters: [] } } });
+    assert(cryptPool.length >= 3 && cryptPool.every(id => W5.monsters[id].category === '언데드형'), '왕릉 던전 풀 언데드 필터 유지 실패');
+    h5.run('Math.random = window.__origRandom0517');
+  });
+
+  test('#2201 전투 중 몬스터 일러스트 고정 — 일반 전투 여러 턴 + 처치 순간에도 src/sig 불변', () => {
+    g5.level = 6; g5.equipment.weapon = g5.equipment.weapon || 'longsword-g2'; g5.hp = g5.maxHp; g5.mp = g5.maxMp;
+    G5.syncEquipmentVitals(); g5.hp = g5.maxHp;
+    const target = Object.keys(W5.monsters).find(id => id.startsWith('bestiary-') && W5.monsters[id].level === 6 && W5.monsters[id].biomes.includes('water'));
+    assert(target, '물가 6레벨 개체가 없습니다');
+    G5.startCombat(target, '일러스트 고정 점검', 'smoke-after');
+    const c = G5.getCombat();
+    assert(c && c.lockedArtFile === c.artFile && c.artFile === h5.run('combatArtFor(combat, guessEnemyCategory(combat), monsterTierOf(combat), monsterGradeLabelOf(combat))'), '전투 시작 시 일러스트 락 실패');
+    const srcOf = () => /<img class="combat-stage-art" src="([^"]+)"/.exec(doc5.querySelector('#combat-stage').innerHTML || '')?.[1] || '';
+    const firstSrc = srcOf(), firstFile = doc5.querySelector('#combat-stage').dataset.art, firstSig = doc5.querySelector('#combat-stage').dataset.sig;
+    assert(firstSrc && firstSrc.includes(c.artFile), `무대 일러스트 src 없음: ${firstSrc}`);
+    const seen = new Set([firstSrc]);
+    let turns = 0, lethalChecked = false;
+    while (G5.getCombat() && turns < 40) {
+      if (!lethalChecked && G5.getCombat().hp - 0 <= 0) lethalChecked = true;
+      G5.combatTurn('attack');
+      turns++;
+      if (G5.getCombat()) {
+        seen.add(srcOf());
+        const st = doc5.querySelector('#combat-stage');
+        assert(st.dataset.art === firstFile && st.dataset.sig === firstSig, `${turns}턴에서 무대 일러스트/서명이 바뀜`);
+      }
+    }
+    assert(turns >= 1 && seen.size === 1, `일러스트가 전투 중 바뀜: ${[...seen].join(' , ')}`);
+    // 처치 직전(hp<=0) 상태에서 syncCombatStage를 불러도 DOM 재생성 없이 같은 그림이어야 한다
+    G5.startCombat(target, '처치 순간 점검', 'smoke-after');
+    const c2 = G5.getCombat();
+    const st2 = doc5.querySelector('#combat-stage');
+    const sig2 = st2.dataset.sig, art2 = st2.dataset.art, src2 = srcOf();
+    c2.hp = 0;
+    h5.run('syncCombatStage()');
+    assert(st2.dataset.sig === sig2 && st2.dataset.art === art2 && srcOf() === src2, '처치 순간(hp<=0) 무대가 다시 그려져 깜빡임');
+    if (G5.getCombat()) G5.combatTurn('flee');
+    if (G5.getCombat()) resolveCombat(h5);
+  });
+
+  test('#2201 무리 전투 일러스트 고정 — 앞 개체가 쓰러져도 대표 그림이 다른 종으로 바뀌지 않는다', () => {
+    g5.level = 6; g5.hp = g5.maxHp; g5.mp = g5.maxMp;
+    const lead = Object.keys(W5.monsters).find(id => id.startsWith('bestiary-') && W5.monsters[id].level === 6);
+    G5.startCombat(lead, '무리 점검', 'smoke-after');
+    // campaign 훅과 같은 방식으로 무리(서로 다른 두 종)를 구성한다
+    h5.run(`(() => {
+      const members = [combat];
+      const otherId = Object.keys(window.CROWN_WORLD.monsters).find(id => id.startsWith('bestiary-') && window.CROWN_WORLD.monsters[id].level === 6 && id !== combat.id);
+      const other = window.CROWN_WORLD.monsters[otherId];
+      members.push({ ...other, id: otherId, hp: other.hp, maxHp: other.hp });
+      for (const enemy of members) enemy.artFile ||= combatArtFor(enemy, guessEnemyCategory(enemy), monsterTierOf(enemy), monsterGradeLabelOf(enemy));
+      combat.pack = members;
+      combat.packName = pluralMonsterName(combat.name);
+      combat.hp = members.reduce((s, e) => s + e.hp, 0); combat.maxHp = combat.hp;
+      renderCombatMeters();
+    })()`);
+    const st = doc5.querySelector('#combat-stage');
+    const srcPack = /<img class="combat-stage-art" src="([^"]+)"/.exec(st.innerHTML || '')?.[1] || '';
+    const artPack = st.dataset.art, sigPack = st.dataset.sig;
+    assert(srcPack.includes(G5.getCombat().lockedArtFile) && artPack === G5.getCombat().lockedArtFile, `무리 대표 일러스트가 시작 종이 아님: ${artPack}`);
+    assert(G5.getCombat().pack.every(e => e.artFile), '무리 개체별 artFile 미확정');
+    // 앞 개체(0번)가 쓰러진 상태를 만들어도 대표 그림·서명은 그대로
+    const c = G5.getCombat();
+    c.pack[0].hp = 0;
+    h5.run('syncCombatStage()');
+    assert(st.dataset.art === artPack && st.dataset.sig === sigPack && (/<img class="combat-stage-art" src="([^"]+)"/.exec(st.innerHTML || '')?.[1] || '') === srcPack, '무리 개체 사망 시 대표 일러스트가 바뀜');
+    assert(!st.classList.contains('is-pack') === false, '무리 표시(is-pack) 유지 실패');
+    // 새 전투(다른 적)에서는 새 일러스트로 다시 락되어야 한다
+    const big = Object.keys(W5.monsters).find(id => id.startsWith('bestiary-') && W5.monsters[id].name === '서리 거인');
+    if (G5.getCombat()) G5.combatTurn('flee');
+    if (G5.getCombat()) resolveCombat(h5);
+    g5.level = 12; g5.hp = g5.maxHp;
+    G5.startCombat(big, '새 전투 점검', 'smoke-after');
+    assert(G5.getCombat().lockedArtFile === 'frost_giant.jpg', `새 전투에서 새 일러스트로 락되지 않음: ${G5.getCombat().lockedArtFile}`);
+    if (G5.getCombat()) G5.combatTurn('flee');
+    if (G5.getCombat()) resolveCombat(h5);
   });
 }
 
