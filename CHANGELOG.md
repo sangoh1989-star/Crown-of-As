@@ -1,5 +1,22 @@
 # 변경 기록
 
+## 0.5.7 — 장면 액자 테두리 교체 (찢긴 흰 종이 → 앤티크 브론즈 프레임)
+
+**원인**
+- PC 화면 사진에서 `어두운 송진 숲길` 장면 액자 가장자리에 흰 종이를 찢은 듯한 그래픽이 크게 드러났다. `assets/scenes/*.jpg` 32장(필드 17종 포함)을 전수 확인한 결과 이미지 자체에는 흰 테두리가 없었고, 원인은 `style.css`의 `.game-layout .scene-frame-edge`가 그리던 밝은 종이 그라디언트(`#f4f1e8 → #dcd7c9 → #b6b09f`) + 찢긴 `clip-path: polygon(...)`이었다. `img`와 `::after`도 같은 다각형으로 깎여 있어 어두운 UI 위에서 흰 종이 테두리가 깨진 그래픽처럼 보였다.
+
+**수정 (`style.css`)**
+- `.scene-frame-edge`의 밝은 종이 그라디언트·찢긴 `clip-path`를 제거하고 안쪽 베벨 비네트(`inset 0 0 34px 6px rgba(3,5,8,.62)`)와 금테 홈만 남겼다.
+- `.game-layout .scene-frame`: 앤티크 브론즈 1px 테두리(`#8a6a3a`) + 금속 그라디언트(`#7a5a2e → #2a1c0d → #1d1308`), 7px 둥근 모서리, 바깥 어두운 그림자. `::before`로 모서리에 은은한 금빛 하이라이트.
+- `.game-layout .scene-frame img`: 찢긴 `clip-path` 제거, 프레임 안쪽 6px에 풀블리드 `object-fit: cover`, 3px 둥근 모서리. `::after`는 하단 가독성 스크림만 남기고 `inset: 6px`.
+- 모바일(≤899px)은 프레임 간격 4px·모서리 5px로 좁힌다.
+- 장면 이미지 URL에 `?v=앱 버전`을 붙인다(`game.js` `v43SetScene`, `index.html` 초기 장면, `campaign.js` 대륙도). `index.html` `?v=` style 44→45 · game 47→48.
+
+**확인**
+- `assets/scenes/*.jpg` 32장 전수 접촉 시트 육안 확인: 흰 테두리·찢긴 가장자리 0장(이미지 수정 없음).
+- 0.5.4 다크 양피지·가죽 선택창, 0.5.4 몬스터 단독 일러스트, 0.5.5 배경스토리, 0.5.6 전투 화면 세로 확장은 그대로.
+- `V43_APP_VERSION = '0.5.7'`, `package.json` 0.5.7, `tools/check-static.js` 9) 0.5.7 장면 액자 확인 추가, `README.md` 0.5.7 요약, `설계서.md` 0.5.7 절 추가.
+
 ## 0.5.6 — 전투 화면 세로 확장 (남은 세로 공간까지 일러스트·선택지 패널 확대)
 
 **원인과 구조 (`style.css`)**
