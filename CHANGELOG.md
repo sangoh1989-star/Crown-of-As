@@ -21,7 +21,7 @@
 - 몬스터 일러스트(960×540)에는 낡은 양피지 테두리가 그림에 함께 들어 있는데 주인공 일러스트(512×512)에는 없어 가장자리가 흐린 방사형 마스크로 끝났다. 몬스터 그림(`assets/combat/hungry_goblin.jpg`)의 양피지 테두리에서 떼어 낸 9-패치 PNG(96×96, 15KB)를 만들고 `.combat-hero-art`에 `border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch` + `border: 9px solid transparent`로 똑같이 둘렀다. 기존 `mask-image` 제거.
 
 **검증·버전**
-- `V43_APP_VERSION = '0.5.9'`, `package.json` 0.5.9, `index.html` `style.css?v=47` · `game.js?v=50` · `campaign.js?v=36` · `story-events.js?v=9` (world-content v25 유지).
+- `V43_APP_VERSION = '0.5.9'`, `package.json` 0.5.9, `index.html` `style.css?v=48` · `game.js?v=50` · `campaign.js?v=36` · `story-events.js?v=9` (world-content v25 유지).
 - `tools/check-static.js` 11) 0.5.9 확인 항목 추가, `tools/audit-data.js` 심안 기척 검사를 전승 마법사 로어 유지 검사로 교체, `tools/smoke-scenario.js` 심안 테스트를 “주인공 심안 없음/전승 마법사 로어 유지”로 갱신 + 옛 세이브 마안 필드 무시 검사.
 
 ## 0.5.8 — 전체 UI A안 '흑철 · 가죽 · 브론즈' 개편 + 중세 다크 판타지 폰트 교체
