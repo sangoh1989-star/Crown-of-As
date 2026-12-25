@@ -231,9 +231,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.7'") && pkg.version === '0.5.7')
-  ok('버전 0.5.7', `package.json ${pkg.version}`);
-else fail('버전 0.5.7 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.8'") && pkg.version === '0.5.8')
+  ok('버전 0.5.8', `package.json ${pkg.version}`);
+else fail('버전 0.5.8 미반영', `package.json ${pkg.version}`);
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -276,6 +276,52 @@ else fail('index.html 초기 장면 이미지 ?v=0.5.7 누락');
 const designDoc057 = ['### 0.5.7 — 장면 액자 교체'];
 if (designDoc057.every(k => designDoc.includes(k))) ok('설계서 0.5.7 절');
 else fail('설계서 0.5.7 절 누락');
+
+console.log('10) 0.5.8 A안 흑철·가죽·브론즈 UI · 중세 폰트 확인');
+const v058Css = css.slice(css.indexOf('0.5.8 — A안'));
+if (v058Css.length > 0) ok('0.5.8 CSS 레이어 존재');
+else fail('0.5.8 CSS 레이어 누락');
+for (const [file, key] of [
+  ['assets/ui/obsidian_stone.jpg', "url('assets/ui/obsidian_stone.jpg')"],
+  ['assets/ui/dark_leather.jpg', "url('assets/ui/dark_leather.jpg')"]
+]) {
+  if (fs.existsSync(path.join(ROOT, file)) && v058Css.includes(key)) ok(`0.5.8 재질 텍스처 연결 — ${file}`);
+  else fail('0.5.8 재질 텍스처 누락', file);
+}
+const v058Keys = [
+  '--ui-bronze: #8c6b3b;',
+  '--ui-bronze-bright: #e2b866;',
+  '--ui-ivory: #f2e6cf;',
+  '--ui-crimson: #8d231b;',
+  'border-radius: 50%;\n  background: radial-gradient(circle at 35% 30%, #a83226 0%, var(--ui-crimson) 52%, var(--ui-crimson-deep) 100%);',
+  '.overlay-tab.is-active {',
+  '.overlay .bag-pane .inventory-item::before {',
+  '.overlay .bag-pane .inventory-item[data-category=',
+  "content: '⚔';",
+  'data-category'
+];
+const missingV058 = v058Keys.filter(k => !v058Css.includes(k));
+if (!missingV058.length) ok('A안 구조(흑철·브론즈·가죽 카드·크림슨 왁스 인장·활성 탭·카테고리 아이콘)');
+else fail('0.5.8 A안 구조 누락', missingV058.join(' | '));
+if (v058Css.includes('url("data:image/svg+xml') && v058Css.includes('.overlay-frame::after'))
+  ok('오버레이 모서리 필리그리 브래킷(인라인 SVG · 상대 경로)');
+else fail('0.5.8 모서리 필리그리 브래킷 누락');
+if (gameJs.includes('row.dataset.category = category;')) ok('인벤토리 카테고리 데이터 속성(아이콘 색상 포인트)');
+else fail('인벤토리 data-category 누락');
+const fontLink = /rel="stylesheet"\s+href="https:\/\/fonts\.googleapis\.com\/css2\?[^"]*Cinzel[^"]*Gowun\+Batang[^"]*Noto\+Serif\+KR[^"]*display=swap/.test(html);
+if (fontLink) ok('index.html Google Fonts <link>(Cinzel · Noto Serif KR · Gowun Batang · display=swap)');
+else fail('index.html Google Fonts <link> 누락');
+if (!css.includes('@import')) ok('style.css 외부 @import 제거(폰트는 index.html link로 통일)');
+else notes.push('style.css에 @import가 남아 있습니다.');
+const fontStackOk =
+  /--display: 'Cinzel', 'Noto Serif KR', 'Gowun Batang'[\s\S]*?serif;/.test(v058Css) &&
+  /--serif: 'Gowun Batang', 'Noto Serif KR', 'Nanum Myeongjo', 'Batang'[\s\S]*?serif;/.test(v058Css) &&
+  /--sans: 'Noto Serif KR', 'Gowun Batang', 'Nanum Myeongjo', 'Batang'[\s\S]*?serif;/.test(v058Css);
+if (fontStackOk) ok('명조 폴백 체인(--display · --serif · --sans · --v44-serif, 고딕 폴백 없음)');
+else fail('0.5.8 폰트 폴백 체인 누락');
+if (/0\.5\.8/.test(gameJs) && /## 0\.5\.8/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')))
+  ok('CHANGELOG 0.5.8 항목');
+else fail('CHANGELOG 0.5.8 항목 누락');
 
 if (notes.length) {
   console.log('\n참고:');
