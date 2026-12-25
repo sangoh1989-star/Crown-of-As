@@ -4024,7 +4024,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.6';
+const V43_APP_VERSION = '0.5.7';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -4245,16 +4245,18 @@ function v43SetScene(key) {
   if (key === v43SceneKey) return;
   const first = !v43SceneKey;
   v43SceneKey = key;
+  /* 0.5.7 — 장면 일러스트 캐시 버스팅: 앱 버전을 ?v= 로 붙여 예전 화면 캐시를 무효화한다. */
+  const sceneUrl = `${V43_SCENES[key]}?v=${V43_APP_VERSION}`;
   const layers = [...document.querySelectorAll('#game .scene-layer')];
   if (layers.length) {
     v43ActiveLayer = first ? 0 : 1 - v43ActiveLayer;
     layers.forEach((layer, i) => {
-      if (i === v43ActiveLayer) layer.style.backgroundImage = `url("${V43_SCENES[key]}")`;
+      if (i === v43ActiveLayer) layer.style.backgroundImage = `url("${sceneUrl}")`;
       layer.classList.toggle('is-active', i === v43ActiveLayer);
     });
   }
   const frame = $('#scene-frame-img');
-  if (frame && frame.getAttribute('src') !== V43_SCENES[key]) frame.src = V43_SCENES[key];
+  if (frame && frame.getAttribute('src') !== sceneUrl) frame.src = sceneUrl;
 }
 
 /* ---------- 손목 은빛 고리 · 에하드의 마안 ---------- */

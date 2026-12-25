@@ -231,9 +231,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.6'") && pkg.version === '0.5.6')
-  ok('버전 0.5.6', `package.json ${pkg.version}`);
-else fail('버전 0.5.6 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.7'") && pkg.version === '0.5.7')
+  ok('버전 0.5.7', `package.json ${pkg.version}`);
+else fail('버전 0.5.7 미반영', `package.json ${pkg.version}`);
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -256,6 +256,26 @@ else fail('전투 무대 ResizeObserver 누락');
 const designDoc056 = ['### 0.5.6 — 전투 화면 세로 확장'];
 if (designDoc056.every(k => designDoc.includes(k))) ok('설계서 0.5.6 절');
 else fail('설계서 0.5.6 절 누락');
+
+console.log('9) 0.5.7 장면 액자(앤티크 브론즈 프레임) 확인');
+const sceneFrameBlock = (css.match(/\/\* ---------- 장면 액자 \(0\.5\.7[\s\S]*?\/\* ---------- 서사 컬럼/) || [''])[0];
+if (!sceneFrameBlock) fail('0.5.7 장면 액자 CSS 블록 누락');
+else {
+  const staleWhite = /#f4f1e8|#dcd7c9|#b6b09f|clip-path:\s*polygon\(2\.20%/.test(sceneFrameBlock);
+  if (!staleWhite) ok('찢긴 흰 종이 테두리(scene-frame-edge 폴리곤·밝은 종이 그라디언트) 제거');
+  else fail('옛 흰 종이 테두리 CSS 잔존');
+  const frameKeys = ['border: 1px solid #8a6a3a', 'linear-gradient(155deg, #7a5a2e', 'box-shadow:\n    0 0 0 1px rgba(6, 4, 2, 0.92)', 'inset 0 0 34px 6px rgba(3, 5, 8, 0.62)', 'object-fit: cover', 'width: calc(100% - 12px)'];
+  const missingFrame = frameKeys.filter(k => !sceneFrameBlock.includes(k));
+  if (!missingFrame.length) ok('앤티크 브론즈 액자·안쪽 베벨 비네트·이미지 풀블리드(cover)');
+  else fail('0.5.7 장면 액자 CSS 누락', missingFrame.join(' | '));
+}
+if (gameJs.includes('`${V43_SCENES[key]}?v=${V43_APP_VERSION}`')) ok('장면 일러스트 캐시 버스팅(?v=앱 버전)');
+else fail('장면 일러스트 ?v= 캐시 버스팅 누락');
+if (html.includes('id="scene-frame-img" src="assets/scenes/hero_ruins.jpg?v=0.5.7"')) ok('index.html 초기 장면 이미지 ?v=0.5.7');
+else fail('index.html 초기 장면 이미지 ?v=0.5.7 누락');
+const designDoc057 = ['### 0.5.7 — 장면 액자 교체'];
+if (designDoc057.every(k => designDoc.includes(k))) ok('설계서 0.5.7 절');
+else fail('설계서 0.5.7 절 누락');
 
 if (notes.length) {
   console.log('\n참고:');
