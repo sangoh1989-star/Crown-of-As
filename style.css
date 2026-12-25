@@ -11849,6 +11849,10 @@ body .game-layout .stage-grid,
 /* 전투 일러스트 테두리 통일 — 몬스터 일러스트에 새겨진 양피지 테두리와 같은 9-패치 */
 .combat-hero-art {
   box-sizing: border-box;
+  width: auto;
+  max-width: 36%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
   border: 9px solid transparent;
   border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch;
   -webkit-mask-image: none;
