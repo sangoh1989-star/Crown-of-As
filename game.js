@@ -1208,6 +1208,8 @@ function renderInventory() {
       actions = el('div', 'inventory-actions'),
       category = inventoryCategory(item),
       subgroup = category + (item.group && item.group !== category ? ' · ' + item.group : '');
+    /* 0.5.8 — 아이템 카테고리 아이콘(색상 포인트)은 이 data 속성으로 고른다. */
+    row.dataset.category = category;
     detail.append(
       el('span', 'inventory-group', subgroup),
       el('strong', 'inventory-name', item.name),
@@ -4024,7 +4026,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.7';
+const V43_APP_VERSION = '0.5.8';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
