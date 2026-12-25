@@ -1,5 +1,20 @@
 # 변경 기록
 
+## 0.5.10 — 전투 몬스터 일러스트 테두리 두께를 주인공과 동일하게 통일
+
+**배경**
+- 0.5.9에서 주인공 일러스트에 몬스터 그림의 양피지 테두리에서 떼어 낸 9-패치(`assets/ui/illust_frame_parchment.png`)를 `border: 9px`로 둘렀지만, 몬스터 일러스트(960×540)는 양피지 테두리가 JPEG 안에 새겨져 있어 화면에 그려지는 두께가 그림마다 달랐다. 1920×945 실브라우저 스크린샷 실측: 주인공 양피지 띠 **4px**(+안쪽 어두운 띠 5px, 합계 9px) vs 몬스터(굶주린 고블린) 양피지 띠 **8px**. 81종 전수 실측에서 JPEG에 새겨진 테두리는 **7~37px(원본 960px 기준)** 로 제각각이었다(흰 여백만 7px인 그림, 양피지 없이 어두운 가장자리만 있는 그림 포함).
+
+**변경 (`assets/combat/*.jpg` 81종, `style.css` 0.5.10 레이어, `game.js`)**
+- 81종 JPEG에서 가장자리부터 양피지/흰 여백 테두리를 **그림별·가장자리별로 실측한 깊이만큼 잘라 내고** 960×540으로 다시 저장했다(JPEG 품질 86, progressive). 그림 내용은 그대로이고 테두리만 걷어 냈다. 잘라 낸 깊이(좌/우/상/하, 원본 960×540 픽셀)는 그림마다 실측값 그대로다 — `hungry_goblin` 13/13/11/10, `wyvern_drake` 31/35/29/17, `mimic` 30/29/28/29, `gargoyle` 25/23/20/14, `giant` 13/13/22/9, `tentacle_abyss` 24/25/28/20, `chimera`·`archdemon` 등 양피지 없는 그림 0/0/0/0.
+- `.combat-stage-art`에도 주인공 `.combat-hero-art`와 **완전히 같은 9-패치 테두리**를 적용했다: `box-sizing: border-box; width: auto; max-width: 56%; height: 100%; border: 9px solid transparent; border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch; object-fit: contain; object-position: center;`. 테두리 포함 박스 폭이 이미지 비율 그대로(내용 높이 × 16/9 + 18px) 계산되어 테두리가 그림 가장자리에 밀착하고 그림은 잘리지 않는다. 81종 어느 것도 이중 테두리·잘림 없음(전수 QA 시트 확인).
+- `COMBAT_ART_VER` `0.5.4` → `0.5.10`: 다시 저장한 일러스트가 브라우저 캐시에 남지 않도록 `?v=` 값을 올렸다. 전투 배경(`.combat-stage-backdrop`)도 같은 파일을 쓰므로 함께 정리된다.
+- 0.5.9의 1260px 폭 통일·d9 보정(+8%·최대 +64%)·주인공 양피지 테두리·0.5.8 A안 UI와 폰트는 그대로다.
+
+**검증·버전**
+- `V43_APP_VERSION = '0.5.10'`, `package.json` 0.5.10, `index.html` `style.css?v=49` · `game.js?v=51`.
+- `tools/check-static.js` 12) 0.5.10 확인 항목 추가(몬스터 9-패치 테두리 CSS·캐시 버스팅 0.5.10·버전·문서).
+
 ## 0.5.9 — d9 주사위 보정 통일(+8%·최대 +64%) · 주인공 마안/심안 제거 · 화면 폭·일러스트 테두리 통일
 
 **d9 주사위 겨룸 밸런스 (`game.js`)**
