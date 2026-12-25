@@ -1,5 +1,29 @@
 # 변경 기록
 
+## 0.5.2 — 전투 일러스트 초기 프리로드 정상화 · 59종 1:1 매칭·참조 정합 전수 재검증
+
+**초기 프리로드 교체 (`game.js`, `COMBAT_ART_PRELOAD_FILES`)**
+- 0.5.1까지 첫 화면에서 미리 불러오던 14종은 로스터 59종에서 쓰지 않는 구형 카테고리·티어 기본 그림(`beast`·`goblin_scout`·`goblin_orc`·`orc_gnoll`·`ogre_troll`·`rogue`·`giant`·`construct`·`spirit`·`demon_boss`·`plant_monster`·`undead`·`dragon`·`wyvern_drake`)이었다. 로스터 59종에 실제로 쓰이는 것은 `undead`·`dragon`·`wyvern_drake` 3장뿐이라, 정작 첫 전투에 나오는 1티어 몬스터 그림 16종은 전투가 열릴 때 지연 로드되어 첫 조우에서 그림이 늦게 떴다.
+- `COMBAT_ART_PRELOAD_FILES`를 **1티어 로스터 16종의 전용 일러스트**로 교체했다: `hungry_goblin`·`dire_wolf`·`wild_boar`·`giant_bat`·`kobold`·`feral_dog`·`spider_insect`·`imp`·`zombie`·`goblin_archer`·`undead`·`cobra`·`hyena`·`ghost`·`bandit`·`scorpion`(16종, 134~207KB, 합계 약 2.7MB). 나머지 43종은 그대로 전투 화면이 열릴 때 불러온다.
+- 구형 그림 22종(`beast`·`construct`·`cultist_knight`·`demon_boss`·`frost_elemental`·`gargoyle`·`giant`·`goblin_orc`·`goblin_scout`·`hydra_chimera`·`mimic`·`minotaur_cyclops`·`ogre_troll`·`orc_gnoll`·`plant_monster`·`rogue`·`slime`·`snake_reptile`·`spirit`·`tentacle_abyss`·`wolf_hound`·`bear_boar`)은 지우지 않고 카테고리·티어 기본값(fallback)과 장면 설명으로 남겨 뒀다(0.5.0 이전 일러스트 보존).
+
+**몬스터 59종 일러스트 1:1 매칭 재검증 (0.5.1 결과 유지 확인)**
+- 0.5.1이 라이브에 올린 매핑을 실제 `combatArtFor()`로 59종 전수 재확인: 59종 전부 고유 파일 1개씩(공유 0), 디스크에 파일 81종 모두 존재, 이름 규칙·카테고리/티어 기본값·장면 설명·프리로드의 깨진 참조 0건.
+- 대표 그림을 접견 시트로 육안 재점검(사이클롭스 외눈, 코볼트 비늘·창, 구울·구울 전사, 유령·밴시·리치, 용 5색, 악마 4종 등 이름과 그림 일치).
+- 로컬 브랜치 `feat/monster-art-1to1`(0.4.10, 폐기된 109종 로스터용 양피지 테두리 수채화풍 49종)은 0.5.1의 59종 로스터·유화풍 통일 세트와 맞지 않아 가져오지 않았다.
+
+**검증 도구 보강 (`tools/audit-data.js` 섹션 9)**
+- 로스터 59종 1:1 전용 일러스트 매칭 유지·매핑 파일 존재, 이름 규칙·카테고리/티어 기본값·장면 설명·프리로드의 깨진 참조 0건, 디스크 81종 전부 장면 설명 등록, 장면 설명에만 있는 항목 0건, 초기 프리로드 12~16종·중복 0·전부 로스터 전용 일러스트·1티어 16종 전부 포함 — 8항목 추가(총 159항목).
+
+**문서·버전**
+- `V43_APP_VERSION = '0.5.2'`, `package.json` 0.5.2, `index.html` `?v=` game 42→43(style 41·world-content 24·campaign 33·story-events 7 유지).
+- `설계서.md`의 0.4.9 시절 프리로드 설명을 0.5.2 기준으로 고치고, `README.md`에 0.5.2 요약을 추가했다.
+
+**검증 (`node tools/run-all.js` 전체 통과)**
+- 정적 점검 통과(JS 4파일 문법, CSS 균형, `?v=` 41·43·24·33·7, HTML 중복 id 0).
+- 데이터 감사 159항목 실패 0. 시나리오 스모크 31항목 통과. 전투 밸런스 시뮬레이션 모든 레벨·기준 통과.
+- 실제 브라우저·모바일 실기기 화면과 `file://` 실행은 미확인이다.
+
 ## 0.5.1 — 인물 생성 양피지 개편·대표 일러스트 18종 · 몬스터 59종 1:1 일러스트(36종 추가) · 선택지 스크롤 제거 · 무기군별 특성/등급 밸런스 · 코드·텍스트·성능 정비
 
 **인물 생성(Character Creation) 전면 개편 (`index.html`, `style.css`, `game.js`, `assets/characters/`)**

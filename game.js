@@ -1980,14 +1980,28 @@ const COMBAT_ART_NAME_RULES = [
   [/늑대/, 'dire_wolf.jpg'],
   [/여우|살쾡이|표범|버그베어|뿔토끼|토끼/, 'beast.jpg']
 ];
-// 모든 전투 일러스트 파일(32종) — 검증·문서용 목록
+// 모든 전투 일러스트 파일(81종) — 검증·문서용 목록
 const COMBAT_ART_FILES = Object.keys(COMBAT_ART_SCENES);
-// 처음 화면에서 미리 불러오는 핵심 14종(기존과 동일 — 새 18종은 전투가 열릴 때 그 자리에서 불러와 초기 로딩을 가볍게 둔다)
+/* 0.5.2 — 처음 화면에서 미리 불러오는 핵심 16종 = 실제 1티어 로스터 16종의 전용 일러스트.
+ * 0.5.1까지는 로스터에서 쓰지 않는 구형 카테고리 기본 그림 14종을 프리로드해서, 정작 첫 전투에 나오는
+ * 몬스터 그림은 전투가 열릴 때 지연 로드됐다. 나머지 43종은 그대로 전투 화면이 열릴 때 불러와 초기 로딩을 가볍게 둔다. */
 const COMBAT_ART_PRELOAD_FILES = [
-  ...new Set([
-    ...Object.values(COMBAT_ART_BY_CATEGORY),
-    ...Object.values(COMBAT_ART_BY_TIER).flatMap(byCategory => Object.values(byCategory))
-  ])
+  'hungry_goblin.jpg',
+  'dire_wolf.jpg',
+  'wild_boar.jpg',
+  'giant_bat.jpg',
+  'kobold.jpg',
+  'feral_dog.jpg',
+  'spider_insect.jpg',
+  'imp.jpg',
+  'zombie.jpg',
+  'goblin_archer.jpg',
+  'undead.jpg',
+  'cobra.jpg',
+  'hyena.jpg',
+  'ghost.jpg',
+  'bandit.jpg',
+  'scorpion.jpg'
 ];
 function combatArtFor(enemy, category, tier, gradeLabel) {
   const text = `${enemy?.species || ''} ${enemy?.name || ''} ${enemy?.label || ''}`;
@@ -3932,7 +3946,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.1';
+const V43_APP_VERSION = '0.5.2';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
