@@ -137,6 +137,7 @@ console.log('4) 참조· 구조 확인');
 const gameJs = fs.readFileSync(path.join(ROOT, 'game.js'), 'utf8');
 const campaignJs = fs.readFileSync(path.join(ROOT, 'campaign.js'), 'utf8');
 const storyJs = fs.readFileSync(path.join(ROOT, 'story-events.js'), 'utf8');
+const worldContentJs = fs.readFileSync(path.join(ROOT, 'world-content.js'), 'utf8');
 if (gameJs.includes('window.GAME_HOOKS')) ok('window.GAME_HOOKS 훅 구조');
 else fail('window.GAME_HOOKS 누락');
 if (campaignJs.includes('window.CROWN_CAMPAIGN') && campaignJs.includes('mapHtml: buildWorldMap'))
@@ -231,10 +232,10 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.15'") && pkg.version === '0.5.15')
-  ok('버전 0.5.15', `package.json ${pkg.version}`);
-else fail('버전 0.5.15 미반영', `package.json ${pkg.version}`);
-if (pkg.version === '0.5.15' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
+if (gameJs.includes("const V43_APP_VERSION = '0.5.16'") && pkg.version === '0.5.16')
+  ok('버전 0.5.16', `package.json ${pkg.version}`);
+else fail('버전 0.5.16 미반영', `package.json ${pkg.version}`);
+if (pkg.version === '0.5.16' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변 — 주인공 일러스트는 0.5.16 갱신)');
 else notes.push('전투 일러스트 캐시 버전을 확인하세요.');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
@@ -378,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=36', 'story-events.js?v=9', 'world-content.js?v=25']; /* style/game ?v= 는 0.5.10에서 49·51로 올림 */
+const v059Cache = ['campaign.js?v=37', 'story-events.js?v=10', 'world-content.js?v=26']; /* 0.5.16에서 campaign 37 · story-events 10 · world-content 26으로 올림 */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -408,10 +409,10 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=54', 'game.js?v=57'];
+const v0510Cache = ['style.css?v=55', 'game.js?v=58'];
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
-if (!missingV0510Cache.length) ok('0.5.15 캐시 버스팅(style 54 · game 57)');
-else fail('0.5.15 캐시 버스팅 누락', missingV0510Cache.join(' | '));
+if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
+else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
 if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
@@ -701,6 +702,82 @@ const docsV0515 = [
 const missingDocs515 = docsV0515.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
 if (!missingDocs515.length) ok('CHANGELOG·README·설계서 0.5.15 항목');
 else fail('0.5.15 문서 항목 누락', missingDocs515.join(', '));
+
+console.log('18) 0.5.16 나무상자(#2065·#2077) · 무기점 등급 제한(#2088) · 영웅+ 무기 스킬(#2099) · 드랍 등급 상한(#2110) · 품질 폐기(#2121) · 단검 일러스트(#2132) · 세계지도(#2152)');
+const v0516Keys = {
+  chest: [
+    'const FIELD_CHEST_CHANCE = 0.12,',
+    'FIELD_CHEST_MIN_STEP = 2,',
+    'FIELD_CHEST_COOLDOWN = 3,',
+    "{ id: 'gold', weight: 38 },",
+    "{ id: 'goods', weight: 34 },",
+    "{ id: 'monster', weight: 28 }",
+    "button('상자를 연다',",
+    "button('그냥 지나친다',",
+    'function showFieldChest(',
+    'function openFieldChest(',
+    'function rollFieldChest(',
+    'rollFieldChest(c)',
+    "if (id === 'field-chest') {",
+    'field_wooden_chest: \'assets/scenes/field_wooden_chest.jpg\'',
+    "if (/나무 ?상자/.test(loc)) return 'field_wooden_chest';"
+  ],
+  shop: ['const shopGrade = Math.min(2, g);', 'higherGrade = Math.min(2, shopGrade < 2 ? shopGrade + 1 : shopGrade),'],
+  skills: [
+    'if (!lib || grade <= 3) return [];',
+    'if (grade === 4) return r2 < 0.5 ? [lib[0], lib[1]] : [lib[0]];',
+    'skills = rollWeaponSkills(def.id, g, id);',
+    "staff: [\n      { id: 'staff-burst',",
+    "wand: [\n      { id: 'wand-flurry',"
+  ],
+  levelCap: [
+    'function dropGradeCap(level) {',
+    'return Math.min(rolled, dropGradeCap(level));',
+    'function bumpTier(id, chance = 0.25, maxGrade = 5) {',
+    'if (next > cap) return id;',
+    'bossGrade = itemGradeForLevel(Math.min(30, level)),',
+    'const grade = itemGradeForLevel(Math.min(30, Math.max(1, level || 1))),',
+    'rewardId = gearId(rewardFamily, itemGradeForLevel(level));',
+    'id = gearId(family, itemGradeForLevel(level()));'
+  ],
+  quality: [
+    'function forgeTargetOf(id) {',
+    'function stripQualityItemId(id) {',
+    'saved.equipment[slot] = stripQualityItemId(ref);'
+  ],
+  art: ["weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}?v=${V43_APP_VERSION}`,", "img.src = `${HERO_WEAPON_ART_DIR}${file}?v=${V43_APP_VERSION}`;"],
+  map: [
+    'const PM_ICON_SVG = {',
+    'parchment-map-canvas',
+    'function focusWorldMap(rootEl) {',
+    'focusMap: focusWorldMap,',
+    'window.CROWN_CAMPAIGN?.focusMap?.(host);'
+  ]
+};
+const v0516Source = { chest: campaignJs + gameJs, shop: campaignJs, skills: worldContentJs, levelCap: gameJs + campaignJs + storyJs, quality: campaignJs + gameJs + worldContentJs, art: gameJs, map: campaignJs + gameJs + css };
+const missingV0516 = [];
+for (const [group, keys] of Object.entries(v0516Keys)) for (const k of keys) if (!v0516Source[group].includes(k)) missingV0516.push(`${group}: ${k.slice(0, 48)}`);
+if (!missingV0516.length) ok('0.5.16 로직·문구 키 전부 존재(나무상자 선택지 2개 · 상자 3분기 38/34/28 · 무기점 g1~2 · 영웅+ 스킬 · 드랍 등급 상한 · 품질 폐기 · 주인공 일러스트 ?v= · 지도 아이콘/확대)');
+else fail('0.5.16 로직/문구 누락', missingV0516.join(' | '));
+if (!/map-kingdom-lists/.test(campaignJs) && /\.world-map-card \.parchment-map-canvas \{[\s\S]*?width: 2000px;\n  height: 1125px;/.test(css))
+  ok('#2152 지도 아래 목록 제거 · 확대 캔버스 2000×1125(모바일 1500×844)');
+else fail('#2152 지도 목록 제거/확대 캔버스 CSS 누락');
+if (!/setQuality|qualityValue|'-low'|\+ '-high'/.test(worldContentJs))
+  ok('#2121 하급/상급 품질 변종 생성 코드 제거');
+else fail('#2121 품질 변종 생성 코드가 남음');
+const docsV0516 = [
+  [/## 0\.5\.16/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.16/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.16 —/, '설계서.md', designDoc]
+];
+const missingDocs516 = docsV0516.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs516.length) ok('CHANGELOG·README·설계서 0.5.16 항목');
+else fail('0.5.16 문서 항목 누락', missingDocs516.join(', '));
+const doc516Keys = ['#2065', '#2077', '#2088', '#2099', '#2110', '#2121', '#2132', '#2152'];
+const doc516Text = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const missingDoc516Keys = doc516Keys.filter(k => !doc516Text.includes(k));
+if (!missingDoc516Keys.length) ok('CHANGELOG 0.5.16에 요청 번호(#2065·#2077·#2088·#2099·#2110·#2121·#2132·#2152) 모두 기재');
+else fail('CHANGELOG 0.5.16 요청 번호 누락', missingDoc516Keys.join(', '));
 
 if (notes.length) {
   console.log('\n참고:');

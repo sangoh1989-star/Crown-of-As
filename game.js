@@ -428,17 +428,27 @@ function monsterDropChance(monster, kind = 'equip') {
     base = table[kind] ?? table.equip;
   return Math.min(DROP_CHANCE_CAP[kind] ?? DROP_CHANCE_CAP.equip, base * monsterDropContextMultiplier(monster));
 }
+/* 0.5.16(#2110) — 몬스터 레벨에 맞는 등급 상한. 난이도보다 높은 레벨의 아이템이 드랍되지 않게
+ * itemGradeForLevel(레벨)을 넘지 못한다(예: Lv1~4 g1 · 5~9 g2 · 10~15 g3 · 16~22 g4 · 23+ g5). */
+function dropGradeCap(level) {
+  return itemGradeForLevel(Math.max(1, Math.round(Number(level) || 1)));
+}
 function rollDropGrade(monster, levelOverride) {
-  const band = progressBandForLevel(levelOverride || monster?.level || 1),
+  const level = Math.max(1, Number(levelOverride || monster?.level || 1)),
+    band = progressBandForLevel(level),
     grade = MONSTER_GRADE_KEYS[monster?.gradeLabel] ? monster.gradeLabel : monsterGradeLabelOf(monster),
     row = DROP_GRADE_TABLE[band]?.[grade] || DROP_GRADE_TABLE[band].일반,
     roll = Math.random();
-  let acc = 0;
+  let acc = 0,
+    rolled = 1;
   for (let i = 0; i < row.length; i++) {
     acc += row[i];
-    if (roll < acc) return i + 1;
+    if (roll < acc) {
+      rolled = i + 1;
+      break;
+    }
   }
-  return 1;
+  return Math.min(rolled, dropGradeCap(level));
 }
 const DROP_GEAR_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow', 'armor', 'helmet', 'gloves', 'boots', 'shield'];
 const DROP_WEAPON_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow'];
@@ -1002,22 +1012,16 @@ function equipItem(id) {
   render();
 }
 const COIN_RATE = 0.5;
-function gradeDrop(id, boss = false) {
-  const roll = Math.random();
-  if (boss) {
-    if (roll < 0.2 && DATA.items[id + '-high']) return id + '-high';
-    if (roll < 0.4 && DATA.items[id + '-low']) return id + '-low';
-  } else {
-    if (roll < 0.08 && DATA.items[id + '-high']) return id + '-high';
-    if (roll < 0.24 && DATA.items[id + '-low']) return id + '-low';
-  }
-  return id;
-}
-function bumpTier(id, chance = 0.25) {
+/* 0.5.16(#2121) — 하급/상급(-low/-high) 품질 변종을 폐기해 gradeDrop은 더 이상 품질을 고르지 않는다. */
+function bumpTier(id, chance = 0.25, maxGrade = 5) {
   // 0.5.0 — 1~5등급 체계: 일정 확률로 등급을 한 단계 올린다. 0.5.3부터 몬스터 등급별 확률을 받는다.
+  // 0.5.16(#2110) — maxGrade(몬스터 레벨 상한)를 넘기지 않는다.
   const m = /^([a-z]+)-g(\d)$/.exec(id);
   if (!m || !DATA.items[id]?.slot || Math.random() >= chance) return id;
-  const bumped = `${m[1]}-g${Math.min(5, Number(m[2]) + 1)}`;
+  const cap = Math.min(5, Math.max(1, Number(maxGrade) || 5)),
+    next = Math.min(5, Number(m[2]) + 1);
+  if (next > cap) return id;
+  const bumped = `${m[1]}-g${next}`;
   return DATA.items[bumped] ? bumped : id;
 }
 function gainMonsterLoot(monster) {
@@ -1025,7 +1029,6 @@ function gainMonsterLoot(monster) {
 }
 function gainMonsterLootImpl(monster) {
   const names = [],
-    bossGrade = monster.isBoss || monster.gradeLabel === '보스',
     drop = monsterGradeDropOf(monster),
     lootChance = monsterDropChance(monster, 'loot'),
     equipChance = monsterDropChance(monster, 'equip');
@@ -1037,9 +1040,10 @@ function gainMonsterLootImpl(monster) {
   }
   if (monster.drops?.length && Math.random() < equipChance) {
     // 0.5.0 — 몬스터 등급(일반~보스) × 레벨 구간 확률표로 장비 등급(1~5)을 정한다.
+    // 0.5.16(#2110) — 등급 상승(bump)도 몬스터 레벨 상한을 넘지 않는다.
     const id0 = rollEquipDropId(monster);
     if (id0) {
-      const id = gradeDrop(bumpTier(id0, drop.bump), bossGrade);
+      const id = bumpTier(id0, drop.bump, dropGradeCap(monster.level || 1));
       if (addItem(id)) names.push(DATA.items[id]?.name || id);
     }
   }
@@ -2191,7 +2195,8 @@ function heroStageProfile() {
     raceName: DATA.races?.[race]?.name || '여행자',
     family,
     weaponLabel: hasWeapon ? WEAPON_STAGE_LABELS[family] || '무기' : '맨손',
-    weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}`,
+    /* 0.5.16(#2132) — 단검 주인공 일러스트(팔 3개 수정) 교체를 라이브에 바로 반영한다. */
+    weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}?v=${V43_APP_VERSION}`,
     weaponArtKey: weaponArtFile.replace('.jpg', ''),
     shield: !!shield,
     heavyArmor: armor?.armorClass === '중갑',
@@ -2615,7 +2620,7 @@ function preloadCombatArt() {
   }
   for (const file of HERO_WEAPON_ART_FILES) {
     const img = new Image();
-    img.src = `${HERO_WEAPON_ART_DIR}${file}`;
+    img.src = `${HERO_WEAPON_ART_DIR}${file}?v=${V43_APP_VERSION}`;
   }
   for (const src of Object.values(COMBAT_HIT_IMAGES)) {
     const img = new Image();
@@ -3661,6 +3666,13 @@ function registerCustomItems(saved) {
     ITEM_BY_NAME[item.name] = { id, ...item };
   }
 }
+/* 0.5.16(#2121) — 폐기한 하급/상급 품질 변종(-low/-high) ID를 기본 등급 장비 ID로 옮긴다. */
+function stripQualityItemId(id) {
+  if (!id || id === '비어 있음') return id;
+  const m = /^(.+)-(low|high)$/.exec(id);
+  if (!m) return id;
+  return DATA.items[m[1]] ? m[1] : id;
+}
 function upgradeSavedCharacter(saved) {
   const oldNature = {
     keen: 'agility',
@@ -3729,6 +3741,19 @@ function upgradeSavedCharacter(saved) {
       }
       saved.inventory = [...merged.values()];
     }
+  }
+  // 0.5.16(#2121) — 0.5.0~0.5.15 세이브에 남은 '하급/상급' 품질 장비 ID(-low/-high)도 기본 등급 장비로 정리한다.
+  for (const [slot, ref] of Object.entries(saved.equipment || {})) saved.equipment[slot] = stripQualityItemId(ref);
+  if (Array.isArray(saved.inventory)) {
+    const merged = new Map();
+    for (const stack of saved.inventory) {
+      if (!stack?.id) continue;
+      const id = stripQualityItemId(stack.id),
+        prev = merged.get(id);
+      if (prev) prev.count += stack.count || 1;
+      else merged.set(id, { ...stack, id });
+    }
+    saved.inventory = [...merged.values()];
   }
   saved.schemaVersion = SCHEMA_VERSION;
   grantNatureMilestones(saved);
@@ -4138,14 +4163,16 @@ const V43_SCENES = {
   field_meadow: 'assets/scenes/field_meadow.jpg',
   field_forest_path: 'assets/scenes/field_forest_path.jpg',
   field_ruins_field: 'assets/scenes/field_ruins_field.jpg',
-  field_graveyard: 'assets/scenes/field_graveyard.jpg'
+  field_graveyard: 'assets/scenes/field_graveyard.jpg',
+  /* 0.5.16 — 필드 이동 중 나무상자 이벤트 전용 장면 */
+  field_wooden_chest: 'assets/scenes/field_wooden_chest.jpg'
 };
 const V43_PORTRAITS = {
   human: 'assets/portraits/human.jpg',
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.15';
+const V43_APP_VERSION = '0.5.16';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -4326,6 +4353,8 @@ function v43SceneForState() {
   // 던전 (수상한 동굴 / 잊힌 왕릉)
   if (c.dungeon && (/지하/.test(loc) || node.startsWith('dungeon')))
     return c.dungeon.type === 'crypt' ? 'dungeon_crypt' : 'dungeon_cave';
+  // 0.5.16 — 필드 이동 중 나무상자 이벤트
+  if (/나무 ?상자/.test(loc)) return 'field_wooden_chest';
   // 세 수도 주요 사건
   if (node.startsWith('story:')) {
     const key = node.split(':')[1];
@@ -4933,6 +4962,8 @@ function v43RefreshMap() {
   if (!host) return;
   const html = window.CROWN_CAMPAIGN?.mapHtml?.();
   host.innerHTML = html || '<p class="inventory-empty">세계지도를 불러올 수 없습니다.</p>';
+  // 0.5.16(#2152) — 확대한 지도에서 현재 위치 마을이 보이게 스크롤을 맞춘다.
+  window.CROWN_CAMPAIGN?.focusMap?.(host);
   v43SetText(
     '#map-current',
     game
