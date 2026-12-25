@@ -1,5 +1,40 @@
 # 변경 기록
 
+## 0.5.4 — 서사·선택지 패널 확장 · 어두운 양피지 질감·가죽 선택창 · 전투 일러스트 몬스터 단독(중복 플레이어 제거)
+
+**서사·선택지 패널 확장 (`style.css`)**
+- 원인: 데스크톱 중앙 컬럼 `.stage-grid`가 `grid-template-columns: minmax(0, 900px)`로 900px에 묶여 있어 1920px 화면에서도 좌우에 큰 여백을 남겼고, 0.5.0에서 넣은 `.story-window { max-height: min(40vh, 380px); margin: 14px 0 16px; }`가 서사 창 높이를 380px에서 잘라 아래쪽 여유 공간을 쓰지 못했다. 0.5.3에서 `#choices` 열을 지우면서 생긴 `gap: 10px;"}, {` 깨진 CSS 구문도 함께 고쳤다.
+- 가로: `.stage-grid` `grid-template-columns: minmax(0, 900px)` → `minmax(0, min(1480px, 100%))`, 좌우 패딩 20px → 16px. 하단 5버튼 `.bottom-nav` 폭도 `min(900px, calc(100vw - 32px))` → `min(1480px, calc(100vw - 32px))`로 컬럼과 맞췄다.
+- 세로: `.story-window` `max-height: min(40vh, 380px)` → `none`(flex: 1 1 auto로 남은 행 높이를 모두 채움), `min-height: 196px` → `220px`, 여백 `14px 0 16px` → `8px 0 12px`. `.story-feed` `min-height: 44px` → `96px`. 장면 액자 `.scene-frame`은 1200px 이상·높이 761px 이상에서 `height: clamp(150px, 23vh, 220px)` → `clamp(180px, 26vh, 280px)`, 900px 이상 넓은 화면의 선택지 줄은 `min-height: 32px → 40px`, `padding: 4px 9px → 7px 12px`, 보조 글자 12px → 12.5px, 2열(`is-many`) 간격 4px 6px → 6px 10px. 높이 760px 이하 짧은 데스크톱의 압축 규칙(선택지 30px 등)은 그대로 둔다. 모바일(≤899px)은 기존 반응형 규칙을 유지한다.
+- 브라우저 실측(1920×945, 라이브 0.5.3 페이지에 0.5.4 CSS 주입): 서사 창 900×378 → **1480×449**, 서사 본문 `.story-feed` 858×167 → **1438×200**, 선택지 7개 2열 그리드 858×149 → **1438×187**, 장면 액자 900×217 → **1480×246**, 하단 내비 900 → **1480**. (실기기·`file://` 미확인)
+
+**어두운 양피지 질감 · 어두운 가죽 선택창 (`style.css`, `assets/ui/dark_parchment.jpg`)**
+- 생성한 어두운 낡은 양피지 텍스처 `assets/ui/dark_parchment.jpg`(1344×756 JPEG, 159KB, 평균 RGB ≈ 59/50/38, 글자·문양·테두리 액자 없음, 종이 섬유·얼룩·그을린 가장자리)를 상대 경로 `url('assets/ui/dark_parchment.jpg')`로 `.story-window` 배경에 깔았다(외부 URL 없음, `file://`·Pages 모두 동작).
+- `.story-window`: 밝은 양피지 그라디언트(`#f3e6c6 → #d9c08d`, 글자 `#2a1b0c`) → 텍스처 위에 반투명 먹갈색 그라디언트(`rgba(18,13,9,.34) → rgba(7,5,3,.58)`)와 왼쪽 위 은은한 빛(`rgba(255,224,168,.10)`), 안쪽 비네트(`inset 0 0 60px rgba(0,0,0,.62)`)를 얹어 화면에선 약 `#2d251b`~`#1d1812` 톤으로 보이게 했다. 테두리 `#6d5532` + 앤티크 브론즈 `#86673a`, 바깥 그림자 `0 18px 40px rgba(0,0,0,.7)`.
+- 서사·전투 기록 글자: 본문 `#2a1b0c` → `#ece1ca`, 메타 `#7c5427` → `#b79f78`(✦ `#de9068`), 시스템 기록(`.system-line`, 데미지·회복 문구가 찍히는 줄) `#4b3318` → `#d3c1a0`, 강조 `strong` `#5a2412` → `#f3d49a`, 질문 문구 `#6d4a25` → `#c2aa80`, 구분선 `rgba(104,72,34,.42)` → `rgba(198,164,108,.24)`. 밝은 배경 대비 어두운 배경에서도 본문·시스템 줄·강조가 모두 또렷하게 읽힌다.
+- 선택지 버튼(지형 이동·메인 선택 `.story-choice-line`): 밝은 크림(`#f1e2bd → #d7bf89`, 글자 `#2a1a0c`) → 어두운 가죽·먹갈색(`linear-gradient(90deg, #34281c 0%, #271d14 70%, #1f1610 100%)`), 왼쪽 띠 `#8d5b31`, 테두리 `rgba(150,116,68,.48)`, 글자 `#f6ecd6` / 보조 `#b9a684` / 번호 `#d9a45a`. hover·focus·`.is-hot`은 `#44321f → #261b12` + 테두리 `#c9a25c`·왼쪽 띠 `#d98c4f`.
+- 전투 선택창(`#combat-panel .choice-button`): 밝은 크림(`#f1e2bd → #d7bf89`) → 어두운 가죽(`#32261a → #1c140e`), 왼쪽 띠 `#a2532e`, hover·`.is-hot` `#44331f → #241910` + `#c9a25c`, 번호 인장 `#9a3a2c → #4a120d`, 글자 `#f3e7cd` / 보조 `#bda984`, `:disabled`·`.is-used`는 `brightness(.82)`. `.combat-skill-back`·`.key-hint`도 같은 어두운 톤으로 맞췄다.
+- 레이아웃(주인공 왼쪽 슬롯 2%~38%, 몬스터 오른쪽 슬롯 42%~98%)은 그대로 둔다.
+
+**전투 일러스트 몬스터 단독 — 중복 플레이어 제거 (`assets/combat/*.jpg` 81종, `game.js`)**
+- 81종 전체를 640×360 접촉 시트로 전수 육안 검사한 결과, **81종 모두 왼쪽에 후드 쓴 검·방패 모험가(플레이어)가 몬스터와 함께 그려져 있었다.** 왼쪽 슬롯의 무기별 주인공 일러스트와 합쳐져 한 화면에 플레이어가 두 명 나오던 원인이었다.
+- 81종 전부를 `images --edit`로 같은 화풍(중세 다크 판타지 유화풍·흐린 바탕·낡은 양피지 테두리)을 유지한 채 **몬스터만 등장하는 16:9 그림**으로 다시 만들고 960×540 JPEG(품질 84, progressive, 107~174KB·평균 134KB, 이전 134~219KB)로 덮어썼다. 수정한 파일 전체:
+  - 로스터 59종: `hungry_goblin`·`dire_wolf`·`wild_boar`·`giant_bat`·`kobold`·`feral_dog`·`spider_insect`·`imp`·`zombie`·`goblin_archer`·`undead`·`cobra`·`hyena`·`ghost`·`bandit`·`scorpion`·`orc_brute`·`ghoul`·`bird_harpy`·`werewolf`·`mummy`·`giant_venom_spider`·`orc_warrior`·`ghoul_warrior`·`troll`·`ogre`·`cyclops`·`ice_golem`·`necromancer`·`fire_elemental`·`storm_elemental`·`vampire`·`minotaur`·`hellhound`·`basilisk`·`griffin`·`banshee`·`lich_wraith`·`dullahan`·`succubus`·`wyvern_drake`·`manticore`·`doom_demon`·`chimera`·`cerberus`·`hydra`·`death_knight`·`archdemon`·`balrog`·`iron_golem`·`dragon`·`demon_lord`·`titan`·`black_dragon`·`ancient_lich`·`white_dragon`·`red_dragon`·`death_dragon`·`gold_dragon` (59장).
+  - fallback 22종: `bear_boar`·`beast`·`construct`·`cultist_knight`·`demon_boss`·`frost_elemental`·`gargoyle`·`giant`·`goblin_orc`·`goblin_scout`·`hydra_chimera`·`mimic`·`minotaur_cyclops`·`ogre_troll`·`orc_gnoll`·`plant_monster`·`rogue`·`slime`·`snake_reptile`·`spirit`·`tentacle_abyss`·`wolf_hound` (22장).
+- 수정 후 81종을 다시 접촉 시트로 확인해 플레이어·여분의 인간형 전사가 사라졌는지 육안 검증했다. `goblin_scout.jpg`는 남아 있던 두 명의 인간 사냥꾼도 초록 고블린 무리로 바꿔 인간이 한 명도 없게 했다. 몬스터 자신이 인간형인 `bandit`·`necromancer`·`vampire`·`cultist_knight`·`death_knight`·`dullahan` 등은 몬스터 한 명만 남긴다.
+- `game.js`: `COMBAT_ART_VER = '0.5.4'`와 `combatArtUrl(file)`을 추가해 무대 `<img>`, 배경(blur), 프리로드 모두 `assets/combat/파일.jpg?v=0.5.4`로 불러 브라우저 캐시를 우회한다. `COMBAT_ART_SCENES` alt 문구에서 "…모험가와 맞선/마주한" 표현을 빼 몬스터 단독 그림에 맞췄다. 로스터 59종 1:1 매칭·파일명·슬롯 CSS는 그대로다.
+
+**검증 도구 (`tools/check-static.js`)**
+- 6) 0.5.4 구조 확인 5항목 추가: 어두운 양피지 텍스처 존재·CSS 상대 경로 연결, 컬럼 확장(`min(1480px, 100%)`), 서사 창 `max-height` 해제 수치(`min-height: 220px`·`96px`), 전투 일러스트 캐시 버스팅(`COMBAT_ART_VER = '0.5.4'`·`combatArtUrl`), CSS 깨진 구문(`"}`·`}, {`) 없음.
+
+**문서·버전**
+- `V43_APP_VERSION = '0.5.4'`, `package.json` 0.5.4, `index.html` `?v=` style 42→43 · game 44→45 (world-content 25·campaign 34·story-events 7 유지).
+- `README.md` 0.5.4 요약·파일 표(`assets/combat/*.jpg` 몬스터 단독, `assets/ui/dark_parchment.jpg` 추가), `설계서.md` 0.5.4 절과 레이아웃·일러스트 설명을 갱신했다.
+
+**검증 (`node tools/run-all.js` 전체 통과)**
+- 정적 점검 통과(0.5.4 신규 5항목 포함), 데이터 감사 185항목 실패 0, 시나리오 스모크 34항목 통과, 전투 밸런스 시뮬레이션 모든 레벨·시나리오 통과.
+- 실제 브라우저 1920×945 미리보기(라이브 0.5.3 + 0.5.4 CSS 주입)로 레이아웃·어두운 선택창을 확인했고, 텍스처는 0.5.3 페이지에 아직 없어 미리보기에선 단색으로 대체돼 있었다. 모바일 실기기 화면과 `file://` 실행은 미확인이다.
+
 ## 0.5.3 — 단일 저장 슬롯 · 선택지 하단 숫자 칸 제거 · 전투 일러스트 좌우 분리 · 복수형 `~ 무리` · 등급별 능력치/드랍 상향 · 필드 일러스트 17종
 
 **저장·불러오기 — 슬롯 1개만 사용 (`game.js`, `index.html`, `campaign.js`, `style.css`)**

@@ -1745,6 +1745,11 @@ function attackPreview() {
  * 몬스터 유형별로 미리 생성한 중세 다크 판타지 일러스트를 보여준다.
  * 이미지는 ./assets/combat/ 의 상대 경로만 사용하므로 file:// 더블클릭과 GitHub Pages에서 그대로 동작한다. */
 const COMBAT_ART_DIR = './assets/combat/';
+const COMBAT_ART_VER = '0.5.4';
+/* 0.5.4 — 일러스트가 몬스터 단독 그림으로 바뀌어 브라우저 캐시를 우회한다. */
+function combatArtUrl(file) {
+  return `${COMBAT_ART_DIR}${file}?v=${COMBAT_ART_VER}`;
+}
 const COMBAT_ART_THEMES = {
   river: '세이룬 강변 평원',
   leaf: '은잎 달빛 수림',
@@ -1754,98 +1759,98 @@ const COMBAT_ART_THEMES = {
 };
 // 일러스트 파일별 장면 설명(alt·fallback용) — 0.4.9에서 18종을 더해 총 32종
 const COMBAT_ART_SCENES = {
-  'beast.jpg': '달빛 아래 강가 평원에서 검을 든 모험가와 굶주린 야수의 대치',
+  'beast.jpg': '달빛 아래 강가 평원에 홀로 선 굶주린 야수',
   'goblin_scout.jpg':
-    '해 질 녘 숲길에서 낡은 단검과 가죽 차림의 고블린 정찰병·산적 무리에게 맞선 모험가',
+    '해 질 녘 숲길에서 낡은 단검과 가죽 차림의 고블린 정찰병·산적 무리',
   'goblin_orc.jpg': '횃불이 비치는 폐허 돌문 앞에서 고블린 무리와 오크 전사의 습격',
   'orc_gnoll.jpg':
-    '무너진 석조 성채 앞에서 쇠도끼와 방패를 든 오크 전사와 놀 사냥꾼에게 맞선 모험가',
+    '무너진 석조 성채 앞에서 쇠도끼와 방패를 든 오크 전사와 놀 사냥꾼',
   'ogre_troll.jpg':
-    '황혼의 산길에서 거대한 몽둥이를 든 오우거와 돌 도끼를 든 트롤에게 맞선 모험가',
+    '황혼의 산길에서 거대한 몽둥이를 든 오우거와 돌 도끼를 든 트롤',
   'gargoyle.jpg':
-    '금지된 술식의 룬이 새겨진 폐예배당에서 석조 날개를 펼친 가고일과 맞선 모험가',
-  'wyvern_drake.jpg': '화산재가 날리는 협곡을 가르며 날아드는 중형 와이번·비룡과 맞선 모험가',
-  'rogue.jpg': '등불이 켜진 중세 골목에서 쌍단검을 든 두건 도적과 맞선 모험가',
-  'undead.jpg': '푸른 유령빛이 감도는 왕릉 석실에서 해골 기사와 맞선 모험가',
-  'demon_boss.jpg': '금이 간 봉인진 위에서 검은 불꽃의 대검을 든 유각 마족 군주와 맞선 모험가',
-  'dragon.jpg': '용암이 흐르는 화산 암봉에서 날개를 펼친 재비늘 고대 드래곤과 맞선 모험가',
-  'giant.jpg': '철맥 산길에서 거대한 몽둥이를 든 거인과 맞선 모험가',
-  'construct.jpg': '횃불이 흔들리는 동굴에서 금빛 룬 핵이 빛나는 돌 골렘과 맞선 모험가',
-  'spirit.jpg': '달빛 스며드는 은잎 숲에서 청록빛 정령과 맞선 모험가',
+    '금지된 술식의 룬이 새겨진 폐예배당에서 석조 날개를 펼친 가고일',
+  'wyvern_drake.jpg': '화산재가 날리는 협곡을 가르며 날아드는 중형 와이번·비룡',
+  'rogue.jpg': '등불이 켜진 중세 골목에서 쌍단검을 든 두건 도적',
+  'undead.jpg': '푸른 유령빛이 감도는 왕릉 석실에서 해골 기사',
+  'demon_boss.jpg': '금이 간 봉인진 위에서 검은 불꽃의 대검을 든 유각 마족 군주',
+  'dragon.jpg': '용암이 흐르는 화산 암봉에서 날개를 펼친 재비늘 고대 드래곤',
+  'giant.jpg': '철맥 산길에서 거대한 몽둥이를 든 거인',
+  'construct.jpg': '횃불이 흔들리는 동굴에서 금빛 룬 핵이 빛나는 돌 골렘',
+  'spirit.jpg': '달빛 스며드는 은잎 숲에서 청록빛 정령',
   // 0.4.9 추가 18종
-  'zombie.jpg': '푸른 촛불이 흔들리는 왕릉 석실에서 썩어 가는 살과 너덜한 옷을 걸친 좀비와 맞선 모험가',
-  'mummy.jpg': '먼지 쌓인 고대 석실의 부서진 석관에서 붕대를 끌며 걸어 나온 미라와 맞선 모험가',
+  'zombie.jpg': '푸른 촛불이 흔들리는 왕릉 석실에서 썩어 가는 살과 너덜한 옷을 걸친 좀비',
+  'mummy.jpg': '먼지 쌓인 고대 석실의 부서진 석관에서 붕대를 끌며 걸어 나온 미라',
   'lich_wraith.jpg':
-    '푸른 영혼불이 소용돌이치는 폐허 왕릉에서 왕관을 쓴 리치 망령과 맞선 모험가',
-  'vampire.jpg': '달빛 드는 고딕 성당에서 박쥐 떼를 거느린 검은 망토의 흡혈귀 귀족과 맞선 모험가',
+    '푸른 영혼불이 소용돌이치는 폐허 왕릉에서 왕관을 쓴 리치 망령',
+  'vampire.jpg': '달빛 드는 고딕 성당에서 박쥐 떼를 거느린 검은 망토의 흡혈귀 귀족',
   'iron_golem.jpg':
-    '푸른 횃불이 비치는 룬의 전당에서 금빛 핵과 푸른 룬이 빛나는 철갑 강철 골렘과 맞선 모험가',
-  'slime.jpg': '물방울 떨어지는 이끼 동굴에서 뼈를 품은 반투명 슬라임과 맞선 모험가',
-  'spider_insect.jpg': '거미줄이 늘어진 고대 동굴에서 이글거리는 눈과 독니를 드러낸 거대 거미와 맞선 모험가',
-  'snake_reptile.jpg': '황혼의 안개 늪에서 볏을 세우고 독니를 드러낸 거대 독사·바실리스크와 맞선 모험가',
-  'bear_boar.jpg': '안개 낀 검은 숲 공터에서 앞발을 든 거대 곰과 긴 엄니의 멧돼지에게 맞선 모험가',
-  'bird_harpy.jpg': '해 질 녘 폐허 절벽 위에서 까마귀 떼를 거느리고 날아드는 발톱 달린 하피와 맞선 모험가',
-  'plant_monster.jpg': '포자가 감도는 어두운 늪 숲에서 이빨 달린 꽃머리와 덩굴을 휘두르는 식인 식물과 맞선 모험가',
-  'mimic.jpg': '금화가 흩어진 지하 금고에서 이빨과 혀를 드러내며 달려드는 미믹 보물상자와 맞선 모험가',
-  'tentacle_abyss.jpg': '안개 낀 늪 호수에서 거대 촉수를 솟구치는 심연 문어와 맞선 모험가',
+    '푸른 횃불이 비치는 룬의 전당에서 금빛 핵과 푸른 룬이 빛나는 철갑 강철 골렘',
+  'slime.jpg': '물방울 떨어지는 이끼 동굴에서 뼈를 품은 반투명 슬라임',
+  'spider_insect.jpg': '거미줄이 늘어진 고대 동굴에서 이글거리는 눈과 독니를 드러낸 거대 거미',
+  'snake_reptile.jpg': '황혼의 안개 늪에서 볏을 세우고 독니를 드러낸 거대 독사·바실리스크',
+  'bear_boar.jpg': '안개 낀 검은 숲 공터에서 앞발을 든 거대 곰과 긴 엄니의 멧돼지',
+  'bird_harpy.jpg': '해 질 녘 폐허 절벽 위에서 까마귀 떼를 거느리고 날아드는 발톱 달린 하피',
+  'plant_monster.jpg': '포자가 감도는 어두운 늪 숲에서 이빨 달린 꽃머리와 덩굴을 휘두르는 식인 식물',
+  'mimic.jpg': '금화가 흩어진 지하 금고에서 이빨과 혀를 드러내며 달려드는 미믹 보물상자',
+  'tentacle_abyss.jpg': '안개 낀 늪 호수에서 거대 촉수를 솟구치는 심연 문어',
   'minotaur_cyclops.jpg':
-    '횃불 드는 폐허 미궁에서 철퇴를 든 외눈 사이클롭스와 도끼를 든 미노타우로스에게 맞선 모험가',
-  'hydra_chimera.jpg': '연기가 피어오르는 불모지 산길에서 머리 셋의 히드라·키메라와 맞선 모험가',
-  'fire_elemental.jpg': '용암이 번지는 화산 동굴에서 불꽃으로 몸을 이룬 불의 정령과 맞선 모험가',
-  'frost_elemental.jpg': '눈보라 휘몰아치는 얼음 산길에서 빙결로 몸을 이룬 서리 정령과 맞선 모험가',
+    '횃불 드는 폐허 미궁에서 철퇴를 든 외눈 사이클롭스와 도끼를 든 미노타우로스',
+  'hydra_chimera.jpg': '연기가 피어오르는 불모지 산길에서 머리 셋의 히드라·키메라',
+  'fire_elemental.jpg': '용암이 번지는 화산 동굴에서 불꽃으로 몸을 이룬 불의 정령',
+  'frost_elemental.jpg': '눈보라 휘몰아치는 얼음 산길에서 빙결로 몸을 이룬 서리 정령',
   'cultist_knight.jpg':
-    '촛불 흔들리는 폐예배당에서 향로와 저주받은 대검을 든 가면의 이단 심문관·광신도 기사와 맞선 모험가',
+    '촛불 흔들리는 폐예배당에서 향로와 저주받은 대검을 든 가면의 이단 심문관·광신도 기사',
   // 0.5.0 추가 13종 — 고정 몬스터 로스터에 맞춘 정밀 유화풍 일러스트
-  'wolf_hound.jpg': '안개 낀 황혼의 숲길에서 거대한 늑대와 웃는 하이에나 무리에게 맞선 모험가',
-  'werewolf.jpg': '달빛 드는 숲 공터에서 찢어진 옷과 검은 털을 드러낸 거대 늑대인간과 맞선 모험가',
-  'imp.jpg': '횃불 흔들리는 폐허 회랑에서 불씨를 흩날리며 단검을 든 붉은 임프와 맞선 모험가',
-  'necromancer.jpg': '안개 낀 묘지 석실에서 푸른 영혼불 지팡이를 든 사제 복의 네크로맨서와 맞선 모험가',
-  'storm_elemental.jpg': '폭풍이 몰아치는 산등성이에서 번개로 몸을 이룬 폭풍 정령과 맞선 모험가',
-  'cerberus.jpg': '불씨 날리는 검은 협곡에서 사슬을 끊고 달려드는 머리 셋의 지옥견 케르베로스와 맞선 모험가',
-  'demon_lord.jpg': '용암이 흐르는 심연 옥좌 앞에서 불꽃 대검을 든 유각 대악마 군주와 맞선 모험가',
-  'black_dragon.jpg': '일식이 덮은 폐성 위로 날개를 펼친 흑요석 비늘의 블랙 드래곤과 맞선 모험가',
-  'white_dragon.jpg': '눈보라 휘몰아치는 얼어붙은 폐성당에서 서릿발을 뿜는 화이트 드래곤과 맞선 모험가',
-  'red_dragon.jpg': '불타는 전장 위로 날개를 펼친 진홍 비늘의 레드 드래곤과 맞선 모험가',
-  'gold_dragon.jpg': '잿빛 구름 사이 새벽빛이 드는 산 위 폐허에서 황금 비늘의 골드 드래곤과 맞선 모험가',
-  'death_dragon.jpg': '폐허 묘지 위로 영혼불이 타오르는 해골 날개의 데스 드래곤과 맞선 모험가',
-  'titan.jpg': '황혼의 산길에 우뚝 선 룬 새김 바위와 쇠의 거대 타이탄을 올려다보는 모험가',
+  'wolf_hound.jpg': '안개 낀 황혼의 숲길에서 거대한 늑대와 웃는 하이에나 무리',
+  'werewolf.jpg': '달빛 드는 숲 공터에서 찢어진 옷과 검은 털을 드러낸 거대 늑대인간',
+  'imp.jpg': '횃불 흔들리는 폐허 회랑에서 불씨를 흩날리며 단검을 든 붉은 임프',
+  'necromancer.jpg': '안개 낀 묘지 석실에서 푸른 영혼불 지팡이를 든 사제 복의 네크로맨서',
+  'storm_elemental.jpg': '폭풍이 몰아치는 산등성이에서 번개로 몸을 이룬 폭풍 정령',
+  'cerberus.jpg': '불씨 날리는 검은 협곡에서 사슬을 끊고 달려드는 머리 셋의 지옥견 케르베로스',
+  'demon_lord.jpg': '용암이 흐르는 심연 옥좌 앞에서 불꽃 대검을 든 유각 대악마 군주',
+  'black_dragon.jpg': '일식이 덮은 폐성 위로 날개를 펼친 흑요석 비늘의 블랙 드래곤',
+  'white_dragon.jpg': '눈보라 휘몰아치는 얼어붙은 폐성당에서 서릿발을 뿜는 화이트 드래곤',
+  'red_dragon.jpg': '불타는 전장 위로 날개를 펼친 진홍 비늘의 레드 드래곤',
+  'gold_dragon.jpg': '잿빛 구름 사이 새벽빛이 드는 산 위 폐허에서 황금 비늘의 골드 드래곤',
+  'death_dragon.jpg': '폐허 묘지 위로 영혼불이 타오르는 해골 날개의 데스 드래곤',
+  'titan.jpg': '황혼의 산길에 우뚝 선 룬 새김 바위와 쇠의 거대 타이탄을',
   // 0.5.1 추가 36종 — 59종 전수 육안 검토 후 이름과 1:1로 맞춘 전용 일러스트
-  'hungry_goblin.jpg': '해 질 녘 안개 숲길에서 헝클어진 누더기 차림의 굶주린 고블린과 마주한 모험가',
-  'dire_wolf.jpg': '달빛 내린 소나무 숲에서 이빨을 드러낸 거대한 회색 늑대와 마주한 모험가',
-  'wild_boar.jpg': '안개 낀 검은 숲 공터에서 긴 엄니를 세운 거대 멧돼지에게 맞선 모험가',
-  'giant_bat.jpg': '달빛 드는 폐허 왕릉 회랑에서 떼 지어 내려오는 거대 박쥐 무리에게 맞선 모험가',
-  'kobold.jpg': '횃불이 흔들리는 갱도 입구에서 창을 든 비늘 피부의 코볼트와 마주한 모험가',
-  'feral_dog.jpg': '황혼 안개 낀 시골 길에서 떼 지어 달려드는 사나운 들개 무리에게 맞선 모험가',
-  'goblin_archer.jpg': '해 질 녘 숲길에서 녹슨 단궁을 당겨 조준하는 고블린 궁수와 마주한 모험가',
-  'cobra.jpg': '안개 낀 늪에서 목을 세우고 후드를 활짝 편 거대 코브라와 마주한 모험가',
-  'hyena.jpg': '황혼의 메마른 바위 평원에서 웃음소리처럼 이빨을 드러낸 하이에나 무리에게 맞선 모험가',
-  'ghost.jpg': '푸른 달빛 드는 폐성당에서 창백한 영혼불로 떠도는 두건 쓴 유령과 마주한 모험가',
-  'bandit.jpg': '불탄 수레가 타오르는 숲길에서 피 묻은 도끼를 든 산적과 맞선 모험가',
-  'scorpion.jpg': '어둠의 바위 동굴에서 독침을 세운 거대 전갈과 마주한 모험가',
-  'orc_brute.jpg': '횃불 드는 폐성 문루에서 철퇴를 든 거대 오크 투사와 마주한 모험가',
-  'ghoul.jpg': '푸른 달빛 드는 묘지에서 갈고리 발톱을 뻗는 야윈 구울과 마주한 모험가',
-  'giant_venom_spider.jpg': '거미줄이 가득한 고대 동굴에서 초록 독을 흘리는 거대 독거미와 마주한 모험가',
-  'orc_warrior.jpg': '불타는 폐성 요새의 안뜰에서 뿔 투구와 전투 도끼를 든 오크 전사와 맞선 모험가',
-  'ghoul_warrior.jpg': '횃불 드는 왕릉 회랑에서 피 묻은 발톱을 휘두르는 구울 전사와 맞선 모험가',
-  'troll.jpg': '안개 낀 산길에서 돌 몽둥이를 든 초록 트롤과 마주한 모험가',
-  'ogre.jpg': '황혼의 협곡에서 거대한 나무 몽둥이를 든 살찐 오우거와 맞선 모험가',
-  'cyclops.jpg': '횃불 드는 폐허 미궁에서 외눈을 번뜩이는 철퇴 든 사이클롭스와 맞선 모험가',
-  'ice_golem.jpg': '눈보라 휘몰아치는 빙하 협곡에서 푸른 얼음 몸체의 아이스 골렘과 마주한 모험가',
-  'minotaur.jpg': '결투 도끼를 든 소머리 미노타우로스와 마주한 모험가',
-  'hellhound.jpg': '불씨 날리는 검은 협곡에서 사슬을 끊고 불꽃을 뿜는 머리 하나의 헬하운드와 마주한 모험가',
-  'basilisk.jpg': '안개 낀 늪에서 볏을 세운 거대 바실리스크와 마주한 모험가',
-  'griffin.jpg': '해 질 녘 절벽 폐허에서 날개를 펼친 독수리 머리 사자 몸의 그리핀과 맞선 모험가',
-  'banshee.jpg': '푸른 영혼불이 감도는 폐허 왕릉에서 비명을 지르는 밴시와 마주한 모험가',
-  'dullahan.jpg': '푸른 달빛 드는 묘지 길에서 검은 망령마를 몰고 머리를 든 듀라한과 마주한 모험가',
-  'succubus.jpg': '붉은 마기 드는 폐허 사원에서 박쥐 날개를 펼친 서큐버스와 마주한 모험가',
-  'manticore.jpg': '연기가 피어오르는 불모지 산길에서 전갈 꼬리를 세운 맨티코어와 마주한 모험가',
-  'doom_demon.jpg': '용암이 흐르는 심연에서 불꽃 대검을 든 거대한 파멸의 데몬과 맞선 모험가',
-  'chimera.jpg': '불타는 바위산에서 사자·염소·뱀 머리와 날개를 가진 키메라와 맞선 모험가',
-  'hydra.jpg': '안개 낀 늪에서 다섯 개의 목을 세운 거대 히드라와 맞선 모험가',
-  'death_knight.jpg': '달빛 드는 폐허 전장에서 흑갑마를 몰고 룬검을 든 데스나이트와 맞선 모험가',
-  'archdemon.jpg': '불길 드는 지하 대성당에서 검은 날개를 펼친 대악마와 맞선 모험가',
-  'balrog.jpg': '용암 협곡의 무너지는 다리 위에서 불꽃 채찍을 휘두르는 발록과 맞선 모험가',
-  'ancient_lich.jpg': '푸른 영혼불 드는 거대한 폐허 옥좌의 전당에서 왕관을 띄운 고대 리치와 맞선 모험가'
+  'hungry_goblin.jpg': '해 질 녘 안개 숲길에서 헝클어진 누더기 차림의 굶주린 고블린',
+  'dire_wolf.jpg': '달빛 내린 소나무 숲에서 이빨을 드러낸 거대한 회색 늑대',
+  'wild_boar.jpg': '안개 낀 검은 숲 공터에서 긴 엄니를 세운 거대 멧돼지',
+  'giant_bat.jpg': '달빛 드는 폐허 왕릉 회랑에서 떼 지어 내려오는 거대 박쥐 무리',
+  'kobold.jpg': '횃불이 흔들리는 갱도 입구에서 창을 든 비늘 피부의 코볼트',
+  'feral_dog.jpg': '황혼 안개 낀 시골 길에서 떼 지어 달려드는 사나운 들개 무리',
+  'goblin_archer.jpg': '해 질 녘 숲길에서 녹슨 단궁을 당겨 조준하는 고블린 궁수',
+  'cobra.jpg': '안개 낀 늪에서 목을 세우고 후드를 활짝 편 거대 코브라',
+  'hyena.jpg': '황혼의 메마른 바위 평원에서 웃음소리처럼 이빨을 드러낸 하이에나 무리',
+  'ghost.jpg': '푸른 달빛 드는 폐성당에서 창백한 영혼불로 떠도는 두건 쓴 유령',
+  'bandit.jpg': '불탄 수레가 타오르는 숲길에서 피 묻은 도끼를 든 산적',
+  'scorpion.jpg': '어둠의 바위 동굴에서 독침을 세운 거대 전갈',
+  'orc_brute.jpg': '횃불 드는 폐성 문루에서 철퇴를 든 거대 오크 투사',
+  'ghoul.jpg': '푸른 달빛 드는 묘지에서 갈고리 발톱을 뻗는 야윈 구울',
+  'giant_venom_spider.jpg': '거미줄이 가득한 고대 동굴에서 초록 독을 흘리는 거대 독거미',
+  'orc_warrior.jpg': '불타는 폐성 요새의 안뜰에서 뿔 투구와 전투 도끼를 든 오크 전사',
+  'ghoul_warrior.jpg': '횃불 드는 왕릉 회랑에서 피 묻은 발톱을 휘두르는 구울 전사',
+  'troll.jpg': '안개 낀 산길에서 돌 몽둥이를 든 초록 트롤',
+  'ogre.jpg': '황혼의 협곡에서 거대한 나무 몽둥이를 든 살찐 오우거',
+  'cyclops.jpg': '횃불 드는 폐허 미궁에서 외눈을 번뜩이는 철퇴 든 사이클롭스',
+  'ice_golem.jpg': '눈보라 휘몰아치는 빙하 협곡에서 푸른 얼음 몸체의 아이스 골렘',
+  'minotaur.jpg': '결투 도끼를 든 소머리 미노타우로스',
+  'hellhound.jpg': '불씨 날리는 검은 협곡에서 사슬을 끊고 불꽃을 뿜는 머리 하나의 헬하운드',
+  'basilisk.jpg': '안개 낀 늪에서 볏을 세운 거대 바실리스크',
+  'griffin.jpg': '해 질 녘 절벽 폐허에서 날개를 펼친 독수리 머리 사자 몸의 그리핀',
+  'banshee.jpg': '푸른 영혼불이 감도는 폐허 왕릉에서 비명을 지르는 밴시',
+  'dullahan.jpg': '푸른 달빛 드는 묘지 길에서 검은 망령마를 몰고 머리를 든 듀라한',
+  'succubus.jpg': '붉은 마기 드는 폐허 사원에서 박쥐 날개를 펼친 서큐버스',
+  'manticore.jpg': '연기가 피어오르는 불모지 산길에서 전갈 꼬리를 세운 맨티코어',
+  'doom_demon.jpg': '용암이 흐르는 심연에서 불꽃 대검을 든 거대한 파멸의 데몬',
+  'chimera.jpg': '불타는 바위산에서 사자·염소·뱀 머리와 날개를 가진 키메라',
+  'hydra.jpg': '안개 낀 늪에서 다섯 개의 목을 세운 거대 히드라',
+  'death_knight.jpg': '달빛 드는 폐허 전장에서 흑갑마를 몰고 룬검을 든 데스나이트',
+  'archdemon.jpg': '불길 드는 지하 대성당에서 검은 날개를 펼친 대악마',
+  'balrog.jpg': '용암 협곡의 무너지는 다리 위에서 불꽃 채찍을 휘두르는 발록',
+  'ancient_lich.jpg': '푸른 영혼불 드는 거대한 폐허 옥좌의 전당에서 왕관을 띄운 고대 리치'
 };
 // 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
 const COMBAT_ART_BY_CATEGORY = {
@@ -2247,7 +2252,7 @@ function buildCombatStage(enemies) {
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
     alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category})${isPack ? '와' : ' 적과'} 겨루는 장면. 배경: ${backdropLabel}.`,
-    src = `${COMBAT_ART_DIR}${art.file}`,
+    src = combatArtUrl(art.file),
     html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
@@ -2503,7 +2508,7 @@ function preloadCombatArt() {
   combatArtPreloaded = true;
   for (const file of COMBAT_ART_PRELOAD_FILES) {
     const img = new Image();
-    img.src = `${COMBAT_ART_DIR}${file}`;
+    img.src = combatArtUrl(file);
   }
   for (const file of HERO_WEAPON_ART_FILES) {
     const img = new Image();
@@ -4001,7 +4006,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.3';
+const V43_APP_VERSION = '0.5.4';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

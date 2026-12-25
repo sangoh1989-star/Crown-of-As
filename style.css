@@ -3965,7 +3965,7 @@ body:not(.is-playing) .prologue-card {
   grid-template-areas:
     'combat'
     'story';
-  gap: 10px;"}, {
+  gap: 10px;
   padding: 122px 26px 18px 24px;
   align-items: end;
   box-sizing: border-box;
@@ -5748,7 +5748,7 @@ body .game-layout .stage-grid {
   position: relative;
   z-index: 4;
   display: grid;
-  grid-template-columns: minmax(0, 900px);
+  grid-template-columns: minmax(0, min(1480px, 100%));
   justify-content: center;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
@@ -5758,7 +5758,7 @@ body .game-layout .stage-grid {
   height: 100vh;
   height: 100dvh;
   min-height: 0;
-  padding: 64px 20px 74px;
+  padding: 64px 16px 74px;
   margin: 0;
   box-sizing: border-box;
   align-items: stretch;
@@ -6301,7 +6301,7 @@ body .game-layout .story-column {
   display: flex;
   align-items: stretch;
   gap: 4px;
-  width: min(900px, calc(100vw - 32px));
+  width: min(1480px, calc(100vw - 32px));
   margin: 0;
   padding: 6px;
   border: 1px solid var(--v44-silver-soft);
@@ -9384,4 +9384,229 @@ body:not(.is-playing) .prologue-card,
   .game-layout .story-prompt {
     padding: 3px 2px 4px;
   }
+}
+
+/* ==========================================================================
+   0.5.4 — ① 서사·선택지 패널 확장(가로/세로 여유 공간 활용)
+           ② 어두운 낡은 양피지 · 어두운 가죽 선택창 톤
+   - 데스크톱: 컬럼 900px → min(1480px, 100%), 서사 창 max-height: min(40vh,380px)
+     해제 → 남은 세로 공간을 story-window 가 모두 채운다.
+   - story-window 배경: assets/ui/dark_parchment.jpg(생성한 어두운 양피지 질감)
+     + 반투명 먹갈색 그라디언트 + 안쪽 비네트. 외부 URL 없음(file:// 호환).
+   - 선택지(story-choice-line / #combat-panel .choice-button): 밝은 크림 →
+     어두운 가죽·먹갈색 + 앤티크 브론즈 테두리 + 상아색 글자.
+   ========================================================================== */
+:root {
+  --v454-bg-0: #14100b;
+  --v454-bg-1: #1e1711;
+  --v454-bg-2: #2a2017;
+  --v454-leather: #34271b;
+  --v454-bronze: #8a6a3f;
+  --v454-bronze-line: rgba(178, 140, 78, 0.5);
+  --v454-bronze-hi: #c9a25c;
+  --v454-ivory: #ebdfc7;
+  --v454-ivory-strong: #f6ecd6;
+  --v454-muted: #b9a684;
+}
+
+/* ---------- ① 패널 확장 (데스크톱) ---------- */
+@media (min-width: 900px) {
+  .game-layout .story-window {
+    flex: 1 1 auto;
+    min-height: 220px;
+    max-height: none;
+    margin: 8px 0 12px;
+  }
+  .game-layout .story-feed {
+    flex: 1 1 auto;
+    min-height: 96px;
+    max-height: none;
+  }
+  .game-layout .story-window .story-choices {
+    flex: 0 0 auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .game-layout .story-top {
+    padding: 0 6px;
+  }
+  .game-layout .compact-gauges {
+    padding: 0 6px;
+  }
+  .game-layout .story-prompt {
+    padding: 4px 4px 6px;
+  }
+}
+@media (min-width: 900px) and (min-height: 761px) {
+  .game-layout .story-window .story-choices.is-many {
+    gap: 6px 10px;
+  }
+  .game-layout .story-choice-line {
+    min-height: 40px;
+    padding: 7px 12px;
+  }
+  .game-layout .story-choice-line .sc-body strong {
+    font-size: 14.5px;
+    line-height: 1.45;
+  }
+  .game-layout .story-choice-line .sc-body small {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .game-layout .story-choice-line .sc-num {
+    font-size: 15px;
+  }
+}
+@media (min-width: 1200px) and (min-height: 761px) {
+  .game-layout .scene-frame {
+    height: clamp(180px, 26vh, 280px);
+  }
+}
+
+/* ---------- ② 어두운 양피지 서사 창 ---------- */
+.game-layout .story-window {
+  border: 1px solid #6d5532;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse at 18% 4%, rgba(255, 224, 168, 0.1), transparent 46%),
+    radial-gradient(ellipse at 84% 98%, rgba(0, 0, 0, 0.42), transparent 58%),
+    linear-gradient(180deg, rgba(18, 13, 9, 0.34) 0%, rgba(12, 9, 6, 0.46) 55%, rgba(7, 5, 3, 0.58) 100%),
+    url('assets/ui/dark_parchment.jpg') center / cover no-repeat;
+  box-shadow:
+    0 0 0 2px #22160c,
+    0 0 0 3px #86673a,
+    inset 0 0 60px rgba(0, 0, 0, 0.62),
+    inset 0 0 0 1px rgba(255, 226, 170, 0.14),
+    0 18px 40px rgba(0, 0, 0, 0.7);
+  color: var(--v454-ivory);
+}
+.game-layout .story-feed {
+  scrollbar-color: rgba(214, 186, 138, 0.45) transparent;
+}
+.game-layout .story-feed::-webkit-scrollbar-thumb {
+  background: rgba(214, 186, 138, 0.38);
+}
+.game-layout .story-entry {
+  color: #e8dcc4;
+  border-bottom-color: rgba(198, 164, 108, 0.24);
+}
+.game-layout .story-entry p {
+  color: #ece1ca;
+}
+.game-layout .story-entry .entry-meta {
+  color: #b79f78;
+}
+.game-layout .story-entry .entry-meta i {
+  color: #de9068;
+}
+.game-layout .story-entry .system-line,
+.game-layout .story-entry.system-group .system-line,
+.game-layout .story-entry.system-group p {
+  color: #d3c1a0;
+}
+.game-layout .story-feed strong {
+  color: #f3d49a;
+}
+.game-layout .story-prompt {
+  color: #c2aa80;
+}
+
+/* ---------- ② 어두운 가죽 선택지 (지형 이동·메인 선택) ---------- */
+.game-layout .story-window .story-choices {
+  border-top-color: rgba(196, 160, 104, 0.32);
+}
+.game-layout .story-choice-line {
+  border: 1px solid rgba(150, 116, 68, 0.48);
+  border-left: 4px solid #8d5b31;
+  border-radius: 2px 9px 9px 2px;
+  background:
+    radial-gradient(ellipse at 8% 12%, rgba(255, 224, 168, 0.08), transparent 46%),
+    linear-gradient(90deg, #34281c 0%, #271d14 70%, #1f1610 100%);
+  color: var(--v454-ivory);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 228, 176, 0.07),
+    inset 0 0 14px rgba(0, 0, 0, 0.35),
+    0 1px 0 #140e09,
+    0 3px 8px rgba(0, 0, 0, 0.35);
+}
+.game-layout .story-choice-line:hover,
+.game-layout .story-choice-line:focus-visible,
+.game-layout .story-choice-line.is-hot {
+  background:
+    radial-gradient(ellipse at 8% 12%, rgba(255, 224, 168, 0.14), transparent 48%),
+    linear-gradient(90deg, #44321f 0%, #33261a 70%, #261b12 100%);
+  border-color: var(--v454-bronze-hi);
+  border-left-color: #d98c4f;
+  box-shadow:
+    0 0 0 1px rgba(201, 162, 92, 0.45),
+    0 0 16px rgba(200, 150, 80, 0.2),
+    inset 0 1px 0 rgba(255, 228, 176, 0.1);
+  outline: none;
+}
+.game-layout .story-choice-line .sc-num {
+  color: #d9a45a;
+}
+.game-layout .story-choice-line .sc-body strong {
+  color: var(--v454-ivory-strong);
+}
+.game-layout .story-choice-line .sc-body small {
+  color: var(--v454-muted);
+}
+
+/* ---------- ② 어두운 가죽 선택지 (전투 선택창) ---------- */
+.game-layout #combat-panel .choice-button {
+  border: 1px solid #7d6139;
+  border-left: 4px solid #a2532e;
+  border-radius: 3px 10px 10px 3px;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(255, 226, 170, 0.08), transparent 46%),
+    linear-gradient(90deg, #32261a 0%, #251b13 70%, #1c140e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 170, 0.08),
+    inset 0 0 16px rgba(0, 0, 0, 0.35),
+    0 2px 0 #120c08,
+    0 5px 12px rgba(0, 0, 0, 0.42);
+}
+.game-layout #combat-panel .choice-button:hover,
+.game-layout #combat-panel .choice-button.is-hot,
+.game-layout #combat-panel .choice-button:focus-visible {
+  border-color: var(--v454-bronze-hi);
+  border-left-color: #d9854c;
+  background:
+    radial-gradient(ellipse at 12% 18%, rgba(255, 226, 170, 0.14), transparent 48%),
+    linear-gradient(90deg, #44331f 0%, #32251a 70%, #241910 100%);
+  box-shadow:
+    0 0 0 1px rgba(201, 162, 92, 0.55),
+    0 0 16px rgba(190, 140, 70, 0.22),
+    0 5px 14px rgba(0, 0, 0, 0.45);
+  transform: none;
+}
+.game-layout #combat-panel .choice-button:disabled,
+.game-layout #combat-panel .choice-button.is-used {
+  opacity: 0.55;
+  filter: saturate(0.55) brightness(0.82);
+}
+.game-layout #combat-panel .choice-number {
+  border: 1px solid #c9a25c;
+  background: radial-gradient(circle at 34% 28%, #9a3a2c 0%, #6f1f16 58%, #4a120d 100%);
+  color: #f6e2b8;
+}
+.game-layout #combat-panel .choice-copy strong {
+  color: #f3e7cd;
+  text-shadow: none;
+}
+.game-layout #combat-panel .choice-copy small {
+  color: #bda984;
+}
+.game-layout #combat-panel .key-hint {
+  border-color: #8c6b3d;
+  background: rgba(34, 25, 16, 0.85);
+  color: #d8c29a;
+}
+.game-layout #combat-panel .combat-skill-back {
+  border-left-color: #6f5a3a;
+  background: linear-gradient(90deg, #2e2318 0%, #20170f 100%);
+}
+.game-layout #combat-panel .choices {
+  scrollbar-color: rgba(196, 158, 92, 0.5) transparent;
 }
