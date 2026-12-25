@@ -408,9 +408,9 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=54', 'game.js?v=56'];
+const v0510Cache = ['style.css?v=54', 'game.js?v=57'];
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
-if (!missingV0510Cache.length) ok('0.5.15 캐시 버스팅(style 54 · game 56)');
+if (!missingV0510Cache.length) ok('0.5.15 캐시 버스팅(style 54 · game 57)');
 else fail('0.5.15 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
 if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
@@ -681,6 +681,18 @@ const heroStats515JsKeys = [
 const missing515Js = heroStats515JsKeys.filter(k => !gameJs.includes(k));
 if (!missing515Js.length) ok('renderCombatMeters()가 game.level을 #combat-player-lv에 실시간 반영');
 else fail('0.5.15 레벨 갱신 JS/마크업 누락', missing515Js.join(' | '));
+const skillSingleKeys = [
+  'function combatSkillEntries() {',
+  'function chooseCombatSkill() {',
+  'if (entries.length === 1 && entries[0].usable) {',
+  'combatTurn(entries[0].action);',
+  "host.querySelector('#skill').onclick = () => chooseCombatSkill();",
+  'function combatSkillHint(skills = weaponSkillList()) {',
+  'openCombatSkills();'
+];
+const missingSkillSingle = skillSingleKeys.filter(k => !gameJs.includes(k));
+if (!missingSkillSingle.length) ok('스킬 1개면 바로 사용(#2041) · 기력 부족/쿨다운·0개·2개 이상은 기존 선택 목록 유지');
+else fail('0.5.15 스킬 1개 즉시 사용 로직 누락', missingSkillSingle.join(' | '));
 const docsV0515 = [
   [/## 0\.5\.15/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
   [/0\.5\.15/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
