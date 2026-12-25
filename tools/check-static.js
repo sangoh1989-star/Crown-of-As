@@ -231,10 +231,10 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.12'") && pkg.version === '0.5.12')
-  ok('버전 0.5.12', `package.json ${pkg.version}`);
-else fail('버전 0.5.12 미반영', `package.json ${pkg.version}`);
-if (pkg.version === '0.5.12' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
+if (gameJs.includes("const V43_APP_VERSION = '0.5.13'") && pkg.version === '0.5.13')
+  ok('버전 0.5.13', `package.json ${pkg.version}`);
+else fail('버전 0.5.13 미반영', `package.json ${pkg.version}`);
+if (pkg.version === '0.5.13' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
 else notes.push('전투 일러스트 캐시 버전을 확인하세요.');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
@@ -408,10 +408,10 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=51', 'game.js?v=53'];
+const v0510Cache = ['style.css?v=52', 'game.js?v=54'];
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
-if (!missingV0510Cache.length) ok('0.5.12 캐시 버스팅(style 51 · game 53)');
-else fail('0.5.12 캐시 버스팅 누락', missingV0510Cache.join(' | '));
+if (!missingV0510Cache.length) ok('0.5.13 캐시 버스팅(style 52 · game 54)');
+else fail('0.5.13 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
 if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
@@ -547,6 +547,51 @@ const docsV0512 = [
 const missingDocs512 = docsV0512.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
 if (!missingDocs512.length) ok('CHANGELOG·README·설계서 0.5.12 항목');
 else fail('0.5.12 문서 항목 누락', missingDocs512.join(', '));
+
+console.log('15) 0.5.13 전투 전용 주인공 생명력·기력 바 (몬스터 체력 바와 나란히) 확인');
+const v0513Tail = css.slice(css.indexOf('0.5.13 — 전투 전용 주인공'));
+if (v0513Tail.length > 0) ok('0.5.13 CSS 레이어 존재(전투 전용 게이지 · 하단 독 숨김)');
+else fail('0.5.13 CSS 레이어 누락');
+const dockHiddenKey = '.game-layout .dock-bar .compact-gauges,\n.game-layout.combat-active .dock-bar .compact-gauges {\n  display: none;\n}';
+if (v0513Tail.includes(dockHiddenKey) && v0513Tail.includes('.game-layout .dock-bar {\n  justify-content: center;\n}'))
+  ok('하단 독 게이지 숨김 + 아이콘 타일 6개 가운데 정렬');
+else fail('하단 독 게이지 숨김/가운데 정렬 CSS 누락');
+const heroMeterKeys = [
+  'function syncHeroMeterBox(heroBox, stageRect) {',
+  "strip.style.setProperty('--hero-hp-x'",
+  "strip.style.setProperty('--hero-hp-w'",
+  "const heroBox = measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);",
+  'syncHeroMeterBox(heroBox, stageRect);',
+  "parseFloat(strip.style.getPropertyValue('--enemy-hp-x'))"
+];
+const missingHeroMeter = heroMeterKeys.filter(k => !gameJs.includes(k));
+if (!missingHeroMeter.length) ok('주인공 게이지를 주인공 일러스트 위치·폭에 맞추는 JS(--hero-hp-x/--hero-hp-w · 몬스터 박스와 겹침 방지)');
+else fail('주인공 게이지 정렬 JS 누락', missingHeroMeter.join(' | '));
+const heroMarkupKeys = [
+  'class="combat-player-vitals"><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div>',
+  '<div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div>'
+];
+const missingHeroMarkup = heroMarkupKeys.filter(k => !gameJs.includes(k));
+if (!missingHeroMarkup.length) ok('전투 주인공 게이지 마크업 = 생명력(위) → 기력(아래) 2줄 + 기존 #combat-player-* ID 유지');
+else fail('전투 주인공 게이지 마크업 누락', missingHeroMarkup.join(' | '));
+const heroCssKeys = [
+  '.game-layout .combat-strip .combat-health-row .combat-player-vitals {',
+  'margin-left: var(--hero-hp-x, 0px);',
+  'width: var(--hero-hp-w, 240px);',
+  'grid-area: 1 / 1;',
+  '.game-layout .combat-strip .combat-player-vitals .cgauge-label {\n  min-width: 34px;\n}'
+];
+const missingHeroCss = heroCssKeys.filter(k => !v0513Tail.includes(k));
+if (!missingHeroCss.length) ok('전투 스트립에서 주인공·몬스터 게이지 박스가 같은 행(grid-area 1/1)에 나란히 · 라벨 min-width 34px');
+else fail('0.5.13 게이지 정렬 CSS 누락', missingHeroCss.join(' | '));
+const docsV0513 = [
+  [/## 0\.5\.13/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.13/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.13 —/, '설계서.md', designDoc]
+];
+const missingDocs513 = docsV0513.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs513.length) ok('CHANGELOG·README·설계서 0.5.13 항목');
+else fail('0.5.13 문서 항목 누락', missingDocs513.join(', '));
 
 if (notes.length) {
   console.log('\n참고:');

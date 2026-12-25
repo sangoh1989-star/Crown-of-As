@@ -14205,3 +14205,107 @@ body.is-playing {
     box-sizing: border-box;
   }
 }
+
+/* ==========================================================================
+   0.5.13 — 전투 전용 주인공 생명력·기력 바 (몬스터 체력 바와 나란히)
+   - 이동(비전투)·전투 모두 하단 독(.dock-bar)의 게이지는 숨기고 아이콘 타일 6개만 남겨
+     가운데 정렬한다. 생명력·기력 표기는 전투 중에만 #combat-strip에 나타난다.
+   - #combat-strip의 .combat-health-row 안에서 왼쪽 주인공 게이지 박스
+     (.combat-player-vitals)가 주인공 일러스트(.combat-hero-art)의 x·w
+     (--hero-hp-x / --hero-hp-w)에, 오른쪽 몬스터 체력 표기(.combat-enemy-meter)가
+     몬스터 일러스트(.combat-stage-art)의 x·w(--enemy-hp-x / --enemy-hp-w)에 맞춰
+     같은 행(같은 grid 셀)에 나란히 놓인다. (game.js syncHeroMeterBox / syncEnemyMeterBox)
+   - 위 = 생명력(딥 크림슨) · 아래 = 기력(슬레이트 블루) 2줄, 라벨 min-width 34px,
+     수치(59/59, 29/29) 표시. 콜드 애쉬 팔레트·3단 폰트는 0.5.11~0.5.12 그대로.
+   ========================================================================== */
+/* 하단 독: 게이지 숨김(전투 중에는 전투 스트립이 게이지를 맡는다) + 아이콘 타일 가운데 정렬 */
+.game-layout .dock-bar {
+  justify-content: center;
+}
+.game-layout .dock-bar .compact-gauges,
+.game-layout.combat-active .dock-bar .compact-gauges {
+  display: none;
+}
+/* 전투 스트립 체력 행: 전체 폭 무대 위에 두 박스를 같은 셀에 겹쳐 각자 x·w로 배치 */
+.game-layout .combat-strip .combat-health-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  margin-left: 0;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.game-layout .combat-strip .combat-health-row .combat-player-vitals,
+.game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+  grid-area: 1 / 1;
+  align-self: stretch;
+  justify-self: start;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 12px;
+  border: 1px solid var(--steel-700);
+  border-radius: 2px;
+  background: #101319;
+  box-shadow: inset 0 1px 0 rgba(210, 220, 235, 0.06);
+}
+.game-layout .combat-strip .combat-health-row .combat-player-vitals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 5px;
+  margin-left: var(--hero-hp-x, 0px);
+  width: var(--hero-hp-w, 240px);
+  max-width: 100%;
+}
+.game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-left: var(--enemy-hp-x, 0px);
+  width: var(--enemy-hp-w, 100%);
+  max-width: 100%;
+}
+/* 주인공 게이지 박스: 0.5.12 하단 독과 같은 라벨 폭(생명력 3글자 = 34px)으로 두 바의 시작점 정렬 */
+.game-layout .combat-strip .combat-player-vitals .cgauge-label {
+  min-width: 34px;
+}
+/* 짧은 데스크톱(1280×720 등)에서는 두 박스의 안쪽 여백만 줄인다 */
+@media (min-width: 900px) and (max-height: 760px) {
+  .game-layout .combat-strip .combat-health-row .combat-player-vitals,
+  .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+    padding: 5px 10px;
+  }
+  .game-layout .combat-strip .combat-health-row .combat-player-vitals {
+    gap: 4px;
+  }
+}
+/* 모바일은 좁은 무대 폭에 맞춰 두 박스를 0.5.12 모바일 독과 같은 크기로 압축 */
+@media (max-width: 899px) {
+  .game-layout .combat-strip .combat-health-row .combat-player-vitals,
+  .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+    padding: 6px 8px;
+  }
+  .game-layout .combat-strip .combat-health-row .combat-player-vitals {
+    gap: 4px;
+  }
+  .game-layout .combat-strip .combat-player-vitals .cgauge {
+    gap: 5px;
+  }
+  .game-layout .combat-strip .combat-player-vitals .cgauge-label {
+    min-width: 32px;
+    font-size: 11.5px;
+  }
+  .game-layout .combat-strip .combat-player-vitals .cgauge b {
+    font-size: 11.5px;
+  }
+  .game-layout .combat-strip .combat-player-vitals .cgauge-track {
+    height: 12px;
+  }
+}

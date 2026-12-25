@@ -1,5 +1,20 @@
 # 변경 기록
 
+## 0.5.13 — 전투 전용 주인공 생명력·기력 바 (몬스터 체력 바와 나란히)
+
+**이동 시 숨김 · 전투 중에만 주인공 일러스트 아래 표시 (`index.html`, `style.css` 0.5.13 레이어)**
+- 요청 "전투시에만 캐릭터 일러스트 아래에 생명력 기력 바가 나타나게 해줘 이동시에는 굳이 표기가 안돼도 될듯해" + "몬스터 체력바랑 나란히" — 하단 독(`.dock-bar .compact-gauges`)의 생명력·기력 게이지를 **항상 숨기고**(이동·전투 모두) 독에는 아이콘 타일 6개만 `justify-content: center`로 가운데 정렬해 남긴다. 상태 모달 등 다른 창의 HP/MP 수치는 그대로.
+- 전투 중 `#combat-strip`의 `.combat-health-row` 안에서 왼쪽 **주인공 게이지 박스**(`.combat-player-vitals`)가 주인공 일러스트(`.combat-hero-art`) 아래에, 오른쪽 **몬스터 체력 표기**(`.combat-enemy-meter`)가 몬스터 일러스트(`.combat-stage-art`) 아래에 **같은 행(같은 grid 셀, `grid-area: 1 / 1`)에 나란히** 놓인다. 두 박스는 각자 자기 일러스트의 x·w에 맞춘다.
+- 주인공 게이지 박스는 0.5.12 하단 독과 같은 구성: 위 = 생명력(`.cgauge.hp`, 딥 크림슨), 아래 = 기력(`.cgauge.mp`, 슬레이트 블루) 2줄, 라벨(`생명력`·`기력`) `min-width: 34px`(모바일 32px), 수치(`59/59`, `29/29`) 표시. 마크업은 `#combat-player-hp`·`#combat-player-mp`·`#combat-player-hp-text`·`#combat-player-mp-text` ID를 그대로 써서 기존 `renderCombatMeters()`·`renderStats()` 갱신이 실시간으로 반영된다.
+- `updateCombatStageArtBox()`가 이제 `.combat-hero-art`의 left·width도 반환하고, 새 `syncHeroMeterBox(heroBox, stageRect)`가 `#combat-strip`에 `--hero-hp-x` / `--hero-hp-w`를 설정한다(최소 110px·스트립 안으로 클램프, 오른쪽 몬스터 박스 `--enemy-hp-x`와 겹치지 않게 오른쪽 경계를 `enemyX - 8px`로 제한). `resize` 리스너와 `#combat-stage`·`#combat-strip` `ResizeObserver`가 그대로 두 박스를 다시 맞춘다.
+- 전투가 끝나 `.combat-active`가 풀리면 `#combat-strip`이 숨겨져 주인공 게이지 박스도 사라지고, 하단 독은 아이콘 타일만 남은 상태로 돌아간다.
+- 실측(1920×945): 주인공 일러스트 x 356.2·w 422.3 ↔ 게이지 박스 x 356.2·w 422.3·y 524.3 (h 52), 몬스터 일러스트 x 859.4·w 704.5 ↔ 몬스터 박스 x 859.4·w 704.5·y 524.3 (h 52) — 같은 y. (1280×720): 36.2·265 ↔ 36.2·265·y 355, 786.8·457 ↔ 786.8·457·y 355. (390×844): 18.4·132.5 ↔ 18.4·132.5·y 346.1, 165.6·206.1 ↔ 165.6·206.1·y 346.1. 가로 넘침 0. 이동 화면에서는 `#hp-bar`·`#mp-bar`·전투 게이지 모두 화면에 보이는 크기 0.
+
+**검증·버전**
+- `V43_APP_VERSION = '0.5.13'`, `package.json` 0.5.13, `index.html` `style.css?v=52` · `game.js?v=54` (`COMBAT_ART_VER = '0.5.10'` 유지 — 일러스트 파일 불변).
+- `tools/check-static.js` 버전·캐시 확인을 0.5.13으로 올리고 15) 0.5.13 검증 항목(전투 전용 CSS 레이어·하단 독 게이지 숨김·`syncHeroMeterBox`/`--hero-hp-x`/`--hero-hp-w`·전투 게이지 마크업·문서) 추가.
+- `node tools/run-all.js` 전체 통과. 실브라우저(Playwright Chromium 1920×945 · 1280×720 · 390×844): 콘솔 에러 0, `requestfailed` 0, 가로 넘침 0, 이동 화면 게이지 숨김, 전투 화면 두 박스 같은 행·일러스트 x·w 일치, 방어(`2`) 후 생명력 58/59(1920)·57/59 감소 및 바 너비 98.3%·96.6% 갱신, 공격(`1`)으로 몬스터 43/43 → 0/43, 전투 종료 후 게이지 숨김 복귀.
+
 ## 0.5.12 — 하단 독 생명력·기력 세로 배치 · 몬스터 생명력 표기를 일러스트 폭에 맞춤
 
 **하단 독 게이지 세로 스택 (`style.css` 0.5.12 레이어)**
