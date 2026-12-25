@@ -373,9 +373,9 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['style.css?v=47', 'game.js?v=50', 'campaign.js?v=36', 'story-events.js?v=9', 'world-content.js?v=25'];
+const v059Cache = ['style.css?v=48', 'game.js?v=50', 'campaign.js?v=36', 'story-events.js?v=9', 'world-content.js?v=25'];
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
-if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(style 47 · game 50 · campaign 36 · story-events 9)', v059Cache.join(' · '));
+if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(style 48 · game 50 · campaign 36 · story-events 9)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
 if (/## 0\.5\.9/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.9/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('CHANGELOG·README 0.5.9 항목');
