@@ -620,7 +620,7 @@ const PROLOGUES = {
     mark: '✦',
     copy: [
       '강물나루의 종은 새벽마다 안개를 가릅니다. 당신이 태어난 밤, 북쪽 하늘에서 잿빛 별 하나가 되살아났고 나루의 늙은 뱃사공은 그것을 천 년 전 ‘만물의 현자’ 에하드가 잠재운 잿빛 심장이 다시 고동치기 시작한 징조라 불렀습니다. 이 땅의 옛 왕도는 드라고니아에서 페르소스로, 다시 세이룬 왕도로 이름을 바꿔 왔지만, 그 밤의 전설은 강가의 노랫말로 남아 있습니다.',
-      '열일곱 해 뒤, 북쪽 길에서 피란민을 태운 배가 돌아옵니다. 그들은 숲과 산의 봉인이 흔들리고 오크·놀·오우거·트롤이 잇달아 늘고 있다고 전합니다. 당신의 손목에는 태어날 때부터 희미한 은빛 고리가 남아 있습니다 — 선대 에하드가 남긴 마안의 파편과 맞물린 징표라고, 어머니는 꿈결에서 들었습니다. 500년 전 ‘붉은 밤’에 마지막 에하드가 자취를 감춘 뒤 끊겨 있던 계승의 표식이, 다시 타오른 재의 별과 함께 당신에게 깨어난 것입니다.'
+      '열일곱 해 뒤, 북쪽 길에서 피란민을 태운 배가 돌아옵니다. 그들은 숲과 산의 봉인이 흔들리고 오크·놀·오우거·트롤이 잇달아 늘고 있다고 전합니다. 당신의 손목에는 태어날 때부터 희미한 은빛 고리가 남아 있습니다 — 선대 에하드가 남긴 봉인의 유산과 공명하는 계승의 표식이라고, 어머니는 꿈결에서 들었습니다. 500년 전 ‘붉은 밤’에 마지막 에하드가 자취를 감춘 뒤 끊겨 있던 계승의 표식이, 다시 타오른 재의 별과 함께 당신에게 깨어난 것입니다.'
     ]
   },
   elf: {
@@ -1419,6 +1419,9 @@ function roll(stat, dc, bonus = 0) {
   const success = die === 20 || (die !== 1 && total >= dc);
   return { die, total, dc, success, critical: die === 20 || die === 1 };
 }
+/* 0.5.9 — d9 주사위 겨룸 보정: 눈금 차이 1당 +8% (차이 8 = 최대 +64%), 동점 0%.
+ * 플레이어·몬스터 모두 '방어력을 반영한 최종 피해에 보정을 곱하는' 같은 시점으로 통일한다. */
+const D9_CLASH_BONUS_PER_DIFF = 0.08;
 function rollLuckyD9(luck = 0) {
   const first = 1 + Math.floor(Math.random() * 9);
   if (Math.random() < Math.min(0.45, Math.max(0, luck) * 0.005))
@@ -1595,7 +1598,7 @@ function sceneImpl(id) {
     childAfter() {
       title.textContent = '떠나는 날';
       log(
-        `성년이 되는 날(세이룬력 860년), 마을의 장로는 당신에게 오래된 소식을 전합니다. 북쪽의 별이 깜박일 때마다 숲과 산의 봉인이 약해지고 있다는 것. 태초의 산 정상 ‘신들의 무덤’ 용암 속에서 ‘잿빛 심장’이라 불리는 드래곤의 알이 고동친다는 소문과 함께, 오크·놀·오우거·트롤이 잇달아 남쪽으로 내려오고 길 끝에서 검은 연기가 피어납니다. 500년 전 ‘붉은 밤’에 마지막 에하드가 유물을 나누어 숨기며 끊어 버린 계승이, 843년 재의 별과 함께 깨어난 것입니다. 손목의 은빛 고리가 어느새 미지근해진 것은, 선대 에하드가 남긴 마안의 파편이 당신을 깨우려는 듯합니다. 당신은 무기를 익히며 첫 여정을 나섭니다.`
+        `성년이 되는 날(세이룬력 860년), 마을의 장로는 당신에게 오래된 소식을 전합니다. 북쪽의 별이 깜박일 때마다 숲과 산의 봉인이 약해지고 있다는 것. 태초의 산 정상 ‘신들의 무덤’ 용암 속에서 ‘잿빛 심장’이라 불리는 드래곤의 알이 고동친다는 소문과 함께, 오크·놀·오우거·트롤이 잇달아 남쪽으로 내려오고 길 끝에서 검은 연기가 피어납니다. 500년 전 ‘붉은 밤’에 마지막 에하드가 유물을 나누어 숨기며 끊어 버린 계승이, 843년 재의 별과 함께 깨어난 것입니다. 손목의 은빛 고리가 어느새 미지근해진 것은, 선대 에하드가 남긴 유산이 당신을 부르는 듯합니다. 당신은 무기를 익히며 첫 여정을 나섭니다.`
       );
       game.age = 17;
       advanceYears(5);
@@ -1665,7 +1668,7 @@ function sceneImpl(id) {
         resultLine(r, '마족의 거짓 간파');
         if (r.success) {
           log(
-            '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리 — 선대 에하드가 남긴 마안의 파편과 맞물린 징표임을 인정합니다. 500년 전 ‘붉은 밤’에 세 왕국이 서로를 배신했다고 믿은 것은 나르벨이 금지된 전승 술식의 첫 파편으로 건 ‘거울의 속삭임’ — 각자의 눈에 다른 두 왕국이 유물을 노리는 환영을 보여 준 술식이었고, 그 밤 유물을 세 조각으로 나누어 숨긴 것은 오해를 견디지 못한 마지막 에하드였습니다. 그가 후계자 없이 사라지면서 에하드의 계승은 끊겼고, 500년 뒤 당신의 손목에서 다시 깨어난 것입니다. 선택할 시간입니다.'
+            '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리 — 선대 에하드가 남긴 유산과 맞물린 징표임을 인정합니다. 500년 전 ‘붉은 밤’에 세 왕국이 서로를 배신했다고 믿은 것은 나르벨이 금지된 전승 술식의 첫 파편으로 건 ‘거울의 속삭임’ — 각자의 눈에 다른 두 왕국이 유물을 노리는 환영을 보여 준 술식이었고, 그 밤 유물을 세 조각으로 나누어 숨긴 것은 오해를 견디지 못한 마지막 에하드였습니다. 그가 후계자 없이 사라지면서 에하드의 계승은 끊겼고, 500년 뒤 당신의 손목에서 다시 깨어난 것입니다. 선택할 시간입니다.'
           );
           log(`지금까지 모은 인연 — ${endingSummaryLine()}`, 'system');
           const stands = endingStandings();
@@ -1723,8 +1726,8 @@ function addEndingChoice() {
       () => ending(ENDING_TEXTS.oath, 'oath')
     ],
     [
-      '에하드의 계승 · 마안을 온전히 이어받는다',
-      `계승 결말 · 심안을 열고 다음 천 년의 감시자가 된다${hint('echad') ? ' · ' + hint('echad') : ''}`,
+      '에하드의 계승 · 선대의 유지를 이어받는다',
+      `계승 결말 · 다음 천 년의 감시자가 된다${hint('echad') ? ' · ' + hint('echad') : ''}`,
       () => ending(ENDING_TEXTS.echad, 'echad')
     ]
   ];
@@ -1738,7 +1741,7 @@ function attackPreview() {
   const derived = derivedStats();
   return {
     accuracy: Math.round(
-      Math.min(95, accuracyVs(combat.level) + (combat.insightOpen ? 10 : 0))
+      Math.min(95, accuracyVs(combat.level))
     ),
     damage: Math.max(1, Math.floor(3.5 + derived.attack - (combat.defense || 0)))
   };
@@ -2557,8 +2560,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   combat.trackBonus = opening?.loot === true;
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
-  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="combat-insight" class="combat-log-toggle" title="심안으로 허점을 본다">◉ 심안</button><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div><div class="choices combat-main-choices" id="combat-choices" style="margin-top:10px"></div>`;
-  panel.querySelector('#combat-insight').onclick = () => openCombatInsight();
+  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div><div class="choices combat-main-choices" id="combat-choices" style="margin-top:10px"></div>`;
   panel.querySelector('#repeat-action').onclick = () => {
     if (lastCombatAction) combatTurn(lastCombatAction);
   };
@@ -2567,7 +2569,6 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   syncCombatLogToggle();
   renderCombatMainChoices();
   syncRepeatActionButton();
-  syncCombatInsightButton();
   syncCombatStage(true);
   renderCombatMeters();
 }
@@ -2629,7 +2630,7 @@ function openCombatSkills() {
         b = el('button', 'choice-button');
       b.dataset.spell = spell.id;
       b.disabled = noMp;
-      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(Math.min(95, accuracyVs(enemyLevel, 'intelligence') + (combat.insightOpen ? 10 : 0)))}% · 기력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 기력 부족' : ''}</small></span>`;
+      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(Math.min(95, accuracyVs(enemyLevel, 'intelligence')))}% · 기력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 기력 부족' : ''}</small></span>`;
       b.onclick = () => combatTurn('spell:' + spell.id);
       host.append(b);
     }
@@ -2693,9 +2694,9 @@ function renderCombatMeters() {
   renderCombatStatuses();
   syncCombatStage();
 }
-/* ===== 심안(에하드의 마안) 능동 사용 · 이전 행동 다시 · 간략 로그 =====
- * 심안은 전투 중 한 번 직접 열어 이번 전투의 명중 +10%p·치명타 +5%p와 상대의 허점을 얻는다.
- * 필드에서는 campaign.js의 『심안을 연다』가 같은 역할을 한다. */
+/* ===== 이전 행동 다시 · 간략 로그 =====
+ * 0.5.9부터 주인공의 마안·심안 설정과 능동 사용 기능은 없앴다. 마안은 전승 마법사(에하드)의
+ * 이야기 배경으로만 남는다. */
 function combatActionLabel(action) {
   if (action === 'attack') return '공격';
   if (action === 'defend') return '방어';
@@ -2721,46 +2722,6 @@ function syncRepeatActionButton() {
   const strong = btn.querySelector('strong');
   if (strong) strong.textContent = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
   btn.title = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
-}
-function syncCombatInsightButton() {
-  const btn = $('#combat-insight');
-  if (!btn || !combat) return;
-  if (combat.insightUsed) {
-    btn.disabled = true;
-    btn.classList.add('is-used');
-    btn.textContent = '◉ 심안 개안 중';
-  }
-}
-function openCombatInsight() {
-  if (!combat) return;
-  if (combat.insightUsed) {
-    log('이미 이 전투에서 심안을 열었습니다.', 'system');
-    return;
-  }
-  combat.insightUsed = true;
-  combat.insightOpen = true;
-  const c = combat,
-    lvl = c.level || game.level,
-    weak =
-      c.category === '고블린형' && game.flags.goblins
-        ? '고블린 표식이 새겨진 약점'
-        : c.category === '용족' && game.flags.dragon
-          ? '재비늘 아래 숨은 불꽃의 균열'
-          : c.defense > 0
-            ? '방어 자세가 늦게 닫히는 틈'
-            : '굳지 않은 허점';
-  log(
-    `◉ 심안이 열립니다 — ${c.name}의 허점이 꿰뚫립니다. (Lv ${lvl} · 공격 ${c.attack} · 방어 ${c.defense || 0}) 이번 전투 명중 +10%p · 치명타 +5%p · 허점: ${weak}`,
-    'system'
-  );
-  renderCombatMainChoices();
-  const acc = attackPreview(),
-    preview = $('#attack-preview');
-  if (preview) preview.textContent = `명중률 ${acc.accuracy}% · 예상 피해 약 ${acc.damage} · 심안 +10%p`;
-  syncCombatInsightButton();
-  syncRepeatActionButton();
-  renderCombatMeters();
-  render();
 }
 function syncCombatLogToggle() {
   const btn = $('#combat-log-toggle');
@@ -2877,16 +2838,15 @@ function combatTurn(action) {
   const playerDie = rollLuckyD9(totalStat('luck')),
     monsterDie = 1 + Math.floor(Math.random() * 9),
     gap = Math.abs(playerDie - monsterDie),
-    powerBonus = gap * 0.05,
+    powerBonus = gap * D9_CLASH_BONUS_PER_DIFF,
     playerAdvantage = playerDie > monsterDie,
     derived = derivedStats(),
-    insightAccuracy = c.insightOpen ? 10 : 0,
     // 명중은 한 번만 판정한다. 표시되는 명중률이 곧 실제 확률이다.
     accuracy = weaponSkill
-      ? Math.min(95, (weaponSkill.acc || 90) + insightAccuracy)
+      ? Math.min(95, weaponSkill.acc || 90)
       : spell
-        ? Math.min(95, accuracyVs(enemyLevel, 'intelligence') + insightAccuracy)
-        : Math.min(95, accuracyVs(enemyLevel) + insightAccuracy),
+        ? Math.min(95, accuracyVs(enemyLevel, 'intelligence'))
+        : Math.min(95, accuracyVs(enemyLevel)),
     hit = action !== 'defend' && Math.random() * 100 < accuracy;
   // 마지막으로 실제 실행된 전투 행동을 기억해 '이전 행동 다시' 버튼에 연결한다.
   lastCombatAction = action;
@@ -2911,7 +2871,7 @@ function combatTurn(action) {
     dealtDamage = 0;
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
-      critical = Math.random() * 100 < derived.critical + (c.insightOpen ? 5 : 0) + (weaponSkill?.critBonus || 0),
+      critical = Math.random() * 100 < derived.critical + (weaponSkill?.critBonus || 0),
       base = spell
         ? Math.floor((derived.magicAttack + spell.power) * (spell.scale || 1)) +
           Math.floor(Math.random() * 4)
@@ -2920,19 +2880,19 @@ function combatTurn(action) {
       // 어린 시절·순례에서 남긴 선택이 전투에도 되돌아온다
       goblinEdge = game.flags.goblins && c.category === '고블린형' ? 1.1 : 1,
       dragonEdge = game.flags.dragon && (c.category === '용족' || c.name.includes('용')) ? 1.15 : 1,
-      insightEdge = c.insightEdge ? 1.1 : 1,
       rawDamage = Math.floor(
         base *
           (critical ? 1.5 : 1) *
           (triggered ? 1 + weapon.specialSkill.bonus : 1) *
           goblinEdge *
-          dragonEdge *
-          insightEdge
+          dragonEdge
       ),
       pierce = Math.min(0.85, Math.max(weaponSkill?.pierce || 0, weapon?.armorPen || 0)),
       afterDefense = Math.max(1, rawDamage - Math.floor((combat.defense || 0) * (1 - pierce))),
       diceMultiplier = playerAdvantage ? 1 + powerBonus : 1,
       skillMult = weaponSkill ? weaponSkill.power : 1,
+      // 0.5.9 — 방어력 차감 시점 통일: 플레이어·몬스터 모두 방어력을 반영한 최종 피해에
+      // d9 보정을 곱한다(플레이어는 기존 순서 유지, 몬스터를 같은 순서로 맞췄다).
       damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult));
     didHit = true;
     didCrit = critical;
@@ -2955,10 +2915,8 @@ function combatTurn(action) {
         ' 차감 · d9 보정 ' +
         (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
         (critical ? ' · 치명타 ×1.5!' : '') +
-        (c.insightOpen ? ' · 심안 명중 +10%p' : '') +
         (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
         (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
-        (insightEdge > 1 ? ' · 심안이 본 약점 +10%' : '') +
         (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
         ')',
       'system'
@@ -3006,9 +2964,11 @@ function combatTurn(action) {
       for (let i = 0; i < attackers.length; i++) {
         const enemy = attackers[i],
           eLevel = enemy.level || enemyLevel,
-          enemyDie = i === 0 ? monsterDie : 1 + Math.floor(Math.random() * 9),
+          // 0.5.9 — 무리 전투에서도 2번째 개체부터 숨은 주사위를 따로 굴리지 않고,
+          // 이번 턴에 로그로 보여 준 같은 주사위 결과(monsterDie)를 모든 개체가 공유한다.
+          enemyDie = monsterDie,
           enemyHasAdvantage = enemyDie > playerDie,
-          enemyBonus = Math.abs(playerDie - enemyDie) * 0.05;
+          enemyBonus = gap * D9_CLASH_BONUS_PER_DIFF;
         let specialMult = 1,
           specialNote = '';
         // 무리 전투에서는 각 구성원의 특수 능력을 쓴다(첫 개체만 보지 않도록).
@@ -3031,10 +2991,15 @@ function combatTurn(action) {
         const statusMult = c.status?.key === 'shock' ? 0.75 : c.status?.key === 'slow' ? 0.85 : 1;
         if (statusMult < 1)
           specialNote += c.status.key === 'shock' ? ' · 감전으로 공격 ×0.75' : ' · 둔화로 공격 ×0.85';
-        const incoming = enemy.attack * (enemyHasAdvantage ? 1 + enemyBonus : 1) * specialMult * statusMult,
+        const incoming = enemy.attack * specialMult * statusMult,
+          enemyDiceMultiplier = enemyHasAdvantage ? 1 + enemyBonus : 1,
           reducedDamage = Math.max(
             1,
-            Math.round(mitigatedDamage(incoming, armor, eLevel) * (1 - (derived.damageReduction || 0) / 100))
+            Math.round(
+              mitigatedDamage(incoming, armor, eLevel) *
+                enemyDiceMultiplier *
+                (1 - (derived.damageReduction || 0) / 100)
+            )
           ),
           damage =
             action === 'defend'
@@ -3250,7 +3215,7 @@ function combatTurn(action) {
 const ENDING_TEXTS = {
   seal: '당신은 은빛 고리를 봉인의 심장 — 잿빛 심장에 바칩니다. ‘만물의 현자’라 불리던 선대 에하드가 그러했듯, 드래곤의 알은 다시 깊은 잠에 듭니다. 별은 다시 빛나고 용화염 문은 굳게 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다. 500년 전 마지막 에하드가 그러했듯, 당신은 아무에게도 얼굴을 보이지 않은 채 다음 계승의 씨앗을 남깁니다.',
   oath: '당신은 500년 전 ‘붉은 밤’의 오해를 풀고, 재비늘 용의 맹세와 펠쿠노스의 옛 불꽃으로 ‘용화염 문’을 엽니다. 드라고니아 — 페르소스 — 세이룬 왕도로 이어져 온 옛 왕도에 인간·요정·드워프 세 왕국의 사절이 다시 모입니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 대목이 지워지고 “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 한 줄로 다시 쓰입니다. 세 왕국은 에하드의 흔적을 나누어 품고, 잿빛 심장 앞에 어깨를 나란히 섭니다. 500년 만의 서약이 새로운 시대의 첫 장을 열었습니다.',
-  echad: '당신은 은빛 고리와 선대 에하드가 남긴 마안의 파편을 온전히 이어받습니다. 두 눈에 심안이 열리는 순간, 온 세상에 하나되어 언제 어디에나 존재하는 자의 시야가 펼쳐집니다. 500년 전 ‘붉은 밤’에 끊겼던 계승이 다시 이어지고, 당신은 다음 천 년의 ‘에하드’로서 잿빛 심장과 신들의 무덤을 지켜보는 감시자가 됩니다. 아무도 당신의 얼굴을 실제로 본 적이 없다는 전설이 오늘 다시 시작됩니다.'
+  echad: '당신은 은빛 고리를 통해 선대 에하드가 남긴 유산을 온전히 이어받습니다. 500년 전 ‘붉은 밤’에 끊겼던 계승이 다시 이어지고, 당신은 다음 천 년의 ‘에하드’로서 잿빛 심장과 신들의 무덤을 지켜보는 감시자가 됩니다. 만물의 꿰뚫는 마안은 선대 현자들만의 유산으로 남고, 아무도 당신의 얼굴을 실제로 본 적이 없다는 전설이 오늘 다시 시작됩니다.'
 };
 const ENDING_LABELS = {
   seal: '봉인 수호',
@@ -3261,7 +3226,7 @@ const ENDING_LABELS = {
 const ENDING_MEMORIES = {
   seal: '당신은 어딘가에서 잿빛 심장에 은빛 고리를 새기고 조용히 사라진 이의 꿈을 꾼 적이 있습니다.',
   oath: '당신은 어딘가에서 세 왕국의 사절이 용화염 문 앞에 어깨를 나란히 선 노래를 들은 적이 있습니다.',
-  echad: '당신은 어딘가에서 두 눈에 은빛 시야가 열리는 꿈을 꾼 적이 있습니다.',
+  echad: '당신은 어딘가에서 은빛 고리를 손에 쥔 이가 오래 잠든 감시의 길을 잇는 꿈을 꾼 적이 있습니다.',
   dark: '당신은 어딘가에서 검은 문 앞에서 이를 악물고 버텨 낸 기억을 간직하고 있습니다.'
 };
 /* ===== 다회차 결말 계승 — 지금까지 본 결말을 기기에 기록한다 =====
@@ -3364,7 +3329,7 @@ function endingChoiceHint(kind) {
     if (f.goblins) parts.push('고블린 표식');
     if (f.relic) parts.push('봉인의 조각');
     if (f.dragon) parts.push('용의 맹세');
-    return parts.length ? `${parts.join(' · ')}가 심안을 깨웁니다` : '쌓아 온 단서 없이 마안을 이어받습니다';
+    return parts.length ? `${parts.join(' · ')}가 계승의 길을 엽니다` : '쌓아 온 단서 없이 계승의 길을 잇습니다';
   }
   return '';
 }
@@ -3423,18 +3388,18 @@ function ending(text, kind = '') {
   if (kind === 'seal' && game.flags.dragon)
     echoes.push('재비늘 용의 맹세가 잿빛 심장의 마지막 불꽃을 거두는 데 힘을 보탰습니다.');
   if (kind === 'echad' && game.flags.map)
-    echoes.push('어린 시절의 별자리 지도는 심안이 처음으로 읽어 낸 별의 궤적이 되었습니다.');
+    echoes.push('어린 시절의 별자리 지도는 계승자가 처음으로 읽어 낸 별의 궤적이 되었습니다.');
   if (kind === 'echad' && game.flags.goblins)
-    echoes.push('돌문에서 익힌 발자국 읽기는 심안의 첫 시험이 되었습니다.');
+    echoes.push('돌문에서 익힌 발자국 읽기는 계승의 첫 시험이 되었습니다.');
   if (kind === 'echad' && game.flags.relic)
-    echoes.push('숲과 산의 봉인 조각은 마안의 파편과 맞물려 심안을 온전히 깨웠습니다.');
+    echoes.push('숲과 산의 봉인 조각은 은빛 고리와 맞물려 끊겼던 계승을 온전히 이었습니다.');
   if (kind === 'oath')
     echoes.push(
       '500년 전 ‘붉은 밤’을 다르게 기억하던 세 왕국은 서로의 기록을 맞대어 마지막 한 줄 — “그 밤 유물은 어느 왕국의 손에도 남지 않았다” — 을 함께 확인했습니다. 그 한 줄이 500년의 오해를 닫는 첫 서명이 되었습니다.'
     );
   if (kind === 'echad')
     echoes.push(
-      '500년 전 마지막 에하드가 유물을 나누어 숨기며 끊어 버린 계승이, 당신의 은빛 고리와 마안의 파편이 맞물리며 다시 이어졌습니다.'
+      '500년 전 마지막 에하드가 유물을 나누어 숨기며 끊어 버린 계승이, 당신의 은빛 고리와 선대의 유산이 맞물리며 다시 이어졌습니다.'
     );
   if (kind === 'seal')
     echoes.push(
@@ -3449,7 +3414,7 @@ function ending(text, kind = '') {
       '드라고니아 — 페르소스 — 세이룬 왕도로 이어진 옛 왕도에 울린 종소리는 세 왕국이 함께 부르는 새 노래가 되었습니다.'
     ],
     echad: [
-      '은빛 고리가 마안의 파편과 완전히 맞물려, 당신의 두 눈에 심안이 열렸습니다.',
+      '은빛 고리가 선대의 유산과 완전히 맞물려, 500년 만에 감시의 계승이 다시 열렸습니다.',
       '온 세상에 하나되어 언제 어디에나 존재하는 자 — 다음 천 년의 에하드는 오늘, 아무도 모르는 채 시작되었습니다.'
     ],
     dark: ['잿빛 심장은 아직 잠들지 않았습니다. 누군가는 다시 용화염 문 앞에 서야 할 것입니다.']
@@ -3486,13 +3451,13 @@ function ending(text, kind = '') {
   }
   if (kind === 'echad') {
     if (game.flags.dragon)
-      echoes.push('재비늘 용의 맹세가 심안이 처음으로 들여다본 봉인의 불꽃이 되었습니다.');
+      echoes.push('재비늘 용의 맹세가 계승자가 처음으로 들여다본 봉인의 불꽃이 되었습니다.');
     if (game.flags.trust)
-      echoes.push('마을 사람들과 쌓은 신뢰는 심안이 사람의 마음까지 읽게 된 첫 번째 시선이 되었습니다.');
+      echoes.push('마을 사람들과 쌓은 신뢰는 계승자가 사람의 마음에 닿은 첫 번째 시선이 되었습니다.');
     if (game.flags.villagers)
       echoes.push('남쪽에서 구해 낸 사람들은 다음 천 년 동안 감시자가 지켜볼 첫 번째 얼굴들이 되었습니다.');
     if (ev.forest && ev.forge && ev.dragon)
-      echoes.push('세 수도에서 본 봉인의 흔적이 심안에 온전히 새겨져, 세 왕국의 오해를 꿰뚫는 눈이 되었습니다.');
+      echoes.push('세 수도에서 본 봉인의 흔적이 계승자의 기록에 온전히 새겨져, 세 왕국의 오해를 꿰뚫는 단서가 되었습니다.');
   }
   if (echoes.length) {
     log('당신의 선택이 남긴 흔적', 'system');
@@ -4026,7 +3991,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.8';
+const V43_APP_VERSION = '0.5.9';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -4261,14 +4226,16 @@ function v43SetScene(key) {
   if (frame && frame.getAttribute('src') !== sceneUrl) frame.src = sceneUrl;
 }
 
-/* ---------- 손목 은빛 고리 · 에하드의 마안 ---------- */
+/* ---------- 손목 은빛 고리 ----------
+ * 0.5.9 — 주인공의 마안·심안 설정을 없앴다. 마안은 전승 마법사(에하드)의 이야기 배경으로만 남고,
+ * 은빛 고리는 선대 에하드의 유산과 공명하는 계승의 표식으로 남긴다. */
 function v43RelicStates() {
   const flags = game.flags || {};
   const ending = game.endingKind || '';
-  let ringTitle, ringDesc, eyeTitle, eyeDesc;
+  let ringTitle, ringDesc;
   if (ending === 'echad') {
     ringTitle = '완전히 맞물린 은빛 고리';
-    ringDesc = '마안의 파편과 완전히 맞물려 심안이 열렸습니다. 다음 천 년의 에하드를 잇는 징표입니다.';
+    ringDesc = '선대 에하드의 유산과 완전히 맞물렸습니다. 다음 천 년의 에하드를 잇는 징표입니다.';
   } else if (ending === 'seal') {
     ringTitle = '잿빛 심장에 새긴 고리';
     ringDesc = '은빛 고리를 잿빛 심장에 바쳐 드래곤의 알을 다시 깊은 잠에 들였습니다.';
@@ -4280,32 +4247,12 @@ function v43RelicStates() {
     ringDesc = '숲과 산에서 모은 봉인의 조각이 가까이 오면 미지근하게 빛납니다.';
   } else if (game.startedJourney) {
     ringTitle = '미지근해진 은빛 고리';
-    ringDesc = '성년의 길에 들어서자 고리가 미지근해졌습니다. 마안의 파편이 당신을 깨우려는 듯합니다.';
+    ringDesc = '성년의 길에 들어서자 고리가 미지근해졌습니다. 선대 에하드의 유산이 당신을 부르는 듯합니다.';
   } else {
     ringTitle = '희미한 은빛 고리';
     ringDesc = '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고 아무도 모릅니다.';
   }
-  if (ending === 'echad') {
-    eyeTitle = '심안 개안 — 온 세상을 보는 눈';
-    eyeDesc = '두 눈에 심안이 열려 언제 어디에나 존재하는 자의 시야가 펼쳐집니다.';
-  } else if (flags.relic) {
-    eyeTitle = '마안의 파편과 공명';
-    eyeDesc =
-      '봉인의 조각과 맞물려 마안의 파편이 깨어나고 있습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 직접 열어 단서와 허점을 꿰뚫을 수 있습니다.';
-  } else if (flags.map || game.route === 'explore') {
-    eyeTitle = '별의 기록을 읽는 기척';
-    eyeDesc = flags.map
-      ? '어린 시절 읽은 별자리 지도와 ‘에하드의 눈’ 문양이 마안과 같은 결이었습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 열어 단서와 허점을 꿰뚫을 수 있습니다.'
-      : '돌문 아래에서 읽은 별의 기록이 룬의 배열과 닮아 있습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 열 수 있습니다.';
-  } else if (game.startedJourney) {
-    eyeTitle = '열리기 시작한 심안의 기척';
-    eyeDesc =
-      '성년의 길에 들어서자 마안의 파편이 깨어나기 시작했습니다. 필드와 전투에서 각각 한 번 ◉ 심안을 직접 열어 단서와 허점을 꿰뚫을 수 있습니다.';
-  } else {
-    eyeTitle = '잠들어 있음';
-    eyeDesc = '천 년 전 ‘만물의 현자’ 에하드가 남긴 마안의 파편은 아직 깨어나지 않았습니다.';
-  }
-  return { ringTitle, ringDesc, eyeTitle, eyeDesc };
+  return { ringTitle, ringDesc };
 }
 
 /* ---------- 삼왕국 우호도 (실제 진행·사건·플래그에서 계산) ---------- */
@@ -4463,36 +4410,13 @@ function v43RefreshStatus() {
     xpBox.setAttribute('aria-valuenow', String(game.xp));
   }
   v43SetText('#scene-location', game.location || race.village || '세이룬 대륙');
-  const eye = v44EyeSteps();
-  const eyeCount = eye.filter(step => step.on).length;
-  const eyeBar = $('#eye-gauge-bar');
-  if (eyeBar) eyeBar.style.width = `${(eyeCount / eye.length) * 100}%`;
-  v43SetText('#eye-gauge-text', `${eyeCount}/${eye.length}`);
-  const eyeBox = $('.cgauge.eye');
-  if (eyeBox)
-    eyeBox.title = `마안(심안) 각성도 ${eyeCount}/${eye.length} — ${eye
-      .map(step => `${step.on ? '◈' : '◇'} ${step.label}`)
-      .join(' · ')}`;
-}
-function v44EyeSteps() {
-  const flags = game.flags || {};
-  return [
-    { on: Boolean(flags.map), label: '별자리 지도' },
-    { on: Boolean(game.route === 'explore' || flags.goblins), label: '고블린 표식' },
-    { on: Boolean(flags.relic), label: '봉인의 조각' },
-    { on: Boolean(game.endingKind === 'echad'), label: '에하드의 계승' }
-  ];
 }
 function v43RefreshRelics() {
-  const { ringTitle, ringDesc, eyeTitle, eyeDesc } = v43RelicStates();
+  const { ringTitle, ringDesc } = v43RelicStates();
   v43SetText('#ring-title', ringTitle);
   v43SetText('#ring-desc', ringDesc);
-  v43SetText('#eye-title', eyeTitle);
-  v43SetText('#eye-desc', eyeDesc);
   v43SetText('#inv-ring-title', ringTitle);
   v43SetText('#inv-ring-desc', ringDesc);
-  v43SetText('#inv-eye-title', eyeTitle);
-  v43SetText('#inv-eye-desc', eyeDesc);
 }
 function v43RefreshStandings() {
   const host = $('#kingdom-standings');
@@ -4695,18 +4619,18 @@ const V44_LORE = [
   },
   {
     title: '은빛 고리 — 500년 만의 계승 표식',
-    body: '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고, 선대 에하드가 남긴 마안의 파편과 맞물린 징표입니다. 500년 전 마지막 에하드가 자취를 감춘 뒤 잠들었던 고리가 세이룬력 843년 재의 별과 함께 깨어났습니다.',
+    body: '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고, 선대 에하드가 남긴 유산과 공명하는 계승의 표식입니다. 500년 전 마지막 에하드가 자취를 감춘 뒤 잠들었던 고리가 세이룬력 843년 재의 별과 함께 깨어났습니다.',
     unlocked: () => true
   },
   {
     title: '에하드와 마안(심안)',
-    body: '천 년 전 ‘만물의 현자’ 에하드가 선대의 마안을 이어받아 드래곤을 잠재웠습니다. 마안은 만물을 꿰뚫는 제3의 눈이며, 에하드는 대대로 정신·지식과 마안을 후계자에게 넘기고 스스로 생을 마치는 비밀 계승자입니다. 아무도 그 얼굴을 실제로 본 적이 없습니다.',
+    body: '천 년 전 ‘만물의 현자’ 에하드가 선대의 마안을 이어받아 드래곤을 잠재웠습니다. 마안은 만물을 꿰뚫는 제3의 눈이며, 에하드는 대대로 정신·지식과 마안을 후계자에게 넘기고 스스로 생을 마치는 비밀 계승자입니다. 아무도 그 얼굴을 실제로 본 적이 없습니다. 마안은 사라진 전승 마법사들의 유산으로만 전해지며, 오늘날의 계승자는 마안 없이 그 유산을 잇습니다.',
     unlocked: g =>
       Boolean(g.flags?.map || g.route === 'explore' || g.flags?.relic || g.flags?.events?.forest)
   },
   {
     title: '선대 에하드와 끊긴 계승',
-    body: '500년 전 ‘붉은 밤’, 마지막 에하드가 마안의 유물을 세 조각으로 나누어 숨기고 후계자 없이 사라지면서 에하드의 계승이 끊겼습니다. 그 뒤 500년 동안 새 에하드가 나오지 않았고, 세이룬력 843년 재의 별이 되살아나자 마안의 파편이 비로소 다음 후계자를 찾아 손목의 은빛 고리를 깨웠습니다.',
+    body: '500년 전 ‘붉은 밤’, 마지막 에하드가 마안의 유물을 세 조각으로 나누어 숨기고 후계자 없이 사라지면서 에하드의 계승이 끊겼습니다. 그 뒤 500년 동안 새 에하드가 나오지 않았고, 세이룬력 843년 재의 별이 되살아나자 선대 에하드가 남긴 유산이 비로소 다음 후계자를 찾아 손목의 은빛 고리를 깨웠습니다.',
     unlocked: g => Boolean(g.startedJourney || g.flags?.map || g.flags?.relic || g.flags?.events?.forest)
   },
   {

@@ -292,7 +292,13 @@ check(
   ),
   '의뢰 템플릿 실행'
 );
-check(dbg.THIRD_EYE_HINTS.length >= 4, '심안 기척 문구 ≥4', String(dbg.THIRD_EYE_HINTS.length));
+check(
+  Array.isArray(dbg.WORLD_OMENS) && dbg.WORLD_OMENS.some(o => o.includes('마안')) &&
+    dbg.WORLD_OMENS.some(o => o.includes('전승 마법사들만이 지녔던 제3의 눈')),
+  '전승 마법사 배경 로어로 마안 유지(광장 소문)',
+  String(dbg.WORLD_OMENS?.length || 0)
+);
+check(!('THIRD_EYE_HINTS' in dbg), '주인공 심안 기척(THIRD_EYE_HINTS) 제거', String('THIRD_EYE_HINTS' in dbg));
 
 section('6) 세계지도·저장 형식');
 const mapHtml = h.window.CROWN_CAMPAIGN.mapHtml();

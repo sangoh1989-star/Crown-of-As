@@ -231,9 +231,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.8'") && pkg.version === '0.5.8')
-  ok('버전 0.5.8', `package.json ${pkg.version}`);
-else fail('버전 0.5.8 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.9'") && pkg.version === '0.5.9')
+  ok('버전 0.5.9', `package.json ${pkg.version}`);
+else fail('버전 0.5.9 미반영', `package.json ${pkg.version}`);
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -322,6 +322,64 @@ else fail('0.5.8 폰트 폴백 체인 누락');
 if (/0\.5\.8/.test(gameJs) && /## 0\.5\.8/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')))
   ok('CHANGELOG 0.5.8 항목');
 else fail('CHANGELOG 0.5.8 항목 누락');
+
+console.log('11) 0.5.9 d9 보정 통일 · 주인공 마안 제거 · 화면 폭·일러스트 테두리 통일 확인');
+const v059Css = css.slice(css.indexOf('0.5.9 —'));
+if (v059Css.length > 0) ok('0.5.9 CSS 레이어 존재');
+else fail('0.5.9 CSS 레이어 누락');
+const frameAsset = path.join(ROOT, 'assets', 'ui', 'illust_frame_parchment.png');
+if (fs.existsSync(frameAsset)) ok('전투 일러스트 양피지 테두리 9-패치 자산', 'assets/ui/illust_frame_parchment.png');
+else fail('전투 일러스트 테두리 9-패치 자산 누락');
+const v059CssKeys = [
+  '--v159-column: 1260px;',
+  'grid-template-columns: minmax(0, min(var(--v159-column), 100%));',
+  '.game-layout.combat-active #combat-panel,',
+  '.game-layout.combat-active .story-column {',
+  'width: min(var(--v159-column), calc(100vw - 32px));',
+  "border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch;",
+  '-webkit-mask-image: none;',
+  'grid-template-columns: repeat(2, minmax(0, 1fr));'
+];
+const missingV059Css = v059CssKeys.filter(k => !v059Css.includes(k));
+if (!missingV059Css.length) ok('0.5.9 CSS(1260px 폭 통일·하단 내비 정렬·주인공 일러스트 border-image·2칸 게이지)');
+else fail('0.5.9 CSS 누락', missingV059Css.join(' | '));
+const v059JsKeys = [
+  'const D9_CLASH_BONUS_PER_DIFF = 0.08;',
+  'powerBonus = gap * D9_CLASH_BONUS_PER_DIFF,',
+  'enemyBonus = gap * D9_CLASH_BONUS_PER_DIFF;',
+  'enemyDie = monsterDie,',
+  'damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult));',
+  'enemyDiceMultiplier = enemyHasAdvantage ? 1 + enemyBonus : 1,'
+];
+const missingV059Js = v059JsKeys.filter(k => !gameJs.includes(k));
+if (!missingV059Js.length) ok('d9 +8% 상수(최대 +64%)·방어 반영 후 보정 통일·무리 공용 주사위');
+else fail('0.5.9 d9 로직 누락', missingV059Js.join(' | '));
+const staleD9 = /(playerDie - enemyDie|playerDie - monsterDie)[\s\S]{0,80}\*\s*0\.05/.test(gameJs);
+if (!staleD9) ok('옛 d9 0.05 배율 잔존 없음');
+else fail('옛 d9 0.05 배율 잔존');
+const eyeTokens = /eye-gauge-bar|eye-gauge-text|eye-state|eye-title|eye-desc|inv-eye|combat-insight|openCombatInsight|openFieldInsight|THIRD_EYE_HINTS|v44EyeSteps|insightOpen|insightEdge/.test(
+  html + gameJs + campaignJs + storyJs
+);
+if (!eyeTokens) ok('주인공 마안·심안 UI/시스템 제거(HUD 게이지·상태 카드·인벤토리 슬롯·필드/전투 선택지·보너스)');
+else fail('주인공 마안·심안 잔존 요소', 'eye/insight 토큰 발견');
+const loreKept =
+  /에하드와 마안\(심안\)/.test(gameJs) &&
+  /전승 마법사/.test(html) &&
+  /전승 마법사들의 유산/.test(gameJs) &&
+  /마안 없이/.test(gameJs) &&
+  /전승 마법사/.test(campaignJs);
+if (loreKept) ok('전승 마법사 배경으로 마안 lore 유지(도감·광장 소문·타이틀)');
+else fail('전승 마법사 배경 마안 lore 누락');
+if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
+  ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
+else fail('설계서 0.5.9 갱신 누락');
+const v059Cache = ['style.css?v=47', 'game.js?v=50', 'campaign.js?v=36', 'story-events.js?v=9', 'world-content.js?v=25'];
+const missingV059Cache = v059Cache.filter(k => !html.includes(k));
+if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(style 47 · game 50 · campaign 36 · story-events 9)', v059Cache.join(' · '));
+else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
+if (/## 0\.5\.9/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.9/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
+  ok('CHANGELOG·README 0.5.9 항목');
+else fail('CHANGELOG·README 0.5.9 항목 누락');
 
 if (notes.length) {
   console.log('\n참고:');

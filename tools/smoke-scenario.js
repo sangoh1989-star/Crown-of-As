@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* 시나리오 스모크 점검: 실제 게임 스크립트를 Node vm에서 굴려 유년기 → 성년 → 마을 → 광장 →
- * 필드·심안 → 전투(심안·이전 행동 다시·간략 로그) → 저장/불러오기 → 결말·다회차 계승 → 장비 비교를 확인한다.
+ * 필드·지형 사건 → 전투(이전 행동 다시·간략 로그) → 저장/불러오기 → 결말·다회차 계승 → 장비 비교를 확인한다.
+ * 0.5.9부터 주인공의 마안·심안 시스템은 없어졌고(전승 마법사 배경 로어로만 유지), 환영 요소가 남지 않았는지 함께 점검한다.
  * 사용: node tools/smoke-scenario.js [--seed 12345] */
 'use strict';
 const { loadGame, clickChoice, findChoice, choiceLabels, choiceButtons } = require('./lib/load-game.js');
@@ -128,7 +129,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(choiceLabels(doc).some(l => l.includes('길목으로 나간다')), '광장을 떠나지 못함');
   });
 
-  test(`${race}: 갈림길 → 필드 전투 → 심안 → 지형 사건`, () => {
+  test(`${race}: 갈림길 → 필드 전투 → 지형 사건(주인공 심안 없음)`, () => {
     clickChoice(doc, '길목으로 나간다');
     assert(choiceLabels(doc).some(l => l.includes('권장 레벨')), '갈림길 선택지 없음');
     // 첫 번째 지형 갈래 선택(세계 지도·마을로 돌아간다 제외)
@@ -143,37 +144,28 @@ for (const race of ['human', 'elf', 'dwarf']) {
     const field = g.campaign.currentField;
     assert(field, 'currentField 없음');
     const labels = choiceLabels(doc);
-    assert(labels.some(l => l.includes('심안을 연다')), '심안 선택지 없음');
-    clickChoice(doc, '심안을 연다');
-    assert(field.insight === true, 'field.insight 미설정');
-    assert(field.insightEventId, 'insightEventId 미설정');
-    const peek = h.window.CROWN_CAMPAIGN.debug.TERRAIN_EVENT_POOLS;
-    const allEvents = Object.values(peek).flat();
-    const expected = allEvents.find(e => e.id === field.insightEventId);
-    assert(expected, '미리 본 사건 id가 풀에 없음');
-    assert(doc.querySelector('#story-feed').textContent.includes(expected.title), '심안 안내에 사건 제목 없음');
-    assert(!choiceLabels(doc).some(l => l.includes('심안을 연다')), '심안 선택지가 남아 있음');
+    assert(!labels.some(l => l.includes('심안')), '주인공 심안 필드 선택지 잔존');
+    assert(!field.insight && !field.insightEventId, '필드 심안 상태 잔존');
+    assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '필드 로그에 심안 잔존');
     clickChoice(doc, '더 깊게 조사한다');
-    assert(doc.querySelector('#story-title').textContent === expected.title, `조사 사건 불일치: ${doc.querySelector('#story-title').textContent} / ${expected.title}`);
-    assert(choiceLabels(doc).some(l => l.includes('심안 +2')), '조사 판정에 심안 +2 표시 없음');
-    // 조사 실행 → 필드로 복귀
+    assert(doc.querySelector('#story-title').textContent !== field.name, '지형 사건이 열리지 않음');
     const actionBtn = choiceButtons(doc).find(b => b.innerHTML.includes('성공 시 보상'));
+    assert(actionBtn, '지형 사건 실행 선택지 없음');
     actionBtn.click();
     assert(doc.querySelector('#story-title').textContent === field.name, '조사 후 필드로 돌아오지 않음');
+    assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '조사 판정에 심안 문구 잔존');
     // 다음 필드로 이동
     clickChoice(doc, '다음 지역으로 이동한다');
     assert(choiceLabels(doc).some(l => l.includes('권장 레벨')) || doc.querySelector('#story-title').textContent.includes('필드'), '다음 갈림길로 넘어가지 않음');
   });
 
-  test(`${race}: 전투 심안 · 이전 행동 다시 · 간략 로그 · 방문 지도`, () => {
+  test(`${race}: 전투 이전 행동 다시 · 간략 로그 · 방문 지도(주인공 심안 없음)`, () => {
     const g = G.getGame();
     G.startCombat('bestiary-001', '스모크 전투', 'smoke-after');
     assert(G.getCombat(), '스모크 전투 시작 실패');
-    const insight = doc.querySelector('#combat-insight');
-    assert(insight && !insight.disabled, '심안 버튼 없음');
-    insight.click();
-    assert(G.getCombat().insightUsed && G.getCombat().insightOpen, '전투 심안 미적용');
-    assert(doc.querySelector('#attack-preview').textContent.includes('심안'), '공격 예상치에 심안 미반영');
+    assert(!doc.querySelector('#combat-insight'), '전투 심안 버튼 잔존');
+    const preview = doc.querySelector('#attack-preview');
+    assert(preview && !preview.textContent.includes('심안'), '공격 예상치에 심안 문구 잔존');
     // 간략 로그 토글
     const toggle = doc.querySelector('#combat-log-toggle');
     assert(toggle, '간략 로그 토글 없음');
@@ -206,6 +198,20 @@ const G = h.exports,
 let town = null;
 playToTown(h, 'human');
 town = G.getGame().campaign.currentTown;
+
+test('0.5.9 주인공 마안·심안 제거 · 전승 마법사 배경 로어 유지 · d9 상수', () => {
+  assert(!doc.querySelector('#eye-gauge-bar') && !doc.querySelector('#eye-gauge-text'), 'HUD 심안 게이지 잔존');
+  assert(!doc.querySelector('#eye-state') && !doc.querySelector('#inv-eye'), '마안 상태 카드·인벤토리 슬롯 잔존');
+  assert(!doc.querySelector('#combat-insight'), '전투 심안 버튼 잔존');
+  assert(!doc.querySelector('.cgauge.eye'), '심안 게이지 컨테이너 잔존');
+  const lore = h.run('V44_LORE.map(e => e.title + " " + e.body).join(" ")');
+  assert(lore.includes('에하드와 마안'), '전승 마법사 마안 로어 누락');
+  assert(lore.includes('전승 마법사들의 유산'), '마안=전승 마법사 유산 문맥 누락');
+  assert(lore.includes('마안 없이'), '오늘날 계승자는 마안 없이 잇는다는 문맥 누락');
+  const relics = G.v43RelicStates();
+  assert(relics.ringTitle && relics.ringDesc && !('eyeTitle' in relics), 'v43RelicStates에 eye 필드 잔존');
+  assert(G.D9_CLASH_BONUS_PER_DIFF === 0.08, `d9 보정 상수 불일치: ${G.D9_CLASH_BONUS_PER_DIFF}`);
+});
 
 test('단일 슬롯 저장·불러오기 왕복', () => {
   const g = G.getGame();
@@ -277,6 +283,15 @@ test('옛 세이브(schemaVersion 없음 + 옛 장비 이름) 보정', () => {
   delete snapshot.schemaVersion;
   snapshot.equipment.weapon = legacyName;
   snapshot.xpNext = 1;
+  // 0.5.9 — 옛 세이브에 남아 있을 수 있는 주인공 마안·심안 필드는 에러 없이 무시되고 안전하게 열람된다.
+  snapshot.eye = { open: true };
+  snapshot.thirdEye = true;
+  snapshot.insight = true;
+  snapshot.combat = { insightOpen: true, insightUsed: true };
+  if (snapshot.campaign?.currentField) {
+    snapshot.campaign.currentField.insight = true;
+    snapshot.campaign.currentField.insightEventId = 'water-ford';
+  }
   const oldId = legacy[legacyName],
     oldNum = Number(/^sword-(\d{2})/.exec(oldId)[1]),
     expectedWeapon = `longsword-g${1 + Math.floor(oldNum / 10)}`;
@@ -285,6 +300,7 @@ test('옛 세이브(schemaVersion 없음 + 옛 장비 이름) 보정', () => {
   assert(upgraded.equipment.weapon === expectedWeapon, `옛 장비 이름 매핑 실패: ${upgraded.equipment.weapon} ≠ ${expectedWeapon}`);
   assert(upgraded.xpNext === G.xpForLevel(upgraded.level), 'xpNext 재계산 실패');
   assert(Array.isArray(upgraded.campaign.visitedTowns), 'visitedTowns 기본값 없음');
+  assert(!doc.querySelector('#eye-gauge-bar') && !doc.querySelector('#combat-insight'), '옛 세이브 후 심안 UI 잔존');
 });
 
 test('장비 착용 전/후 스탯 비교 표시', () => {

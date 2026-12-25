@@ -5538,7 +5538,7 @@ body.reduce-motion .combat-stage-floaters .combat-floater {
    0.4.4 — 고딕 다크 판타지 텍스트 RPG 인터페이스
    - 상단 1줄 상태 바(이름·종족·직업·골드·레벨·보라 XP 게이지·설정)
    - 중앙 메인 컬럼: 찢긴 양피지 장면 액자 + 서사 창(번호 선택지)
-     + 슬림 게이지(생명력·마나·심안) + 은백색 번호 버튼
+     + 슬림 게이지(생명력·마나) + 은백색 번호 버튼
    - 하단 5버튼 내비게이션(상태·능력치 / 장비·인벤토리 / 퀘스트 / 지도 / 도감·일지)
    - 어두운 반투명 슬레이트 + 은백색 필리그리 모서리 장식 프레임
    ============================================================ */
@@ -6103,7 +6103,7 @@ body .game-layout .story-column {
   text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
 }
 
-/* ---------- 슬림 게이지 줄 (생명력 · 마나 · 심안) ---------- */
+/* ---------- 슬림 게이지 줄 (생명력 · 마나) ---------- */
 .game-layout .compact-gauges {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -6143,9 +6143,6 @@ body .game-layout .story-column {
 }
 .game-layout .cgauge.mp .cgauge-track i {
   background: linear-gradient(90deg, #1f3d78, #3f7ac6 60%, #70a8e6);
-}
-.game-layout .cgauge.eye .cgauge-track i {
-  background: linear-gradient(90deg, #5a5333, #c9b57a 60%, #efe2b8);
 }
 .game-layout .cgauge b {
   font: 700 12px var(--sans);
@@ -8014,7 +8011,7 @@ body:not(.is-playing) .prologue-card,
   color: #4a3116;
 }
 
-/* ---------- 생명력 · 마나 · 심안: 놋쇠 테두리 유리관 ---------- */
+/* ---------- 생명력 · 마나: 놋쇠 테두리 유리관 ---------- */
 .compact-gauges .cgauge-label {
   color: #e6d2a2;
   font-family: var(--serif);
@@ -8034,10 +8031,6 @@ body:not(.is-playing) .prologue-card,
 .compact-gauges .cgauge.mp .cgauge-track i,
 .cgauge.mp .cgauge-track i {
   background: linear-gradient(180deg, #8fb8f2 0%, #3f6db8 45%, #1c3466 100%);
-}
-.compact-gauges .cgauge.eye .cgauge-track i,
-.cgauge.eye .cgauge-track i {
-  background: linear-gradient(180deg, #e8d79a 0%, #a07fc9 55%, #5b3a8a 100%);
 }
 .compact-gauges .cgauge b {
   color: #f4e6c6;
@@ -10611,7 +10604,7 @@ body:not(.is-playing) .prologue-card,
   color: var(--ui-muted);
 }
 
-/* ---------- 생명력 · 마나 · 심안 게이지 ---------- */
+/* ---------- 생명력 · 마나 게이지 ---------- */
 .compact-gauges .cgauge-label {
   color: var(--ui-muted);
   font-weight: 600;
@@ -11815,4 +11808,53 @@ body:not(.is-playing) .prologue-card,
   .overlay .block-title {
     padding: 5px 8px 6px;
   }
+}
+
+/* ==========================================================================
+   0.5.9 — (1) 전투·이동 화면 가로폭 통일 (2) 전투 일러스트 테두리 통일
+            (3) 주인공 마안·심안 게이지 정리
+   - (1) 이동(서사) 화면 .stage-grid 컬럼 1480px와 전투 화면 940px가 전환 때
+     540px 튀던 폭을 두 화면 모두 min(1260px, 100%)로 맞춘다. 1920×945 기준
+     이동·전투 모두 1260px, 1280×720은 1248px(뷰포트−좌우 여백)로 동일하다.
+   - (2) 몬스터 일러스트(960×540)에는 낡은 양피지 테두리가 그림에 함께 들어 있는데
+     주인공 일러스트(512×512)에는 없어 가장자리가 흐린 마스크로 끝났다. 몬스터
+     그림의 양피지 테두리에서 떼어 낸 9-패치(assets/ui/illust_frame_parchment.png)를
+     border-image로 주인공 일러스트에도 똑같이 두른다.
+   - (3) 주인공 마안·심안 제거로 2개가 된 게이지 줄을 2칸으로 맞춘다.
+   - 0.5.6 전투 세로 확장·0.5.8 A안 재질·폰트는 그대로 둔다. 모바일(≤899px)은
+     기존 flex 레이아웃 그대로 100% 폭이다.
+   ========================================================================== */
+:root {
+  --v159-column: 1260px;
+}
+
+body .game-layout .stage-grid,
+.game-layout.combat-active .stage-grid {
+  grid-template-columns: minmax(0, min(var(--v159-column), 100%));
+  justify-content: center;
+}
+
+@media (min-width: 900px) {
+  .game-layout.combat-active #combat-panel,
+  .game-layout.combat-active .story-column {
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+  }
+  .game-layout .bottom-nav {
+    width: min(var(--v159-column), calc(100vw - 32px));
+  }
+}
+
+/* 전투 일러스트 테두리 통일 — 몬스터 일러스트에 새겨진 양피지 테두리와 같은 9-패치 */
+.combat-hero-art {
+  box-sizing: border-box;
+  border: 9px solid transparent;
+  border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.game-layout .compact-gauges {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

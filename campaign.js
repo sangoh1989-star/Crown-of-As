@@ -1102,12 +1102,12 @@
       item: DATA.items[itemId]?.name || itemId
     };
   }
-  // ===== 세계관 복선과 심안의 기척 =====
+  // ===== 세계관 복선 =====
   // 광장과 필드에 세계관의 전조를 드문드문 흘려, 수도 사건과 최종 결전의 단서가 미리 보이게 한다.
   // 밸런스에 영향은 없고 서사·분위기 문구만 더한다.
   const WORLD_OMENS = [
     '광장 어귀의 전령이 소리칩니다. “태초의 산 정상, ‘신들의 무덤’ 용암 속에서 ‘잿빛 심장’이 고동친다는 소문이오! 오크와 놀, 오우거와 트롤이 잇달아 남쪽으로 내려오고 있소.”',
-    '늙은 이야기꾼이 수군거립니다. “천 년 전 ‘만물의 현자’ 에하드가 마안으로 드래곤을 잠재웠다지. 마안은 후계자의 심안으로 이어지는데, 아무도 그 얼굴을 실제로 본 적은 없어.”',
+    '늙은 이야기꾼이 수군거립니다. “천 년 전 ‘만물의 현자’ 에하드가 마안으로 드래곤을 잠재웠다지. 그 마안은 사라진 전승 마법사들만이 지녔던 제3의 눈이라더군. 아무도 그 얼굴을 실제로 본 적은 없어.”',
     '성벽의 순찰대가 경계를 늦추지 않습니다. “가고일과 골렘이 눈에 띄게 늘었어. 누군가 금지된 전승 술식의 파편을 훔쳐 구성체들에게 ‘깨어 있는 눈’을 심은 모양이야.”',
     '사제가 오래된 부조 앞에서 말합니다. “500년 전 세 왕국은 에하드의 흔적 — 마안의 유물을 두고 서로 배신했다고 오해했지. 그 오해가 아직 우리 사이에 남아 있소.”',
     '대장장이가 불을 고르며 중얼거립니다. “돌심장 성도 아래 ‘용화염 문’은 오직 드래곤의 화염만이 녹인다고 전해지지. 요즘 가고일들이 그 문을 노리고 있다는 소문이 돌고 있어.”',
@@ -1121,12 +1121,6 @@
     '사냥꾼이 괴물의 소지품을 보여 줍니다. “동굴에서 주운 명령서인데, 사람 필체를 흉내 냈지만 획이 발톱으로 그은 듯하오. 가고일과 골렘을 깨워 용화염 문으로 몰고 있었소.”',
     '밤 순찰자가 성벽 아래에서 목소리를 낮춥니다. “문 너머의 ‘문지기’ 나르벨을 아시오? 500년 전 세 왕국 사이에 ‘거울의 속삭임’을 걸었다는 마족이오. 500년 전이나 지금이나, 녀석이 노리는 건 봉인이 아니라 문 그 자체라더군.”',
     '역사가가 서가에서 시선을 떼지 못한 채 말합니다. “세이룬력 343년 ‘검은 조수’ 때 세 왕국이 처음으로 힘을 합쳐 신들의 무덤 앞에서 대악을 막아 냈소. 그 승리의 증표가 마안의 유물이었지. 그런데 봉인 전야에 모두가 서로를 의심하기 시작했소.”'
-  ];
-  const THIRD_EYE_HINTS = [
-    '심안의 기척 — 눈앞이 한순간 은빛으로 물들며, 발자국 너머로 괴물의 숨결이 겹쳐 보입니다.',
-    '심안의 기척 — 손목의 은빛 고리가 미지근해지고, 안개 너머 길의 윤곽이 또렷하게 떠오릅니다.',
-    '심안의 기척 — 머릿속에 낯선 시야가 스칩니다. 온 세상에 하나되어 어디에나 존재하는 자의 눈이 잠깐 열린 듯합니다.',
-    '심안의 기척 — 잿빛 심장의 고동이 멀리서 들려옵니다. 마안의 파편이 그 박자에 맞춰 미세하게 떨립니다.'
   ];
   // ===== 마을별 소문·의뢰 문구 템플릿 =====
   // 같은 소문·의뢰라도 왕국과 마을에 따라 화자와 말투가 달라지도록 번갈아 쓴다.
@@ -2219,12 +2213,6 @@
             ' 이 근처에 있습니다.'
           : '')
     );
-    if (game.startedJourney && !field.insight && Math.random() < 0.14)
-      log(
-        THIRD_EYE_HINTS[Math.floor(Math.random() * THIRD_EYE_HINTS.length)] +
-          ' — 원할 때 ◉ 심안을 열어 이 필드의 약점과 다가올 사건을 미리 볼 수 있습니다.',
-        'system'
-      );
     if (note) log(note, 'system');
     if (field.monsterDefeated && !field.specialEventRolled) {
       field.specialEventRolled = true;
@@ -2304,10 +2292,10 @@
       if (!field.tactic) {
         button(
           '매복을 설치해 괴물을 기습한다',
-          '민첩 판정 · 성공 시 전투 시작 전 생명력 25% 손실' + (field.insight ? ' · 심안 +2' : ''),
+          '민첩 판정 · 성공 시 전투 시작 전 생명력 25% 손실',
           () => {
             const dc = 9 + Math.floor(o.region.level * 0.5);
-            const r = roll('agility', dc, field.insight ? 2 : 0);
+            const r = roll('agility', dc);
             resultLine(r, '매복 준비');
             field.tactic = r.success ? 'ambush' : 'spotted';
             showField(
@@ -2320,10 +2308,10 @@
         );
         button(
           '발자국과 흔적을 추적한다',
-          '지력 판정 · 성공 시 전리품과 경험치 보너스' + (field.insight ? ' · 심안 +2' : ''),
+          '지력 판정 · 성공 시 전리품과 경험치 보너스',
           () => {
             const dc = 8 + Math.floor(o.region.level * 0.45);
-            const r = roll('intelligence', dc, field.insight ? 2 : 0);
+            const r = roll('intelligence', dc);
             resultLine(r, '괴물 흔적 추적');
             field.tactic = r.success ? 'track' : 'lost';
             showField(
@@ -2390,51 +2378,7 @@
         advanceField
       );
     }
-    if (game.startedJourney && !field.insight)
-      button(
-        '◉ 심안을 연다 · 에하드의 마안',
-        '이 필드에서 한 번 · 괴물 약점(피해 +10%) · 매복·추적·조사 판정 +2 · 다가올 지형 사건을 미리 본다',
-        () => openFieldInsight(field)
-      );
     button('세계 지도 펼쳐보기', '현재 필드와 마을 위치 확인', showWorldMap);
-  }
-  // ===== 심안(에하드의 마안) 능동 행동 =====
-  // 필드마다 한 번 직접 열어 괴물의 약점·매복/추적/조사 보정과 다가올 지형 사건의 판정을 미리 본다.
-  function previewFieldEvent(terrainClass) {
-    const c = ensureCampaign(),
-      pool = terrainEventPool(terrainClass),
-      recent = c.recentFieldEvents || [],
-      available = pool.filter(e => !recent.includes(e.id));
-    return (available.length ? available : pool)[0] || null;
-  }
-  function openFieldInsight(field) {
-    const c = ensureCampaign(),
-      level = field.region?.level || 1;
-    if (field.insight) return showField(field, '이미 이 필드에서 심안을 열었습니다.');
-    field.insight = true;
-    const lines = [
-      THIRD_EYE_HINTS[(Math.max(0, c.visitedFields) + (c.fieldStep || 0)) % THIRD_EYE_HINTS.length],
-      '심안이 열립니다 — 에하드의 마안이 이 필드의 결을 꿰뚫습니다.'
-    ];
-    const monster = DATA.monsters[field.monsterId];
-    if (monster)
-      lines.push(`『${monster.name}』의 약점이 보입니다 — 이 필드의 전투에서 주는 피해 +10%.`);
-    lines.push('매복·추적 판정 +2 — 괴물의 습성과 흔적이 겹쳐 보입니다.');
-    const peek = previewFieldEvent(terrainClassOf(field));
-    if (peek) {
-      const dc = Math.max(6, 9 + Math.floor(level * 0.5) + (peek.dcMod || 0));
-      field.insightEventId = peek.id;
-      lines.push(
-        `다가올 지형 사건 『${peek.title}』 — ${DATA.stats[peek.stat] || peek.stat} 판정(목표 ${dc})${game.flags.map ? ' · 별자리 지도 +2' : ''} + 심안 +2 · ${peek.action}`
-      );
-    }
-    if (field.dungeonAvailable && !field.dungeonVisited)
-      lines.push(
-        `발밑 너머에서 ${field.dungeonType === 'crypt' ? '잊힌 왕릉' : '수상한 동굴'}의 기척이 스칩니다.`
-      );
-    else lines.push('이 필드에 숨은 던전의 기척은 없습니다.');
-    render();
-    showField(field, lines.join('\n'));
   }
   // ===== 지형별 필드 사건 =====
   // 지형 분류 10종마다 4개씩. 모든 사건은 stat(능력치)과 checkLabel(화면 라벨)을 일치시키고
@@ -3261,7 +3205,7 @@
       TERRAIN_EVENT_POOLS.other
     );
   }
-  function pickFieldEvent(terrainClass, preferredId = null) {
+  function pickFieldEvent(terrainClass) {
     const c = ensureCampaign(),
       pool = terrainEventPool(terrainClass),
       recent = c.recentFieldEvents || [];
@@ -3271,9 +3215,7 @@
       c.recentFieldEvents = recent.filter(id => !pool.some(e => e.id === id));
       available = pool;
     }
-    // 심안으로 미리 본 사건이 아직 후보에 있으면 그 사건을 연다.
-    const preferred = preferredId ? available.find(e => e.id === preferredId) : null;
-    const next = preferred || available[Math.floor(Math.random() * available.length)];
+    const next = available[Math.floor(Math.random() * available.length)];
     c.recentFieldEvents = [...(c.recentFieldEvents || []).filter(id => id !== next.id), next.id].slice(-6);
     return next;
   }
@@ -3365,12 +3307,11 @@
       startCombat(rareId, '희귀 몬스터 · ' + source.name, 'field-stay');
       return;
     }
-    const event = pickFieldEvent(terrainClassOf(field), field.insightEventId),
+    const event = pickFieldEvent(terrainClassOf(field)),
       level = field.region.level || 1,
       dc = Math.max(6, 9 + Math.floor(level * 0.5) + (event.dcMod || 0)),
       mapBonus = game.flags.map ? 2 : 0,
-      insightBonus = field.insight ? 2 : 0,
-      bonus = mapBonus + insightBonus,
+      bonus = mapBonus,
       statLabel = DATA.stats[event.stat] || event.stat;
     clear();
     game.location = field.name;
@@ -3380,13 +3321,12 @@
     log(event.text);
     log(
       `${event.terrainNote || field.terrain + ' 지형의 사건이 기다립니다.'} ${statLabel} 판정에 성공하면 보상을, 실패하면 작은 대가를 치릅니다.` +
-        (mapBonus ? ' 어린 시절 별자리 지도의 기억과 심안의 기척이 길잡이가 됩니다. (판정 +2)' : '') +
-        (field.insight ? ' 심안으로 미리 본 사건입니다. (심안 +2)' : ''),
+        (mapBonus ? ' 어린 시절 별자리 지도의 기억이 길잡이가 됩니다. (판정 +2)' : ''),
       'system'
     );
     button(
       event.action,
-      `${statLabel} 판정 · 목표 ${dc}${mapBonus ? ' · 별자리 지도 +2' : ''}${insightBonus ? ' · 심안 +2' : ''} · 성공 시 보상, 실패 시 대가`,
+      `${statLabel} 판정 · 목표 ${dc}${mapBonus ? ' · 별자리 지도 +2' : ''} · 성공 시 보상, 실패 시 대가`,
       () => {
         const r = roll(event.stat, dc, bonus);
         field.explored = true;
@@ -3506,7 +3446,6 @@
       m = DATA.monsters[id];
     baseStartCombat(id, label, after, opening);
     if (!combat) return;
-    if (field?.insight) combat.insightEdge = true;
     if (field) $('#story-choices').replaceChildren();
     if (m.description) $('#combat-panel').append(el('p', 'monster-lore', m.description));
     if (field?.rumor)
@@ -3804,7 +3743,6 @@
     debug: {
       TOWN_ENCOUNTERS,
       TERRAIN_EVENT_POOLS,
-      THIRD_EYE_HINTS,
       WORLD_OMENS,
       KINGDOM_CONTACTS,
       RUMOR_TEMPLATES,
@@ -3836,8 +3774,6 @@
       storyLevel,
       routeOptions,
       enterField,
-      openFieldInsight,
-      previewFieldEvent,
       pickFieldEvent,
       exploreField,
       advanceField,
