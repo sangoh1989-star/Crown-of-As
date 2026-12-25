@@ -12,7 +12,7 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600;700&display=swap"
     />
-    <link rel="stylesheet" href="style.css?v=46" />
+    <link rel="stylesheet" href="style.css?v=47" />
   </head>
   <body>
     <div class="shell">
@@ -217,7 +217,7 @@
                 <div id="story-choices" class="story-choices" aria-label="번호 선택지"></div>
                 <p class="story-prompt">무엇을 하시겠습니까?</p>
               </div>
-              <div class="compact-gauges" aria-label="생명력 · 마나 · 심안">
+              <div class="compact-gauges" aria-label="생명력 · 마나">
                 <div class="cgauge hp" title="생명력">
                   <span class="cgauge-label">생명력</span>
                   <div class="cgauge-track"><i id="hp-bar"></i></div>
@@ -227,11 +227,6 @@
                   <span class="cgauge-label">마나</span>
                   <div class="cgauge-track"><i id="mp-bar"></i></div>
                   <b id="mp-text">1/1</b>
-                </div>
-                <div class="cgauge eye" title="마안(심안) 각성도 — 별자리 지도 · 고블린 표식 · 봉인의 조각 · 에하드의 계승">
-                  <span class="cgauge-label">심안</span>
-                  <div class="cgauge-track"><i id="eye-gauge-bar"></i></div>
-                  <b id="eye-gauge-text">0/4</b>
                 </div>
               </div>
             </section>
@@ -327,13 +322,6 @@
                       <p id="ring-desc"></p>
                     </div>
                   </article>
-                  <article class="status-card relic-card">
-                    <h4 class="block-title">에하드의 마안 <span>EYE OF EHAD</span></h4>
-                    <div class="relic-state" id="eye-state">
-                      <strong id="eye-title"></strong>
-                      <p id="eye-desc"></p>
-                    </div>
-                  </article>
                 </div>
                 <div class="status-col status-col-main">
                   <article class="status-card">
@@ -369,14 +357,6 @@
                         <small>손목 은빛 고리 · 특수 상징 슬롯</small>
                         <strong id="inv-ring-title"></strong>
                         <span id="inv-ring-desc"></span>
-                      </div>
-                    </article>
-                    <article class="special-slot" id="inv-eye">
-                      <span class="special-icon" aria-hidden="true">◉</span>
-                      <div>
-                        <small>에하드의 마안 · 심안</small>
-                        <strong id="inv-eye-title"></strong>
-                        <span id="inv-eye-desc"></span>
                       </div>
                     </article>
                   </div>
@@ -477,9 +457,9 @@
 
       <div id="toast" class="toast" role="status"></div>
     </div>
-    <script src="game.js?v=49"></script>
+    <script src="game.js?v=50"></script>
     <script src="world-content.js?v=25"></script>
-    <script src="campaign.js?v=35"></script>
-    <script src="story-events.js?v=8"></script>
+    <script src="campaign.js?v=36"></script>
+    <script src="story-events.js?v=9"></script>
   </body>
 </html>
