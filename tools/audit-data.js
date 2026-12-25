@@ -564,6 +564,47 @@ section('8) 0.5.1 — 인물 대표 일러스트 · 무기군별 특성 · 등�
   check(!indexSrc.includes('&gt; 무엇을') && !indexSrc.includes('❧'), '질문 문구 기호(❧ >) 정리');
 }
 
+section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합');
+{
+  const combatArtFor = h.run('combatArtFor');
+  const combatDir = path.join(__dirname, '..', 'assets', 'combat');
+  const artFiles = new Set(fs.readdirSync(combatDir).filter(f => f.endsWith('.jpg')));
+  const scenes = h.run('COMBAT_ART_SCENES');
+  const preload = h.run('COMBAT_ART_PRELOAD_FILES');
+  const rules = h.run('COMBAT_ART_NAME_RULES');
+  const byCategory = h.run('COMBAT_ART_BY_CATEGORY');
+  const byTier = h.run('COMBAT_ART_BY_TIER');
+
+  // 로스터 59종 1:1 매칭 재확인(0.5.1 결과 유지)
+  const rosterArt = {};
+  for (const row of W.MONSTER_ROSTER) {
+    const name = row[0];
+    const monster = Object.values(W.monsters).find(m => m.name === name);
+    rosterArt[name] = combatArtFor({ species: name, name, category: monster.category }, monster.category, monster.tier, monster.gradeLabel);
+  }
+  const rosterFiles = new Set(Object.values(rosterArt));
+  check(Object.keys(rosterArt).length === 59 && rosterFiles.size === 59, '로스터 59종 1:1 전용 일러스트 매칭 유지(공유 0)', String(rosterFiles.size));
+  check([...rosterFiles].every(f => artFiles.has(f)), '로스터 59종 매핑 파일 전부 디스크에 존재');
+
+  // 이름 규칙·카테고리/티어 기본값·장면 설명·프리로드가 가리키는 파일이 전부 있고, 디스크 파일에는 장면 설명이 있다
+  const ruleFiles = rules.map(([, f]) => (typeof f === 'string' ? f : null)).filter(Boolean);
+  const fallbackFiles = [...Object.values(byCategory), ...Object.values(byTier).flatMap(by => Object.values(by))];
+  const sceneFiles = Object.keys(scenes);
+  const missingRefs = [...new Set([...ruleFiles, ...fallbackFiles, ...sceneFiles, ...preload])].filter(f => !artFiles.has(f));
+  check(missingRefs.length === 0, '이름 규칙·카테고리/티어 기본값·장면 설명·프리로드의 깨진 참조 0건', missingRefs.slice(0, 5).join(', '));
+  const noScene = [...artFiles].filter(f => !scenes[f]);
+  check(noScene.length === 0, '전투 일러스트 81종 전부 장면 설명(alt) 등록', noScene.slice(0, 5).join(', '));
+  const sceneNoFile = sceneFiles.filter(f => !artFiles.has(f));
+  check(sceneNoFile.length === 0, '장면 설명에만 있고 파일이 없는 항목 0건', sceneNoFile.slice(0, 5).join(', '));
+
+  // 프리로드: 12~16종 · 전부 로스터 전용 일러스트(구형 기본 그림 0) · 1티어 초반 16종 전부 포함
+  const tier1 = W.MONSTER_ROSTER.filter(r => r[1] === 1).map(r => rosterArt[r[0]]);
+  const preloadNotRoster = preload.filter(f => !rosterFiles.has(f));
+  check(preload.length >= 12 && preload.length <= 16 && new Set(preload).size === preload.length, '초기 프리로드 12~16종(중복 0)', String(preload.length));
+  check(preloadNotRoster.length === 0, '프리로드가 전부 로스터 전용 일러스트(구형 카테고리 그림 0)', preloadNotRoster.join(', '));
+  check(tier1.length === 16 && tier1.every(f => preload.includes(f)), '1티어 초반 몬스터 16종 전부 프리로드', `${tier1.filter(f => preload.includes(f)).length}/${tier1.length}`);
+}
+
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);
 if (problems.length) {
   problems.forEach(p => console.log('  ✗ ' + p));
