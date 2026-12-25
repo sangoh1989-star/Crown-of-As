@@ -196,6 +196,45 @@ else fail('전투 일러스트 캐시 버스팅 누락');
 if (css.includes('"}') || css.includes("}, {")) fail('CSS 깨진 구문 의심', 'gap: 10px;" 형태');
 else ok('CSS 깨진 구문 없음');
 
+console.log('7) 0.5.5 배경스토리 구조 확인');
+const loreBlock = (gameJs.match(/const V44_LORE = \[[\s\S]*?\n\];/) || [''])[0];
+const loreCount = (loreBlock.match(/\n    title: /g) || []).length;
+const loreKeys = ['드라고니아', '페르소스', '세이룬 왕도', '붉은 밤', '거울의 속삭임', '금지된 전승 술식', '나르벨', '칼루소스', '펠쿠노스', '모데우스'];
+const missingLoreKeys = loreKeys.filter(k => !loreBlock.includes(k));
+if (loreCount === 12 && !missingLoreKeys.length) ok('도감·연대기 카드 12장과 핵심 세계관 키워드', `${loreCount}장`);
+else fail('도감·연대기 카드 0.5.5 확인 실패', `카드 ${loreCount}장 / 누락 ${missingLoreKeys.join(', ') || '없음'}`);
+const omenBlock = (campaignJs.match(/const WORLD_OMENS = \[[\s\S]*?\n  \];/) || [''])[0];
+const omenCount = (omenBlock.match(/\n    '/g) || []).length;
+if (omenCount >= 15 && /칼루소스/.test(omenBlock) && /붉은 밤/.test(omenBlock) && /나르벨/.test(omenBlock))
+  ok('광장 소문 WORLD_OMENS 15개 이상(세 왕국 기억·나르벨·칼루소스)', `${omenCount}개`);
+else fail('광장 소문 0.5.5 확인 실패', `문구 ${omenCount}개`);
+const dungeonBlock = (campaignJs.match(/const DUNGEON_LORE = \{[\s\S]*?\n  \};/) || [''])[0];
+const dungeonLines = (dungeonBlock.match(/\n      '/g) || []).length;
+if (dungeonLines === 10 && /칼루소스/.test(dungeonBlock) && /모데우스/.test(dungeonBlock) && /금지된 전승 술식/.test(dungeonBlock) && /문지기는 잠들지 않는다/.test(dungeonBlock))
+  ok('던전 층별 세계관 문구 10줄(동굴·왕릉 5층)', `${dungeonLines}줄`);
+else fail('던전 세계관 문구 확인 실패', `${dungeonLines}줄`);
+const storyLore = ['붉은 밤의 장', '닫힌 문의 맹세', '잃어버린 뿌리의 노래', '거울의 속삭임', '발톱', '금지된 전승 술식'];
+const missingStoryLore = storyLore.filter(k => !storyJs.includes(k));
+if (!missingStoryLore.length) ok('수도 사건 3종의 세 왕국 기억·금지된 술식 단서');
+else fail('수도 사건 세계관 단서 누락', missingStoryLore.join(', '));
+const terrainBlock = (campaignJs.match(/const TERRAIN_EVENT_POOLS = \{[\s\S]*?\n  \};/) || [''])[0];
+const terrainEvents = terrainBlock.split(/\n      \{\n        id: '/).slice(1);
+const loreHits = terrainEvents.filter(e =>
+  /페르소스|드라고니아|붉은 밤|금지된 전승 술식|가고일|골렘|나르벨|에하드|봉인|은잎|잿빛 심장|재의 별|칼루소스|펠쿠노스|모데우스|검은 조수/.test(e)
+).length;
+if (loreHits >= 30) ok('지형 사건 세계관 문구 반영', `${loreHits}/40종`);
+else fail('지형 사건 세계관 문구 반영 부족', `${loreHits}/40종`);
+const designDoc = fs.readFileSync(path.join(ROOT, '설계서.md'), 'utf8');
+const docKeys = ['### 통합 연대기 (0.5.5)', '| 약 SR -1,400', '### 세 왕국의 엇갈린 기억', '### 끊긴 에하드 계승', '### 0.5.5 —'];
+const missingDocKeys = docKeys.filter(k => !designDoc.includes(k));
+if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(designDoc))
+  ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
+else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+if (gameJs.includes("const V43_APP_VERSION = '0.5.5'") && pkg.version === '0.5.5')
+  ok('버전 0.5.5', `package.json ${pkg.version}`);
+else fail('버전 0.5.5 미반영', `package.json ${pkg.version}`);
+
 if (notes.length) {
   console.log('\n참고:');
   notes.forEach(n => console.log('  - ' + n));
