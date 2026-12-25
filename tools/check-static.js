@@ -231,10 +231,10 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.14'") && pkg.version === '0.5.14')
-  ok('버전 0.5.14', `package.json ${pkg.version}`);
-else fail('버전 0.5.14 미반영', `package.json ${pkg.version}`);
-if (pkg.version === '0.5.14' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
+if (gameJs.includes("const V43_APP_VERSION = '0.5.15'") && pkg.version === '0.5.15')
+  ok('버전 0.5.15', `package.json ${pkg.version}`);
+else fail('버전 0.5.15 미반영', `package.json ${pkg.version}`);
+if (pkg.version === '0.5.15' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
 else notes.push('전투 일러스트 캐시 버전을 확인하세요.');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
@@ -408,10 +408,10 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=53', 'game.js?v=55'];
+const v0510Cache = ['style.css?v=54', 'game.js?v=56'];
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
-if (!missingV0510Cache.length) ok('0.5.14 캐시 버스팅(style 53 · game 55)');
-else fail('0.5.14 캐시 버스팅 누락', missingV0510Cache.join(' | '));
+if (!missingV0510Cache.length) ok('0.5.15 캐시 버스팅(style 54 · game 56)');
+else fail('0.5.15 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
 if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
@@ -568,7 +568,7 @@ const missingHeroMeter = heroMeterKeys.filter(k => !gameJs.includes(k));
 if (!missingHeroMeter.length) ok('주인공 게이지를 주인공 일러스트 위치·폭에 맞추는 JS(--hero-hp-x/--hero-hp-w · 몬스터 박스와 겹침 방지)');
 else fail('주인공 게이지 정렬 JS 누락', missingHeroMeter.join(' | '));
 const heroMarkupKeys = [
-  'class="combat-player-vitals"><div class="combat-player-stats" title="현재 능력치와 장비가 반영된 주인공의 공격력·방어력"><span class="cstat"><span class="cstat-label">공격력</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어력</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div>',
+  'class="combat-player-vitals"><div class="combat-player-stats" title="현재 레벨과 능력치·장비가 반영된 주인공의 공격력·방어력"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div>',
   '<div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div>'
 ];
 const missingHeroMarkup = heroMarkupKeys.filter(k => !gameJs.includes(k));
@@ -606,13 +606,14 @@ const heroStatsCssKeys = [
   'font-variant-numeric: tabular-nums;'
 ];
 const missingHeroStatsCss = heroStatsCssKeys.filter(k => !v0514Tail.includes(k));
-if (!missingHeroStatsCss.length) ok('주인공 공격력·방어력 행 스타일(ash-txt 라벨 · bone-050 수치 · tabular-nums · 양끝 정렬)');
+if (!missingHeroStatsCss.length) ok('0.5.14 스탯 행 스타일 레이어 보존(ash-txt 라벨 · bone-050 수치 · tabular-nums · 양끝 정렬은 0.5.15가 왼쪽 정렬로 덮어씀)');
 else fail('0.5.14 스탯 행 CSS 누락', missingHeroStatsCss.join(' | '));
 const heroStatsMarkupKeys = [
-  '<div class="combat-player-stats" title="현재 능력치와 장비가 반영된 주인공의 공격력·방어력">',
-  '<span class="cstat"><span class="cstat-label">공격력</span><b id="combat-player-atk"></b></span>',
+  '<div class="combat-player-stats" title="현재 레벨과 능력치·장비가 반영된 주인공의 공격력·방어력">',
+  '<span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span>',
+  '<span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span>',
   '<span class="cstat-sep" aria-hidden="true">·</span>',
-  '<span class="cstat"><span class="cstat-label">방어력</span><b id="combat-player-def"></b></span></div>'
+  '<span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></div>'
 ];
 const missingHeroStatsMarkup = heroStatsMarkupKeys.filter(k => !gameJs.includes(k));
 if (!missingHeroStatsMarkup.length && gameJs.includes('class="combat-player-stats"') && gameJs.indexOf('class="combat-player-stats"') < gameJs.indexOf('<div class="cgauge hp"><span class="cgauge-label">생명력</span>'))
@@ -652,6 +653,42 @@ const docsV0514 = [
 const missingDocs514 = docsV0514.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
 if (!missingDocs514.length) ok('CHANGELOG·README·설계서 0.5.14 항목');
 else fail('0.5.14 문서 항목 누락', missingDocs514.join(', '));
+
+console.log('17) 0.5.15 주인공 공격·방어 한 줄 표기(몬스터 한 줄 포맷 통일) 확인');
+const v0515Tail = css.slice(css.indexOf('0.5.15 — 주인공 공격·방어 한 줄 표기'));
+if (v0515Tail.length > 0) ok('0.5.15 CSS 레이어 존재(왼쪽 정렬 한 줄 · 몬스터 표기와 같은 크기)');
+else fail('0.5.15 CSS 레이어 누락');
+const heroStats515CssKeys = [
+  'justify-content: flex-start;',
+  'gap: 0 6px;',
+  'font-size: 12.5px;',
+  'line-height: normal;',
+  '.cstat-lv,',
+  '.cstat-sep-lv {',
+  'display: none;'
+];
+const missing515Css = heroStats515CssKeys.filter(k => !v0515Tail.includes(k));
+if (!missing515Css.length) ok('주인공 스탯 줄 왼쪽 정렬 · 몬스터 #combat-enemy-meta와 같은 12.5px(짧은 데스크톱 11.5 · 모바일 12) · 모바일 Lv 숨김');
+else fail('0.5.15 스탯 줄 CSS 누락', missing515Css.join(' | '));
+const statsMarkupBlock = gameJs.slice(gameJs.indexOf('class="combat-player-stats"'), gameJs.indexOf('class="combat-player-stats"') + 700);
+if (statsMarkupBlock.includes('>공격</span>') && statsMarkupBlock.includes('>방어</span>') && !statsMarkupBlock.includes('>공격력</span>') && !statsMarkupBlock.includes('>방어력</span>'))
+  ok('주인공 스탯 라벨을 몬스터 표기와 같이 `공격`·`방어`로 통일(력 제거)');
+else fail('주인공 스탯 라벨이 공격·방어로 통일되지 않음');
+const heroStats515JsKeys = [
+  "set('#combat-player-lv', String(game.level));",
+  '<span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span>'
+];
+const missing515Js = heroStats515JsKeys.filter(k => !gameJs.includes(k));
+if (!missing515Js.length) ok('renderCombatMeters()가 game.level을 #combat-player-lv에 실시간 반영');
+else fail('0.5.15 레벨 갱신 JS/마크업 누락', missing515Js.join(' | '));
+const docsV0515 = [
+  [/## 0\.5\.15/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.15/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.15 —/, '설계서.md', designDoc]
+];
+const missingDocs515 = docsV0515.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs515.length) ok('CHANGELOG·README·설계서 0.5.15 항목');
+else fail('0.5.15 문서 항목 누락', missingDocs515.join(', '));
 
 if (notes.length) {
   console.log('\n참고:');
