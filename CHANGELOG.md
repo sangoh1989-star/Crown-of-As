@@ -1,5 +1,23 @@
 # 변경 기록
 
+## 0.5.12 — 하단 독 생명력·기력 세로 배치 · 몬스터 생명력 표기를 일러스트 폭에 맞춤
+
+**하단 독 게이지 세로 스택 (`style.css` 0.5.12 레이어)**
+- 요청 "생명력바 밑에 기력 바를 배치해줘" — `.dock-bar .compact-gauges`의 `grid-template-columns: repeat(2, …)`를 `minmax(0, 1fr)` 1열로 바꿔 **위 = 생명력(HP), 아래 = 기력(MP)** 두 줄로 쌓는다. 데스크톱(≥900px)은 `align-content: center; gap: 5px 0`, 모바일(≤899px)은 `gap: 4px 0`.
+- 두 바의 시작점을 세로로 맞추려고 `.cgauge-label`에 `min-width: 34px`("생명력" 3글자 폭)을 준다. 라벨·수치(`59/59`, `29/29`)·딥 크림슨/마나 블루 팔레트·오른쪽 아이콘 타일 6종·독 테두리는 그대로.
+- 실측(1920×945): 생명력 바 y 878~892, 기력 바 y 898~912 (독 h 76, 아이콘 타일 58px과 나란히). (1280×720): 생명력 y 665~677, 기력 y 685~697 (독 h 62, 타일 50px). (390×844): 생명력 y 805~817, 기력 y 823~835 (가로 넘침 0).
+
+**몬스터 생명력 표기 = 몬스터 일러스트 폭 (`game.js`, `style.css` 0.5.12 레이어)**
+- 요청 "몬스터의 생명력표기를 길게 하지말고 몬스터 일러스트 길이에 맞춰서 표기해줘" — `updateCombatStageArtBox()`가 무대(`#combat-stage`) 기준 `.combat-stage-art`의 left/width를 재고, 새 `syncEnemyMeterBox()`가 그 값을 `#combat-strip`의 CSS 변수 `--enemy-hp-x` / `--enemy-hp-w`로 넘긴다. `.combat-head`(데스크톱 ≥900px)·`.combat-health-row`·`.combat-statuses`가 그 블록에 맞춰 `margin-left`/`width`를 받아 적 이름·등급 배지·수치·체력 바·상태 칩이 몬스터 일러스트 아래에 한 블록으로 정렬된다. 값이 없거나 측정 전이면 전체 폭(100%) 폴백, 최소 폭 120px·스트립 안으로 클램프.
+- 창 리사이즈(`resize` 리스너 + `#combat-stage`·`#combat-strip`의 `ResizeObserver`) 때마다 다시 맞춘다.
+- 실측(1920×945): 몬스터 일러스트 x 859.4·w 704.5·right 1563.8 ↔ 체력 패널 x 859.4·w 704.5·right 1563.9. (1280×720): 786.8·457·1243.8 ↔ 786.8·457·1243.8. (390×844): 일러스트 165.6·206.1·371.6 ↔ 패널 165.6·206.1·371.7 (모바일은 헤드를 전체 폭으로 유지).
+- 적 이름(`.combat-meter-label span`)은 넘치면 말줄임, 수치(`b`)는 줄어들지 않게 고정.
+
+**검증·버전**
+- `V43_APP_VERSION = '0.5.12'`, `package.json` 0.5.12, `index.html` `style.css?v=51` · `game.js?v=53` (`COMBAT_ART_VER = '0.5.10'` 유지 — 일러스트 파일 불변).
+- `tools/check-static.js` 버전·캐시 확인을 0.5.12로 올리고 14) 0.5.12 확인 항목(게이지 세로 스택·DOM 순서 생명력→기력·`syncEnemyMeterBox`·정렬 CSS·문서) 추가.
+- `node tools/run-all.js` 전체 통과. 실브라우저(Playwright Chromium 1920×945 · 1280×720 · 390×844): 콘솔 에러 0, 가로·세로 넘침 0, 생명력 바 y < 기력 바 y, 전투 화면 체력 패널이 몬스터 일러스트와 같은 x·폭.
+
 ## 0.5.11 — CK3형 3단 레이아웃 · 콜드 애쉬 팔레트 · 한겨레결체·마루부리·Pretendard 3단 폰트 · 숫자키 선택
 
 **레이아웃 (`index.html`, `game.js`, `style.css` 0.5.11 레이어)**
