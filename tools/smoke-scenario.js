@@ -5,6 +5,7 @@
 'use strict';
 const { loadGame, clickChoice, findChoice, choiceLabels, choiceButtons } = require('./lib/load-game.js');
 
+
 const seedArg = process.argv.indexOf('--seed');
 const SEED = seedArg >= 0 && process.argv[seedArg + 1] ? Number(process.argv[seedArg + 1]) : 20261224;
 
@@ -206,7 +207,7 @@ let town = null;
 playToTown(h, 'human');
 town = G.getGame().campaign.currentTown;
 
-test('다중 슬롯 저장·불러오기 왕복', () => {
+test('단일 슬롯 저장·불러오기 왕복', () => {
   const g = G.getGame();
   g.campaign.visitedTowns = [town.id];
   assert(G.writeSaveSlot('1') === true, '슬롯 1 저장 실패');
@@ -216,6 +217,57 @@ test('다중 슬롯 저장·불러오기 왕복', () => {
   const loaded = G.getGame();
   assert(loaded.gold === savedGold, '불러오기 후 은화 불일치');
   assert(loaded.campaign.visitedTowns.includes(town.id), '불러오기 후 visitedTowns 손실');
+});
+
+test('단일 슬롯: 슬롯 2·3·auto 저장/불러오기 거절 · 자동 저장 통합 · 옛 자동 저장 이전', () => {
+  const key = 'crown-of-ash-save-slot-1';
+  assert(G.writeSaveSlot('2') === false && G.writeSaveSlot('3') === false && G.writeSaveSlot('auto') === false, '슬롯 2·3·auto 저장이 거절되지 않음');
+  assert(!h.storage.getItem('crown-of-ash-save-slot-2') && !h.storage.getItem('crown-of-ash-save-slot-3'), '슬롯 2·3 키가 생성됨');
+  assert(G.autoSave() === true, '자동 저장 실패');
+  assert(Boolean(G.readSave(key)), '자동 저장이 슬롯 1에 저장되지 않음');
+  assert(!h.storage.getItem('crown-of-ash-autosave-v1'), '자동 저장이 옛 autosave 키에 저장됨');
+  const list = G.listSaves();
+  assert(list.length === 1 && list[0].id === '1', '저장 목록이 슬롯 1 하나가 아님');
+  assert(G.loadSlot('2') === false && G.loadSlot('3') === false && G.loadSlot('auto') === false, '슬롯 2·3·auto 불러오기가 거절되지 않음');
+  assert(G.exportSave('2') === false && G.exportSave('3') === false, '슬롯 2·3 내보내기가 거절되지 않음');
+  const payload = h.storage.getItem(key);
+  G.deleteSaveSlot('1');
+  h.storage.removeItem('crown-of-ash-save-slot-migrated-v1');
+  h.storage.setItem('crown-of-ash-autosave-v1', payload);
+  h.storage.setItem('crown-of-ash-save-slot-2', payload);
+  G.migrateLegacySave();
+  assert(h.storage.getItem(key) === payload, '옛 자동 저장이 슬롯 1로 이전되지 않음');
+  assert(h.storage.getItem('crown-of-ash-save-slot-2') === payload, '옛 슬롯 2 데이터가 삭제됨');
+  G.deleteSaveSlot('1');
+  G.migrateLegacySave();
+  assert(h.storage.getItem(key) === null, '슬롯 1 삭제 후 옛 자동 저장이 되살아남');
+  h.storage.removeItem('crown-of-ash-autosave-v1');
+  h.storage.removeItem('crown-of-ash-save-slot-2');
+  h.storage.removeItem('crown-of-ash-save-slot-migrated-v1');
+  assert(G.writeSaveSlot('1') === true, '저장 슬롯 재저장 실패');
+});
+
+test('메인 선택지: #story-choices 하나만 사용(#choices 숫자 칸 제거)', () => {
+  assert(doc.querySelector('#choices') === null, '제거된 #choices가 남아 있음');
+  assert(doc.querySelector('.choices-column') === null, '선택지 숫자 칸 열(.choices-column)이 남아 있음');
+  const host = doc.querySelector('#story-choices');
+  assert(Boolean(host) && host.children.length > 0, '메인 선택지 컨테이너에 선택지가 없음');
+  assert(choiceButtons(doc).every(b => b.classList.contains('story-choice-line')), '메인 선택지가 story-choice-line이 아님');
+  const btn = choiceButtons(doc)[0];
+  assert(btn.querySelector('.sc-num') && btn.querySelector('.sc-body strong'), '선택지 번호/제목 구조 누락');
+});
+
+test('복수형 몬스터 ~ 무리 표기 · 조사 · 일러스트 매칭', () => {
+  const plural = h.run('pluralMonsterName'), j = G.josa;
+  assert(plural('사나운 늑대') === '사나운 늑대 무리', '복수형 표기 실패');
+  assert(plural('고블린 무리') === '고블린 무리', '무리 중복');
+  assert(j(plural('고블린'), '이/가') === '고블린 무리가' && j(plural('고블린'), '을/를') === '고블린 무리를', '~무리 조사 처리 실패');
+  const artFn = h.run('combatArtFor');
+  const wolf = Object.values(h.window.CROWN_WORLD.monsters).find(m => m.name === '사나운 늑대');
+  assert(artFn(wolf, wolf.category, wolf.tier, wolf.gradeLabel) === artFn({ ...wolf, name: plural(wolf.name) }, wolf.category, wolf.tier, wolf.gradeLabel), '~무리 표기 시 일러스트 매칭이 달라짐');
+  // 전투 장면 라벨: 팩이면 메인 몬스터 이름 + ' 무리'
+  const stageSrc = h.run(`buildCombatStage([{ name: '사나운 늑대', category: '동물형', tier: 1, gradeLabel: '일반', level: 1, hp: 10 }])`);
+  assert(stageSrc && stageSrc.html.includes('사나운 늑대'), '전투 장면 빌드 실패');
 });
 
 test('옛 세이브(schemaVersion 없음 + 옛 장비 이름) 보정', () => {
