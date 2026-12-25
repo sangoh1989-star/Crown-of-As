@@ -2312,8 +2312,9 @@ function updateCombatStageArtBox() {
     return { left: boxLeft, width: boxWidth };
   };
   const artBox = measure('.combat-stage-art', 'art', [0.42, 0, 0.56, 1], [16, 9]);
-  measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);
+  const heroBox = measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);
   syncEnemyMeterBox(artBox, stageRect);
+  syncHeroMeterBox(heroBox, stageRect);
 }
 /* 0.5.12 — 몬스터 생명력 표기(적 이름·수치·체력 바·상태 칩)를 몬스터 일러스트(.combat-stage-art)의
    실제 가로 위치·너비에 맞춘다. 무대(#combat-stage)와 전투 스트립(#combat-strip)은 같은 중앙 컬럼이라
@@ -2338,6 +2339,36 @@ function syncEnemyMeterBox(artBox, stageRect) {
   }
   strip.style.setProperty('--enemy-hp-x', `${x.toFixed(1)}px`);
   strip.style.setProperty('--enemy-hp-w', `${w.toFixed(1)}px`);
+}
+/* 0.5.13 — 주인공 생명력·기력 게이지 박스도 전투 중에만 #combat-strip 안에서
+   주인공 일러스트(.combat-hero-art)의 실제 가로 위치·너비에 맞춘다. 몬스터 체력 표기
+   (--enemy-hp-x/--enemy-hp-w)와 같은 행에 나란히 놓이며, 오른쪽 몬스터 박스와 겹치지 않게
+   오른쪽 경계를 지킨다. */
+function syncHeroMeterBox(heroBox, stageRect) {
+  const strip = $('#combat-strip');
+  if (!strip) return;
+  if (!strip.querySelector('.combat-player-vitals') || !heroBox || !stageRect) {
+    strip.style.removeProperty('--hero-hp-x');
+    strip.style.removeProperty('--hero-hp-w');
+    return;
+  }
+  const stripRect = strip.getBoundingClientRect();
+  if (!stripRect.width) return;
+  let x = Math.max(0, stageRect.left + heroBox.left - stripRect.left);
+  let w = heroBox.width;
+  const minW = Math.min(110, stripRect.width);
+  x = Math.min(x, Math.max(0, stripRect.width - minW));
+  let limit = stripRect.width;
+  const enemyX = parseFloat(strip.style.getPropertyValue('--enemy-hp-x'));
+  if (Number.isFinite(enemyX) && enemyX > x + 60) limit = Math.min(limit, enemyX - 8);
+  w = Math.min(w, limit - x, stripRect.width - x);
+  w = Math.max(0, w);
+  if (w < minW) {
+    const room = Math.max(0, limit - x);
+    w = Math.max(w, Math.min(minW, room));
+  }
+  strip.style.setProperty('--hero-hp-x', `${x.toFixed(1)}px`);
+  strip.style.setProperty('--hero-hp-w', `${w.toFixed(1)}px`);
 }
 window.addEventListener('resize', () => updateCombatStageArtBox());
 function syncCombatStage(force = false) {
@@ -2600,7 +2631,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div>`;
   const strip = $('#combat-strip');
   if (strip)
-    strip.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+    strip.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
   const repeatBtn = $('#repeat-action');
@@ -4049,7 +4080,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.12';
+const V43_APP_VERSION = '0.5.13';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
