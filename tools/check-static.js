@@ -231,10 +231,10 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.11'") && pkg.version === '0.5.11')
-  ok('버전 0.5.11', `package.json ${pkg.version}`);
-else fail('버전 0.5.11 미반영', `package.json ${pkg.version}`);
-if (pkg.version === '0.5.11' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
+if (gameJs.includes("const V43_APP_VERSION = '0.5.12'") && pkg.version === '0.5.12')
+  ok('버전 0.5.12', `package.json ${pkg.version}`);
+else fail('버전 0.5.12 미반영', `package.json ${pkg.version}`);
+if (pkg.version === '0.5.12' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변)');
 else notes.push('전투 일러스트 캐시 버전을 확인하세요.');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
@@ -408,10 +408,10 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=50', 'game.js?v=52'];
+const v0510Cache = ['style.css?v=51', 'game.js?v=53'];
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
-if (!missingV0510Cache.length) ok('0.5.11 캐시 버스팅(style 50 · game 52)');
-else fail('0.5.11 캐시 버스팅 누락', missingV0510Cache.join(' | '));
+if (!missingV0510Cache.length) ok('0.5.12 캐시 버스팅(style 51 · game 53)');
+else fail('0.5.12 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
 if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
@@ -506,6 +506,47 @@ const docsV0511 = [
 const missingDocs = docsV0511.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
 if (!missingDocs.length) ok('CHANGELOG·README·설계서 0.5.11 항목');
 else fail('0.5.11 문서 항목 누락', missingDocs.join(', '));
+
+console.log('14) 0.5.12 생명력·기력 바 세로 배치 · 몬스터 생명력 표기를 일러스트 폭에 맞춤 확인');
+const v0512Css = css.slice(css.indexOf('0.5.12 — 생명력'));
+const v0512Tail = css.slice(css.indexOf('0.5.12 — 몬스터 생명력 표기'));
+if (v0512Css.length > 0 && v0512Tail.length > 0) ok('0.5.12 CSS 레이어 존재(하단 독 세로 스택 · 적 생명력 정렬)');
+else fail('0.5.12 CSS 레이어 누락');
+const dockGaugeBlock = (css.match(/\.game-layout \.dock-bar \.compact-gauges \{[^}]*\}/g) || []).join('\n');
+if (/grid-template-columns: minmax\(0, 1fr\);/.test(dockGaugeBlock) && !/repeat\(2/.test(dockGaugeBlock) && (dockGaugeBlock.match(/grid-template-columns: minmax\(0, 1fr\);/g) || []).length >= 2)
+  ok('하단 독 게이지 영역 = 세로 1열 스택(데스크톱·모바일 모두)');
+else fail('하단 독 게이지 세로 스택 미반영', dockGaugeBlock.slice(0, 160));
+const hpIdx = html.indexOf('class="cgauge hp"'), mpIdx = html.indexOf('class="cgauge mp"');
+if (hpIdx >= 0 && mpIdx > hpIdx) ok('게이지 DOM 순서 = 생명력(위) → 기력(아래)');
+else fail('게이지 DOM 순서 오류');
+const meterKeys = [
+  'function syncEnemyMeterBox(artBox, stageRect) {',
+  "strip.style.setProperty('--enemy-hp-x'",
+  "strip.style.setProperty('--enemy-hp-w'",
+  'syncEnemyMeterBox(artBox, stageRect);',
+  'stripEl._meterResizeObserver.observe(stripEl);'
+];
+const missingMeter = meterKeys.filter(k => !gameJs.includes(k));
+if (!missingMeter.length) ok('적 생명력 표기를 몬스터 일러스트 위치·폭에 맞추는 JS(--enemy-hp-x/--enemy-hp-w + ResizeObserver)');
+else fail('적 생명력 정렬 JS 누락', missingMeter.join(' | '));
+const alignKeys = [
+  '.game-layout .combat-strip .combat-health-row {',
+  'margin-left: var(--enemy-hp-x, 0px);',
+  'width: var(--enemy-hp-w, 100%);',
+  '.game-layout .combat-strip .combat-statuses {',
+  '.game-layout .combat-strip .combat-head {'
+];
+const missingAlign = alignKeys.filter(k => !v0512Tail.includes(k));
+if (!missingAlign.length) ok('전투 스트립(적 정보 헤드·체력 패널·상태 칩)이 --enemy-hp-x/--enemy-hp-w 블록에 정렬');
+else fail('0.5.12 정렬 CSS 누락', missingAlign.join(' | '));
+const docsV0512 = [
+  [/## 0\.5\.12/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.12/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.12 —/, '설계서.md', designDoc]
+];
+const missingDocs512 = docsV0512.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs512.length) ok('CHANGELOG·README·설계서 0.5.12 항목');
+else fail('0.5.12 문서 항목 누락', missingDocs512.join(', '));
 
 if (notes.length) {
   console.log('\n참고:');

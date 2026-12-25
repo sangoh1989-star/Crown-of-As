@@ -2301,15 +2301,43 @@ function updateCombatStageArtBox() {
       dh = height;
     if (width / height > nw / nh) dw = (height * nw) / nh;
     else dh = (width * nh) / nw;
+    const boxLeft = left,
+      boxWidth = width;
     left += (width - dw) / 2;
     top += (height - dh) / 2;
     stage.style.setProperty(`--${prefix}-l`, (left / sw).toFixed(4));
     stage.style.setProperty(`--${prefix}-t`, (top / sh).toFixed(4));
     stage.style.setProperty(`--${prefix}-w`, (dw / sw).toFixed(4));
     stage.style.setProperty(`--${prefix}-h`, (dh / sh).toFixed(4));
+    return { left: boxLeft, width: boxWidth };
   };
-  measure('.combat-stage-art', 'art', [0.42, 0, 0.56, 1], [16, 9]);
+  const artBox = measure('.combat-stage-art', 'art', [0.42, 0, 0.56, 1], [16, 9]);
   measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);
+  syncEnemyMeterBox(artBox, stageRect);
+}
+/* 0.5.12 — 몬스터 생명력 표기(적 이름·수치·체력 바·상태 칩)를 몬스터 일러스트(.combat-stage-art)의
+   실제 가로 위치·너비에 맞춘다. 무대(#combat-stage)와 전투 스트립(#combat-strip)은 같은 중앙 컬럼이라
+   무대 기준 좌표를 스트립 기준으로 그대로 옮기면 된다. */
+function syncEnemyMeterBox(artBox, stageRect) {
+  const strip = $('#combat-strip');
+  if (!strip) return;
+  if (!strip.querySelector('.combat-health-row') || !artBox || !stageRect) {
+    strip.style.removeProperty('--enemy-hp-x');
+    strip.style.removeProperty('--enemy-hp-w');
+    return;
+  }
+  const stripRect = strip.getBoundingClientRect();
+  if (!stripRect.width) return;
+  let x = stageRect.left + artBox.left - stripRect.left;
+  let w = artBox.width;
+  x = Math.max(0, Math.min(x, stripRect.width - 120));
+  w = Math.min(w, stripRect.width - x);
+  if (w < 120) {
+    w = Math.min(120, stripRect.width);
+    x = Math.max(0, Math.min(x, stripRect.width - w));
+  }
+  strip.style.setProperty('--enemy-hp-x', `${x.toFixed(1)}px`);
+  strip.style.setProperty('--enemy-hp-w', `${w.toFixed(1)}px`);
 }
 window.addEventListener('resize', () => updateCombatStageArtBox());
 function syncCombatStage(force = false) {
@@ -2339,6 +2367,12 @@ function syncCombatStage(force = false) {
        이펙트·숫자 좌표(--art-* / --hero-*)를 실제 그림 영역에 맞춰 다시 잰다. */
     stage._artResizeObserver = new ResizeObserver(() => updateCombatStageArtBox());
     stage._artResizeObserver.observe(stage);
+    /* 0.5.12 — 전투 스트립(적 체력 표기) 폭이 바뀌어도 몬스터 일러스트 폭에 다시 맞춘다. */
+    const stripEl = $('#combat-strip');
+    if (stripEl && !stripEl._meterResizeObserver) {
+      stripEl._meterResizeObserver = new ResizeObserver(() => updateCombatStageArtBox());
+      stripEl._meterResizeObserver.observe(stripEl);
+    }
   }
   const img = stage.querySelector('.combat-stage-art');
   if (img) {
@@ -4015,7 +4049,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.11';
+const V43_APP_VERSION = '0.5.12';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

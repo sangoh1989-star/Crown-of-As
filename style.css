@@ -13036,12 +13036,14 @@ body.is-playing {
     box-shadow: 0 0 0 1px #05070a, inset 0 1px 0 rgba(210, 220, 235, 0.07), 0 10px 24px rgba(0, 0, 0, 0.5);
     box-sizing: border-box;
   }
+  /* 0.5.12 — 생명력(위) · 기력(아래) 세로 2줄 스택 */
   .game-layout .dock-bar .compact-gauges {
     flex: 1 1 auto;
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
     align-items: center;
-    gap: 8px 18px;
+    gap: 5px 0;
     padding: 0 6px;
     min-width: 0;
   }
@@ -13565,10 +13567,11 @@ body.is-playing {
     box-shadow: 0 0 0 1px #05070a, inset 0 1px 0 rgba(210, 220, 235, 0.07);
     box-sizing: border-box;
   }
+  /* 0.5.12 — 모바일에서도 생명력(위) · 기력(아래) 세로 2줄 스택 */
   .game-layout .dock-bar .compact-gauges {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px 10px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px 0;
     padding: 0 2px;
     order: 1;
   }
@@ -14153,5 +14156,52 @@ body.is-playing {
   }
   .game-layout.combat-active #combat-panel .combat-stage {
     min-height: 150px;
+  }
+}
+
+/* ==========================================================================
+   0.5.12 — 몬스터 생명력 표기를 몬스터 일러스트(.combat-stage-art) 폭·위치에 맞춘다
+   - game.js의 syncEnemyMeterBox()가 무대 기준 몬스터 일러스트의 left/width를
+     #combat-strip의 --enemy-hp-x / --enemy-hp-w로 넘긴다. 값이 없으면(측정 전) 전체 폭.
+   - 적 이름·수치·체력 바가 든 .combat-health-row와 상태 칩(.combat-statuses)을 같은 블록으로 맞춘다.
+   ========================================================================== */
+.game-layout .combat-strip .combat-health-row {
+  justify-self: start;
+  margin-left: var(--enemy-hp-x, 0px);
+  width: var(--enemy-hp-w, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.game-layout .combat-strip .combat-statuses {
+  margin-left: var(--enemy-hp-x, 0px);
+  width: var(--enemy-hp-w, 100%);
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.game-layout .combat-strip .combat-enemy-meter .combat-meter-label {
+  gap: 8px;
+  min-width: 0;
+}
+.game-layout .combat-strip .combat-enemy-meter .combat-meter-label span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-layout .combat-strip .combat-enemy-meter .combat-meter-label b {
+  flex: 0 0 auto;
+}
+/* 0.5.12 — 생명력(3글자)·기력(2글자) 라벨 폭을 같게 해 두 바의 시작점을 세로로 맞춘다 */
+.game-layout .dock-bar .compact-gauges .cgauge-label {
+  min-width: 34px;
+}
+/* 0.5.12 — 데스크톱에서는 적 정보 헤드(전투 제목·등급 배지·적 이름·수치·버튼)도 몬스터 일러스트 블록에 맞춤.
+   모바일은 일러스트 폭이 좁아 헤드는 전체 폭을 그대로 쓴다. */
+@media (min-width: 900px) {
+  .game-layout .combat-strip .combat-head {
+    margin-left: var(--enemy-hp-x, 0px);
+    width: var(--enemy-hp-w, 100%);
+    max-width: 100%;
+    box-sizing: border-box;
   }
 }
