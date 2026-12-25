@@ -183,9 +183,31 @@ check(armorCount === 25 && armorProblems.length === 0, '방어구 5세트 × 5�
 check(!allItemArr.some(i => /불멸의 정복자|심연의 군주|용의 지배자|신화의 수호자|창세의 절대자/.test(i.name || '')), '삭제 대상 6~10등급 세트 없음');
 check(!allItemArr.some(i => /신화 등급|고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '6~10등급 아이템 없음');
 check(W.ARMOR_SETS.every(s => s.bonuses[2] && s.bonuses[3] && s.bonuses[5]), '모든 세트 2/3/5세트 효과 정의');
-const skillOk = ['longsword-g1', 'longsword-g2', 'longsword-g3', 'longsword-g4', 'longsword-g5'].every(id => DATA.items[id]);
-check(skillOk && DATA.items['longsword-g1'].skills.length === 0 && DATA.items['longsword-g5'].skills.length === 2, '등급별 스킬 0~2개(1등급 0 · 5등급 2)');
-check(allItemArr.filter(i => i.slot === 'weapon' && !i.quality && i.grade === 5 && i.family !== 'staff' && i.family !== 'wand').every(i => i.skills.length === 2), '5등급 무기 전부 스킬 2개');
+/* 0.5.16(#2099) — 영웅(4등급) 이상 무기는 무기 스킬 ≥1개, 영웅 미만(1~3등급) 무기는 0개(전수 검증). */
+const weaponItems = allItemArr.filter(i => i.slot === 'weapon' && !i.quality && i.grade >= 1 && i.grade <= 5);
+const legacyWeapons = allItemArr.filter(i => i.slot === 'weapon' && !i.grade);
+const lowSkillWeapons = weaponItems.filter(i => i.grade <= 3 && (i.skills || []).length > 0);
+const noSkillHeroWeapons = weaponItems.filter(i => i.grade >= 4 && (i.skills || []).length < 1);
+const badSkillCount = weaponItems.filter(i => i.grade === 5 && (i.skills || []).length !== 2);
+check(
+  weaponItems.length === 85 && lowSkillWeapons.length === 0 && noSkillHeroWeapons.length === 0 && badSkillCount.length === 0,
+  '#2099 영웅 미만 무기 스킬 0개 · 영웅(4등급) 이상 무기 스킬 ≥1개(5등급 2개) 전수(등급 무기 85종)',
+  `무기 ${weaponItems.length} · 미만 스킬 ${lowSkillWeapons.length} · 영웅+ 누락 ${noSkillHeroWeapons.length} · 5등급 2개 아님 ${badSkillCount.length}`
+);
+check(legacyWeapons.every(i => !(i.skills || []).length), `구형 고정 무기 ${legacyWeapons.length}종은 등급 무기 스킬 규칙 제외(무기 스킬 없음)`);
+check(
+  DATA.items['longsword-g3'].skills.length === 0 && DATA.items['longsword-g4'].skills.length >= 1 && DATA.items['longsword-g5'].skills.length === 2,
+  '등급별 스킬(희귀 0 · 영웅 ≥1 · 전설 2)'
+);
+check(
+  DATA.items['staff-g4'].skills.length >= 1 && DATA.items['wand-g5'].skills.length === 2 && DATA.items['staff-g3'].skills.length === 0,
+  '마법 무기(지팡이·완드)도 영웅 이상만 무기 스킬 보유'
+);
+/* 0.5.16(#2121) — 하급/상급(-low/-high) 품질 변종 폐기 확인. */
+const qualityIds = Object.keys(DATA.items).filter(id => /-(low|high)$/.test(id));
+const qualityItems = allItemArr.filter(i => i.quality || /^하급 /.test(i.name || '') || /^상급 /.test(i.name || ''));
+check(qualityIds.length === 0 && qualityItems.length === 0, '#2121 하급/상급(-low/-high) 품질 변종 0개(폐기)', `${qualityIds.length} / ${qualityItems.length}`);
+check(!DATA.items['longsword-g1-high'] && !DATA.items['longsword-g1-low'] && !DATA.items['hp-potion-00-high'], '#2121 옛 품질 ID(-high/-low) 재생성 안 됨');
 check(['spear-g5', 'greatsword-g5', 'axe-g5', 'warhammer-g5', 'bow-g5', 'longbow-g5', 'dagger-g5'].every(id => DATA.items[id].element?.status), '속성 무기(화상/감전/둔화) 정의');
 let potionProblems = [];
 for (let i = 0; i < 50; i++) {
@@ -194,7 +216,7 @@ for (let i = 0; i < 50; i++) {
     const base = DATA.items[`${kind}-potion-${nn}`];
     const expected = Math.min(80, 20 + i + 1);
     if (!base || base.heal?.[kind] !== expected) potionProblems.push(`${kind}-potion-${nn}`);
-    if (!DATA.items[`${kind}-potion-${nn}-low`] || !DATA.items[`${kind}-potion-${nn}-high`]) potionProblems.push(`${kind}-potion-${nn} 품질`);
+    if (DATA.items[`${kind}-potion-${nn}-low`] || DATA.items[`${kind}-potion-${nn}-high`]) potionProblems.push(`${kind}-potion-${nn} 품질 잔존`);
   }
 }
 check(potionProblems.length === 0, '옛 물약 50등급 정의 보존(세이브 호환)', potionProblems.slice(0, 4).join(' / '));
@@ -313,6 +335,15 @@ check(mapHtml.includes('pm-town') && mapHtml.includes('pm-capital'), '지도 마
 check(mapHtml.includes('방문한 마을 1/32'), '지도 방문 마을 집계');
 check(mapHtml.includes('수도 사건 3/3'), '지도 수도 사건 집계');
 check(mapHtml.includes('map-event-mark'), '지도 수도 사건 완료 표시');
+/* 0.5.16(#2152) — 숫자 마커 → 아이콘, 지도 위 이름 라벨, 아래 목록 제거, 스크롤 캔버스 */
+const pmIcons = dbg.PM_ICON_SVG || {};
+const pmIconCount = (mapHtml.match(/class="pm-svg"/g) || []).length;
+const pmNameCount = (mapHtml.match(/class="pm-name"/g) || []).length;
+check(['village', 'frontier', 'capital', 'grave', 'ruin', 'gate'].every(k => pmIcons[k] && pmIcons[k].includes('<svg')) && pmIconCount === 35, '#2152 지도 아이콘 SVG 6종 · 마커 35개(마을 32 + 지형 3) 모두 아이콘', String(pmIconCount));
+check(!/<span class="pm-dot">\s*(?:\d+|★)/.test(mapHtml), '#2152 지도 마커에 숫자·★ 글자 잔존 0');
+check(pmNameCount === 32 && W.villages.every(v => mapHtml.includes(`<span class="pm-name">${v.name}</span>`)), '#2152 마을 32곳 이름 전부 지도 위 라벨로 표시', String(pmNameCount));
+check(!mapHtml.includes('map-kingdom-lists') && !mapHtml.includes('map-kingdom-list'), '#2152 지도 아래 숫자↔이름 목록 제거');
+check(mapHtml.includes('parchment-map-canvas'), '#2152 확대 지도 캔버스(.parchment-map-canvas) 구조');
 check(G.SCHEMA_VERSION === 4, 'SCHEMA_VERSION 4 (0.5.0 등급 장비 마이그레이션)', String(G.SCHEMA_VERSION));
 
 section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점·세공·조제·의뢰 · 등급 분포');
@@ -360,25 +391,55 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   const weaponShop = dbg.storeItems(dummyTown, '무기점');
   check(weaponShop.length >= 4 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성', weaponShop.join(', '));
   check(weaponShop.every(id => /-g[1-5]$/.test(id)), '무기점은 1~5등급 신규 장비만 판매', weaponShop.join(', '));
+  check(weaponShop.every(id => DATA.items[id].grade <= 2), '#2088 마을 무기점은 희귀(3등급) 이상 판매 0건', weaponShop.filter(id => DATA.items[id].grade > 2).join(', '));
+  /* 0.5.16(#2088) — 전 마을 · 전 레벨 구간에서 무기점 진열에 희귀 이상 0건 · 재고 비어 있지 않음 */
+  const shopCapProblems = [], rareSold = [];
+  {
+    const gRef = G.getGame(), savedLevel = gRef.level;
+    for (let lv = 1; lv <= 30; lv++) {
+      gRef.level = lv;
+      const list = dbg.storeItems(dummyTown, '무기점');
+      if (list.length < 4) shopCapProblems.push(`Lv${lv} 재고 ${list.length}`);
+      for (const id of list) if (!DATA.items[id] || DATA.items[id].slot !== 'weapon' && !DATA.items[id].slot) shopCapProblems.push(`Lv${lv} ${id} 누락`);
+      rareSold.push(...list.filter(id => DATA.items[id] && DATA.items[id].grade > 2));
+    }
+    gRef.level = savedLevel;
+  }
+  const villageShopProblems = [];
+  for (const v of W.villages) {
+    const gRef = G.getGame();
+    const oldTown = gRef.campaign.currentTown, oldKingdom = gRef.campaign.kingdom, oldIdx = gRef.campaign.townIndex;
+    gRef.campaign.currentTown = v; gRef.campaign.kingdom = v.kingdom;
+    gRef.campaign.townIndex = W.villages.filter(x => x.kingdom === v.kingdom).findIndex(x => x.id === v.id);
+    const list = dbg.storeItems(v, '무기점');
+    if (list.length < 4) villageShopProblems.push(`${v.name} 재고 ${list.length}`);
+    if (list.some(id => DATA.items[id]?.grade > 2)) villageShopProblems.push(`${v.name} 희귀+ 판매`);
+    gRef.campaign.currentTown = oldTown; gRef.campaign.kingdom = oldKingdom; gRef.campaign.townIndex = oldIdx;
+  }
+  check(rareSold.length === 0 && shopCapProblems.length === 0, '#2088 무기점 전 레벨(Lv1~30) 희귀 이상 0건 · 진열 4종 이상', [...shopCapProblems, ...rareSold].slice(0, 4).join(' / '));
+  check(villageShopProblems.length === 0, '#2088 마을 32곳 무기점 희귀 이상 0건 · 재고 유지', villageShopProblems.slice(0, 4).join(' / '));
   check(dbg.price(hpP) === 30 && dbg.price(mpP) === 30, '회복제 고정 기본가 30닢');
   check([...weaponShop, ...shop].every(id => dbg.buyCost(DATA.items[id]) > dbg.sellValue(DATA.items[id])), '모든 상점 품목 buyCost > sellValue');
   const sample = weaponShop[0];
   check(dbg.price(DATA.items[sample]) === Math.round(DATA.items[sample].value * 2.75), '장비 가격 ×2.75 상향');
 
-  // (c) 대장간 세공 — 0.5.0 등급 장비 id
+  // (c) 대장간 세공 — 0.5.16(#2121) 1~5등급 승급 전용(하급/상급 품질 폐기)
   const forgeCases = [
-    ['longsword-g1-low', 'longsword-g1', 1],
-    ['longsword-g3', 'longsword-g3-high', 2],
-    ['bow-g2', 'bow-g2-high', 2],
-    ['armor-g4', 'armor-g4-high', 2],
-    ['helmet-g5', 'helmet-g5-high', 2],
-    ['staff-g2', 'staff-g2-high', 2],
-    ['wand-g4', 'wand-g4-high', 2]
+    ['longsword-g1', 'longsword-g2', 1],
+    ['longsword-g2', 'longsword-g3', 2],
+    ['bow-g3', 'bow-g4', 3],
+    ['armor-g4', 'armor-g5', 4],
+    ['staff-g1', 'staff-g2', 1],
+    ['staff-g3', 'staff-g4', 3],
+    ['wand-g4', 'wand-g5', 4],
+    ['helmet-g2', 'helmet-g3', 2]
   ];
   const forgeProblems = [];
   for (const [fromId, targetId, stage] of forgeCases) {
     const item = DATA.items[fromId], target = DATA.items[targetId];
     if (!item || !target) { forgeProblems.push(`${fromId}→${targetId} 아이템 없음`); continue; }
+    const ft = dbg.forgeTargetOf(fromId);
+    if (!ft || ft.target !== targetId || ft.stage !== stage) forgeProblems.push(`${fromId} 대상/단계 불일치`);
     const recipe = dbg.forgeRecipe(item, targetId, stage);
     if (!recipe.needs.length) forgeProblems.push(`${fromId} 재료 없음`);
     for (const n of recipe.needs) {
@@ -386,10 +447,13 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
       if (!it || !n.count) forgeProblems.push(`${fromId}: ${n.id} 없음`);
       else if (!['전리품', '재료'].includes(it.group)) forgeProblems.push(`${fromId}: ${n.id}는 전리품/재료가 아님`);
     }
-    if (stage === 2 && recipe.needs.length < 2) forgeProblems.push(`${fromId}: +2는 2종`);
+    if ((stage >= 2) && recipe.needs.length < 2) forgeProblems.push(`${fromId}: 2단계 이상은 2종`);
     if (!(recipe.fee > 0)) forgeProblems.push(`${fromId}: 수수료 0`);
   }
-  check(forgeProblems.length === 0, '세공 레시피 7종(신규 등급 장비)', forgeProblems.slice(0, 4).join(' / '));
+  check(forgeProblems.length === 0, '세공 레시피 8종(등급 승급 g1→g2~g4→g5)', forgeProblems.slice(0, 4).join(' / '));
+  check(dbg.forgeTargetOf('longsword-g5') === null && dbg.forgeTargetOf('longsword-g1-high') === null && dbg.forgeTargetOf('hp-potion-00') === null, '세공 대상 = 전설 미만 등급 장비만(품질 변종·기타 제외)');
+  const forgeFees = [1, 2, 3, 4].map(st => dbg.forgeRecipe(DATA.items['longsword-g' + st], 'longsword-g' + (st + 1), st).fee);
+  check(forgeFees.every((v, i) => i === 0 || v > forgeFees[i - 1]), '세공 수수료 등급 오를수록 상승', forgeFees.join(' < '));
 
   // (d) 잡화점 조제
   const brewProblems = [];
@@ -414,10 +478,11 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   h.run(`(() => { let s = 20261224; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
   const spawnableMonsterIds = dbg.spawnableMonsterIds;
   const rollDropGrade = h.run('rollDropGrade');
+  // 0.5.16(#2110) — 구간 최대 드랍 등급 = 그 구간 itemGradeForLevel 상한(초반 1 · 중반 2 · 중후반 3 · 후반 5)
   const bands = [
-    { key: 'early', min: 1, max: 4, maxTier: 1, maxDropGrade: 2 },
-    { key: 'mid', min: 5, max: 9, maxTier: 3, maxDropGrade: 4 },
-    { key: 'late', min: 10, max: 15, maxTier: 4, maxDropGrade: 5 },
+    { key: 'early', min: 1, max: 4, maxTier: 1, maxDropGrade: 1 },
+    { key: 'mid', min: 5, max: 9, maxTier: 3, maxDropGrade: 2 },
+    { key: 'late', min: 10, max: 15, maxTier: 4, maxDropGrade: 3 },
     { key: 'end', min: 16, max: 30, maxTier: 4, maxDropGrade: 5 }
   ];
   const distSummary = [];
@@ -435,9 +500,11 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
         if (m.tier > band.maxTier) distProblems.push(`Lv${lv} ${band.key} 티어 초과 ${m.tier}`);
         if (/드래곤/.test(m.name) && lv < 19) dragonBefore19++;
         if (lv <= 4 && /드래곤|리치|데몬|대악마|발록|타이탄|케르베로스|히드라|키메라/.test(m.name)) highEarly++;
-        const g = rollDropGrade(m, lv);
+        const g = rollDropGrade(m, lv),
+          capLv = G.itemGradeForLevel(lv);
         dropCounts[g - 1]++;
         if (g > band.maxDropGrade) distProblems.push(`Lv${lv} ${m.name}(${m.gradeLabel}) 드롭 g${g} > ${band.maxDropGrade}`);
+        if (g > capLv) distProblems.push(`Lv${lv} ${m.name}(${m.gradeLabel}) 드롭 g${g} > 레벨 상한 g${capLv}`);
         if (lv <= 4 && g >= 3) distProblems.push(`초반 Lv${lv} g${g} 드롭`);
       }
       // 상점: 진행도 레벨로 상점 등급 확인
@@ -451,7 +518,98 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   console.log('  · ' + distSummary.join('\n  · '));
   check(distProblems.length === 0, '레벨 구간별 몬스터·드롭·상점 등급 분포 역행 0건', distProblems.slice(0, 4).join(' / '));
   const earlyDrops = (() => { const c = [0, 0, 0, 0, 0]; for (let lv = 1; lv <= 4; lv++) { const ids = spawnableMonsterIds(lv); for (let n = 0; n < 100; n++) c[rollDropGrade(W.monsters[ids[Math.floor(Math.random() * ids.length)]], lv) - 1]++; } return c; })();
-  check(earlyDrops[0] + earlyDrops[1] === earlyDrops.reduce((a, b) => a + b, 0) && earlyDrops[2] + earlyDrops[3] + earlyDrops[4] === 0, '초반(Lv1~4) 드롭은 1~2등급만(일반/고급)', earlyDrops.join('/'));
+  check(earlyDrops[0] === earlyDrops.reduce((a, b) => a + b, 0) && earlyDrops[1] + earlyDrops[2] + earlyDrops[3] + earlyDrops[4] === 0, '초반(Lv1~4) 드롭은 1등급(일반)만(#2110 상한)', earlyDrops.join('/'));
+}
+
+section('11) 0.5.16 — #2110 전 맵 몬스터·보스 드랍 등급 상한 · #2065 나무상자 · #2121 품질 이전');
+{
+  const capFor = lv => G.itemGradeForLevel(lv);
+  // (a) 320 마리 고정 배치 몬스터: 레벨 vs 기본 드랍 장비 등급
+  const gearDropsOf = m => (m.drops || []).filter(id => /-g[1-5]$/.test(id));
+  const dropOver = [], monsterRows = [];
+  for (const [id, m] of Object.entries(W.monsters)) {
+    if (!/^bestiary-/.test(id)) continue;
+    const cap = capFor(m.level || 1);
+    for (const gid of gearDropsOf(m)) {
+      const grade = Number(/-g(\d)$/.exec(gid)[1]);
+      if (grade > cap) dropOver.push(`${id} ${m.name} Lv${m.level} → ${gid}`);
+    }
+  }
+  check(dropOver.length === 0, '#2110 전 맵 몬스터(320마리) 기본 드랍 장비 등급 ≤ 레벨 상한(itemGradeForLevel)', dropOver.slice(0, 4).join(' / '));
+  // (b) 레벨 1~30 × 등급 5단계 rollDropGrade: 실제 추첨 결과가 레벨 상한을 넘지 않는가
+  const rollDropGrade = h.run('rollDropGrade');
+  h.run(`(() => { let s = 20261225; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
+  const gradeLabels5 = ['일반', '강화', '정예', '희귀', '보스'];
+  const rollOver = [];
+  for (let lv = 1; lv <= 30; lv++) for (const gl of gradeLabels5) for (let n = 0; n < 40; n++) {
+    const g = rollDropGrade({ level: lv, gradeLabel: gl }, lv);
+    if (g > capFor(lv)) rollOver.push(`Lv${lv} ${gl} g${g}`);
+  }
+  check(rollOver.length === 0, '#2110 rollDropGrade(Lv1~30 × 5등급 × 40회) 레벨 상한 초과 0건', rollOver.slice(0, 4).join(' / '));
+  // (c) bumpTier(등급 상승)도 상한을 지키는가
+  const bumpTier = h.run('bumpTier');
+  const bumpOver = [];
+  for (let lv = 1; lv <= 30; lv++) for (const fam of ['longsword', 'armor']) for (let g = 1; g < capFor(lv); g++) {
+    for (let n = 0; n < 20; n++) {
+      const out = bumpTier(`${fam}-g${g}`, 1, capFor(lv)), og = Number(/-g(\d)$/.exec(out)[1]);
+      if (og > capFor(lv)) bumpOver.push(`Lv${lv} ${fam}-g${g}→${out}`);
+    }
+  }
+  check(bumpOver.length === 0, '#2110 bumpTier(등급 상승)도 레벨 상한 초과 0건', bumpOver.slice(0, 4).join(' / '));
+  // (d) 별의 유물 · 의뢰 보상 · 던전 보스 소스 검증
+  const starProblems = [];
+  {
+    const gameRef = G.getGame(), savedInv = gameRef.inventory, savedLevel = gameRef.level;
+    for (let lv = 1; lv <= 30; lv++) {
+      gameRef.inventory = [];
+      h.window.CROWN_CAMPAIGN.api.createStarRelic(lv);
+      const added = gameRef.inventory.find(s => DATA.items[s.id]?.slot);
+      if (!added || DATA.items[added.id].grade > capFor(lv)) starProblems.push(`Lv${lv} 별의 유물 ${added?.id || '없음'}`);
+    }
+    gameRef.inventory = savedInv; gameRef.level = savedLevel;
+  }
+  check(starProblems.length === 0, '#2110 createStarRelic(별의 유물) Lv1~30 등급 상한 준수', starProblems.slice(0, 4).join(' / '));
+  const offerProblems = [];
+  {
+    for (let lv = 1; lv <= 30; lv += 3) {
+      const gRef = G.getGame(), old = { ...gRef.campaign };
+      gRef.campaign.kingdom = 'river'; gRef.campaign.townIndex = Math.min(11, Math.floor((lv - 1) * 11 / 29));
+      gRef.campaign.deliverySerial = 1;
+      const offer = dbg.makeDeliveryOffer(W.villages[0], gRef.campaign);
+      if (offer && DATA.items[offer.rewardId].grade > capFor(offer.level)) offerProblems.push(`Lv${offer.level} ${offer.rewardId}`);
+      Object.assign(gRef.campaign, old);
+    }
+  }
+  check(offerProblems.length === 0, '#2110 납품 의뢰 보상 장비 등급 상한 준수', offerProblems.slice(0, 4).join(' / '));
+  // (e) 전 맵/구간 요약(보고용): 구간별 등장 몬스터 레벨 범위 · 최대 등급 · 드랍 최대 등급
+  for (const band of [
+    { key: '초반', min: 1, max: 4, cap: 1 }, { key: '중반', min: 5, max: 9, cap: 2 },
+    { key: '중후반', min: 10, max: 15, cap: 3 }, { key: '후반①', min: 16, max: 22, cap: 4 }, { key: '후반②', min: 23, max: 30, cap: 5 }
+  ]) {
+    const ms = Object.values(W.monsters).filter(m => m.level >= band.min && m.level <= band.max);
+    const bosses = ms.filter(m => m.gradeLabel === '보스');
+    const maxDrop = Math.max(...ms.flatMap(m => (m.drops || []).map(id => Number((/-g(\d)$/.exec(id) || [0, 0])[1]) || 0)));
+    console.log(`  · ${band.key} Lv${band.min}~${band.max}: 몬스터 ${ms.length}종(보스 ${bosses.length}) · 최대 드랍 등급 g${maxDrop} (상한 g${band.cap})`);
+  }
+  // (f) 0.5.16 #2121 — 옛 세이브의 하급/상급 품질 ID를 기본 등급 장비로 이전
+  const legacySave = h.run(`upgradeSavedCharacter(${JSON.stringify({
+    schemaVersion: 4, level: 6, xp: 0, xpNext: 100, hp: 30, maxHp: 30, mp: 10, maxMp: 10, baseMaxHp: 24, baseMaxMp: 10,
+    stats: { might: 8, agility: 8, vitality: 8, intelligence: 8, wisdom: 5, luck: 5 }, bonusStatPoints: 0,
+    equipment: { weapon: 'longsword-g2-high', armor: 'armor-g2-low', helmet: null }, inventory: [{ id: 'longsword-g2-high', count: 1 }, { id: 'longsword-g2', count: 2 }, { id: 'hp-potion-05-low', count: 1 }],
+    nature: 'might', race: 'human', name: '시험', flags: {}, campaign: { completed: {}, visitedFields: 0, completedFieldKeys: [] }
+  })})`);
+  const invMap = Object.fromEntries((legacySave.inventory || []).map(s => [s.id, s.count]));
+  check(
+    legacySave.equipment.weapon === 'longsword-g2' && legacySave.equipment.armor === 'armor-g2' && invMap['longsword-g2'] === 3 && invMap['hp-potion-05'] === 1 && !Object.keys(invMap).some(id => /-(low|high)$/.test(id)),
+    '#2121 옛 세이브(-low/-high) → 기본 등급 장비로 이전 · 수량 합산',
+    JSON.stringify({ eq: legacySave.equipment, inv: invMap })
+  );
+  // (g) 0.5.16 #2065 · #2077 — 나무상자 이벤트 상수·확률·선택지
+  const chestWeights = dbg.FIELD_CHEST_OUTCOMES;
+  const chestSum = chestWeights.reduce((s, o) => s + o.weight, 0);
+  check(chestSum === 100 && chestWeights.map(o => `${o.id}:${o.weight}`).join(',') === 'gold:38,goods:34,monster:28', '#2065 나무상자 열기 분기 = 은화 38% · 잡화 34% · 몬스터 28%', chestWeights.map(o => `${o.id}:${o.weight}`).join(','));
+  check(dbg.FIELD_CHEST_CHANCE >= 0.1 && dbg.FIELD_CHEST_CHANCE <= 0.14 && dbg.FIELD_CHEST_COOLDOWN === 3, '#2065 나무상자 발견 확률 12%(10~14%) · 쿨다운 3필드', `${dbg.FIELD_CHEST_CHANCE} / ${dbg.FIELD_CHEST_COOLDOWN}`);
+  check(dbg.FIELD_CHEST_GOODS.every(id => DATA.items[id]) && dbg.FIELD_CHEST_GOODS.length >= 2, '#2065 잡화 후보 = 실제 존재하는 소모품', dbg.FIELD_CHEST_GOODS.join(', '));
 }
 
 
@@ -621,7 +779,7 @@ section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬
   const missingSceneFiles = Object.entries(scenes).filter(([, p]) => !fs.existsSync(path.join(__dirname, '..', p)));
   check(missingSceneFiles.length === 0, '장면 배경 파일 전부 존재(깨진 참조 0건)', missingSceneFiles.slice(0, 4).map(([k]) => k).join(', '));
   const fieldKeys = Object.keys(scenes).filter(k => k.startsWith('field_'));
-  check(fieldKeys.length === 17, '필드 일러스트 17종 등록(기존 forest_deep·mountain_pass 등과 별도)', String(fieldKeys.length));
+  check(fieldKeys.length === 18, '필드 일러스트 18종 등록(기존 17종 + 0.5.16 나무상자 전용 1종)', String(fieldKeys.length));
   const samples = [
     [{ name: '붉은 사막', terrain: '사막', terrainClass: 'desert' }, 'field_desert'],
     [{ name: '안개 늪', terrain: '늪', terrainClass: 'marsh' }, 'field_swamp'],

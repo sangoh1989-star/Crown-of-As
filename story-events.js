@@ -81,8 +81,9 @@
   function giveGear(key) {
     const families = GEAR[key],
       family = families[Math.floor(Math.random() * families.length)],
-      base = gearId(family, tierForLevel(level()) + 1),
-      id = DATA.items[base + '-high'] ? base + '-high' : base;
+      // 0.5.16(#2110) — 옛 tierForLevel(0~49)+1은 Lv2~3에서 영웅·전설 장비를 줘 난이도와 어긋났다.
+      // 이제 진행도 레벨의 등급(itemGradeForLevel)을 그대로 쓴다. (#2121 품질 변종 제거)
+      id = gearId(family, itemGradeForLevel(level()));
     return DATA.items[id] && addItem(id) ? DATA.items[id].name : null;
   }
 
@@ -245,7 +246,7 @@
     if (!key || events()[key]) return;
     button(
       `✦ 주요 사건 · ${TITLES[key]}`,
-      `${town.name}의 봉인 단서 · 선택 사항 · 경험치와 상급 장비, 그리고 선택의 결과`,
+      `${town.name}의 봉인 단서 · 선택 사항 · 경험치와 등급 장비, 그리고 선택의 결과`,
       () => start(key)
     );
   }

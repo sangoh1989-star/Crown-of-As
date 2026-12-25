@@ -414,16 +414,18 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     assert(dbg2.price(D.hpPotion) >= 25 && dbg2.price(D.hpPotion) <= 35, '회복제 가격대(25~35닢) 벗어남');
   });
 
-  test('대장간 세공 — 부족 시 차감 없음·충분 시 특정 전리품만 소모', () => {
+  test('대장간 세공(#2121 등급 승급) — 부족 시 차감 없음·충분 시 특정 전리품만 소모', () => {
     const g = G2.getGame();
     g.inventory = [{ id: 'longsword-g1', count: 1 }, { id: 'hpPotion', count: 2 }, { id: 'hareHide', count: 3 }];
     g.gold = 500;
-    const recipe = dbg2.forgeRecipe(G2.DATA.items['longsword-g1'], 'longsword-g1-high', 2);
-    assert(recipe.needs.length === 2, '일반→상급 레시피는 주+보조 2종이어야 함');
+    assert(dbg2.forgeTargetOf('longsword-g1')?.target === 'longsword-g2' && dbg2.forgeTargetOf('longsword-g5') === null, '등급 승급 대상 계산 오류');
+    const recipe = dbg2.forgeRecipe(G2.DATA.items['longsword-g1'], 'longsword-g2', 1);
+    assert(recipe.needs.length === 1 && recipe.needs[0].count === 1, 'g1→g2 레시피는 주 전리품 1개');
     assert(recipe.needs.every(n => G2.DATA.items[n.id] && ['전리품', '재료'].includes(G2.DATA.items[n.id].group)), '레시피 재료가 실제 전리품이 아님');
     dbg2.showForge(town2);
     let btn = findChoice(doc2, '→');
     assert(btn, '세공 선택지 없음');
+    assert(btn.innerHTML.includes('longsword-g2') || btn.innerHTML.includes(G2.DATA.items['longsword-g2'].name), '세공 대상이 다음 등급이 아님');
     assert(btn.disabled === true, '재료 부족인데 세공 버튼이 활성');
     assert(btn.innerHTML.includes('필요 재료:') && btn.innerHTML.includes('부족'), '필요 재료/부족 사유 표시 없음');
     btn.click();
@@ -436,7 +438,7 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     const needText = btn.innerHTML;
     assert(needText.includes('필요 재료:') && recipe.needs.every(n => needText.includes(G2.DATA.items[n.id].name)), '필요 재료 이름/수량 표시 누락');
     btn.click();
-    assert(g.inventory.some(s => s.id === 'longsword-g1-high'), '세공 결과 장비 없음');
+    assert(g.inventory.some(s => s.id === 'longsword-g2'), '세공 결과 장비(다음 등급) 없음');
     assert(!g.inventory.some(s => s.id === 'longsword-g1'), '세공 원본 장비가 남아 있음');
     for (const n of recipe.needs) assert(!g.inventory.some(s => s.id === n.id), `세공 재료 미소모/과소모: ${n.id}`);
     assert(g.inventory.find(s => s.id === 'hpPotion')?.count === 2, '관계없는 물약이 소모됨');
@@ -646,6 +648,147 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     assert(kids2.some(n => n.id === 'skill-back'), '기력 부족 시 뒤로 버튼이 없습니다');
     if (G3.getCombat()) G3.combatTurn('flee');
     if (G3.getCombat()) resolveCombat(h);
+  });
+}
+
+console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 품질 폐기 · #2065 나무상자');
+{
+  const h4 = loadGame();
+  seedRandom(h4, SEED + 61);
+  const G4 = h4.exports,
+    doc4 = h4.document;
+  playToTown(h4, 'human');
+  const dbg4 = h4.window.CROWN_CAMPAIGN.debug,
+    town4 = G4.getGame().campaign.currentTown;
+
+  test('#2099 영웅 미만 무기 스킬 0개 · 영웅(4등급) 이상 스킬 ≥1개 · 5등급 2개(전수)', () => {
+    const weapons = Object.entries(G4.DATA.items).filter(([id, i]) => i.slot === 'weapon' && i.grade >= 1);
+    assert(weapons.length === 85, `등급 무기 85종 아님: ${weapons.length}`);
+    assert(weapons.filter(([, i]) => i.grade <= 3).every(([, i]) => !i.skills.length), '희귀 이하 무기에 스킬이 남음');
+    assert(weapons.filter(([, i]) => i.grade === 4).every(([, i]) => i.skills.length >= 1), '영웅 무기에 스킬 없는 항목 있음');
+    assert(weapons.filter(([, i]) => i.grade === 5).every(([, i]) => i.skills.length === 2), '전설 무기 스킬 2개 아님');
+    assert(G4.DATA.items['staff-g4'].skills.length >= 1 && G4.DATA.items['wand-g5'].skills.length === 2 && G4.DATA.items['staff-g3'].skills.length === 0, '지팡이·완드 등급별 스킬 규칙');
+  });
+
+  test('#2099 · #2041 호환 — 영웅 무기 1개 스킬은 스킬 버튼 즉시 발동 · 0개(희귀)는 안내', () => {
+    const g = G4.getGame();
+    const prevWeapon = g.equipment.weapon, prevLevel = g.level, prevMp = g.mp;
+    g.level = 24;
+    g.equipment.weapon = 'longsword-g4';
+    assert(G4.DATA.items['longsword-g4'].skills.length === 1, 'longsword-g4 스킬 1개 아님');
+    g.hp = g.maxHp; g.mp = g.maxMp;
+    G4.startCombat('bestiary-001', '영웅 무기 스킬 점검', 'smoke-after');
+    doc4.querySelector('#skill').click();
+    assert(G4.getLastCombatAction() === 'skill:0', `스킬 1개 즉시 발동 아님: ${G4.getLastCombatAction()}`);
+    if (G4.getCombat()) G4.combatTurn('flee');
+    if (G4.getCombat()) resolveCombat(h4);
+    g.equipment.weapon = 'longsword-g3';
+    g.hp = g.maxHp; g.mp = g.maxMp;
+    G4.startCombat('bestiary-001', '희귀 무기 스킬 없음 점검', 'smoke-after');
+    doc4.querySelector('#skill').click();
+    assert(doc4.querySelector('#story-feed') && doc4.querySelector('#combat-choices').textContent.includes('부여된 스킬이 없습니다'), '희귀 무기 스킬 0개 안내 없음');
+    if (G4.getCombat()) G4.combatTurn('flee');
+    if (G4.getCombat()) resolveCombat(h4);
+    g.equipment.weapon = prevWeapon; g.level = prevLevel; g.mp = prevMp;
+  });
+
+  test('#2088 마을 무기점 희귀 이상 판매 0건(전 레벨) · 재고 유지', () => {
+    const g = G4.getGame();
+    const savedLevel = g.level;
+    for (const lv of [1, 5, 10, 16, 23, 30]) {
+      g.level = lv;
+      const list = dbg4.storeItems(town4, '무기점');
+      assert(list.length >= 4 && list.every(id => G4.DATA.items[id].grade <= 2), `Lv${lv} 무기점에 희귀 이상/재고 부족: ${list.join(',')}`);
+    }
+    g.level = savedLevel;
+    dbg4.showShop(town4, '무기점');
+    const labels = choiceLabels(doc4);
+    assert(labels.every(l => !/· .* (예리한|명장의|암살자의|기사단의|왕의|죽음의|성검|전설|영웅)/.test(l)), '무기점 화면에 고등급 장비 노출');
+  });
+
+  test('#2121 하급/상급 품질 변종 폐기 · 옛 세이브(-low/-high) 이전', () => {
+    const ids = Object.keys(G4.DATA.items);
+    assert(!ids.some(id => /-(low|high)$/.test(id)), '옛 -low/-high 품질 아이템이 남음');
+    assert(!Object.values(G4.DATA.items).some(i => i.quality || /^하급 /.test(i.name || '') || /^상급 /.test(i.name || '')), '하급/상급 품질 이름이 남음');
+    const snap = JSON.parse(JSON.stringify(G4.getGame()));
+    snap.schemaVersion = 4;
+    snap.equipment.weapon = 'longsword-g2-high';
+    snap.equipment.armor = 'armor-g2-low';
+    snap.inventory = [{ id: 'longsword-g2-high', count: 1 }, { id: 'longsword-g2', count: 1 }, { id: 'hp-potion-05-low', count: 2 }];
+    const up = G4.upgradeSavedCharacter(snap);
+    assert(up.equipment.weapon === 'longsword-g2' && up.equipment.armor === 'armor-g2', '옛 품질 장비 ID가 기본 등급으로 이전되지 않음');
+    assert(up.inventory.length === 2 && up.inventory.find(s => s.id === 'longsword-g2')?.count === 2 && up.inventory.find(s => s.id === 'hp-potion-05')?.count === 2, '옛 품질 인벤토리 이전/수량 합산 오류');
+  });
+
+  const setVmRandom = v => h4.run(`Math.random = () => ${v}`);
+
+  test('#2065 · #2077 나무상자 발견 — 선택지는 상자를 연다 / 그냥 지나친다 2개', () => {
+    const c = G4.getGame().campaign,
+      g = G4.getGame();
+    dbg4.showFieldChest(c, { level: 3, fromName: '시험 숲길' });
+    const labels = choiceLabels(doc4);
+    assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
+    assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
+    assert(doc4.querySelector('#scene-frame-img').getAttribute('src').includes('field_wooden_chest.jpg?v=0.5.16') || doc4.querySelector('#scene-frame-img').src.includes('field_wooden_chest.jpg?v=0.5.16'), '나무상자 전용 장면 일러스트 미적용');
+    const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
+    clickChoice(doc4, '그냥 지나친다');
+    assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
+    assert(doc4.querySelector('#story-title').textContent.includes('필드') || choiceLabels(doc4).some(l => l.includes('권장 레벨') || l.includes('지형')), '그냥 지나친 뒤 갈림길로 돌아가지 않음');
+  });
+
+  test('#2065 상자를 연다 — 은화 / 잡화 / 몬스터 기습 3분기 + 전투 후 갈림길 복귀', () => {
+    const c = G4.getGame().campaign,
+      g = G4.getGame();
+    c.fieldStep = 3; c.fieldChestCooldown = 0;
+    // (1) 은화: Math.random 0.01 → 첫 구간(0~38) = gold
+    setVmRandom(0.01);
+    dbg4.showFieldChest(c, { level: 3, fromName: '시험 숲길' });
+    const goldBefore = g.gold;
+    clickChoice(doc4, '상자를 연다');
+    assert(doc4.querySelector('#story-feed').textContent.includes('은화'), '은화 획득 결과 문구 없음');
+    assert(g.gold > goldBefore, '은화가 증가하지 않음');
+    clickChoice(doc4, '길을 이어간다');
+    assert(choiceLabels(doc4).some(l => l.includes('권장 레벨') || l.includes('지형')), '은화 획득 후 갈림길 복귀 실패');
+    // (2) 잡화: Math.random 0.5 → 38~72 구간 = goods
+    setVmRandom(0.5);
+    g.inventory = g.inventory.filter(s => !['hpPotion', 'mpPotion', 'wildHerbs', 'bandage'].includes(s.id));
+    doc4.querySelector('#scene-frame-img');
+    dbg4.showFieldChest(c, { level: 3, fromName: '시험 숲길' });
+    clickChoice(doc4, '상자를 연다');
+    assert(['hpPotion', 'mpPotion', 'wildHerbs', 'bandage'].some(id => g.inventory.some(s => s.id === id)), '잡화 획득 없음');
+    assert(doc4.querySelector('#story-feed').textContent.includes('획득'), '잡화 획득 결과 문구 없음');
+    clickChoice(doc4, '길을 이어간다');
+    // (3) 몬스터 기습: Math.random 0.8 → 72~100 구간 = monster
+    setVmRandom(0.8);
+    dbg4.showFieldChest(c, { level: 1, fromName: '시험 숲길', region: null });
+    clickChoice(doc4, '상자를 연다');
+    const combat = G4.getCombat();
+    assert(combat && combat.after === 'field-chest' && combat.chestAmbush, '상자 몬스터 전투가 시작되지 않음');
+    seedRandom(h4, SEED + 62);
+    g.hp = g.maxHp;
+    let guard = 0;
+    while (G4.getCombat() && guard++ < 300) doc4.querySelector('#attack').click();
+    assert(!G4.getCombat(), `상자 몬스터 전투가 끝나지 않음 (hp ${g.hp}/${g.maxHp}, 적 hp ${G4.getCombat()?.hp})`);
+    assert(doc4.querySelector('#story-feed').textContent.includes('물리쳤습니다') || choiceLabels(doc4).some(l => l.includes('권장 레벨') || l.includes('지형')), '상자 몬스터 전투 승리 후 갈림길 복귀 실패');
+    assert(G4.getGame().campaign.fieldChestWon === false, 'fieldChestWon 플래그 초기화 실패');
+    seedRandom(h4, SEED + 61);
+  });
+
+  test('#2065 나무상자 발생 확률 12% · 쿨다운 3필드 · 첫 구간 제외', () => {
+    const c = G4.getGame().campaign;
+    setVmRandom(0.01);
+    c.fieldStep = 1; c.fieldChestCooldown = 0;
+    assert(dbg4.rollFieldChest(c) === false, '구간 첫 장(fieldStep 1)에서 상자가 나옴');
+    c.fieldStep = 3; c.fieldChestCooldown = 0;
+    assert(dbg4.rollFieldChest(c) === true, '조건 충족 시 상자 미발생');
+    c.fieldChestCooldown = 3;
+    assert(dbg4.rollFieldChest(c) === false && c.fieldChestCooldown === 2, '쿨다운 1회차 감소 오류');
+    assert(dbg4.rollFieldChest(c) === false && dbg4.rollFieldChest(c) === false && c.fieldChestCooldown === 0, '쿨다운 3필드 미준수');
+    assert(dbg4.rollFieldChest(c) === true, '쿨다운 해제 후 재발생 실패');
+    setVmRandom(0.5);
+    c.fieldChestCooldown = 0;
+    assert(dbg4.rollFieldChest(c) === false, '확률 12% 초과 구간(0.5)에서 상자 발생');
+    seedRandom(h4, SEED + 61);
   });
 }
 

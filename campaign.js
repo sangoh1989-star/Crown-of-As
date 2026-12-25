@@ -120,6 +120,9 @@
       game.campaign.deliveries = {};
     if (!Number.isFinite(game.campaign.deliverySerial)) game.campaign.deliverySerial = 0;
     if (game.campaign.requestOffer === undefined) game.campaign.requestOffer = null;
+    // 0.5.16(#2065) — 필드 이동 중 나무상자 이벤트 쿨다운(남은 필드 이동 수). 옛 세이브에는 없으므로 0으로 채운다.
+    if (!Number.isFinite(game.campaign.fieldChestCooldown)) game.campaign.fieldChestCooldown = 0;
+    if (typeof game.campaign.fieldChestWon !== 'boolean') game.campaign.fieldChestWon = false;
     const c = game.campaign;
     if (c.kingdom && c.currentTown && !Number.isFinite(c.fieldTarget)) c.fieldTarget = randomFieldCount();
     return c;
@@ -158,6 +161,7 @@
     const card = el('div', '');
     card.innerHTML = buildWorldMap();
     $('#story-feed').append(card.firstElementChild);
+    focusWorldMap($('#story-feed'));
     if (c.kingdom && c.currentTown)
       button(
         `현재 여정 재개 · ${c.currentTown.name}`,
@@ -355,6 +359,22 @@
       ]
     ]
   };
+  /* ===== 0.5.16(#2152) 세계지도 마을·지형 아이콘(SVG) =====
+   * 옛 숫자 마커를 집(마을)·성채(수도)·폐허(옛 왕도)·산불꽃(신들의 무덤)·성문(용화염 문) 아이콘으로 바꾼다. */
+  const PM_ICON_SVG = {
+    village:
+      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.6 11.8 12 4.2l9.4 7.6"/><path d="M5.2 10.6V19.6h13.6v-9"/><path class="pm-ico-fill" d="M10.1 19.6v-5h3.8v5z"/></svg>',
+    frontier:
+      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.6 11.8 12 4.2l9.4 7.6"/><path d="M5.2 10.6V19.6h13.6v-9"/><path class="pm-ico-fill" d="M10.1 19.6v-5h3.8v5z"/><path d="M19.2 4.2V11"/><path class="pm-ico-flag" d="M19.2 4.6h4l-1.1 1.6 1.1 1.6h-4"/></svg>',
+    capital:
+      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 19.8V10h3.8V6.4h2.5V10h4.2V6.4h2.5V10h3.8v9.8z"/><path class="pm-ico-fill" d="M10.2 19.8v-4.2h3.6v4.2z"/><path d="M2.2 19.8h19.6"/><path d="M7.4 10V8M16.6 10V8M12 10V8"/></svg>',
+    grave:
+      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 20.2 12 5.2l9.5 15"/><path d="M8.4 20.2 12 13.8l3.6 6.4"/><path class="pm-ico-fill" d="M11 9.2c.7 0 1.2.5 1.2 1.2 0 .9-1.2 2-1.2 2s-1.2-1.1-1.2-2c0-.7.5-1.2 1.2-1.2z"/></svg>',
+    ruin:
+      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.4 20.2V9.4l3-2.2v13"/><path d="M9.4 20.2V6.2l3.4-2.4v16.4"/><path d="M16.4 20.2V10.4l3.4-2.4v12.2"/><path d="M2 20.2h20"/></svg>',
+    gate:
+      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 20.2V9.4a8.4 8.4 0 0 1 16.8 0v10.8"/><path d="M8 20.2v-8.4a4 4 0 0 1 8 0v8.4"/><path d="M2 20.2h20"/></svg>'
+  };
   function mapTownCurrentId() {
     const c = game.campaign || {},
       cur = c.currentTown?.id || c.lastTown?.id;
@@ -430,23 +450,23 @@
             }${isVisited ? ' · 방문함' : ' · 미방문'}${
               t.capital ? (eventDone ? ` · 수도 사건 완료 (${eventLabel})` : ' · 수도 사건 미완료') : ''
             } (Lv.${t.level})`,
-            nameTag = t.capital || t.frontier ? `<span class="pm-name">${t.name}</span>` : '',
+            // 0.5.16(#2152) — 모든 마을 이름을 지도 위에 직접 표기한다(아래 목록 제거).
+            nameTag = `<span class="pm-name">${t.name}</span>`,
+            iconSvg = t.capital ? PM_ICON_SVG.capital : t.frontier ? PM_ICON_SVG.frontier : PM_ICON_SVG.village,
             visitedRing = isVisited ? `<span class="map-visited-ring" aria-hidden="true"></span>` : '',
             tick = isVisited ? `<span class="map-visited-tick" aria-hidden="true">✓</span>` : '',
             eventMark = eventDone ? `<span class="map-event-mark" aria-hidden="true">✦</span>` : '';
-          return `<span class="${cls}" style="--x:${pt[0]};--y:${pt[1]}" title="${tip}"><span class="pm-dot">${
-            t.capital ? '★' : t.mapIndex + 1
-          }</span>${visitedRing}${tick}${eventMark}${nameTag}</span>`;
+          return `<span class="${cls}" style="--x:${pt[0]};--y:${pt[1]}" title="${tip}"><span class="pm-dot">${iconSvg}</span>${visitedRing}${tick}${eventMark}${nameTag}</span>`;
         })
         .join(''),
       landmarks = [
-        { cls: 'grave', x: WORLD_MAP_LAYOUT.grave[0], y: WORLD_MAP_LAYOUT.grave[1], name: '신들의 무덤', sub: '잿빛 심장 · 재의 화산' },
-        { cls: 'center', x: WORLD_MAP_LAYOUT.center[0], y: WORLD_MAP_LAYOUT.center[1], name: '옛 왕도 드라고니아', sub: '세 왕국이 맞닿은 폐허' },
-        { cls: 'gate', x: WORLD_MAP_LAYOUT.gate[0], y: WORLD_MAP_LAYOUT.gate[1], name: '용화염 문', sub: '드워프의 봉인된 성문' }
+        { cls: 'grave', icon: PM_ICON_SVG.grave, x: WORLD_MAP_LAYOUT.grave[0], y: WORLD_MAP_LAYOUT.grave[1], name: '신들의 무덤', sub: '잿빛 심장 · 재의 화산' },
+        { cls: 'center', icon: PM_ICON_SVG.ruin, x: WORLD_MAP_LAYOUT.center[0], y: WORLD_MAP_LAYOUT.center[1], name: '옛 왕도 드라고니아', sub: '세 왕국이 맞닿은 폐허' },
+        { cls: 'gate', icon: PM_ICON_SVG.gate, x: WORLD_MAP_LAYOUT.gate[0], y: WORLD_MAP_LAYOUT.gate[1], name: '용화염 문', sub: '드워프의 봉인된 성문' }
       ]
         .map(
           m =>
-            `<div class="pm-landmark pm-landmark-${m.cls}" style="--x:${m.x};--y:${m.y}" title="${m.name} · ${m.sub}"><span class="pm-landmark-mark" aria-hidden="true">◆</span><span class="pm-landmark-name">${m.name}</span><small>${m.sub}</small></div>`
+            `<div class="pm-landmark pm-landmark-${m.cls}" style="--x:${m.x};--y:${m.y}" title="${m.name} · ${m.sub}"><span class="pm-landmark-mark" aria-hidden="true">${m.icon}</span><span class="pm-landmark-name">${m.name}</span><small>${m.sub}</small></div>`
         )
         .join(''),
       kingdomLabels = W.kingdoms
@@ -470,36 +490,69 @@
           fieldText = camp.currentField ? ` · 현재 필드: ${camp.currentField.name}` : '';
         return `<div class="pm-next-fork map-next-fork" style="--x:${mx.toFixed(1)};--y:${my.toFixed(1)}" title="다음 갈림길 — ${optText}${fieldText}"><span class="pm-next-fork-mark" aria-hidden="true">◆</span><span class="pm-next-fork-name">다음 갈림길 · ${dest.name}</span></div>`;
       })(),
-      legend = W.kingdoms
-        .map(
-          k =>
-            `<section class="map-kingdom-list map-kingdom-list-${k.id}"><h3>${k.name} <small>${k.biome}</small></h3><ol>${W.villages
-              .filter(v => v.kingdom === k.id)
-              .map(t => {
-                const v = visited.has(t.id),
-                  done = Boolean(t.capital && ev[eventKeyByKingdom[t.kingdom]]);
-                return `<li class="${t.id === curId ? 'is-current' : ''}${v ? ' visited' : ''}${
-                  done ? ' event-done' : ''
-                }">${t.capital ? '★ ' : ''}${t.frontier ? '시작 · ' : ''}${t.name}${
-                  t.id === curId ? ' <em>현재</em>' : ''
-                }${v && t.id !== curId ? ' · 방문' : ''}${done ? ' · 수도 사건 완료' : ''}</li>`;
-              })
-              .join('')}</ol></section>`
-        )
-        .join(''),
       visitedCount = visited.size,
       evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length,
       statusLine = `<div class="map-status" aria-label="지도 상태"><span class="map-status-item"><i class="ms-dot" aria-hidden="true">●</i>방문한 마을 ${visitedCount}/${W.villages.length}</span><span class="map-status-item"><i class="ms-star" aria-hidden="true">✦</i>수도 사건 ${evDone}/3</span><span class="map-status-item"><i class="ms-diamond" aria-hidden="true">◆</i>다음 갈림길</span></div>`,
       ariaLabel = `세이룬 대륙 양피지 지도. ${W.kingdoms
         .map(k => `${k.name}(${k.biome}) ${W.villages.filter(v => v.kingdom === k.id).length}개 마을`)
         .join(', ')}과 세 수도, 신들의 무덤·옛 왕도 드라고니아·용화염 문이 표시되어 있습니다.`;
-    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="img" aria-label="${ariaLabel}"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" loading="lazy" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div><div class="map-caption">양피지 지도 위 숫자는 각 왕국의 순례 마을, ★는 수도입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문 또는 다음 갈림길이고, 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)를 나타냅니다. 마을 이름은 아래 목록에서 확인할 수 있습니다.</div><div class="map-kingdom-lists">${legend}</div></div>`;
+    /* 0.5.16(#2152) — 넓어진 스크롤 지도 캔버스(2000×1125, 16:9). 옛 16:9 한 화면 지도보다 약 1.7배 넓어
+     * 마을 사이 거리·숲·길이 또렷하다. 이름은 아래 목록 대신 지도 위 각 아이콘 아래에 직접 표시한다. */
+    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="group" aria-label="${ariaLabel}" tabindex="0"><div class="parchment-map-canvas"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" loading="lazy" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div></div><div class="map-caption">지도 위 집 아이콘은 순례 마을, 성채 아이콘은 수도(+ 표시가 수도의 방문 기록), 폐허·화산·성문 아이콘은 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 다음 갈림길이고 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)입니다. 마을 이름은 각 아이콘 아래에 표시되며, 지도를 끌거나 스크롤해 둘러볼 수 있습니다.</div></div>`;
+  }
+  /* 0.5.16(#2152) — 지도가 열리면 현재 위치 마을이 보이도록 스크롤을 맞춘다. */
+  function focusWorldMap(rootEl) {
+    const host = rootEl || document,
+      view = host.querySelector?.('.parchment-map');
+    if (!view || typeof view.getBoundingClientRect !== 'function') return false;
+    const cur = view.querySelector('.pm-town.is-current') || view.querySelector('.pm-town');
+    if (!cur || typeof cur.getBoundingClientRect !== 'function') return false;
+    const vr = view.getBoundingClientRect(),
+      cr = cur.getBoundingClientRect();
+    if (!vr || (!vr.width && !vr.height)) return false;
+    const x = cr.left - vr.left + view.scrollLeft + cr.width / 2 - view.clientWidth / 2,
+      y = cr.top - vr.top + view.scrollTop + cr.height / 2 - view.clientHeight / 2;
+    view.scrollLeft = Math.max(0, Math.min(Math.max(0, view.scrollWidth - view.clientWidth), x));
+    view.scrollTop = Math.max(0, Math.min(Math.max(0, view.scrollHeight - view.clientHeight), y));
+    return true;
+  }
+  /* 0.5.16(#2152) — 데스크톱에서 지도를 마우스로 끌어 옮길 수 있게 한다(터치는 기본 스크롤 사용). */
+  let pmDragState = null;
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch' || (e.button !== undefined && e.button > 0)) return;
+      const view = e.target?.closest?.('.parchment-map');
+      if (!view) return;
+      pmDragState = { view, x: e.clientX, y: e.clientY, left: view.scrollLeft, top: view.scrollTop };
+    });
+    document.addEventListener('pointermove', e => {
+      if (!pmDragState) return;
+      const dx = e.clientX - pmDragState.x,
+        dy = e.clientY - pmDragState.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) pmDragState.view.classList.add('is-dragging');
+      pmDragState.view.scrollLeft = pmDragState.left - dx;
+      pmDragState.view.scrollTop = pmDragState.top - dy;
+      if (Math.abs(dx) + Math.abs(dy) > 3 && e.preventDefault) e.preventDefault();
+    });
+    const endPmDrag = () => {
+      if (!pmDragState) return;
+      pmDragState.view.classList.remove('is-dragging');
+      pmDragState = null;
+    };
+    document.addEventListener('pointerup', endPmDrag);
+    document.addEventListener('pointercancel', endPmDrag);
   }
 
   function homeKingdom() {
     return game.race === 'elf' ? 'leaf' : game.race === 'dwarf' ? 'stone' : 'river';
   }
   function showWorldMap() {
+    /* 0.5.16(#2152) — 마을 간 거리감이 보이도록 넓힌 지도(2000×1125)를 지도 오버레이 모달로 크게 보여 준다.
+     * 오버레이가 없는 환경(도구 대역 등)에서는 기존처럼 서사 창에 지도 카드를 넣는다. */
+    if (typeof v43OpenOverlay === 'function' && $('#overlay')) {
+      v43OpenOverlay('map');
+      return;
+    }
     const c = ensureCampaign();
     clear();
     game.location = '세이룬 대륙도';
@@ -511,6 +564,7 @@
     const card = el('div', '');
     card.innerHTML = buildWorldMap();
     $('#story-feed').append(card.firstElementChild);
+    focusWorldMap($('#story-feed'));
     if (c.currentField)
       button(`현재 필드로 돌아간다 · ${c.currentField.name}`, '탐색 중인 필드에서 계속한다', () =>
         showField(c.currentField)
@@ -631,6 +685,9 @@
   function storeItems(town, shop) {
     const g = shopTier(town);
     if (shop === '무기점') {
+      /* 0.5.16(#2088) — 마을 무기점은 희귀(3등급) 이상 장비를 팔지 않는다. 3등급 이상 구간에서도
+       * 재고가 비지 않도록 일반(1등급)·고급(2등급) 장비로 진열한다. */
+      const shopGrade = Math.min(2, g);
       const villageIndex = Math.max(
           0,
           W.villages.findIndex(x => x.id === town.id)
@@ -639,17 +696,17 @@
         armor = ['armor', 'helmet', 'gloves', 'shield', 'boots'],
         weaponStart = (villageIndex * 2) % weapons.length,
         armorStart = (villageIndex + Math.floor(villageIndex / 3)) % armor.length,
-        lowerGrade = g > 1 ? g - 1 : g,
-        higherGrade = g < 5 ? g + 1 : g,
+        lowerGrade = shopGrade > 1 ? shopGrade - 1 : shopGrade,
+        higherGrade = Math.min(2, shopGrade < 2 ? shopGrade + 1 : shopGrade),
         ids = [
-          `${armor[0]}-g${g}`,
+          `${armor[0]}-g${shopGrade}`,
           `${armor[0]}-g${lowerGrade}`,
-          `${armor[1 + (armorStart % 4)]}-g${g}`,
+          `${armor[1 + (armorStart % 4)]}-g${shopGrade}`,
           `${armor[2 + (armorStart % 2)]}-g${lowerGrade}`
         ];
       for (let i = 0; i < 4; i++)
         ids.push(
-          `${weapons[(weaponStart + i * 3) % weapons.length]}-g${i === 3 ? higherGrade : g}`
+          `${weapons[(weaponStart + i * 3) % weapons.length]}-g${i === 3 ? higherGrade : shopGrade}`
         );
       return [...new Set(ids)].filter(
         id => DATA.items[id] && !DATA.items[id].quality && !DATA.items[id].specialSkill
@@ -692,8 +749,7 @@
   /* ===== 0.4.9 대장간 세공 — 부위·유형·단계별 특정 전리품 레시피 =====
    * 예전에는 값싼 전리품을 개수만큼 무작위로 소모(spendLoot)했지만,
    * 이제는 장비 부위·유형에 맞는 특정 전리품(실제로 드롭되는 loot-XXX)을 정해진 수량만큼 요구한다.
-   *   · 하급→일반(+1): 주 전리품 1개
-   *   · 일반→상급(+2): 주 전리품 2개 + 보조 전리품 1개
+   * 0.5.16(#2121): 하급/상급 품질 폐기 — 1~5등급 승급(g1→g2 주 1개, g2→g3 주 2+보조 1, g3→g4 주 3+보조 1, g4→g5 주 3+보조 2)
    * 재료는 장비 요구 레벨에 가장 가까운 몬스터의 실제 전리품에서 고른다. */
   const FORGE_LOOT_PATTERNS = {
     weapon: [/(?:발톱|송곳니|어금니|뿔|힘줄|비늘)$/, /(?:금속 파편|룬 조각|핵)$/],
@@ -723,26 +779,43 @@
     if (item.family === 'staff' || item.family === 'wand') return 'magic';
     return ['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot) ? 'armor' : 'weapon';
   }
+  /* 0.5.16(#2121) — 하급/상급 품질 폐기로 대장간 세공을 1~5등급 승급으로 통일한다.
+   * stage = 현재 등급(1~4): g1→g2(고급), g2→g3(희귀), g3→g4(영웅), g4→g5(전설) */
+  function forgeTargetOf(id) {
+    const item = DATA.items[id],
+      m = /^(.+)-g(\d)$/.exec(id || '');
+    if (!item?.slot || !m) return null;
+    const grade = Number(m[2]);
+    if (grade < 1 || grade >= 5) return null;
+    const target = `${m[1]}-g${grade + 1}`;
+    return DATA.items[target]?.slot ? { target, stage: grade } : null;
+  }
+  const FORGE_PRIMARY_COUNT = [0, 1, 2, 3, 3];
+  const FORGE_SECONDARY_COUNT = [0, 0, 1, 1, 2];
+  const FORGE_FEE_MULT = [0, 0.25, 0.5, 0.75, 1];
   function forgeRecipe(item, targetId, stage) {
     const group = forgeGroup(item),
       level = DATA.items[targetId]?.levelReq || item.levelReq || 1,
       [primaryPattern, secondaryPattern] = FORGE_LOOT_PATTERNS[group],
+      st = Math.max(1, Math.min(4, Number(stage) || 1)),
+      primaryCount = FORGE_PRIMARY_COUNT[st],
       needs = [];
     const primary = lootItemForPattern(primaryPattern, level);
-    if (primary) needs.push({ id: primary.id, count: stage === 1 ? 1 : 2 });
+    if (primary) needs.push({ id: primary.id, count: primaryCount });
     else
       needs.push({
         id: group === 'armor' ? 'hareHide' : group === 'magic' ? 'wildHerbs' : 'wolfFang',
-        count: stage === 1 ? 1 : 2
+        count: primaryCount
       });
-    if (stage === 2) {
+    const secondaryCount = FORGE_SECONDARY_COUNT[st];
+    if (secondaryCount) {
       const secondary = lootItemForPattern(secondaryPattern, level);
-      if (secondary) needs.push({ id: secondary.id, count: 1 });
+      if (secondary) needs.push({ id: secondary.id, count: secondaryCount });
     }
     return {
       group,
       needs,
-      fee: Math.max(1, Math.ceil(price(DATA.items[targetId]) * (stage === 1 ? 0.25 : 0.5)))
+      fee: Math.max(1, Math.ceil(price(DATA.items[targetId]) * FORGE_FEE_MULT[st]))
     };
   }
   function recipeStatus(recipe) {
@@ -775,25 +848,16 @@
     $('#story-title').textContent = '대장장이의 세공대';
     $('#location-kicker').textContent = `${town.name} · 세공 · 보유 은화 ${game.gold}닢`;
     log(
-      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “장비 부위와 단계에 맞는 전리품을 가져오시면 한 단계 다듬어 드리죠. 하급은 일반으로(주 전리품 1개), 일반은 상급으로(주 전리품 2개 + 보조 전리품 1개) 올립니다. 가방에 든 장비만 가능해요.”`
+      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “장비 부위와 등급에 맞는 전리품을 가져오시면 한 등급 올려 드리죠. 일반→고급은 주 전리품 1개, 그 위로는 등급에 맞는 주·보조 전리품과 은화 수수료가 듭니다. 가방에 든 장비만 가능해요.”`
     );
     if (note) log(note, 'system');
     const options = [];
     for (const stack of game.inventory) {
-      const item = DATA.items[stack.id];
-      if (!item?.slot) continue;
-      let target = null,
-        stage = 0;
-      if (stack.id.endsWith('-low') && DATA.items[stack.id.slice(0, -4)]) {
-        target = stack.id.slice(0, -4);
-        stage = 1;
-      } else if (!/-(low|high)$/.test(stack.id) && DATA.items[stack.id + '-high']) {
-        target = stack.id + '-high';
-        stage = 2;
-      }
-      if (target) options.push({ stack, item, target, stage });
+      const item = DATA.items[stack.id],
+        f = forgeTargetOf(stack.id);
+      if (f) options.push({ stack, item, target: f.target, stage: f.stage });
     }
-    if (!options.length) log('세공할 수 있는 장비가 없습니다. 가방에 하급·일반 등급 장비를 넣어 오세요.');
+    if (!options.length) log('세공할 수 있는 장비가 없습니다. 가방에 전설 미만 등급 장비를 넣어 오세요.');
     for (const o of options.slice(0, 10)) {
       const result = DATA.items[o.target],
         recipe = forgeRecipe(o.item, o.target, o.stage),
@@ -936,7 +1000,7 @@
         });
       }
       if (shop === '무기점')
-        button('대장장이 세공 · 장비 승급', '부위에 맞는 특정 전리품과 은화로 하급→일반, 일반→상급으로 다듬는다', () =>
+        button('대장장이 세공 · 등급 승급', '부위에 맞는 특정 전리품과 은화로 장비를 한 등급씩 올린다(일반→고급→희귀→영웅→전설)', () =>
           showForge(town)
         );
       else
@@ -1040,7 +1104,7 @@
     c.forkOptions = { fieldStep: c.fieldStep, options: variants };
     return variants;
   }
-  function showFork() {
+  function showFork(note = '') {
     const c = ensureCampaign(),
       dest = getLegDestinations(c);
     if (!dest) {
@@ -1077,6 +1141,7 @@
     log(
       `${from.name}에서 ${josa(dest.name, '으로/로')} 이어지는 먼 길. ${c.fieldStep === 0 ? `파수꾼이 일러 준 길은 필드 ${c.fieldTarget}곳과 동굴을 지나야 다음 마을에 닿는다고 합니다.` : '앞서 지난 곳이 뒤로 멀어지고, 낯선 이름의 다음 길목이 나타납니다.'} 이번 길은 ${options.length === 2 ? '두 갈래로 나뉩니다. 지형을 골라 이동하세요.' : '한 갈래 길이 이어집니다.'}`
     );
+    if (note) log(note, 'system');
     for (const o of options) {
       const marked = c.rumor?.fieldStep === c.fieldStep && c.rumor.branch === o.id;
       button(
@@ -1201,7 +1266,8 @@
       rewardGold = 18 + level * 5 + count * 9 + (tier - 1) * 8,
       rewardXp = 12 + level * 4 + count * 5,
       rewardFamily = GEAR_FAMILIES[(townIdx + serial) % GEAR_FAMILIES.length],
-      rewardId = gearId(rewardFamily, Math.min(5, itemGradeForLevel(level) + (serial % 2 ? 1 : 0)));
+      // 0.5.16(#2110) — 의뢰 보상 장비도 현재 진행도 레벨의 등급을 넘기지 않는다.
+      rewardId = gearId(rewardFamily, itemGradeForLevel(level));
     return {
       townId: town.id,
       requester: npcFor(town, 1),
@@ -2006,7 +2072,8 @@
       if (Math.random() < 0.35) {
         d.event = 'boss';
         const level = Math.max(d.field.region.level, game.level) + 2,
-          bossGrade = Math.min(5, itemGradeForLevel(level) + 1),
+          // 0.5.16(#2110) — 보스 레벨에 맞는 등급 상한(이전: +1로 한 등급 높은 장비를 줌)
+          bossGrade = itemGradeForLevel(Math.min(30, level)),
           bossTier = Math.max(2, monsterTierForLevel(level)),
           bossInfo = monsterTierInfo(bossTier),
           caveBossTable = {
@@ -3406,9 +3473,129 @@
       return;
     }
     if (note) log(note, 'system');
+    const prevField = c.currentField,
+      prevRegion = c.currentRegion,
+      chestLevel = Math.max(1, Math.min(30, prevRegion?.level || fieldLevel(c) || 1));
     c.currentField = null;
     c.currentRegion = null;
+    // 0.5.16(#2065) — 필드 이동 중 나무상자 발견 이벤트
+    if (rollFieldChest(c)) {
+      c.fieldChestCooldown = FIELD_CHEST_COOLDOWN;
+      showFieldChest(c, { level: chestLevel, fromName: prevField?.name || '필드', region: prevRegion });
+      return;
+    }
     showFork();
+  }
+  /* ===== 0.5.16(#2065 · #2077) 필드 이동 중 나무상자 이벤트 =====
+   * 필드에서 다음 필드로 이동(advanceField)할 때 12% 확률로 길가에 나무상자가 나타난다.
+   * 선택지는 '상자를 연다' · '그냥 지나친다' 두 가지다. 열면 금화(은화) 38% · 잡화 34% · 몬스터 기습 28%로 갈린다.
+   * 마을·수도·상점 등 안전 구역에서는 나오지 않고, 한 번 나타나면 다음 3번의 필드 이동은 쉬다(쿨다운).
+   * 보상 등급은 현재 지역 레벨(itemGradeForLevel 상한)을 넘지 않는다(#2110). */
+  const FIELD_CHEST_CHANCE = 0.12,
+    FIELD_CHEST_MIN_STEP = 2,
+    FIELD_CHEST_COOLDOWN = 3,
+    FIELD_CHEST_OUTCOMES = [
+      { id: 'gold', weight: 38 },
+      { id: 'goods', weight: 34 },
+      { id: 'monster', weight: 28 }
+    ],
+    FIELD_CHEST_GOODS = ['hpPotion', 'mpPotion', 'wildHerbs', 'bandage'];
+  function rollFieldChest(c) {
+    if ((c.fieldChestCooldown || 0) > 0) {
+      c.fieldChestCooldown -= 1;
+      return false;
+    }
+    // 구간을 나선 직후(첫 장)에는 나오지 않게 하고, 쿨다운이 끝났을 때만 추첨한다.
+    if ((c.fieldStep || 0) < FIELD_CHEST_MIN_STEP) return false;
+    return Math.random() < FIELD_CHEST_CHANCE;
+  }
+  function fieldChestOutcome() {
+    const total = FIELD_CHEST_OUTCOMES.reduce((sum, o) => sum + o.weight, 0);
+    let r = Math.random() * total;
+    for (const o of FIELD_CHEST_OUTCOMES) {
+      if (r < o.weight) return o.id;
+      r -= o.weight;
+    }
+    return 'gold';
+  }
+  function fieldChestGold(level) {
+    return Math.max(3, Math.round(4 + level * 1.5 + Math.random() * (3 + level * 0.5)));
+  }
+  function showFieldChest(c, { level = 1, fromName = '필드', region = null } = {}) {
+    game.location = `${fromName} · 나무상자`;
+    clear();
+    $('#story-title').textContent = '길가의 나무상자';
+    $('#location-kicker').textContent = `필드 이동 중 · ${fromName} → 다음 길 · 권장 레벨 ${level}`;
+    render();
+    log(
+      '길을 걷다가 길가 덤불 사이에 놓인 나무상자 하나를 발견했습니다. 쇠테에 이끼가 슬어 오래된 물건 같지만, 뚜껑은 아직 단단히 닫혀 있습니다.'
+    );
+    log(
+      '안에 무엇이 들었을지 알 수 없습니다. 금화나 잡화가 들었을 수도 있지만, 괴물이 숨어 기다리고 있을 수도 있습니다.',
+      'system'
+    );
+    button('상자를 연다', '금화·잡화 획득 또는 몬스터의 기습 (열어 봐야 안다)', () =>
+      openFieldChest(c, { level, region })
+    );
+    button('그냥 지나친다', '상자를 건드리지 않고 다음 길로 이동한다', () =>
+      showFork('나무상자는 건드리지 않고 지나쳤습니다. 앞에 다음 길목이 나타납니다.')
+    );
+  }
+  function showFieldChestResult(text, note = '') {
+    clear();
+    log(text);
+    button('길을 이어간다', '다음 길목으로 이동한다', () => showFork(note || text));
+  }
+  function openFieldChest(c, { level = 1, region = null } = {}) {
+    const outcome = fieldChestOutcome();
+    if (outcome === 'gold') {
+      const gold = fieldChestGold(level);
+      game.gold += gold;
+      render();
+      showFieldChestResult(
+        `상자 안에는 낡은 천에 싸인 은화 주머니가 들었습니다. 은화 ${gold}닢을 챙기고 상자를 덮었습니다.`
+      );
+      return;
+    }
+    if (outcome === 'goods') {
+      const count = 1 + (Math.random() < 0.45 ? 1 : 0),
+        gained = {};
+      let substituteGold = 0;
+      for (let i = 0; i < count; i++) {
+        const id = FIELD_CHEST_GOODS[Math.floor(Math.random() * FIELD_CHEST_GOODS.length)];
+        if (addItem(id)) gained[id] = (gained[id] || 0) + 1;
+        else {
+          // 물약 보관 한도(10개)가 가득 차면 같은 값어치의 은화로 대신 챙긴다.
+          substituteGold += Math.max(2, Math.round(6 + level * 2));
+        }
+      }
+      if (substituteGold) game.gold += substituteGold;
+      const parts = Object.entries(gained).map(
+        ([id, n]) => `${DATA.items[id]?.name || id} ${n}개`
+      );
+      if (substituteGold) parts.push(`보관 한도 초과 대신 은화 ${substituteGold}닢`);
+      const text = parts.length
+        ? `상자 안에서 누군가 두고 간 보따리를 찾았습니다. 획득 — ${parts.join(' · ')}`
+        : '상자 안의 물건은 모두 물약 보관 한도에 걸려 가져오지 못했습니다. 상자를 덮었습니다.';
+      render();
+      showFieldChestResult(text);
+      return;
+    }
+    // 몬스터 기습 — 현재 지역 레벨에 맞는 몬스터가 상자에서 튀어나와 즉시 전투
+    const sourceId = pickFieldMonster(region, level) || pickFieldMonster(null, level);
+    if (!sourceId) {
+      const gold = fieldChestGold(level);
+      game.gold += gold;
+      render();
+      showFieldChestResult(`상자 안에는 아무것도 없고 은화 ${gold}닢만 남아 있었습니다.`);
+      return;
+    }
+    const source = DATA.monsters[sourceId],
+      ambushId = 'chest-ambush-' + sourceId;
+    DATA.monsters[ambushId] = { ...source, id: ambushId, chestAmbush: true };
+    c.fieldChestWon = false;
+    log(`상자를 여는 순간 ${josa(source.name, '이/가')} 안에서 튀어나왔습니다!`, 'system');
+    startCombat(ambushId, '나무상자의 기습 · ' + source.name, 'field-chest');
   }
   function completeKingdom(k) {
     const c = ensureCampaign();
@@ -3525,7 +3712,8 @@
     renderCombatMeters();
   };
   function createStarRelic(level, { name: sourceName } = {}) {
-    const grade = Math.min(5, itemGradeForLevel(level) + 1),
+    // 0.5.16(#2110) — 별의 유물도 레벨에 맞는 등급 상한을 넘지 않는다(이전: +1 등급)
+    const grade = itemGradeForLevel(Math.min(30, Math.max(1, level || 1))),
       id = `boss-relic-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
     if (Math.random() < 0.5) {
       const type = ['longsword', 'axe', 'dagger', 'bow', 'staff', 'greatsword', 'spear', 'warhammer', 'scythe'][
@@ -3579,6 +3767,8 @@
   HOOKS.gainMonsterLoot = function (monster) {
     const names = baseLoot(monster),
       field = game.campaign?.currentField;
+    // 0.5.16(#2065) — 나무상자에서 튀어나온 몬스터를 물리쳤을 때(승리 보상 지급 시에만 불린다)
+    if (monster?.chestAmbush && game.campaign) game.campaign.fieldChestWon = true;
     if (field?.rumor && !field.rumorUsed) {
       if (Math.random() < 0.1) {
         addItem(field.rumor.itemId);
@@ -3590,7 +3780,9 @@
     if (region && Math.random() < monsterDropChance(monster, 'fieldEquip')) {
       // 0.5.0 — 몬스터 등급 × 레벨 구간 확률표로 장비 등급을 정한다. 0.5.3부터 등급별 확률·상승확률을 쓴다.
       const id0 = rollEquipDropId(monster),
-        id = id0 ? bumpTier(id0, monsterGradeDropOf(monster).bump) : null;
+        // 0.5.16(#2110) — 필드 추가 장비 드랍의 등급 상승도 몬스터 레벨 상한을 넘지 않는다.
+        cap = dropGradeCap(monster.level || region.level || 1),
+        id = id0 ? bumpTier(id0, monsterGradeDropOf(monster).bump, cap) : null;
       if (id && addItem(id)) names.push(DATA.items[id].name);
     }
     if (monster.isBoss && Math.random() < 0.15)
@@ -3658,6 +3850,17 @@
       );
       return;
     }
+    if (id === 'field-chest') {
+      const c = ensureCampaign(),
+        won = Boolean(c.fieldChestWon);
+      c.fieldChestWon = false;
+      showFork(
+        won
+          ? '나무상자에서 튀어나온 괴물을 물리쳤습니다. 전리품을 챙기고 다음 길로 나아갑니다.'
+          : '괴물을 따돌리고 나무상자 곁을 벗어났습니다. 여정을 이어갑니다.'
+      );
+      return;
+    }
     if (id === 'dungeon-floor') {
       const d = game.campaign.dungeon;
       d.encounters++;
@@ -3696,6 +3899,7 @@
   window.CROWN_CAMPAIGN = {
     open: openCampaign,
     mapHtml: buildWorldMap,
+    focusMap: focusWorldMap,
     resumeSaved() {
       const c = ensureCampaign(),
         townId = c.currentTown?.id || c.lastTown?.id,
@@ -3757,8 +3961,20 @@
       showShop,
       showForge,
       showBrew,
+      showFieldChest,
+      openFieldChest,
+      rollFieldChest,
+      fieldChestOutcome,
+      fieldChestGold,
+      FIELD_CHEST_CHANCE,
+      FIELD_CHEST_COOLDOWN,
+      FIELD_CHEST_OUTCOMES,
+      FIELD_CHEST_GOODS,
+      PM_ICON_SVG,
+      focusWorldMap,
       spawnableMonsterIds,
       forgeRecipe,
+      forgeTargetOf,
       forgeGroup,
       recipeStatus,
       spendRecipe,

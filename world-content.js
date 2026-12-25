@@ -725,12 +725,14 @@
   const WEAPON_FAMILY_IDS = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow'];
   const ARMOR_PIECE_IDS = ['armor', 'helmet', 'gloves', 'boots', 'shield'];
   // 몬스터 등급(일반~보스)과 레벨 구간으로 기대 드롭 등급(1~5)을 정한다(드롭·소문·검증 공용).
+  // 0.5.16(#2110) — 몬스터 레벨로 정해지는 등급 상한(itemGradeForLevel: Lv1~4 g1 · 5~9 g2 · 10~15 g3 · 16~22 g4 · 23+ g5)을 넘지 않게 한다.
+  const maxGradeForLevel = level => itemGradeForLevel(Math.max(1, Math.min(30, Math.round(Number(level) || 1))));
   function expectedDropGrade(level, gradeLabel) {
     const L = Math.max(1, Math.min(30, level || 1)),
       base = Math.min(4, 1 + Math.floor((L - 1) / 8)); // Lv1~8 1, 9~16 2, 17~24 3, 25~30 4
     const shift = { 일반: 0, 강화: 0, 정예: 1, 희귀: 1, 보스: 2 }[gradeLabel] ?? 0;
     // 0.5.3부터 실제 드랍 등급은 game.js DROP_GRADE_TABLE(등급×구간)이 정하며, 이 값은 생성 시 기본 장비 ID용이다.
-    return Math.max(1, Math.min(5, base + shift));
+    return Math.max(1, Math.min(5, base + shift, maxGradeForLevel(L)));
   }
   const monsters = {};
   // 0.5.1 — 종족형 차이는 ±5% 이내의 개성으로 다듬어, 등급(강화·정예·희귀·보스) 상승이 항상 HP·공격 순위를 앞서게 한다.
@@ -888,7 +890,7 @@
     'scythe-g5': ELEMENT_FROST,
     'dagger-g5': ELEMENT_FROST
   };
-  // 0.5.0 — 무기 옵션 스킬(무기군별 2종). 등급이 높을수록 확률적으로 최대 2개까지 붙는다.
+  // 0.5.0 — 무기 옵션 스킬(무기군별 2종). 0.5.16(#2099)부터 영웅(4등급) 이상에만 1~2개 붙는다.
   const SKILL_STATUS = { burn: '화상', shock: '감전', slow: '둔화' };
   const SKILL_LIBRARY = {
     dagger: [
@@ -950,6 +952,15 @@
     crossbow: [
       { id: 'cross-steel', name: '강철 볼트', mp: 4, cooldown: 1, power: 1.8, acc: 92, desc: '강철 볼트를 기계음과 함께 내지른다' },
       { id: 'cross-judge', name: '심판의 볼트', mp: 6, cooldown: 3, power: 1.7, acc: 90, status: 'shock', chance: 40, desc: '심판의 번개를 물린 볼트' }
+    ],
+    /* 0.5.16(#2099) — 마법 무기(지팡이·완드)도 영웅·전설 등급에는 무기 스킬이 붙는다. */
+    staff: [
+      { id: 'staff-burst', name: '마력 폭발', mp: 5, cooldown: 2, power: 1.75, acc: 90, desc: '지팡이 끝에 모은 마력을 터뜨리는 일격' },
+      { id: 'staff-star', name: '별의 파동', mp: 6, cooldown: 3, power: 1.85, acc: 88, status: 'slow', chance: 35, desc: '별빛이 퍼지며 적을 둔화시키는 파동' }
+    ],
+    wand: [
+      { id: 'wand-flurry', name: '주문 연사', mp: 4, cooldown: 1, power: 1.6, acc: 93, desc: '완드를 휘둘러 짧은 주문을 잇달아 터뜨린다' },
+      { id: 'wand-seal', name: '봉인의 빛', mp: 5, cooldown: 2, power: 1.75, acc: 90, status: 'shock', chance: 40, desc: '봉인의 빛을 쏘아 감전시킨다' }
     ]
   };
   function hash01(str) {
@@ -960,14 +971,12 @@
     }
     return (h >>> 0) / 4294967296;
   }
-  // 등급별 확률: 1등급 0% · 2등급 30% 1개 · 3등급 82% 1개(그중 12% 2개) · 4등급 1개 확정 + 50% 2개 · 5등급 2개 확정
+  // 0.5.16(#2099) — 영웅(4등급) 이상 무기는 무기 스킬이 반드시 붙고, 영웅 미만(1~3등급: 일반·고급·희귀)에는 붙지 않는다.
+  //   4등급 영웅: 1개 확정 + 50% 2개 · 5등급 전설: 2개 확정 · 1~3등급: 0개
   function rollWeaponSkills(familyId, grade, id) {
     const lib = SKILL_LIBRARY[familyId];
-    if (!lib || grade <= 1) return [];
-    const r = hash01(id),
-      r2 = hash01(id + '#2');
-    if (grade === 2) return r < 0.3 ? [lib[0]] : [];
-    if (grade === 3) return r < 0.2 ? [lib[0], lib[1]] : r < 0.82 ? [lib[0]] : [];
+    if (!lib || grade <= 3) return [];
+    const r2 = hash01(id + '#2');
     if (grade === 4) return r2 < 0.5 ? [lib[0], lib[1]] : [lib[0]];
     return [lib[0], lib[1]];
   }
@@ -987,12 +996,6 @@
   ];
   const POTION_GRADES = ['미약한', '순한', '맑은', '진한', '농축된', '정제된', '영험한', '신비한', '성스러운', '별빛'];
   const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
-  const qualityValue = (value, mult) => {
-    let r = Math.round(value * mult);
-    if (mult > 1 && r <= value) r = value + 1;
-    if (mult < 1 && r >= value && value > 1) r = value - 1;
-    return Math.max(1, r);
-  };
   const generatedBases = [];
   const elementText = el => `${el.name} 속성 — ${el.statusName}(${el.turns}턴) ${el.chance}%`;
   function buildWeapon(def, g) {
@@ -1005,7 +1008,7 @@
       magicPower = def.magic ? Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2)) : undefined,
       element = WEAPON_ELEMENTS[id] || undefined,
       value = Math.max(3, Math.round(3 * ilvl * def.scale)),
-      skills = def.magic ? [] : rollWeaponSkills(def.id, g, id);
+      skills = rollWeaponSkills(def.id, g, id);
     DATA.items[id] = {
       name,
       group: def.group,
@@ -1090,26 +1093,8 @@
     };
     generatedBases.push(`hp-potion-${nn}`, `mp-potion-${nn}`);
   }
-  for (const id of generatedBases) {
-    const base = DATA.items[id];
-    for (const [suffix, label, mult, priceMult] of [
-      ['low', '하급', 0.9, 0.8],
-      ['high', '상급', 1.1, 1.3]
-    ]) {
-      const variant = { ...base, name: label + ' ' + base.name, quality: label };
-      for (const key of ['attack', 'defense', 'hpBonus', 'mpBonus'])
-        if (Number.isFinite(base[key])) variant[key] = qualityValue(base[key], mult);
-      variant.statBonus = Object.fromEntries(
-        Object.entries(base.statBonus || {}).map(([key, value]) => [key, value ? qualityValue(value, mult) : 0])
-      );
-      if (Number.isFinite(base.value)) variant.value = Math.max(2, Math.round(base.value * priceMult));
-      if (base.heal)
-        variant.heal = Object.fromEntries(
-          Object.entries(base.heal).map(([key, value]) => [key, qualityValue(value, mult)])
-        );
-      DATA.items[id + '-' + suffix] = variant;
-    }
-  }
+  /* 0.5.16(#2121) — 옛 하급/상급(-low/-high) 품질 변종을 폐기했다. 아이템은 1~5등급(일반·고급·희귀·영웅·전설)
+   * 단일 기준만 쓴다. 옛 세이브의 품질 장비 ID는 upgradeSavedCharacter()가 기본 등급 장비로 옮긴다. */
 
   // 옛 세이브(이름으로 장비를 기록하던 시절)를 새 ID로 옮기기 위한 이름 표. 옛 이름 규칙을 그대로 재현한다.
   const itemParts = [
@@ -1205,8 +1190,9 @@
             full = cls ? `${cls} ${base}` : base,
             id = `${fid}-${String(i).padStart(2, '0')}`;
           cache[full] = id;
-          cache['하급 ' + full] = id + '-low';
-          cache['상급 ' + full] = id + '-high';
+          // 0.5.16(#2121) — 옛 '하급/상급' 이름도 기본 장비로 옮긴다(품질 변종 폐기).
+          cache['하급 ' + full] = id;
+          cache['상급 ' + full] = id;
         }
       });
       for (let i = 0; i < 50; i++) {
@@ -1214,10 +1200,10 @@
           mp = nm(itemParts[(i * 11 + 5) % 50], '기력 영약');
         cache[hp] = `hp-potion-${String(i).padStart(2, '0')}`;
         cache[mp] = `mp-potion-${String(i).padStart(2, '0')}`;
-        cache['하급 ' + hp] = `hp-potion-${String(i).padStart(2, '0')}-low`;
-        cache['상급 ' + hp] = `hp-potion-${String(i).padStart(2, '0')}-high`;
-        cache['하급 ' + mp] = `mp-potion-${String(i).padStart(2, '0')}-low`;
-        cache['상급 ' + mp] = `mp-potion-${String(i).padStart(2, '0')}-high`;
+        cache['하급 ' + hp] = cache[hp];
+        cache['상급 ' + hp] = cache[hp];
+        cache['하급 ' + mp] = cache[mp];
+        cache['상급 ' + mp] = cache[mp];
       }
       return cache;
     };
