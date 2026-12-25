@@ -614,6 +614,39 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     if (G3.getCombat()) G3.combatTurn('flee');
     if (G3.getCombat()) resolveCombat(h);
   });
+  test('0.5.15 스킬 1개면 스킬 버튼으로 바로 사용(#2041)', () => {
+    const g = G3.getGame();
+    g.level = Math.max(24, g.level);
+    const one = Object.keys(D3).find(id => D3[id].slot === 'weapon' && D3[id].skills?.length === 1);
+    assert(one, '스킬 1개인 무기가 없습니다');
+    g.equipment.weapon = one;
+    g.hp = g.maxHp;
+    g.mp = g.maxMp;
+    G3.startCombat('bestiary-001', '스킬 1개 점검', 'smoke-after');
+    doc.querySelector('#skill').click();
+    const afterSingle = [...doc.querySelector('#combat-choices').children];
+    assert(!afterSingle.some(n => n.id === 'skill-back'), '스킬 1개인데 선택 목록이 열렸습니다');
+    assert(G3.getLastCombatAction() === 'skill:0', `스킬 1개가 바로 사용되지 않았습니다: ${G3.getLastCombatAction()}`);
+    if (G3.getCombat()) G3.combatTurn('flee');
+    if (G3.getCombat()) resolveCombat(h);
+  });
+  test('0.5.15 스킬 1개라도 기력 부족이면 선택 목록 비활성 안내 · 0개는 안내 유지(#2041)', () => {
+    const g = G3.getGame();
+    const one = Object.keys(D3).find(id => D3[id].slot === 'weapon' && D3[id].skills?.length === 1);
+    g.equipment.weapon = one;
+    g.hp = g.maxHp;
+    g.mp = 0;
+    G3.startCombat('bestiary-001', '스킬 1개 기력 부족 점검', 'smoke-after');
+    const prev = G3.getLastCombatAction();
+    doc.querySelector('#skill').click();
+    const kids2 = [...doc.querySelector('#combat-choices').children];
+    const btn = kids2.find(n => n.dataset.skill);
+    assert(btn && btn.disabled && /기력 부족/.test(btn.innerHTML), '기력 부족 비활성 안내가 없습니다');
+    assert(G3.getLastCombatAction() === prev, '기력 부족인데 스킬이 실행되었습니다');
+    assert(kids2.some(n => n.id === 'skill-back'), '기력 부족 시 뒤로 버튼이 없습니다');
+    if (G3.getCombat()) G3.combatTurn('flee');
+    if (G3.getCombat()) resolveCombat(h);
+  });
 }
 
 

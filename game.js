@@ -2686,15 +2686,45 @@ function weaponSkillList() {
 function combatCooldownOf(skillId) {
   return (combat?.cooldowns && combat.cooldowns[skillId]) || 0;
 }
+/* 0.5.15 — 사용할 수 있는 스킬(무기 스킬 + 마법 스킬)이 딱 1개면 선택 목록을 건너뛰고 그 스킬을 바로 사용한다.
+ * 그 스킬이 지금 쓸 수 없으면(기력 부족·재사용 대기) 기존처럼 선택 목록을 열어 비활성 버튼과 이유를 보여 준다.
+ * 0개·2개 이상도 기존과 같다(목록 없음 안내 유지 / 선택 목록 표시). */
+function combatSkillEntries() {
+  const skills = weaponSkillList().map((sk, i) => ({
+      action: 'skill:' + i,
+      usable: combatCooldownOf(sk.id) <= 0 && game.mp >= sk.mp
+    })),
+    spells = availableSpells().map(spell => ({ action: 'spell:' + spell.id, usable: game.mp >= spell.cost }));
+  return [...skills, ...spells];
+}
+function chooseCombatSkill() {
+  if (!combat) return;
+  const entries = combatSkillEntries();
+  if (entries.length === 1 && entries[0].usable) {
+    combatTurn(entries[0].action);
+    return;
+  }
+  openCombatSkills();
+}
+function combatSkillHint(skills = weaponSkillList()) {
+  const spells = availableSpells(),
+    total = skills.length + spells.length;
+  const names = skills.length ? skills.map(s => s.name).join(' / ') : spells.map(s => s.name).join(' / ');
+  const kind = skills.length ? '무기 스킬' : '마법 스킬';
+  if (total === 1) return `${kind} 1개 — ${names} · 누르면 바로 사용`;
+  if (skills.length) return `무기 스킬 ${skills.length}개 — ${names}`;
+  if (spells.length) return `마법 스킬 ${spells.length}개 — ${names}`;
+  return combat.magicTier || equippedItem('weapon')?.magicTier ? '마법 스킬 선택' : '착용한 무기에 부여된 스킬이 없습니다';
+}
 function renderCombatMainChoices() {
   const host = $('#combat-choices');
   if (!host || !combat) return;
   const preview = attackPreview(),
     skills = weaponSkillList();
-  host.innerHTML = `<button class="choice-button" id="attack"><span class="choice-number">Ⅰ</span><span class="choice-copy"><strong>공격</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">Ⅱ</span><span class="choice-copy"><strong>방어</strong><small>틈을 노려 막는다 — 80% 확률로 피해의 20%만 받음 · 20% 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">Ⅲ</span><span class="choice-copy"><strong>스킬</strong><small>${skills.length ? '무기 스킬 ' + skills.length + '개 — ' + skills.map(s => s.name).join(' / ') : combat.magicTier || equippedItem('weapon')?.magicTier ? '마법 스킬 선택' : '착용한 무기에 부여된 스킬이 없습니다'}</small></span></button><button class="choice-button" id="flee"><span class="choice-number">Ⅳ</span><span class="choice-copy"><strong>도망</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button>`;
+  host.innerHTML = `<button class="choice-button" id="attack"><span class="choice-number">Ⅰ</span><span class="choice-copy"><strong>공격</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">Ⅱ</span><span class="choice-copy"><strong>방어</strong><small>틈을 노려 막는다 — 80% 확률로 피해의 20%만 받음 · 20% 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">Ⅲ</span><span class="choice-copy"><strong>스킬</strong><small>${combatSkillHint(skills)}</small></span></button><button class="choice-button" id="flee"><span class="choice-number">Ⅳ</span><span class="choice-copy"><strong>도망</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button>`;
   host.querySelector('#attack').onclick = () => combatTurn('attack');
   host.querySelector('#defend').onclick = () => combatTurn('defend');
-  host.querySelector('#skill').onclick = () => openCombatSkills();
+  host.querySelector('#skill').onclick = () => chooseCombatSkill();
   host.querySelector('#flee').onclick = () => combatTurn('flee');
 }
 function openCombatSkills() {
