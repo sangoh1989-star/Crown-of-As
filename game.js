@@ -2464,7 +2464,7 @@ function setCombatBusy(busy) {
   const panel = $('#combat-panel');
   if (!panel) return;
   panel.classList.toggle('is-animating', busy);
-  panel.querySelectorAll('.choices > .choice-button').forEach(btn => {
+  document.querySelectorAll('#combat-choices > .choice-button').forEach(btn => {
     if (busy) {
       if (!btn.disabled) {
         btn.disabled = true;
@@ -2561,11 +2561,20 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   combat.trackBonus = opening?.loot === true;
   const panel = $('#combat-panel');
   panel.classList.remove('hidden');
-  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div><div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div><div class="choices combat-main-choices" id="combat-choices" style="margin-top:10px"></div>`;
-  panel.querySelector('#repeat-action').onclick = () => {
-    if (lastCombatAction) combatTurn(lastCombatAction);
-  };
-  const logToggle = panel.querySelector('#combat-log-toggle');
+  /* 0.5.11 CK3 레이아웃: 무대(#combat-panel 안) / 적 정보·체력 막대(#combat-strip) / 선택지(#combat-choices-slot)를 나눠
+     위에서부터 무대 → 상황·기록 → 선택지 → 하단 독 순서로 쌓는다. */
+  panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div>`;
+  const strip = $('#combat-strip');
+  if (strip)
+    strip.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label"><span>내 생명력</span><b id="combat-player-hp-text"></b></div><div class="vital-track"><i id="combat-player-hp"></i></div><div class="combat-meter-label"><span>내 기력</span><b id="combat-player-mp-text"></b></div><div class="vital-track mana"><i id="combat-player-mp"></i></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+  const slot = $('#combat-choices-slot');
+  if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
+  const repeatBtn = $('#repeat-action');
+  if (repeatBtn)
+    repeatBtn.onclick = () => {
+      if (lastCombatAction) combatTurn(lastCombatAction);
+    };
+  const logToggle = $('#combat-log-toggle');
   if (logToggle) logToggle.onclick = () => setCompactCombatLog(!combatCompactLog);
   syncCombatLogToggle();
   renderCombatMainChoices();
@@ -3906,11 +3915,12 @@ function choiceButtons(root) {
     : [];
 }
 function activeChoiceRoot() {
-  const panel = $('#combat-panel');
-  return panel && !panel.classList.contains('hidden') ? panel.querySelector('.choices') : $('#story-choices');
+  /* 0.5.11 — 전투 선택지는 #combat-choices-slot으로 옮겼고, 전투 중 여부는 .combat-active로 판단한다. */
+  const gameEl = $('#game');
+  return gameEl && gameEl.classList.contains('combat-active') ? $('#combat-choices') : $('#story-choices');
 }
 function numberChoices() {
-  for (const root of [$('#story-choices'), $('#combat-panel .choices')]) {
+  for (const root of [$('#story-choices'), $('#combat-choices')]) {
     const combatRoot = Boolean(root) && root.id !== 'story-choices';
     choiceButtons(root).forEach((button, i) => {
       if (i >= 9) {
@@ -3932,15 +3942,28 @@ function numberChoices() {
   }
 }
 new MutationObserver(numberChoices).observe($('#game'), { childList: true, subtree: true });
+/* 0.5.11 — 숫자키 선택 단축 하나로 통합.
+ *   전투 중: 1~4 → 활성 전투 선택지(공격·방어·스킬·도망, 스킬 목록이 열려 있으면 그 순서).
+ *   필드·마을·사건·상점 등 비전투: 1~9 → 보이는 순서의 활성 선택지.
+ *   입력 필드·모달 열림·수정 키·반복 입력·비활성 버튼은 무시한다. */
 document.addEventListener('keydown', event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || !/^[1-9]$/.test(event.key)) return;
+  if (event.defaultPrevented || event.repeat) return;
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!/^[1-9]$/.test(event.key)) return;
+  const target = event.target;
   if (
-    /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) ||
-    $('#game').classList.contains('hidden') ||
-    document.body.classList.contains('overlay-open')
+    target &&
+    (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName || ''))
   )
     return;
-  const button = choiceButtons(activeChoiceRoot())[Number(event.key) - 1];
+  const gameEl = $('#game');
+  if (!gameEl || gameEl.classList.contains('hidden')) return;
+  if (document.body.classList.contains('overlay-open')) return;
+  const num = Number(event.key);
+  const combatNow = gameEl.classList.contains('combat-active');
+  if (combatNow && (num < 1 || num > 4)) return;
+  const root = combatNow ? $('#combat-choices') : $('#story-choices');
+  const button = choiceButtons(root)[num - 1];
   if (button && !button.disabled) {
     event.preventDefault();
     button.click();
@@ -3992,7 +4015,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.10';
+const V43_APP_VERSION = '0.5.11';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5053,9 +5076,20 @@ log = function (text, kind = 'story') {
     new MutationObserver(() => {
       const active = !combatPanel.classList.contains('hidden');
       gameEl.classList.toggle('combat-active', active);
-      const root = combatPanel.querySelector('.choices');
+      const root = $('#combat-choices');
       if (root) v43InitChoices(root);
+      if (active) numberChoices();
     }).observe(combatPanel, { childList: true, attributes: true, attributeFilter: ['class'] });
+  }
+  const combatSlot = $('#combat-choices-slot');
+  if (combatSlot) {
+    new MutationObserver(() => {
+      const root = $('#combat-choices');
+      if (root) {
+        v43InitChoices(root);
+        numberChoices();
+      }
+    }).observe(combatSlot, { childList: true, subtree: true });
   }
   new MutationObserver(() => {
     const playing = !gameEl.classList.contains('hidden');
@@ -5067,7 +5101,7 @@ log = function (text, kind = 'story') {
   }).observe(gameEl, { attributes: true, attributeFilter: ['class'] });
 
   const hotTarget = event =>
-    event.target?.closest?.('#story-choices > .story-choice-line, #combat-panel .choices > .choice-button');
+    event.target?.closest?.('#story-choices > .story-choice-line, #combat-choices > .choice-button');
   document.addEventListener('mouseover', event => {
     const btn = hotTarget(event);
     if (btn) v43SetHotChoice(btn);

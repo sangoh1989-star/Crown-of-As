@@ -4,15 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="세 종족의 성장과 선택을 따라가는 한국어 브라우저 텍스트 RPG" />
-    <meta name="theme-color" content="#0c0a08" />
+    <meta name="theme-color" content="#0c0e12" />
     <title>크라운 오브 애쉬 — 서약의 길</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://hangeul.pstatic.net" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@400;600;700&display=swap"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <link rel="stylesheet" href="style.css?v=49" />
+    <link rel="stylesheet" href="style.css?v=50" />
   </head>
   <body>
     <div class="shell">
@@ -212,11 +212,17 @@
                   <button id="scroll-bottom" type="button" title="맨 아래로" aria-label="서사 맨 아래로">↓</button>
                 </div>
               </header>
+              <div id="combat-strip" class="combat-strip" aria-live="polite"></div>
               <div class="story-window">
                 <div class="story-feed" id="story-feed" aria-live="polite"></div>
                 <div id="story-choices" class="story-choices" aria-label="번호 선택지"></div>
                 <p class="story-prompt">무엇을 하시겠습니까?</p>
               </div>
+            </section>
+
+            <div id="combat-choices-slot" class="combat-choices-slot"></div>
+
+            <footer class="dock-bar" aria-label="모험 상태 및 메뉴">
               <div class="compact-gauges" aria-label="생명력 · 마나">
                 <div class="cgauge hp" title="생명력">
                   <span class="cgauge-label">생명력</span>
@@ -224,30 +230,50 @@
                   <b id="hp-text">1/1</b>
                 </div>
                 <div class="cgauge mp" title="마나(기력)">
-                  <span class="cgauge-label">마나</span>
+                  <span class="cgauge-label">기력</span>
                   <div class="cgauge-track"><i id="mp-bar"></i></div>
                   <b id="mp-text">1/1</b>
                 </div>
               </div>
-            </section>
-
-            <nav class="bottom-nav" aria-label="모험 메뉴">
-              <button type="button" class="bottom-nav-btn" data-overlay="status" aria-label="상태 · 능력치">
-                <span class="bn-ico" aria-hidden="true">◈</span><span>상태·능력치</span>
-              </button>
-              <button type="button" class="bottom-nav-btn" data-overlay="inventory" aria-label="장비 · 인벤토리">
-                <span class="bn-ico" aria-hidden="true">⚔</span><span>장비·인벤토리</span>
-              </button>
-              <button type="button" class="bottom-nav-btn" data-overlay="quest" aria-label="퀘스트 · 일지">
-                <span class="bn-ico" aria-hidden="true">✦</span><span>퀘스트</span>
-              </button>
-              <button type="button" class="bottom-nav-btn" data-overlay="map" aria-label="세계 지도">
-                <span class="bn-ico" aria-hidden="true">⌖</span><span>지도</span>
-              </button>
-              <button type="button" class="bottom-nav-btn" data-overlay="codex" aria-label="도감 · 일지">
-                <span class="bn-ico" aria-hidden="true">☰</span><span>도감·일지</span>
-              </button>
-            </nav>
+              <nav class="bottom-nav" aria-label="모험 메뉴">
+                <button type="button" class="bottom-nav-btn" data-overlay="status" aria-label="상태 · 능력치">
+                  <span class="bn-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4" /><path d="M4.6 20c1.2-3.6 4-5.4 7.4-5.4s6.2 1.8 7.4 5.4" /></svg>
+                  </span>
+                  <span class="bn-label">상태</span>
+                </button>
+                <button type="button" class="bottom-nav-btn" data-overlay="inventory" aria-label="장비">
+                  <span class="bn-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M5 8.6 12 4.5l7 4.1v5c0 4.3-3 7.2-7 8.4-4-1.2-7-4.1-7-8.4z" /><path d="M12 4.8v16.8" /></svg>
+                  </span>
+                  <span class="bn-label">장비</span>
+                </button>
+                <button type="button" class="bottom-nav-btn" data-overlay="inventory" aria-label="인벤토리">
+                  <span class="bn-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4.4 9.2h15.2l1.1 10.1a1.6 1.6 0 0 1-1.6 1.8H4.9a1.6 1.6 0 0 1-1.6-1.8z" /><path d="M8.8 9.2V7.1a3.2 3.2 0 0 1 6.4 0v2.1" /></svg>
+                  </span>
+                  <span class="bn-label">인벤토리</span>
+                </button>
+                <button type="button" class="bottom-nav-btn" data-overlay="quest" aria-label="퀘스트 · 일지">
+                  <span class="bn-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M6.5 4.2h11a1 1 0 0 1 1 1v13.6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1V5.2a1 1 0 0 1 1-1z" /><path d="M9 8.4h6M9 12h6M9 15.6h4" /><path d="M4.8 7.4v11.2" /></svg>
+                  </span>
+                  <span class="bn-label">퀘스트</span>
+                </button>
+                <button type="button" class="bottom-nav-btn" data-overlay="map" aria-label="세계 지도">
+                  <span class="bn-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M3.6 6.6 9.2 4.5l5.6 2.1 5.6-2.1v12.9l-5.6 2.1-5.6-2.1-5.6 2.1z" /><path d="M9.2 4.7v12.7M14.8 6.8v12.7" /></svg>
+                  </span>
+                  <span class="bn-label">지도</span>
+                </button>
+                <button type="button" class="bottom-nav-btn" data-overlay="codex" aria-label="도감 · 일지">
+                  <span class="bn-ico" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M4.2 5.6c2.7-1 5.3-1 7.8 0 2.5-1 5.1-1 7.8 0v12.8c-2.7-1-5.3-1-7.8 0-2.5-1-5.1-1-7.8 0z" /><path d="M12 5.8v12.6" /></svg>
+                  </span>
+                  <span class="bn-label">도감</span>
+                </button>
+              </nav>
+            </footer>
           </div>
         </section>
       </main>
@@ -457,7 +483,7 @@
 
       <div id="toast" class="toast" role="status"></div>
     </div>
-    <script src="game.js?v=51"></script>
+    <script src="game.js?v=52"></script>
     <script src="world-content.js?v=25"></script>
     <script src="campaign.js?v=36"></script>
     <script src="story-events.js?v=9"></script>

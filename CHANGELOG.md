@@ -1,5 +1,34 @@
 # 변경 기록
 
+## 0.5.11 — CK3형 3단 레이아웃 · 콜드 애쉬 팔레트 · 한겨레결체·마루부리·Pretendard 3단 폰트 · 숫자키 선택
+
+**레이아웃 (`index.html`, `game.js`, `style.css` 0.5.11 레이어)**
+- 이동·전투 화면을 **CK3형 3단 구조**로 재배치했다(데스크톱 900px+, 중앙 컬럼 `min(1260px, 100%)` 유지).
+  - **위(가장 큰 영역)**: 필드는 큼직한 `.scene-frame` 풀블리드 일러스트, 전투는 `.combat-stage`(왼쪽 주인공 / 오른쪽 몬스터, 양쪽 같은 9px 액자). 상단 `game-hud`는 50px 슬림 바(초상화 32px 사각 · 이름/종족/직업/골드/레벨 · XP · 설정).
+  - **가운데**: 어두운 무광 석판 스크롤 창(`.story-window`, `cold_slate.jpg`, 얇은 건메탈 스크롤바, 서사/전투 로그 본문 15.5px MaruBuri). 그 아래 **선택지** — 필드는 2열 격자, 전투는 `공격 · 방어 · 스킬 · 도망` **가로 1행 4칸**(`.combat-choices-slot #combat-choices`, 좁으면 자동 2×2). 전투 중에는 적 정보·적 체력·상태 칩을 `#combat-strip`으로 무대 바로 아래에 둔다(플레이어 생명력·기력은 하단 독이 담당).
+  - **아래 CK3형 독(`.dock-bar`)**: **왼쪽 = HP(딥 크림슨 `#b03a3a→#8c2626→#6e1a1a`) / MP(콜드 슬레이트 블루 `#4c7db0→#345d85→#1e3b57`) 게이지 + 수치(`59/59`, `29/29`)**, **오른쪽 = 사각형 아이콘 타일 6종**(상태 · 장비 · 인벤토리 · 퀘스트 · 지도 · 도감, 라인 SVG, 기존 `data-overlay` 계약 유지 — 장비/인벤토리는 같은 인벤토리 탭을 연다). 전투 중에도 독의 생명력·기력이 보인다.
+  - **모바일(≤899px)**: 가로 넘침 없이 세로로 쌓이며 HP/MP 바가 위, 아이콘 독이 아래. 전투 선택지는 2×2.
+- `startCombatImpl`이 `#combat-panel`(무대) · `#combat-strip`(전투 정보) · `#combat-choices-slot`(선택지)에 나눠 그리도록 바꾸고, 선택지 감지(`activeChoiceRoot`·`numberChoices`·호버 강조)와 `MutationObserver`를 새 슬롯 기준으로 정리했다. 전투 종료는 기존처럼 `#combat-panel.hidden` → `.combat-active` 해제로 처리한다.
+
+**콜드 애쉬 팔레트 (노란기 0%)**
+- `style.css`의 0.5.8~0.5.10 레이어 색값(웜톤 hex 656개 · rgba 664개 · 인라인 SVG 12개)을 콜드 톤으로 일괄 변환하고 0.5.11 레이어에서 최종 팔레트를 명시했다: 배경 `#0c0e12`/`#13161b`/`#1a1e24`/`#222730`, 건메탈 테두리 `#3e4550`/`#5c6572`/`#848f9c`, 본화이트 `#e6e8ec`, 애쉬 그레이 `#98a0ac`, 포인트 딥 크림슨 `#8c2626`/`#b03a3a`(닫기 왁스 인장 `#7a1e1e`, 활성 탭 딥 크림슨 밑줄), 마나 블루 `#345d85`, 등급 배지는 저채도 톤.
+- 새 재질 텍스처 `assets/ui/cold_stone.jpg` · `cold_slate.jpg` · `cold_leather.jpg`(기존 석판·양피지·가죽을 탈색·냉색조로 재조정)와 콜드 강철 9-패치 일러스트 액자 `assets/ui/illust_frame_ash.png`를 추가했다. 지도 탭 양피지 지도도 `saturate(0.3)` 등으로 절제했다.
+- 6개 모달 탭(상태 · 장비/인벤토리 · 퀘스트/일지 · 지도 · 도감/일지 · 설정), 타이틀·인물 생성·서막, 상점/여관/대장간 선택지, 토스트, 스크롤바까지 동일 팔레트.
+
+**3단 폰트**
+- **제목 · 섹션 소제목 · 모달 상단 탭 · 카드명** = 한겨레결체 `Hankc`(단일 굵기 400, `jsDelivr korean-webfonts`), 폴백 `'Hankc', 'MaruBuri', 'Nanum Myeongjo', 'Batang', Georgia, serif`.
+- **서사 대사 · 이야기 본문 · 전투 로그** = `MaruBuri` 400/600/700(`hangeul.pstatic.net` woff2 @font-face).
+- **UI 버튼 · 라벨 · 스탯 · 수치 · 아이템 설명** = `Pretendard Variable`(jsDelivr 동적 서브셋 `<link>`).
+- `Cinzel`·`Gowun Batang`·`Noto Serif KR` Google Fonts `<link>`를 제거하고 `body * { font-family: var(--font-ui) !important; }` 아래 제목/서사만 각각 `--font-heading`/`--font-title`로 지정했다.
+
+**숫자키 선택 (`game.js`)**
+- 키보드 핸들러를 하나로 통합: 전투 중 `1`~`4`는 활성 전투 선택지(공격·방어·스킬·도망, 스킬 목록/뒤로 포함), 비전투(필드·마을·사건·상점)는 `1`~`9`는 보이는 순서의 활성 선택지. `event.repeat`·`ctrl/meta/alt`·`input/textarea/select/contentEditable`·모달 열림·`disabled` 버튼은 무시. 0.5.3에서 없앤 별도 숫자 토큰 격자는 되살리지 않았다(전투 선택지 오른쪽 숫자 힌트 배지만 유지).
+
+**검증·버전**
+- `V43_APP_VERSION = '0.5.11'`, `package.json` 0.5.11, `index.html` `style.css?v=50` · `game.js?v=52` (`COMBAT_ART_VER = '0.5.10'` 유지 — 일러스트 파일 불변).
+- `tools/check-static.js` 9)·10)·12) 갱신, 13) 0.5.11 확인 항목 추가(콜드 팔레트 토큰·웜톤 제거·3단 폰트·CK3 레이아웃·하단 독 좌우 순서·6타일·숫자키 가드·문서).
+- 실브라우저(Playwright Chromium 1920×945 · 1280×720 · 390×844): 콘솔 에러 0, `document.fonts`에서 `Hankc`(400) · `MaruBuri`(400) · `Pretendard Variable` 모두 `loaded`, 필드 숫자키 `2`→전투 진입·전투 `2`→방어 동작 확인.
+
 ## 0.5.10 — 전투 몬스터 일러스트 테두리 두께를 주인공과 동일하게 통일
 
 **배경**
