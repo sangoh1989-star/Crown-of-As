@@ -2328,6 +2328,12 @@ function syncCombatStage(force = false) {
   combatClassTimers.clear();
   stage.setAttribute('aria-label', built.ariaLabel);
   stage.innerHTML = built.html;
+  if (typeof ResizeObserver === 'function' && !stage._artResizeObserver) {
+    /* 0.5.6 — 전투 패널이 남은 세로 공간에 맞춰 커지고(스킬 목록·상태 칩 등으로 무대 높이가 변할 때)
+       이펙트·숫자 좌표(--art-* / --hero-*)를 실제 그림 영역에 맞춰 다시 잰다. */
+    stage._artResizeObserver = new ResizeObserver(() => updateCombatStageArtBox());
+    stage._artResizeObserver.observe(stage);
+  }
   const img = stage.querySelector('.combat-stage-art');
   if (img) {
     const fallback = () => stage.classList.add('is-fallback');
@@ -4018,7 +4024,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.5';
+const V43_APP_VERSION = '0.5.6';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

@@ -231,9 +231,31 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.5'") && pkg.version === '0.5.5')
-  ok('버전 0.5.5', `package.json ${pkg.version}`);
-else fail('버전 0.5.5 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.6'") && pkg.version === '0.5.6')
+  ok('버전 0.5.6', `package.json ${pkg.version}`);
+else fail('버전 0.5.6 미반영', `package.json ${pkg.version}`);
+
+console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
+const v056Keys = [
+  '.game-layout.combat-active .stage-grid {\n    grid-template-rows: minmax(0, 1fr) auto;',
+  '.game-layout.combat-active .frame-stack {\n    display: flex;',
+  '.game-layout.combat-active #combat-panel.combat-panel {\n    flex: 1 1 auto;',
+  'min-height: clamp(190px, 24vh, 300px);',
+  'min-height: clamp(96px, 16vh, 160px);',
+  'min-height: 58px;',
+  '@media (min-width: 900px) and (max-height: 760px)',
+  '@media (min-width: 900px) and (max-height: 660px)'
+];
+const missingV056 = v056Keys.filter(k => !css.includes(k));
+if (!missingV056.length)
+  ok('전투 패널 세로 확장(남은 공간 채움·일러스트 flex·선택지 확대·반응형 하한)');
+else fail('0.5.6 전투 화면 세로 확장 CSS 누락', missingV056.join(' | '));
+if (gameJs.includes('_artResizeObserver') && gameJs.includes('new ResizeObserver('))
+  ok('전투 무대 높이 변화 시 이펙트 좌표 재측정(ResizeObserver)');
+else fail('전투 무대 ResizeObserver 누락');
+const designDoc056 = ['### 0.5.6 — 전투 화면 세로 확장'];
+if (designDoc056.every(k => designDoc.includes(k))) ok('설계서 0.5.6 절');
+else fail('설계서 0.5.6 절 누락');
 
 if (notes.length) {
   console.log('\n참고:');
