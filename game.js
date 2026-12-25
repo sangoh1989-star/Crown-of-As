@@ -764,12 +764,36 @@ function resolveItem(ref) {
 function equippedItem(slot) {
   return resolveItem(game?.equipment?.[slot]);
 }
+/* 0.5.14 — 레벨 차이 명중 보정
+ * 명중률 = clamp(70 + 능력치 × 0.9 + 무기 명중 보정 − 적 회피 + 레벨 차이 보정, 55, 98)
+ * 레벨 차이 = 플레이어 레벨 − 적 레벨. 동레벨(0)이면 보정 0이라 기존 균형 그대로이고,
+ * 플레이어가 높을수록 레벨당 +3%(최대 +25%), 적이 높을수록 레벨당 −2%(최대 −20%). */
+const ACCURACY_MIN = 55,
+  ACCURACY_MAX = 98,
+  ACCURACY_LEVEL_BONUS_PER = 3,
+  ACCURACY_LEVEL_BONUS_CAP = 25,
+  ACCURACY_LEVEL_PENALTY_PER = 2,
+  ACCURACY_LEVEL_PENALTY_CAP = 20;
+function accuracyLevelBonus(diff) {
+  const d = Math.trunc(Number(diff) || 0);
+  if (d > 0) return Math.min(ACCURACY_LEVEL_BONUS_CAP, d * ACCURACY_LEVEL_BONUS_PER);
+  if (d < 0) return -Math.min(ACCURACY_LEVEL_PENALTY_CAP, -d * ACCURACY_LEVEL_PENALTY_PER);
+  return 0;
+}
+function accuracyLevelDiff(enemyLevel) {
+  return (
+    Math.max(1, Math.round(Number(game?.level) || 1)) - Math.max(1, Math.round(Number(enemyLevel) || 1))
+  );
+}
 function accuracyVs(enemyLevel, stat = 'agility') {
   const weapon = equippedItem('weapon') || {};
-  return Math.min(
-    95,
-    Math.max(5, 70 + totalStat(stat) * 0.9 + (weapon.accuracyBonus || 0) - evasionForLevel(enemyLevel))
-  );
+  const raw =
+    70 +
+    totalStat(stat) * 0.9 +
+    (weapon.accuracyBonus || 0) -
+    evasionForLevel(enemyLevel) +
+    accuracyLevelBonus(accuracyLevelDiff(enemyLevel));
+  return Math.min(ACCURACY_MAX, Math.max(ACCURACY_MIN, raw));
 }
 function equipmentBonuses() {
   return Object.values(game.equipment || {}).reduce(
@@ -804,9 +828,13 @@ function derivedStats() {
     attack: Math.max(1, Math.floor(stat('might') / 3) + (weapon.attack || 2) + (setBonus.attack || 0)),
     defense,
     magicAttack: Math.max(0, stat('intelligence') + Math.floor(weapon.magicPower || 0)),
+    /* 동레벨 기준 명중률 — 전투 중 실제 명중률은 accuracyVs(적 레벨)에 레벨 차이 보정이 더해진다. */
     accuracy: Math.min(
-      95,
-      Math.max(5, 70 + stat('agility') * 0.9 + (weapon.accuracyBonus || 0) - evasionForLevel(game.level))
+      ACCURACY_MAX,
+      Math.max(
+        ACCURACY_MIN,
+        70 + stat('agility') * 0.9 + (weapon.accuracyBonus || 0) - evasionForLevel(game.level)
+      )
     ),
     evasion: Math.min(
       75,
@@ -1740,9 +1768,7 @@ function addEndingChoice() {
 function attackPreview() {
   const derived = derivedStats();
   return {
-    accuracy: Math.round(
-      Math.min(95, accuracyVs(combat.level))
-    ),
+    accuracy: Math.round(accuracyVs(combat.level)),
     damage: Math.max(1, Math.floor(3.5 + derived.attack - (combat.defense || 0)))
   };
 }
@@ -2631,7 +2657,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div>`;
   const strip = $('#combat-strip');
   if (strip)
-    strip.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+    strip.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-player-stats" title="현재 능력치와 장비가 반영된 주인공의 공격력·방어력"><span class="cstat"><span class="cstat-label">공격력</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어력</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
   const repeatBtn = $('#repeat-action');
@@ -2705,7 +2731,7 @@ function openCombatSkills() {
         b = el('button', 'choice-button');
       b.dataset.spell = spell.id;
       b.disabled = noMp;
-      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(Math.min(95, accuracyVs(enemyLevel, 'intelligence')))}% · 기력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 기력 부족' : ''}</small></span>`;
+      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(accuracyVs(enemyLevel, 'intelligence'))}% · 기력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 기력 부족' : ''}</small></span>`;
       b.onclick = () => combatTurn('spell:' + spell.id);
       host.append(b);
     }
@@ -2757,6 +2783,10 @@ function renderCombatMeters() {
     };
   set('#combat-player-hp-text', `${combatHpHold ?? game.hp}/${game.maxHp}`);
   set('#combat-player-mp-text', `${game.mp}/${game.maxMp}`);
+  /* 0.5.14 — 주인공 공격력·방어력: 실제 전투 계산(피해·피해 감소)에 쓰는 derivedStats() 값을 그대로 표시한다. */
+  const heroNow = derivedStats();
+  set('#combat-player-atk', String(heroNow.attack));
+  set('#combat-player-def', String(heroNow.defense));
   set(
     '#combat-enemy-text',
     combat.pack
@@ -2918,10 +2948,13 @@ function combatTurn(action) {
     derived = derivedStats(),
     // 명중은 한 번만 판정한다. 표시되는 명중률이 곧 실제 확률이다.
     accuracy = weaponSkill
-      ? Math.min(95, weaponSkill.acc || 90)
+      ? Math.min(
+          ACCURACY_MAX,
+          Math.max(ACCURACY_MIN, (weaponSkill.acc || 90) + accuracyLevelBonus(accuracyLevelDiff(enemyLevel)))
+        )
       : spell
-        ? Math.min(95, accuracyVs(enemyLevel, 'intelligence'))
-        : Math.min(95, accuracyVs(enemyLevel)),
+        ? accuracyVs(enemyLevel, 'intelligence')
+        : accuracyVs(enemyLevel),
     hit = action !== 'defend' && Math.random() * 100 < accuracy;
   // 마지막으로 실제 실행된 전투 행동을 기억해 '이전 행동 다시' 버튼에 연결한다.
   lastCombatAction = action;
@@ -4080,7 +4113,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.13';
+const V43_APP_VERSION = '0.5.14';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
