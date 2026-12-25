@@ -232,8 +232,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.16'") && pkg.version === '0.5.17')
-  ok('버전 표기 0.5.16 → 0.5.17 갱신(README 버전 이력)', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.17'") && pkg.version === '0.5.17')
+  ok('버전 0.5.17', `package.json ${pkg.version}`);
+else fail('버전 0.5.17 미반영', `package.json ${pkg.version}`);
 if (pkg.version === '0.5.17' && /const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17(신규 33종 추가로 갱신)');
 else fail('전투 일러스트 캐시 버전을 0.5.17로 갱신하세요.', `package.json ${pkg.version}`);
 
