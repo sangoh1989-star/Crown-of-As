@@ -1750,8 +1750,9 @@ function attackPreview() {
  * 몬스터 유형별로 미리 생성한 중세 다크 판타지 일러스트를 보여준다.
  * 이미지는 ./assets/combat/ 의 상대 경로만 사용하므로 file:// 더블클릭과 GitHub Pages에서 그대로 동작한다. */
 const COMBAT_ART_DIR = './assets/combat/';
-const COMBAT_ART_VER = '0.5.4';
-/* 0.5.4 — 일러스트가 몬스터 단독 그림으로 바뀌어 브라우저 캐시를 우회한다. */
+const COMBAT_ART_VER = '0.5.10';
+/* 0.5.4 — 일러스트가 몬스터 단독 그림으로 바뀌어 브라우저 캐시를 우회한다.
+ * 0.5.10 — 81종 JPEG에서 양피지 테두리를 걷어 내고 다시 저장해 캐시를 갱신한다. */
 function combatArtUrl(file) {
   return `${COMBAT_ART_DIR}${file}?v=${COMBAT_ART_VER}`;
 }
@@ -3991,7 +3992,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.9';
+const V43_APP_VERSION = '0.5.10';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

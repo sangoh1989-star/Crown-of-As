@@ -190,8 +190,8 @@ else fail('서사·선택지 컬럼 확장 CSS 누락');
 if (css.includes('min-height: 220px;') && css.includes('min-height: 96px;'))
   ok('서사 창·서사 본문 세로 여유 확보(max-height 해제)');
 else fail('서사 창 세로 확장 CSS 누락');
-if (gameJs.includes("const COMBAT_ART_VER = '0.5.4'") && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
-  ok('전투 일러스트 캐시 버스팅(?v=0.5.4)');
+if (gameJs.includes("const COMBAT_ART_VER = '0.5.10'") && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
+  ok('전투 일러스트 캐시 버스팅(?v=0.5.10)');
 else fail('전투 일러스트 캐시 버스팅 누락');
 if (css.includes('"}') || css.includes("}, {")) fail('CSS 깨진 구문 의심', 'gap: 10px;" 형태');
 else ok('CSS 깨진 구문 없음');
@@ -231,9 +231,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.9'") && pkg.version === '0.5.9')
-  ok('버전 0.5.9', `package.json ${pkg.version}`);
-else fail('버전 0.5.9 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.10'") && pkg.version === '0.5.10')
+  ok('버전 0.5.10', `package.json ${pkg.version}`);
+else fail('버전 0.5.10 미반영', `package.json ${pkg.version}`);
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -373,13 +373,43 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['style.css?v=48', 'game.js?v=50', 'campaign.js?v=36', 'story-events.js?v=9', 'world-content.js?v=25'];
+const v059Cache = ['campaign.js?v=36', 'story-events.js?v=9', 'world-content.js?v=25']; /* style/game ?v= 는 0.5.10에서 49·51로 올림 */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
-if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(style 48 · game 50 · campaign 36 · story-events 9)', v059Cache.join(' · '));
+if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
 if (/## 0\.5\.9/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.9/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('CHANGELOG·README 0.5.9 항목');
 else fail('CHANGELOG·README 0.5.9 항목 누락');
+
+console.log('12) 0.5.10 몬스터 일러스트 테두리 두께 통일 확인');
+const v0510Css = css.slice(css.indexOf('0.5.10 —'));
+if (v0510Css.length > 0) ok('0.5.10 CSS 레이어 존재');
+else fail('0.5.10 CSS 레이어 누락');
+const v0510CssKeys = [
+  '.combat-stage-art {',
+  'border: 9px solid transparent;',
+  "border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch;",
+  'object-fit: contain;',
+  'object-position: center;'
+];
+const missingV0510Css = v0510CssKeys.filter(k => !v0510Css.includes(k));
+if (!missingV0510Css.length) ok('0.5.10 CSS(몬스터 일러스트 9px 9-패치 테두리 · 주인공과 동일)');
+else fail('0.5.10 CSS 누락', missingV0510Css.join(' | '));
+const heroFrameBlock = css.slice(css.indexOf('.combat-hero-art {'));
+const heroHasFrame = heroFrameBlock.includes('border: 9px solid transparent;') && heroFrameBlock.includes("border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch;");
+if (heroHasFrame && v0510Css.includes('border: 9px solid transparent;') && v0510Css.includes("border-image: url('assets/ui/illust_frame_parchment.png') 32 / 9px / 0 stretch;"))
+  ok('주인공·몬스터 테두리 동일 규격(9px 9-패치)');
+else fail('주인공·몬스터 테두리 규격 불일치');
+if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
+  ok('설계서·CHANGELOG·README 0.5.10 항목');
+else fail('0.5.10 문서 항목 누락');
+const v0510Cache = ['style.css?v=49', 'game.js?v=51'];
+const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
+if (!missingV0510Cache.length) ok('0.5.10 캐시 버스팅(style 49 · game 51)');
+else fail('0.5.10 캐시 버스팅 누락', missingV0510Cache.join(' | '));
+const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
+if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
+else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
 
 if (notes.length) {
   console.log('\n참고:');
