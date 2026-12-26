@@ -45,10 +45,36 @@
   function spawnableMonsterIds(level) {
     return Object.keys(W.monsters).filter(id => monsterSpawnAllowed(W.monsters[id], level));
   }
-  function pickFieldMonster(region, level) {
+  /* 0.5.17(#2188) — 지형별 생태 매칭.
+   * 필드의 지형 분류(terrainClass: water·marsh·forest·… 18종)를 받아, 그 지형에 서식하는(biomes) 몬스터를
+   * 82% 확률로 우선 추첨한다. 나머지 18%는 기존처럼 전체 풀에서 고르므로 가끔은 낯선 괴물도 나타난다.
+   * 지형 매칭 풀이 비어 있는 레벨(후반 드래곤 구간 등)은 기존 전체 풀 추첨으로 자연스럽게 넘어간다. */
+  const BIOME_FIELD_MATCH_CHANCE = 0.82;
+  function normalizeTerrainClass(terrain) {
+    if (!terrain) return '';
+    if (typeof terrain === 'object') {
+      const cls = terrainClassOf(terrain);
+      return W.BIOME_LABELS?.[cls] ? cls : '';
+    }
+    return W.BIOME_LABELS?.[terrain] ? terrain : '';
+  }
+  function monsterFitsBiome(monster, terrainClass) {
+    return Boolean(terrainClass && monster?.biomes?.includes(terrainClass));
+  }
+  function filterBiomeMonsters(ids, terrainClass) {
+    return (ids || []).filter(id => monsterFitsBiome(W.monsters[id], terrainClass));
+  }
+  function pickFieldMonster(region, level, terrainClass) {
     const pool = filterSpawnableMonsters(region?.monsters, level),
       list = pool.length ? pool : spawnableMonsterIds(level);
-    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+    if (!list.length) return null;
+    const cls = normalizeTerrainClass(terrainClass);
+    if (cls) {
+      const matched = filterBiomeMonsters(list, cls);
+      if (matched.length && Math.random() < BIOME_FIELD_MATCH_CHANCE)
+        return matched[Math.floor(Math.random() * matched.length)];
+    }
+    return list[Math.floor(Math.random() * list.length)];
   }
   const $ = s => document.querySelector(s),
     el = (tag, cls, text) => {
@@ -1928,7 +1954,7 @@
         monsterId:
           rumorMonster && monsterSpawnAllowed(rumorMonster, level)
             ? rumor.monsterId
-            : pickFieldMonster(o.region, level),
+            : pickFieldMonster(o.region, level, o.terrainClass || o),
         dungeonAvailable: Math.random() < 0.24,
         dungeonType: Math.random() < 0.5 ? 'cave' : 'crypt',
         dungeonVisited: false
@@ -1959,6 +1985,9 @@
       const localUndead = local.filter(id => W.monsters[id].category === '언데드형');
       if (localUndead.length >= 1) return localUndead;
     }
+    // 0.5.17(#2188) — 동굴 던전은 동굴·광산·지하에 사는 몬스터 위주로 나온다.
+    const caveDwellers = all.filter(id => ['cave', 'mine', 'underground'].some(b => monsterFitsBiome(W.monsters[id], b)));
+    if (caveDwellers.length >= 3) return caveDwellers;
     return all.length >= 5 ? all : local.length ? local : all;
   }
   function dungeonMonsterId(d, id) {
@@ -2344,7 +2373,7 @@
             render();
           } else {
             showField(field, '룬이 반응해 주변 괴물이 달려듭니다.');
-            const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c));
+            const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c), o.terrainClass || o);
             if (id) startCombat(id, DATA.monsters[id].name, 'field-rest');
           }
         });
@@ -2409,7 +2438,7 @@
         );
       button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 기력 5% 회복', () => {
         if (Math.random() < 0.4) {
-          const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c));
+          const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c), o.terrainClass || o);
           if (!id) {
             showField(field, '조용한 밤이 지나갔습니다. 생명력과 기력이 조금 회복되었습니다.');
             return;
@@ -3481,7 +3510,12 @@
     // 0.5.16(#2065) — 필드 이동 중 나무상자 발견 이벤트
     if (rollFieldChest(c)) {
       c.fieldChestCooldown = FIELD_CHEST_COOLDOWN;
-      showFieldChest(c, { level: chestLevel, fromName: prevField?.name || '필드', region: prevRegion });
+      showFieldChest(c, {
+        level: chestLevel,
+        fromName: prevField?.name || '필드',
+        region: prevRegion,
+        terrainClass: normalizeTerrainClass(prevField)
+      });
       return;
     }
     showFork();
@@ -3521,7 +3555,7 @@
   function fieldChestGold(level) {
     return Math.max(3, Math.round(4 + level * 1.5 + Math.random() * (3 + level * 0.5)));
   }
-  function showFieldChest(c, { level = 1, fromName = '필드', region = null } = {}) {
+  function showFieldChest(c, { level = 1, fromName = '필드', region = null, terrainClass = '' } = {}) {
     game.location = `${fromName} · 나무상자`;
     clear();
     $('#story-title').textContent = '길가의 나무상자';
@@ -3535,7 +3569,7 @@
       'system'
     );
     button('상자를 연다', '금화·잡화 획득 또는 몬스터의 기습 (열어 봐야 안다)', () =>
-      openFieldChest(c, { level, region })
+      openFieldChest(c, { level, region, terrainClass })
     );
     button('그냥 지나친다', '상자를 건드리지 않고 다음 길로 이동한다', () =>
       showFork('나무상자는 건드리지 않고 지나쳤습니다. 앞에 다음 길목이 나타납니다.')
@@ -3546,7 +3580,7 @@
     log(text);
     button('길을 이어간다', '다음 길목으로 이동한다', () => showFork(note || text));
   }
-  function openFieldChest(c, { level = 1, region = null } = {}) {
+  function openFieldChest(c, { level = 1, region = null, terrainClass = '' } = {}) {
     const outcome = fieldChestOutcome();
     if (outcome === 'gold') {
       const gold = fieldChestGold(level);
@@ -3581,8 +3615,8 @@
       showFieldChestResult(text);
       return;
     }
-    // 몬스터 기습 — 현재 지역 레벨에 맞는 몬스터가 상자에서 튀어나와 즉시 전투
-    const sourceId = pickFieldMonster(region, level) || pickFieldMonster(null, level);
+    // 몬스터 기습 — 현재 지역 레벨·지형에 맞는 몬스터가 상자에서 튀어나와 즉시 전투
+    const sourceId = pickFieldMonster(region, level, terrainClass) || pickFieldMonster(null, level, terrainClass);
     if (!sourceId) {
       const gold = fieldChestGold(level);
       game.gold += gold;
@@ -3677,6 +3711,16 @@
         );
       }
       combat.pack = members;
+      /* 0.5.17(#2201) — 무리 구성원 각자의 일러스트도 이 전투의 시작 시점에 확정해 둔다.
+       * 대표 일러스트(combat.lockedArtFile)는 0.5.17부터 전투 시작 때 첫 몬스터로 락된 값을 그대로 유지한다. */
+      for (const enemy of members)
+        enemy.artFile ||= combatArtFor(
+          enemy,
+          guessEnemyCategory(enemy),
+          monsterTierOf(enemy),
+          monsterGradeLabelOf(enemy)
+        );
+      combat.artFile = combat.lockedArtFile = members[0].artFile;
       combat.hp = members.reduce((sum, enemy) => sum + enemy.hp, 0);
       combat.maxHp = combat.hp;
       combat.attack = Math.ceil(members.reduce((sum, enemy) => sum + enemy.attack, 0) / members.length);
@@ -3941,6 +3985,10 @@
       monsterSpawnAllowed,
       filterSpawnableMonsters,
       pickFieldMonster,
+      BIOME_FIELD_MATCH_CHANCE,
+      normalizeTerrainClass,
+      monsterFitsBiome,
+      filterBiomeMonsters,
       GEAR_FAMILIES
     },
     // 자동 점검 도구용 읽기 전용 참조(게임 플레이에는 쓰지 않는다)

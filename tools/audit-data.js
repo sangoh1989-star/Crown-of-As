@@ -90,7 +90,7 @@ check(uniquePlaces === allPlaceNames.length, '필드 지명 서로 겹치지 않
 const allNames = new Set([...villageNames, ...regionNames, ...allPlaceNames]).size;
 check(allNames === villageTotal + 80 + placeTotal, '마을·지역·필드 지명 전체 고유', `${allNames}`);
 
-section('3) 몬스터 — 고정 로스터 59종 · 4티어 · 5단계 등급');
+section('3) 몬스터 — 고정 로스터 92종 · 4티어 · 5단계 등급');
 const bestiaryIds = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
 check(bestiaryIds.length === 320, '개체 320(bestiary-001~320)', String(bestiaryIds.length));
 check(
@@ -98,10 +98,13 @@ check(
   'bestiary-001~320 연속 id'
 );
 const rosterNames = W.MONSTER_ROSTER.map(r => r[0]);
-check(rosterNames.length === 59, '고정 몬스터 로스터 59종', String(rosterNames.length));
-check(new Set(rosterNames).size === 59, '로스터 이름 고유');
+check(rosterNames.length === 92, '고정 몬스터 로스터 92종(0.5.0 59종 + 0.5.17 신규 33종)', String(rosterNames.length));
+check(new Set(rosterNames).size === 92, '로스터 이름 고유', String(new Set(rosterNames).size));
+const tierRosterCounts = [1, 2, 3, 4].map(t => W.MONSTER_ROSTER.filter(r => r[1] === t).length);
+check(tierRosterCounts.join(',') === '21,22,25,24', '티어별 로스터 21·22·25·24종(#2177)', tierRosterCounts.join(' · '));
 const monsterNames = [...new Set(Object.values(W.monsters).map(m => m.name))];
-check(monsterNames.length === 59 && monsterNames.every(n => rosterNames.includes(n)), '320개체가 59종 고정 이름만 사용', String(monsterNames.length));
+check(monsterNames.length === 92 && monsterNames.every(n => rosterNames.includes(n)), '320개체가 92종 고정 이름만 사용', String(monsterNames.length));
+check(rosterNames.every(n => monsterNames.includes(n)), '로스터 92종 전원이 320개체에 최소 1번씩 등장');
 check(!monsterNames.some(n => W.MONSTER_EXCLUDED.some(e => !/\(\d+\)$/.test(e.name) && e.name === n)), '제외 몬스터가 등장하지 않음');
 check(monsterNames.includes('고대의 드래곤') && !monsterNames.includes('고대의 드레곤'), '고대의 드래곤 오타 교정');
 const grades5 = ['일반', '강화', '정예', '희귀', '보스'];
@@ -361,9 +364,9 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     rosterArt[name] = art;
     if (!artFiles.has(art)) missingArt.push(`${name}→${art}`);
   }
-  check(missingArt.length === 0, '로스터 59종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
-  check(artFiles.size === 81, '전투 일러스트 81종(0.5.0 45 + 0.5.1 추가 36)', String(artFiles.size));
-  check(new Set(Object.values(rosterArt)).size === 59, '로스터 59종 전부 1:1 전용 일러스트(공유 0)', String(new Set(Object.values(rosterArt)).size));
+  check(missingArt.length === 0, '로스터 92종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
+  check(artFiles.size === 114, '전투 일러스트 114종(0.5.0 45 + 0.5.1 추가 36 + 0.5.17 추가 33)', String(artFiles.size));
+  check(new Set(Object.values(rosterArt)).size === 92, '로스터 92종 전부 1:1 전용 일러스트(공유 0)', String(new Set(Object.values(rosterArt)).size));
   check(rosterArt['사나운 늑대'] === 'dire_wolf.jpg' && rosterArt['흉포한 들개'] === 'feral_dog.jpg' && rosterArt['사나운 하이에나'] === 'hyena.jpg', '늑대·들개·하이에나 → 각자 전용');
   check(rosterArt['야생 멧돼지'] === 'wild_boar.jpg' && rosterArt['사나운 박쥐'] === 'giant_bat.jpg', '멧돼지·박쥐 → 전용');
   check(rosterArt['광폭한 늑대인간'] === 'werewolf.jpg', '늑대인간 → werewolf.jpg');
@@ -378,6 +381,9 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   check(rosterArt['굶주린 좀비'] === 'zombie.jpg' && rosterArt['사악한 구울'] === 'ghoul.jpg' && rosterArt['피에 굶주린 구울 전사'] === 'ghoul_warrior.jpg' && ['흉포한 스켈레톤'].every(n => rosterArt[n] === 'undead.jpg') && rosterArt['피의 듀라한'] === 'dullahan.jpg' && rosterArt['피의 데스나이트'] === 'death_knight.jpg' && rosterArt['저주받은 미라'] === 'mummy.jpg' && rosterArt['피의 뱀파이어'] === 'vampire.jpg', '언데드 계열 세분화 매핑');
   check(rosterArt['저주받은 유령'] === 'ghost.jpg' && rosterArt['저주의 밴시'] === 'banshee.jpg' && rosterArt['광기의 리치'] === 'lich_wraith.jpg' && rosterArt['심연의 고대 리치'] === 'ancient_lich.jpg', '유령·밴시·리치 전용 구분');
   check(rosterArt['난폭한 오크'] === 'orc_brute.jpg' && rosterArt['흉포한 오크 전사'] === 'orc_warrior.jpg' && rosterArt['굶주린 고블린'] === 'hungry_goblin.jpg' && rosterArt['교활한 고블린 궁수'] === 'goblin_archer.jpg' && rosterArt['난폭한 코볼트'] === 'kobold.jpg' && rosterArt['광폭한 산적'] === 'bandit.jpg', '오크·고블린·코볼트·산적 전용 매핑');
+  check(rosterArt['늪지 익사자'] === 'drowned_ghoul.jpg' && rosterArt['집게발 갑각 괴수'] === 'swamp_crab.jpg' && rosterArt['떠돌이 용병단장'] === 'mercenary.jpg' && rosterArt['리자드맨 창병'] === 'lizardman.jpg' && rosterArt['큰입 강아귀'] === 'river_angler.jpg', '0.5.17 물가·늪 신규 몬스터 전용 매핑');
+  check(rosterArt['불룩한 늪 두꺼비'] === 'swamp_toad.jpg' && rosterArt['성난 모래 도마뱀'] === 'sand_lizard.jpg' && rosterArt['거대 거머리'] === 'giant_leech.jpg' && rosterArt['물가 물거미'] === 'water_spider.jpg' && rosterArt['굶주린 늪 악어'] === 'swamp_crocodile.jpg', '0.5.17 1티어 신규 5종 전용 매핑');
+  check(rosterArt['저주받은 가고일'] === 'cursed_gargoyle.jpg' && rosterArt['모래 골렘'] === 'sand_golem.jpg' && rosterArt['룬 수호자'] === 'rune_guardian.jpg' && rosterArt['서리 거인'] === 'frost_giant.jpg' && rosterArt['사막의 스핑크스'] === 'sphinx.jpg' && rosterArt['고목 나무정령'] === 'treant.jpg' && rosterArt['고대 숲의 나무 거인'] === 'forest_titan.jpg' && rosterArt['모래의 스콜피온 왕'] === 'scorpion_king.jpg', '0.5.17 구성체·거인·식물·스핑크스 신규 전용 매핑(넓은 규칙보다 먼저)');
   check(rosterArt['굶주린 트롤'] === 'troll.jpg' && rosterArt['흉포한 오우거'] === 'ogre.jpg' && rosterArt['광기의 사이클롭스'] === 'cyclops.jpg' && rosterArt['흉포한 미노타우로스'] === 'minotaur.jpg' && rosterArt['고대의 키메라'] === 'chimera.jpg' && rosterArt['잔혹한 히드라'] === 'hydra.jpg' && rosterArt['맹독의 맨티코어'] === 'manticore.jpg' && rosterArt['흉포한 와이번'] === 'wyvern_drake.jpg' && rosterArt['잔혹한 그리핀'] === 'griffin.jpg', '거인·미궁·키메라·그리핀 전용 매핑');
 
   // (b) 단일 회복제 2종(HP 25% / MP 25%), 상점 진열대·가격
@@ -750,8 +756,8 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
     rosterArt[name] = combatArtFor({ species: name, name, category: monster.category }, monster.category, monster.tier, monster.gradeLabel);
   }
   const rosterFiles = new Set(Object.values(rosterArt));
-  check(Object.keys(rosterArt).length === 59 && rosterFiles.size === 59, '로스터 59종 1:1 전용 일러스트 매칭 유지(공유 0)', String(rosterFiles.size));
-  check([...rosterFiles].every(f => artFiles.has(f)), '로스터 59종 매핑 파일 전부 디스크에 존재');
+  check(Object.keys(rosterArt).length === 92 && rosterFiles.size === 92, '로스터 92종 1:1 전용 일러스트 매칭 유지(공유 0)', String(rosterFiles.size));
+  check([...rosterFiles].every(f => artFiles.has(f)), '로스터 92종 매핑 파일 전부 디스크에 존재');
 
   // 이름 규칙·카테고리/티어 기본값·장면 설명·프리로드가 가리키는 파일이 전부 있고, 디스크 파일에는 장면 설명이 있다
   const ruleFiles = rules.map(([, f]) => (typeof f === 'string' ? f : null)).filter(Boolean);
@@ -760,16 +766,19 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
   const missingRefs = [...new Set([...ruleFiles, ...fallbackFiles, ...sceneFiles, ...preload])].filter(f => !artFiles.has(f));
   check(missingRefs.length === 0, '이름 규칙·카테고리/티어 기본값·장면 설명·프리로드의 깨진 참조 0건', missingRefs.slice(0, 5).join(', '));
   const noScene = [...artFiles].filter(f => !scenes[f]);
-  check(noScene.length === 0, '전투 일러스트 81종 전부 장면 설명(alt) 등록', noScene.slice(0, 5).join(', '));
+  check(noScene.length === 0, '전투 일러스트 114종 전부 장면 설명(alt) 등록', noScene.slice(0, 5).join(', '));
   const sceneNoFile = sceneFiles.filter(f => !artFiles.has(f));
   check(sceneNoFile.length === 0, '장면 설명에만 있고 파일이 없는 항목 0건', sceneNoFile.slice(0, 5).join(', '));
 
   // 프리로드: 12~16종 · 전부 로스터 전용 일러스트(구형 기본 그림 0) · 1티어 초반 16종 전부 포함
-  const tier1 = W.MONSTER_ROSTER.filter(r => r[1] === 1).map(r => rosterArt[r[0]]);
+  // 0.5.17 — 1티어는 21종으로 늘었지만 초기 프리로드는 핵심 16종만 유지한다(신규 1티어 5종과 2~4티어는 전투 화면이 열릴 때 지연 로드)
+  const tier1All = W.MONSTER_ROSTER.filter(r => r[1] === 1).map(r => rosterArt[r[0]]);
+  const tier1Core = tier1All.slice(0, 16);
   const preloadNotRoster = preload.filter(f => !rosterFiles.has(f));
   check(preload.length >= 12 && preload.length <= 16 && new Set(preload).size === preload.length, '초기 프리로드 12~16종(중복 0)', String(preload.length));
   check(preloadNotRoster.length === 0, '프리로드가 전부 로스터 전용 일러스트(구형 카테고리 그림 0)', preloadNotRoster.join(', '));
-  check(tier1.length === 16 && tier1.every(f => preload.includes(f)), '1티어 초반 몬스터 16종 전부 프리로드', `${tier1.filter(f => preload.includes(f)).length}/${tier1.length}`);
+  check(tier1Core.length === 16 && tier1Core.every(f => preload.includes(f)), '1티어 핵심 16종 전부 프리로드(신규 1티어 5종·2~4티어는 지연 로드)', `${tier1Core.filter(f => preload.includes(f)).length}/${tier1Core.length}`);
+  check(tier1All.length === 21 && preload.every(f => tier1Core.includes(f)), '0.5.17 1티어 21종 중 핵심 16종만 프리로드(첫 로딩 무거워지지 않음)', `${preload.length}/${tier1All.length}`);
 }
 
 section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬롯 · ~무리 · 등급 능력치/드랍');
@@ -911,6 +920,103 @@ section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬
   );
   const capped = gradeOrder.map(g => G.monsterDropChance({ gradeLabel: g, isDungeon: true, isRare: true, trackBonus: true, scale: 2 }, 'equip'));
   check(Math.max(...capped) <= 0.28 + 1e-9, '보정이 겹쳐도 장비 드랍 확률은 상한(28%) 이내', capped.map(v => Math.round(v * 100) + '%').join(', '));
+}
+
+
+section('20) 0.5.17 — 지형별 몬스터 생태(#2188) · 지형×티어 커버리지 · 전투 일러스트 고정(#2201)');
+{
+  const TERRAINS = ['water', 'marsh', 'forest', 'plain', 'hill', 'mountain', 'ravine', 'road', 'ruin', 'desert', 'rock', 'snow', 'volcano', 'cave', 'mine', 'underground', 'crypt', 'graveyard'];
+  const biomeKeys = W.BIOME_KEYS || [];
+  check(JSON.stringify(biomeKeys) === JSON.stringify(TERRAINS) && Object.keys(W.BIOME_LABELS || {}).length === 18, '지형 생태 라벨 18종(물가·늪지·숲·평원…왕릉·공동묘지)', `${biomeKeys.length}종`);
+  const badBiomeRows = W.MONSTER_ROSTER.filter(r => !Array.isArray(r[5]) || !r[5].length || r[5].some(b => !TERRAINS.includes(b)));
+  check(badBiomeRows.length === 0, '로스터 92종 전부 서식 지형(biomes) 보유 · 유효 지형만 사용', badBiomeRows.slice(0, 3).map(r => r[0]).join(', '));
+  const badBiomeMonsters = Object.entries(W.monsters).filter(([id, m]) => id.startsWith('bestiary-') && (!Array.isArray(m.biomes) || !m.biomes.length));
+  check(badBiomeMonsters.length === 0, '320개체 전부 biomes 보유', String(badBiomeMonsters.length));
+  const dupBiomeRows = W.MONSTER_ROSTER.filter(r => new Set(r[5]).size !== r[5].length);
+  check(dupBiomeRows.length === 0, '한 몬스터의 biomes 중복 없음', dupBiomeRows.slice(0, 3).map(r => r[0]).join(', '));
+
+  // 지형×티어: 18지형 × 4티어 모든 칸에 그 티어 몬스터가 최소 1종 서식
+  const emptyCells = [];
+  for (const t of [1, 2, 3, 4])
+    for (const b of TERRAINS)
+      if (!W.MONSTER_ROSTER.some(r => r[1] === t && r[5].includes(b))) emptyCells.push(`T${t}:${b}`);
+  check(emptyCells.length === 0, '지형×티어 72칸 전부 매칭 몬스터 ≥1종(빈 지형 풀 0건)', emptyCells.join(', '));
+
+  // 지형별 서식 종 수(티어별)
+  const table = {};
+  for (const b of TERRAINS) table[b] = [1, 2, 3, 4].map(t => W.MONSTER_ROSTER.filter(r => r[1] === t && r[5].includes(b)).length);
+  console.log('  · 지형별 서식 종 수(T1/T2/T3/T4) ' + TERRAINS.map(b => `${W.BIOME_LABELS[b]} ${table[b].join('/')}`).join(' · '));
+
+  // 레벨별 실제 스폰 풀(레벨 ±1·티어 상한·드래곤 Lv19+)에서 지형 매칭 풀이 비어 있지 않은 레벨 수
+  const spawnableByLevel = h.run(`(() => {
+    const out = {};
+    for (let L = 1; L <= 30; L++) {
+      const ids = Object.keys(window.CROWN_WORLD.monsters).filter(id => id.startsWith('bestiary-'));
+      out[L] = ids.filter(id => window.CROWN_CAMPAIGN.api.monsterSpawnAllowed(window.CROWN_WORLD.monsters[id], L));
+    }
+    return out;
+  })()`);
+  const missingByLevel = {}, coveredLevels = [];
+  for (let L = 1; L <= 30; L++) {
+    const miss = TERRAINS.filter(b => !spawnableByLevel[L].some(id => (W.monsters[id].biomes || []).includes(b)));
+    if (miss.length) missingByLevel[L] = miss;
+    else coveredLevels.push(L);
+  }
+  const lowLevelMiss = Object.keys(missingByLevel).filter(L => Number(L) <= 18);
+  check(Number(lowLevelMiss[0] || 99) > 18 || (lowLevelMiss.length === 1 && lowLevelMiss[0] === '18'), 'Lv1~17 전 지형 매칭 풀 존재(Lv18은 snow만 빠짐 · Lv19+ 드래곤 구간은 전체 풀 fallback)', JSON.stringify(missingByLevel).slice(0, 160));
+  console.log('  · 지형 매칭 풀이 18지형 전부 찬 레벨: ' + coveredLevels.length + '/30 (' + coveredLevels.join(',') + ')');
+  check(coveredLevels.length >= 17, '지형 매칭 풀이 18지형 전부 찬 레벨 17개 이상(Lv1~17)', `${coveredLevels.length}/30`);
+
+  // pickFieldMonster가 지형 인자를 받아 해당 지형 몬스터를 우선 추첨하는지(시드 고정 통계)
+  const pickStats = h.run(`(() => {
+    const api = window.CROWN_CAMPAIGN.api;
+    let seed = 123456789;
+    const orig = Math.random;
+    Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const res = {};
+    for (const terrain of ['water', 'marsh', 'forest', 'desert', 'snow', 'volcano', 'cave', 'crypt', 'graveyard']) {
+      for (const L of [2, 6, 10, 14]) {
+        let hit = 0, total = 200;
+        for (let i = 0; i < total; i++) {
+          const id = api.pickFieldMonster(null, L, terrain);
+          if (id && (window.CROWN_WORLD.monsters[id].biomes || []).includes(terrain)) hit++;
+        }
+        res[terrain + '@' + L] = hit / total;
+      }
+    }
+    Math.random = orig;
+    return res;
+  })()`);
+  const lowHits = Object.entries(pickStats).filter(([, v]) => v < 0.7);
+  check(lowHits.length === 0, 'pickFieldMonster 지형 우선 추첨 82% 목표 달성(표본 36조합 모두 ≥70%)', lowHits.slice(0, 4).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}%`).join(', '));
+  const avgHit = Object.values(pickStats).reduce((a, b) => a + b, 0) / Object.keys(pickStats).length;
+  console.log(`  · 지형 우선 추첨 실측 평균 ${(avgHit * 100).toFixed(1)}% (물가·늪·숲·사막·설산·화산·동굴·왕릉·공동묘지 × Lv2/6/10/14, 200회씩)`);
+  check(Math.abs(avgHit - 0.82) < 0.06, '지형 우선 추첨 실측 평균 ≈ 82%', `${(avgHit * 100).toFixed(1)}%`);
+  check(W.BIOME_LABELS.water === '물가·강가' && W.BIOME_LABELS.marsh === '늪지·습지' && W.MONSTERS_BY_BIOME.water.includes('늪지 익사자') && W.MONSTERS_BY_BIOME.marsh.includes('불룩한 늪 두꺼비') && W.MONSTERS_BY_BIOME.desert.includes('성난 모래 도마뱀') && W.MONSTERS_BY_BIOME.snow.includes('서리 거인') && W.MONSTERS_BY_BIOME.volcano.includes('용암 골렘'), '대표 지형 생태 매칭(늪 두꺼비·익사자·모래 도마뱀·서리 거인·용암 골렘)');
+
+  // #2201 전투 중 일러스트 고정 — 시작 시 락 + 서명에 hp 생존 여부 없음
+  const signatureSrc = h.run('combatStageSignature.toString()');
+  check(/combatStageSignature/.test(signatureSrc) && !/hp \?\? 1\) > 0/.test(signatureSrc), '#2201 combatStageSignature에서 생존 여부(hp>0) 제거(처치 순간 DOM 재생성 깜빡임 방지)');
+  const lockSrc = h.run('startCombatImpl.toString()');
+  check(/combat\.lockedArtFile = combatArtFor/.test(lockSrc) && /enemy\?\.artFile \|\| enemy\?\.lockedArtFile/.test(h.run('enemyStageProfile.toString()')), '#2201 전투 시작 시 lockedArtFile·개체 artFile 확정 + enemyStageProfile이 락된 그림 우선');
+  check(/combat\?\.pack\?\.length \? combat\.pack\[0\]/.test(h.run('buildCombatStage.toString()')), '#2201 무리 전투 대표 일러스트 = 전투 시작 개체(combat.pack[0]) 고정');
+  const hc = loadGame();
+  const Gc = hc.exports, Wc = hc.window.CROWN_WORLD;
+  const g = Gc.referenceGame(6);
+  g.campaign = { completed: {}, visitedFields: 0, completedFieldKeys: [], visitedTowns: [], currentTown: Wc.villages[0], lastTown: Wc.villages[0], kingdom: Wc.villages[0].kingdom, kingdomIndex: 0, townIndex: 0, fieldStep: 0, fieldTarget: 10, townEncounters: {}, townContacts: {}, recentFieldEvents: [] };
+  g.node = 'town'; g.startedJourney = true; g.level = 6;
+  Gc.setGame(g); Gc.syncEquipmentVitals(); g.hp = g.maxHp; g.mp = g.maxMp;
+  Gc.startCombat('bestiary-050', '락 점검', 'smoke-after');
+  const combatObj = hc.run('combat');
+  const firstArt = combatObj.artFile, firstLock = combatObj.lockedArtFile;
+  check(Boolean(firstArt) && firstArt === firstLock, '#2201 startCombat 직후 combat.artFile === combat.lockedArtFile', `${firstArt}`);
+  const stage1 = hc.document.querySelector('#combat-stage');
+  const sigBefore = stage1.dataset.sig, artBefore = stage1.dataset.art, fileBefore = hc.run('buildCombatStage(combat.pack && combat.pack.length ? combat.pack : [combat]).file');
+  combatObj.hp = 0; // 처치 순간을 흉내
+  hc.run('syncCombatStage()');
+  const stage2 = hc.document.querySelector('#combat-stage');
+  check(stage2.dataset.sig === sigBefore && stage2.dataset.art === artBefore && hc.run('buildCombatStage(combat.pack && combat.pack.length ? combat.pack : [combat]).file') === fileBefore, '#2201 hp<=0이 되어도 무대 서명·대표 일러스트 불변(재렌더 없음)');
+  check(/combat-stage-art/.test(stage2.innerHTML) && hc.run('buildCombatStage(combat.pack && combat.pack.length ? combat.pack : [combat]).file') === firstLock, '#2201 처치 순간에도 고정된 일러스트 파일 유지', `${firstLock}`);
 }
 
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);

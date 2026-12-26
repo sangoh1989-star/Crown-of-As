@@ -191,8 +191,8 @@ else fail('서사·선택지 컬럼 확장 CSS 누락');
 if (css.includes('min-height: 220px;') && css.includes('min-height: 96px;'))
   ok('서사 창·서사 본문 세로 여유 확보(max-height 해제)');
 else fail('서사 창 세로 확장 CSS 누락');
-if (gameJs.includes("const COMBAT_ART_VER = '0.5.10'") && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
-  ok('전투 일러스트 캐시 버스팅(?v=0.5.10)');
+if (/const COMBAT_ART_VER = '0\.5\.(10|17)'/.test(gameJs) && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
+  ok('전투 일러스트 캐시 버스팅(combatArtUrl ?v=)');
 else fail('전투 일러스트 캐시 버스팅 누락');
 if (css.includes('"}') || css.includes("}, {")) fail('CSS 깨진 구문 의심', 'gap: 10px;" 형태');
 else ok('CSS 깨진 구문 없음');
@@ -232,11 +232,11 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.16'") && pkg.version === '0.5.16')
-  ok('버전 0.5.16', `package.json ${pkg.version}`);
-else fail('버전 0.5.16 미반영', `package.json ${pkg.version}`);
-if (pkg.version === '0.5.16' && /const COMBAT_ART_VER = '0\.5\.10'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시는 0.5.10 유지(그림 파일 불변 — 주인공 일러스트는 0.5.16 갱신)');
-else notes.push('전투 일러스트 캐시 버전을 확인하세요.');
+if (gameJs.includes("const V43_APP_VERSION = '0.5.17'") && pkg.version === '0.5.17')
+  ok('버전 0.5.17', `package.json ${pkg.version}`);
+else fail('버전 0.5.17 미반영', `package.json ${pkg.version}`);
+if (pkg.version === '0.5.17' && /const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17(신규 33종 추가로 갱신)');
+else fail('전투 일러스트 캐시 버전을 0.5.17로 갱신하세요.', `package.json ${pkg.version}`);
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -379,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=37', 'story-events.js?v=10', 'world-content.js?v=26']; /* 0.5.16에서 campaign 37 · story-events 10 · world-content 26으로 올림 */
+const v059Cache = ['campaign.js?v=38', 'story-events.js?v=10', 'world-content.js?v=27']; /* 0.5.17에서 campaign 38 · world-content 27로 올림 */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -409,12 +409,12 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=55', 'game.js?v=58'];
+const v0510Cache = ['style.css?v=55', 'game.js?v=59'];
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
-if (combatJpgs.length === 81) ok('몬스터 일러스트 81종', `${combatJpgs.length}장`);
+if (combatJpgs.length === 114) ok('몬스터 일러스트 114종(0.5.1 81 + 0.5.17 신규 33)', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
 
 console.log('13) 0.5.11 CK3형 3단 레이아웃 · 콜드 애쉬 팔레트 · 3단 폰트 · 숫자키 확인');
@@ -778,6 +778,75 @@ const doc516Text = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 const missingDoc516Keys = doc516Keys.filter(k => !doc516Text.includes(k));
 if (!missingDoc516Keys.length) ok('CHANGELOG 0.5.16에 요청 번호(#2065·#2077·#2088·#2099·#2110·#2121·#2132·#2152) 모두 기재');
 else fail('CHANGELOG 0.5.16 요청 번호 누락', missingDoc516Keys.join(', '));
+
+
+console.log('19) 0.5.17 티어별 몬스터 확장(#2177) · 지형별 생태 매칭(#2188) · 전투 일러스트 고정(#2201)');
+const v0517Keys = {
+  roster: [
+    "const MONSTER_ROSTER = [",
+    "['불룩한 늪 두꺼비', 1, '일반', 1, '동물형', ['marsh', 'water', 'forest']]",
+    "['늪지 익사자', 2, '강화', 5, '언데드형', ['marsh', 'water']]",
+    "['리자드맨 창병', 2, '강화', 6, '용족', ['marsh', 'water', 'cave']]",
+    "['거대 사막 지네', 2, '정예', 7, '동물형', ['desert', 'rock', 'cave']]",
+    "['설산 예티', 2, '정예', 8, '거인형', ['snow', 'mountain']]",
+    "['사막의 스핑크스', 3, '희귀', 12, '용족', ['desert', 'ruin']]",
+    "['고대 숲의 나무 거인', 4, '희귀', 16, '식물형', ['forest', 'marsh', 'water', 'ravine']]",
+    "const BIOME_LABELS = {",
+    "const BIOME_KEYS = Object.keys(BIOME_LABELS);",
+    "const BIOME_BY_MONSTER = Object.fromEntries",
+    "const MONSTERS_BY_BIOME = Object.fromEntries",
+    "biomes: sp.biomes,",
+    "pickNear = () => {",
+    "nearSet = new Set(near),"
+  ],
+  camp: [
+    "const BIOME_FIELD_MATCH_CHANCE = 0.82;",
+    "function normalizeTerrainClass(terrain) {",
+    "function monsterFitsBiome(monster, terrainClass) {",
+    "function filterBiomeMonsters(ids, terrainClass) {",
+    "function pickFieldMonster(region, level, terrainClass) {",
+    "pickFieldMonster(o.region, level, o.terrainClass || o),",
+    "pickFieldMonster(o.region, o.region.level || fieldLevel(c), o.terrainClass || o);",
+    "pickFieldMonster(region, level, terrainClass) || pickFieldMonster(null, level, terrainClass);",
+    "terrainClass: normalizeTerrainClass(prevField)",
+    "const caveDwellers = all.filter(id => ['cave', 'mine', 'underground'].some(b => monsterFitsBiome(W.monsters[id], b)));",
+    "enemy.artFile ||= combatArtFor("
+  ],
+  game: [
+    "const COMBAT_ART_VER = '0.5.17';",
+    "artFile = enemy?.artFile || enemy?.lockedArtFile || combatArtFor(enemy, category, tier, gradeLabel);",
+    "combat.artFile = combat.lockedArtFile = combatArtFor(",
+    "main = combat?.pack?.length ? combat.pack[0] : enemies[0] || combat,",
+    "const all = combat.pack?.length ? combat.pack : [combat],\n    enemies = all,\n    sig = combatStageSignature(all);",
+    "// 0.5.17 — 신규 33종 전용 일러스트",
+    "[/불룩한 늪 두꺼비/, 'swamp_toad.jpg'],",
+    "[/늪지 익사자/, 'drowned_ghoul.jpg'],",
+    "[/저주받은 가고일/, 'cursed_gargoyle.jpg'],",
+    "[/사막의 스핑크스/, 'sphinx.jpg'],",
+    "[/모래의 스콜피온 왕/, 'scorpion_king.jpg'],",
+    "'swamp_toad.jpg': '안개 낀 늪 물가에서",
+    "'scorpion_king.jpg': '황혼의 바위 사막 절벽에 군림하는"
+  ]
+};
+const v0517Src = { roster: worldContentJs, camp: campaignJs, game: gameJs };
+const missingV0517 = [];
+for (const [group, keys] of Object.entries(v0517Keys)) for (const k of keys) if (!v0517Src[group].includes(k)) missingV0517.push(`${group}: ${k.slice(0, 56)}`);
+if (!missingV0517.length) ok('0.5.17 로직·문구 키 전부 존재(92종 로스터·biomes·지형 가중 pickFieldMonster·동굴 생태·lockedArtFile·무리 대표 고정·신규 33종 일러스트 매핑)');
+else fail('0.5.17 로직/문구 누락', missingV0517.join(' | '));
+if (!/\(enemy\.hp \?\? 1\) > 0 \? 1 : 0/.test(gameJs)) ok('#2201 combatStageSignature에서 생존 여부(hp>0) 제거');
+else fail('#2201 서명에 생존 여부(hp>0) 잔존');
+const v0517SrcDoc = [
+  [/## 0\.5\.17/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.17/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.17 —/, '설계서.md', designDoc]
+];
+const missingDocs517 = v0517SrcDoc.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs517.length) ok('CHANGELOG·README·설계서 0.5.17 항목');
+else fail('0.5.17 문서 항목 누락', missingDocs517.join(', '));
+const doc517Text = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const missingDoc517Keys = ['#2177', '#2188', '#2201'].filter(k => !doc517Text.includes(k));
+if (!missingDoc517Keys.length) ok('CHANGELOG 0.5.17에 요청 번호(#2177·#2188·#2201) 모두 기재');
+else fail('CHANGELOG 0.5.17 요청 번호 누락', missingDoc517Keys.join(', '));
 
 if (notes.length) {
   console.log('\n참고:');
