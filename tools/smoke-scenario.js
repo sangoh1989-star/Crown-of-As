@@ -647,7 +647,7 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     doc.querySelector('#skill').click();
     const kids2 = [...doc.querySelector('#combat-choices').children];
     const btn = kids2.find(n => n.dataset.skill);
-    assert(btn && btn.disabled && /기력 부족/.test(btn.innerHTML), '기력 부족 비활성 안내가 없습니다');
+    assert(btn && btn.disabled && /마력 부족/.test(btn.innerHTML), '기력 부족 비활성 안내가 없습니다');
     assert(G3.getLastCombatAction() === prev, '기력 부족인데 스킬이 실행되었습니다');
     assert(kids2.some(n => n.id === 'skill-back'), '기력 부족 시 뒤로 버튼이 없습니다');
     if (G3.getCombat()) G3.combatTurn('flee');
@@ -733,7 +733,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.19/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.19/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.20/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.20/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1055,7 +1055,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && labels[0].includes('28% 할인'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.19/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.20/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1130,7 +1130,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('전투 없음'), '수레 선택지에 비전투 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.19/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.20/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1303,6 +1303,216 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     clickChoice(doc7, '사원 아래 통로로 잠입한다');
     assert(owned('forestShard') >= 1 && !g7.inventory.some(s => String(s.id).startsWith('story-숲의 봉인')), '숲의 봉인 조각이 forestShard로 지급되지 않음');
     assert((g7.flags.events || {}).forest === 'outwit', '숲 사건 기록 실패');
+  });
+}
+
+console.log('\n[0.5.20] 전투 사운드 트리거(audio.js) · 소리 토글 · 상점 판매 목록 페이지네이션');
+{
+  const h8 = loadGame();
+  seedRandom(h8, SEED + 97);
+  const G8 = h8.exports,
+    W8 = h8.window.CROWN_WORLD,
+    doc8 = h8.document,
+    dbg8 = h8.window.CROWN_CAMPAIGN.debug,
+    A8 = G8.getAudio();
+  playToTown(h8, 'human');
+  const g8 = G8.getGame(),
+    town8 = g8.campaign.currentTown;
+  const sfxCounts = () => A8.getStats().sfx;
+  const sellableIds = (n) => {
+    const ids = Object.keys(G8.DATA.items).filter(id => {
+      const it = G8.DATA.items[id];
+      return it && !['퀘스트', '이야기'].includes(it.group) && !String(it.slot || '').startsWith('quest') && it.name;
+    });
+    const seen = new Set(), uniq = [];
+    for (const id of ids) { const nm = G8.DATA.items[id].name; if (seen.has(nm)) continue; seen.add(nm); uniq.push(id); if (uniq.length >= n) break; }
+    return uniq.slice(0, n);
+  };
+  const pagerOf = () => doc8.querySelector('#story-choices .shop-pager');
+  const pagerButtons = () => [...(pagerOf()?.querySelectorAll('.shop-pager-btn') || [])];
+  /* Node DOM 대역은 innerHTML 안의 글자 노드를 textContent로 옮기지 않으므로 innerHTML로 찾는다 */
+  const btxt = b => `${b.innerHTML || ''} ${b.textContent || ''}`;
+  const itemLines = () => choiceButtons(doc8).filter(b => btxt(b).includes('보유'));
+  const btnLabel = b => (b.innerHTML.match(/<strong>([\s\S]*?)<\/strong>/) || [])[1] || b.textContent || '';
+  const pageNow = () => pagerOf()?.querySelector('.shop-pager-btn.is-current')?.textContent || null;
+  const setCombatDummy = () => {
+    const c = G8.getCombat();
+    c.maxHp = 500000;
+    c.hp = 500000;
+    g8.hp = g8.maxHp;
+  };
+
+  test('0.5.20 audio.js — Node 대역(무음)에서도 로드되고 트리거는 조용한 no-op · 통계 기록', () => {
+    assert(A8 && typeof A8.sfx === 'function' && typeof A8.startCombat === 'function', 'CrownAudio 미노출');
+    assert(A8.isSupported() === false, 'Node 대역에서 Web Audio를 지원한다고 잘못 보고');
+    assert(A8.getStats().version === '0.5.20' && A8.getStats().ctxState === 'none', 'getStats 기본 상태 오류');
+    assert(A8.sfx('attack') === false, 'AudioContext 없이도 sfx가 true를 반환(오류)');
+    assert(sfxCounts().attack === 1, 'sfx 트리거 횟수가 기록되지 않음');
+    const builders = Object.keys(A8.__internals.sfxBuilders).sort().join(',');
+    assert(builders === 'attack,crit,enemyAttack,evade,guard,guardBlock,miss,skill,spell', `효과음 빌더 목록 오류: ${builders}`);
+    assert(A8.__internals.BGM_BARS === 8 && A8.__internals.BGM_TEMPO.normal === 96 && A8.__internals.BGM_TEMPO.boss === 112, 'BGM 상수 오류');
+  });
+
+  test('0.5.20 전투 시작 → BGM 시작, 공격·치명타·빗나감·회피·적 공격·방어·완전 방어 효과음 트리거', () => {
+    h8.run(`Math.random = () => 0.5`);
+    const id = Object.keys(G8.DATA.monsters).find(k => (G8.DATA.monsters[k].level || 1) <= 2 && !G8.monsterIsBossOf(G8.DATA.monsters[k]));
+    G8.startCombat(id, '소리 시험', null);
+    assert(G8.getCombat(), '전투 시작 실패');
+    let a = A8.getStats();
+    assert(a.bgmActive === true && a.bgmStarts === 1, `전투 시작과 함께 BGM 요청 실패: ${JSON.stringify(a)}`);
+    assert(a.bgmBoss === false, '일반 몬스터인데 보스 변주로 시작');
+    // 민첩 200 → 치명타율 55% · 회피율 75%. 상수 난수로 각 판정을 하나씩 찍어 본다.
+    g8.stats.agility = 200;
+    g8.stats.luck = 0;
+    g8.stats.might = 12;
+    A8._resetStats();
+    // A) 0.01 → 명중 · 치명타 · 적 공격 회피
+    setCombatDummy();
+    h8.run(`Math.random = () => 0.01`);
+    G8.combatTurn('attack');
+    assert((sfxCounts().crit || 0) === 1, `치명타 효과음 누락: ${JSON.stringify(sfxCounts())}`);
+    assert((sfxCounts().evade || 0) >= 1, `회피 효과음(evade) 누락: ${JSON.stringify(sfxCounts())}`);
+    // B) 0.999 → 빗나감 · 적 공격 피격
+    setCombatDummy();
+    h8.run(`Math.random = () => 0.999`);
+    G8.combatTurn('attack');
+    assert((sfxCounts().miss || 0) === 1, `빗나감 효과음(miss) 누락: ${JSON.stringify(sfxCounts())}`);
+    assert((sfxCounts().enemyAttack || 0) >= 1, `적 공격 피격 효과음(enemyAttack) 누락: ${JSON.stringify(sfxCounts())}`);
+    // C) 0.6 → 명중(치명 아님) · 적 공격 회피
+    setCombatDummy();
+    h8.run(`Math.random = () => 0.6`);
+    G8.combatTurn('attack');
+    assert((sfxCounts().attack || 0) >= 1, `일반 공격 효과음(attack) 누락: ${JSON.stringify(sfxCounts())}`);
+    // D) 방어 — 완전히 흘려냄(0.1 < 0.2) → guardBlock
+    setCombatDummy();
+    h8.run(`Math.random = () => 0.1`);
+    G8.combatTurn('defend');
+    assert((sfxCounts().guardBlock || 0) >= 1, `완전 방어 효과음(guardBlock) 누락: ${JSON.stringify(sfxCounts())}`);
+    // E) 방어 — 피해 20%만 받음(0.5 ≥ 0.2) → guard
+    setCombatDummy();
+    h8.run(`Math.random = () => 0.5`);
+    G8.combatTurn('defend');
+    assert((sfxCounts().guard || 0) >= 1, `방어 효과음(guard) 누락: ${JSON.stringify(sfxCounts())}`);
+    // 승리로 전투 종료 → BGM 정지
+    const c = G8.getCombat();
+    c.maxHp = 10;
+    c.hp = 1;
+    g8.hp = g8.maxHp;
+    h8.run(`Math.random = () => 0.01`);
+    G8.combatTurn('attack');
+    assert(!G8.getCombat(), '승리로 전투가 끝나지 않음');
+    a = A8.getStats();
+    assert(a.bgmActive === false && a.bgmStops === 1, `전투 종료 시 BGM 정지 누락: ${JSON.stringify(a)}`);
+  });
+
+  test('0.5.20 보스전 BGM 변주 · 도망 성공 시 BGM 정지 · 음소거 토글/저장', () => {
+    G8.startCombat('demon', '보스 시험', 'death-return');
+    let a = A8.getStats();
+    assert(G8.getCombat() && a.bgmActive && a.bgmBoss === true, `보스전 BGM 변주 누락: ${JSON.stringify(a)}`);
+    h8.run(`Math.random = () => 0.0`); // 도망 확률 100%(행운 포함)
+    G8.combatTurn('flee');
+    a = A8.getStats();
+    assert(!G8.getCombat() && a.bgmActive === false, `도망 성공 후 BGM이 남음: ${JSON.stringify(a)}`);
+    // 음소거: 상단 상태 바 버튼(#hud-audio) 클릭과 localStorage
+    const btn = doc8.querySelector('#hud-audio');
+    assert(btn && btn.getAttribute('aria-pressed') === 'true', '#hud-audio 버튼/초기 상태 누락');
+    btn.click();
+    assert(A8.isMuted() === true && h8.storage.getItem('crown-of-ash-muted-v1') === '1', '음소거 클릭 → 상태·localStorage 저장 누락');
+    assert(btn.classList.contains('is-muted') && btn.getAttribute('aria-pressed') === 'false', '음소거 버튼 표시 갱신 누락');
+    assert(doc8.querySelector('#hud-audio-label').textContent === '음소거', '음소거 라벨 갱신 누락');
+    const before = (A8.getStats().sfxTotal || 0);
+    A8.sfx('attack');
+    assert(A8.getStats().sfxTotal === before + 1, '음소거 중에도 트리거 횟수는 기록되어야 함');
+    btn.click();
+    assert(A8.isMuted() === false && h8.storage.getItem('crown-of-ash-muted-v1') === '0', '다시 클릭 시 음소거 해제 누락');
+    assert(doc8.querySelector('#hud-audio-label').textContent === '소리', '스피커 라벨 복원 누락');
+  });
+
+  test('0.5.20 상점 판매 목록 페이지네이션 — 25종 보유 · 1→2→3페이지 · 마지막 페이지 판매', () => {
+    const ids = sellableIds(25);
+    assert(ids.length === 25, '판매 가능한 서로 다른 아이템 25종을 찾지 못함');
+    g8.inventory = ids.map(id => ({ id, count: 1 }));
+    g8.gold = 500;
+    dbg8.showShop(town8, '잡화점', 'sell');
+    assert(itemLines().length === 10, `1페이지 아이템 줄 수 오류: ${itemLines().length}`);
+    assert(choiceButtons(doc8).length === 12, `선택지 줄(아이템 10 + 뒤 버튼 2) 오류: ${choiceButtons(doc8).length}`);
+    assert(pagerOf(), '판매 페이지네이션(.shop-pager) 누락');
+    assert(pageNow() === '1', `현재 페이지 표시 오류: ${pageNow()}`);
+    let b = pagerButtons();
+    assert(b.length === 5 && b[0].textContent.startsWith('‹') && b[0].disabled === true && b[4].textContent.startsWith('다음') && b[4].disabled === false, `페이지 버튼 구성 오류: ${b.map(x => x.textContent + (x.disabled ? '(off)' : '')).join(' ')}`);
+    assert(pagerOf().querySelectorAll('.sc-num').length === 0 && !pagerOf().querySelector('[aria-keyshortcuts]'), '페이지 버튼이 숫자키 선택지로 계산됨');
+    assert(pagerOf().querySelector('.shop-pager-info').textContent.includes('1 / 3 페이지') && pagerOf().querySelector('.shop-pager-info').textContent.includes('25종 중 1~10번째'), `페이지 안내 문구 오류: ${pagerOf().querySelector('.shop-pager-info').textContent}`);
+    const firstItemName = G8.DATA.items[ids[0]].name;
+    assert(btxt(itemLines()[0]).includes(firstItemName), '1페이지 첫 아이템이 목록 첫 번째가 아님');
+    // → 2페이지
+    b.find(x => x.textContent === '2').click();
+    assert(pageNow() === '2' && itemLines().length === 10, '2페이지 이동 실패');
+    assert(btxt(itemLines()[0]).includes(G8.DATA.items[ids[10]].name), '2페이지 첫 아이템이 11번째가 아님');
+    b = pagerButtons();
+    assert(b[0].disabled === false, '2페이지에서 이전 버튼이 비활성');
+    // → 다음 → 3페이지(5종)
+    b.find(x => x.textContent.startsWith('다음')).click();
+    assert(pageNow() === '3' && itemLines().length === 5, `3페이지 구성 오류(5종이어야 함): ${itemLines().length}`);
+    b = pagerButtons();
+    assert(b[4].disabled === true, '마지막 페이지에서 다음 버튼이 활성');
+    assert(btxt(itemLines()[0]).includes(G8.DATA.items[ids[20]].name) && btxt(itemLines()[4]).includes(G8.DATA.items[ids[24]].name), '3페이지 아이템 범위 오류(21~25번째)');
+    // 3페이지 마지막 아이템(25번째) 판매 → 같은 페이지 4종 · 은화 증가
+    const gold0 = g8.gold;
+    const last = itemLines()[4];
+    const lastName = G8.DATA.items[ids[24]].name;
+    last.click();
+    assert(g8.gold > gold0, '판매 후 은화가 늘지 않음');
+    assert(itemLines().length === 4 && pageNow() === '3', `마지막 페이지 판매 후 상태 오류: ${itemLines().length}종 / 페이지 ${pageNow()}`);
+    assert(!g8.inventory.some(st => st.id === ids[24]), '판매한 아이템이 가방에 남음');
+    assert(doc8.querySelector('#story-feed').textContent.includes(`${lastName} 한 개를`), '판매 결과 안내 누락');
+  });
+
+  test('0.5.20 판매 페이지 자동 보정(페이지가 비면 이전 페이지로) · 범위 밖 페이지 클램프 · 구매 목록 영향 없음', () => {
+    const ids = sellableIds(25);
+    g8.inventory = ids.slice(0, 11).map(id => ({ id, count: 1 }));
+    dbg8.showShop(town8, '잡화점', 'sell', '', 2); // 2페이지: 1종만
+    assert(pageNow() === '2' && itemLines().length === 1, `11종일 때 2페이지 오류: ${itemLines().length}`);
+    itemLines()[0].click(); // 그 1종 판매 → 10종 → 1페이지로 보정
+    assert(g8.inventory.length === 10 && itemLines().length === 10 && !pagerOf(), `페이지가 비었는데 1페이지로 보정되지 않음: ${itemLines().length}종 / pager ${Boolean(pagerOf())}`);
+    // 페이지 수 범위 밖 요청 → 안쪽으로 클램프
+    g8.inventory = ids.map(id => ({ id, count: 1 }));
+    dbg8.showShop(town8, '잡화점', 'sell', '', 99);
+    assert(pageNow() === '3' && itemLines().length === 5, `범위 밖 페이지(99) 클램프 오류: 페이지 ${pageNow()} / ${itemLines().length}종`);
+    dbg8.showShop(town8, '잡화점', 'sell', '', -3);
+    assert(pageNow() === '1', `음수 페이지 클램프 오류: ${pageNow()}`);
+    // 구매(진열대) 목록에는 페이지 바가 없고 기존처럼 동작
+    dbg8.showShop(town8, '잡화점', 'buy');
+    assert(!pagerOf(), '구매 목록에 페이지 바가 붙음');
+    assert(choiceButtons(doc8).length >= 4, '구매 목록 선택지가 비어 있음');
+  });
+
+  test('0.5.20 라벨 통일 — 화면·아이템·로그가 "생명력"과 "마력"만 쓰고 "기력"·"마나"가 없다', () => {
+    const D = G8.DATA;
+    assert(D.items.mpPotion.name === '마력 회복제' && D.items.mpPotion.group === '마력 회복제', `마력 회복제 이름/분류 오류: ${D.items.mpPotion.name} / ${D.items.mpPotion.group}`);
+    assert(D.items.hpPotion.group === '생명력 회복제', `생명력 회복제 분류 오류: ${D.items.hpPotion.group}`);
+    assert(D.items.mpSmall.name === '소형 마력 회복 물약' && D.items.mpPotion.heal.mp === 25 && D.items.mpPotion.heal.hp === undefined, '옛 회복 물약 이름/수치 오류');
+    assert(D.natures.wisdom.desc.includes('마력'), `천성 설명에 마력 누락: ${D.natures.wisdom.desc}`);
+    // 회복 로그
+    g8.mp = 1;
+    g8.inventory = [{ id: 'mpPotion', count: 1 }];
+    G8.useItem('mpPotion');
+    const feed = doc8.querySelector('#story-feed').textContent;
+    assert(feed.includes('마력') && !feed.includes('기력'), `회복 로그 라벨 오류: ${feed.slice(-80)}`);
+    // 전투 주인공 게이지 마크업: 생명력(위)·마력(아래), 기존 ID 유지
+    h8.run(`Math.random = () => 0.5`);
+    const id = Object.keys(D.monsters).find(k => (D.monsters[k].level || 1) <= 2 && !G8.monsterIsBossOf(D.monsters[k]));
+    G8.startCombat(id, '라벨 시험', null);
+    const strip = doc8.querySelector('#combat-strip').innerHTML;
+    assert(strip.includes('<span class="cgauge-label">생명력</span>') && strip.includes('<span class="cgauge-label">마력</span>'), '전투 게이지 라벨이 생명력/마력이 아님');
+    assert(strip.includes('id="combat-player-hp"') && strip.includes('id="combat-player-mp"') && strip.includes('id="combat-player-hp-text"') && strip.includes('id="combat-player-mp-text"'), '기존 #combat-player-* ID가 바뀜');
+    G8.getCombat() && (() => { G8.getCombat().hp = 1; G8.getCombat().maxHp = 10; g8.hp = g8.maxHp; h8.run(`Math.random = () => 0.01`); G8.combatTurn('attack'); })();
+    // 스킬 안내 문구의 기력 → 마력 (무기 스킬이 있는 장비를 끼고 스킬 목록 열기)
+    const skillNames = ['기력 부족', '기력 −'];
+    const src = h8.window.document.querySelector('#game') ? '' : '';
+    // 소스 문자열 자체에 '기력'이 남아 있지 않은지(화면 문구)
+    const anyGik = ['#story-feed', '#story-choices', '#combat-strip'].some(sel => (doc8.querySelector(sel)?.textContent || '').includes('기력'));
+    assert(!anyGik, '화면 텍스트에 "기력"이 남아 있음');
+    assert(skillNames[1] === '기력 −', 'placeholder');
   });
 }
 

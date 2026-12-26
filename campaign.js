@@ -166,7 +166,11 @@
   function button(label, sub, fn, opts = {}) {
     const b = el('button', 'story-choice-line' + (opts.disabled ? ' is-disabled' : ''));
     b.type = 'button';
-    b.innerHTML = `<span class="sc-num">✧</span><span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>`;
+    /* 0.5.20 — 무기 진열/판매 줄에는 무기 종류별 일러스트를 붙인다(영웅 이상은 붉은 전기 아크). */
+    const art = opts.art
+      ? `<span class="sc-art${opts.heroic ? ' is-heroic' : ''}"><img src="${opts.art}" alt="" aria-hidden="true" draggable="false" decoding="async" />${opts.heroic ? heroicArcSvg() : ''}</span>`
+      : '';
+    b.innerHTML = `<span class="sc-num">✧</span>${art}<span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>`;
     if (opts.disabled) {
       b.disabled = true;
       b.setAttribute('aria-disabled', 'true');
@@ -278,7 +282,7 @@
     if (note) log(note, 'system');
     window.CROWN_STORY?.offer(town);
     const encounter = availableTownEncounter(town);
-    button('여관 · 은촛불 여관', `주인 ${npcFor(town, 0)} · 숙박으로 생명력·기력 회복`, () => showInn(town));
+    button('여관 · 은촛불 여관', `주인 ${npcFor(town, 0)} · 숙박으로 생명력·마력 회복`, () => showInn(town));
     button('무기점 · 모루와 별', `대장장이 ${npcFor(town, 3)} · 무기와 갑옷 구입·판매`, () =>
       showShop(town, '무기점')
     );
@@ -530,7 +534,7 @@
         .join(', ')}과 세 수도, 신들의 무덤·옛 왕도 드라고니아·용화염 문이 표시되어 있습니다.`;
     /* 0.5.16(#2152) — 넓어진 스크롤 지도 캔버스(2000×1125, 16:9). 옛 16:9 한 화면 지도보다 약 1.7배 넓어
      * 마을 사이 거리·숲·길이 또렷하다. 이름은 아래 목록 대신 지도 위 각 아이콘 아래에 직접 표시한다. */
-    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="group" aria-label="${ariaLabel}" tabindex="0"><div class="parchment-map-canvas"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" loading="lazy" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div></div><div class="map-caption">지도 위 집 아이콘은 순례 마을, 성채 아이콘은 수도(+ 표시가 수도의 방문 기록), 폐허·화산·성문 아이콘은 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 다음 갈림길이고 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)입니다. 마을 이름은 각 아이콘 아래에 표시되며, 지도를 끌거나 스크롤해 둘러볼 수 있습니다.</div></div>`;
+    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="group" aria-label="${ariaLabel}" tabindex="0"><div class="parchment-map-canvas"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div></div><div class="map-caption">지도 위 집 아이콘은 순례 마을, 성채 아이콘은 수도(+ 표시가 수도의 방문 기록), 폐허·화산·성문 아이콘은 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 다음 갈림길이고 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)입니다. 마을 이름은 각 아이콘 아래에 표시되며, 지도를 끌거나 스크롤해 둘러볼 수 있습니다.</div></div>`;
   }
   /* 0.5.16(#2152) — 지도가 열리면 현재 위치 마을이 보이도록 스크롤을 맞춘다. */
   function focusWorldMap(rootEl) {
@@ -617,11 +621,11 @@
     $('#story-title').textContent = '은촛불 여관';
     $('#location-kicker').textContent = `${town.name} · 여관`;
     log(
-      `여관 주인 ${josa(innkeeper, '이/가')} 난롯가 자리를 권합니다. “먼 길을 떠나는 분이라면 하룻밤 쉬어 가세요. 상처와 기력을 모두 추스를 수 있답니다.”`
+      `여관 주인 ${josa(innkeeper, '이/가')} 난롯가 자리를 권합니다. “먼 길을 떠나는 분이라면 하룻밤 쉬어 가세요. 상처와 마력을 모두 추스를 수 있답니다.”`
     );
     if (note) log(note, 'system');
     const fee = innCost();
-    button('하룻밤 묵는다', `은화 ${fee}닢 · 생명력과 기력을 모두 회복`, () => {
+    button('하룻밤 묵는다', `은화 ${fee}닢 · 생명력과 마력을 모두 회복`, () => {
       if (game.gold < fee) {
         log('은화가 모자라 방값을 치르지 못했습니다.', 'system');
         return;
@@ -630,7 +634,7 @@
       game.hp = game.maxHp;
       game.mp = game.maxMp;
       render();
-      showInn(town, `숙박비 ${fee}닢을 내고 생명력 ${game.maxHp}, 기력 ${game.maxMp}까지 회복했습니다.`);
+      showInn(town, `숙박비 ${fee}닢을 내고 생명력 ${game.maxHp}, 마력 ${game.maxMp}까지 회복했습니다.`);
     });
     button(
       '저장 슬롯 관리 · 저장·불러오기·내보내기',
@@ -753,14 +757,14 @@
       'dragonScale',
       'bandage'
     ];
-    // 잡화점은 생명력 회복제(HP 25%)·기력 회복제(MP 25%) 단일 제품 2종 + 현재 구간 재료만 판다.
+    // 잡화점은 생명력 회복제(생명력 25%)·마력 회복제(마력 25%) 단일 제품 2종 + 현재 구간 재료만 판다.
     return ['hpPotion', 'mpPotion', mats[Math.min(mats.length - 1, Math.max(0, g - 1))]];
   }
   function cindex(town) {
     return Math.floor(W.villages.findIndex(x => x.id === town.id) / 3) % 3;
   }
   /* 0.4.9 — 상점 가격 현실화
-   *  · 단일 회복제(생명력·기력 회복제)는 고정 기본가 30닢(value=30), 옛 등급 물약(세이브 호환)은 회복률 ×0.18
+   *  · 단일 회복제(생명력·마력 회복제)는 고정 기본가 30닢(value=30), 옛 등급 물약(세이브 호환)은 회복률 ×0.18
    *  · 장비·재료는 원래 기준가(item.value 또는 tier×3)의 2.75배로 올린다.
    *  · 판매가는 기준가의 55%(신뢰 60%) 그대로 두어 사고팔기 차익이 생기지 않게 한다(sellValue < buyCost). */
   const SHOP_PRICE_MULT = 2.75;
@@ -935,7 +939,7 @@
   }
   /* ===== 0.4.9 잡화점 전리품 조제(연금) =====
    * 약초·붕대와 고유 전리품(뿌리·포자·가시 / 영혼석 파편·룬 조각·유황 결정) + 소액 은화로
-   * 생명력 회복제(HP 25%) 또는 기력 회복제(MP 25%)를 조제한다. 회복제는 종류마다 최대 10개. */
+   * 생명력 회복제(생명력 25%) 또는 마력 회복제(마력 25%)를 조제한다. 회복제는 종류마다 최대 10개. */
   const BREW_FEE = 6;
   const BREW_RECIPES = {
     hpPotion: {
@@ -963,7 +967,7 @@
     const c = ensureCampaign(),
       level = Math.max(storyLevel(c), game.level || 1);
     log(
-      `약제사 ${josa(npcFor(town, 5), '이/가')} 절구를 두드리며 말합니다. “약초와 전리품, 그리고 은화 ${BREW_FEE}닢을 가져오시면 생명력 회복제나 기력 회복제로 조제해 드리죠. 회복제는 종류마다 10개까지만 보관할 수 있소.”`
+      `약제사 ${josa(npcFor(town, 5), '이/가')} 절구를 두드리며 말합니다. “약초와 전리품, 그리고 은화 ${BREW_FEE}닢을 가져오시면 생명력 회복제나 마력 회복제로 조제해 드리죠. 회복제는 종류마다 10개까지만 보관할 수 있소.”`
     );
     if (note) log(note, 'system');
     for (const resultId of ['hpPotion', 'mpPotion']) {
@@ -1009,14 +1013,20 @@
     button('진열대로 돌아간다', '회복제와 재료를 다시 본다', () => showShop(town, '잡화점'));
     button('마을 선택지로 돌아간다', '여관·무기점·잡화점·광장 선택지 보기', () => showTown());
   }
-  function showShop(town, shop, mode = 'buy', note = '') {
+  /* 0.5.20 — 상점 판매 목록 한 페이지 크기(2열 × 5행 = 10종). 페이지 바 한 줄이 더 늘어도 1280×720에서
+   * 선택지 영역이 내부 스크롤·하단 독 겹침 없이 들어오도록 예전 12줄(6행) 대신 5행으로 잡았다. */
+  const SHOP_SELL_PAGE_SIZE = 10;
+  function shopArtOpts(item) {
+    return item && item.slot === 'weapon' ? { art: weaponArtUrl(item), heroic: weaponIsHeroic(item) } : {};
+  }
+  function showShop(town, shop, mode = 'buy', note = '', page = 1) {
     game.location = `${town.name} · ${shop}`;
     clear();
     $('#story-title').textContent = shop === '무기점' ? '모루와 별 무기점' : '길손의 보따리 잡화점';
     $('#location-kicker').textContent = `${town.name} · ${shop} · 보유 은화 ${game.gold}닢`;
     const seller = shop === '무기점' ? `대장장이 ${npcFor(town, 3)}` : `약제사 ${npcFor(town, 5)}`;
     log(
-      `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '생명력·기력 회복제와 모험 재료를 거래한다.'}`
+      `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '생명력·마력 회복제와 모험 재료를 거래한다.'}`
     );
     if (note) log(note, 'system');
     if (game.flags.trust && !note)
@@ -1042,14 +1052,14 @@
           addItem(id);
           render();
           showShop(town, shop, 'buy', `${josa(item.name, '을/를')} ${cost}닢에 샀습니다.`);
-        });
+        }, shopArtOpts(item));
       }
       if (shop === '무기점')
         button('대장장이 세공 · 등급 승급', '부위에 맞는 특정 전리품과 은화로 장비를 한 등급씩 올린다(일반→고급→희귀→영웅→전설)', () =>
           showForge(town)
         );
       else
-        button('약제사에게 회복제 조제를 부탁한다', '약초·전리품·은화로 생명력 회복제(HP 25%)·기력 회복제(MP 25%)를 만든다', () =>
+        button('약제사에게 회복제 조제를 부탁한다', '약초·전리품·은화로 생명력 회복제(생명력 25%)·마력 회복제(마력 25%)를 만든다', () =>
           showBrew(town)
         );
       button('가진 물건을 판매한다', '장비·물약·재료를 상점에 판다', () => showShop(town, shop, 'sell'));
@@ -1059,15 +1069,59 @@
         return !['퀘스트', '이야기'].includes(item.group) && !item.slot?.startsWith('quest');
       });
       if (!sellable.length) log('팔 수 있는 장비나 물품이 없습니다.');
-      for (const stack of sellable.slice(0, 12)) {
+      /* 0.5.20 — 판매 목록 페이지네이션.
+       * 예전에는 sellable.slice(0, 12)로 뒤쪽 물건이 아예 목록에 나오지 않았다. 이제 12개씩 페이지로 나누고,
+       * 페이지 번호가 범위를 벗어나면(예: 마지막 페이지의 물건을 다 팔아 페이지가 비면) 안쪽으로 갉아 맞춘다. */
+      const sellPageCount = Math.max(1, Math.ceil(sellable.length / SHOP_SELL_PAGE_SIZE));
+      const sellPage = Math.min(Math.max(1, Math.floor(Number(page) || 1)), sellPageCount);
+      const pageStart = (sellPage - 1) * SHOP_SELL_PAGE_SIZE;
+      const pageItems = sellable.slice(pageStart, pageStart + SHOP_SELL_PAGE_SIZE);
+      for (const stack of pageItems) {
         const item = DATA.items[stack.id] || stack,
           cost = sellValue(item);
         button(`${item.name} · 한 개 ${cost}닢 (보유 ${stack.count})`, inventoryEffect(item), () => {
           removeInventoryItem(stack.id);
           game.gold += cost;
           render();
-          showShop(town, shop, 'sell', `${item.name} 한 개를 ${cost}닢에 팔았습니다.`);
-        });
+          /* 판매 뒤 같은 페이지를 다시 그린다. 이 페이지가 비면 안쪽으로 맞춰져 이전 페이지로 자동 이동한다. */
+          showShop(town, shop, 'sell', `${item.name} 한 개를 ${cost}닢에 팔았습니다.`, sellPage);
+        }, shopArtOpts(item));
+      }
+      if (sellPageCount > 1) {
+        const pager = el('div', 'shop-pager');
+        pager.setAttribute('role', 'navigation');
+        pager.setAttribute('aria-label', `판매 목록 페이지 (${sellPage} / ${sellPageCount})`);
+        pager.append(
+          el(
+            'span',
+            'shop-pager-info',
+            `${sellPage} / ${sellPageCount} 페이지 · ${sellable.length}종 중 ${pageStart + 1}~${pageStart + pageItems.length}번째`
+          )
+        );
+        const pageBtn = (label, target, opts = {}) => {
+          const b = el(
+            'button',
+            'shop-pager-btn' + (opts.current ? ' is-current' : '') + (opts.disabled ? ' is-disabled' : ''),
+            label
+          );
+          b.type = 'button';
+          if (opts.aria) b.setAttribute('aria-label', opts.aria);
+          if (opts.current) b.setAttribute('aria-current', 'page');
+          if (opts.disabled) {
+            b.disabled = true;
+            b.setAttribute('aria-disabled', 'true');
+          } else
+            b.onclick = () => {
+              /* 숫자키 선택지(1~9)는 .story-choice-line만 고르므로 이 페이지 버튼은 번호를 쓰지 않는다. */
+              showShop(town, shop, 'sell', '', target);
+            };
+          return b;
+        };
+        pager.append(pageBtn('‹ 이전', sellPage - 1, { disabled: sellPage <= 1, aria: '이전 페이지' }));
+        for (let p = 1; p <= sellPageCount; p++)
+          pager.append(pageBtn(String(p), p, { current: p === sellPage, aria: `${p} 페이지` }));
+        pager.append(pageBtn('다음 ›', sellPage + 1, { disabled: sellPage >= sellPageCount, aria: '다음 페이지' }));
+        $('#story-choices').append(pager);
       }
       button('물건을 산다', '상점 진열대로 돌아간다', () => showShop(town, shop, 'buy'));
     }
@@ -1647,7 +1701,7 @@
         rumor: true
       },
       failure: {
-        text: '학자는 고개를 갸웃하며 기록을 되돌려 주었습니다. 기억을 더듬느라 기력이 조금 빠졌습니다.',
+        text: '학자는 고개를 갸웃하며 기록을 되돌려 주었습니다. 기억을 더듬느라 마력이 조금 빠졌습니다.',
         xp: level => 3 + Math.floor(level / 2),
         mpLoss: 0.04
       }
@@ -1687,7 +1741,7 @@
         `${town.name} 광장 구석, 먼 길을 온 길손들이 모여 앉아 있습니다. 당신을 보더니 자리를 내주며 오늘 지나온 길의 이야기를 꺼냅니다.`,
       bonus: () => 0,
       success: {
-        text: '길손들의 이야기 속에서 다음 길의 소문을 찾았습니다. 한 잔의 차와 함께 기력도 돌아옵니다.',
+        text: '길손들의 이야기 속에서 다음 길의 소문을 찾았습니다. 한 잔의 차와 함께 마력도 돌아옵니다.',
         xp: level => 7 + level * 2,
         healMp: 0.05,
         rumor: true
@@ -2078,7 +2132,7 @@
     );
     if (!note) log(DUNGEON_LORE[d.type === 'crypt' ? 'crypt' : 'cave'][n - 1]);
     const restInCave = () =>
-      button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 기력 5% 회복', () => {
+      button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 마력 5% 회복', () => {
         if (Math.random() < 0.4) {
           const pool = dungeonMonsterPool(d),
             id = pool[Math.floor(Math.random() * pool.length)];
@@ -2100,7 +2154,7 @@
         game.mp += mp;
         render();
         showDungeonFloor(
-          '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 기력 ' + mp + '를 회복했습니다.'
+          '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + mp + '를 회복했습니다.'
         );
       });
     if (d.betweenWaves) {
@@ -2464,11 +2518,11 @@
           '5% 확률로 정예 개체 출현 · 더 많은 경험치와 전리품',
           () => exploreField(field)
         );
-      button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 기력 5% 회복', () => {
+      button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 마력 5% 회복', () => {
         if (Math.random() < 0.4) {
           const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c), o.terrainClass || o);
           if (!id) {
-            showField(field, '조용한 밤이 지나갔습니다. 생명력과 기력이 조금 회복되었습니다.');
+            showField(field, '조용한 밤이 지나갔습니다. 생명력과 마력이 조금 회복되었습니다.');
             return;
           }
           log(
@@ -2487,7 +2541,7 @@
         render();
         showField(
           field,
-          '몬스터를 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 기력 ' + mp + '를 회복했습니다.'
+          '몬스터를 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + mp + '를 회복했습니다.'
         );
       });
       if (field.dungeonAvailable && !field.dungeonVisited)
@@ -2540,7 +2594,7 @@
           gold: level => 1 + Math.floor(level / 4)
         },
         failure: {
-          text: '안갯속에서 길을 잃어 한참을 헤맸습니다. 정신을 차리자 기력이 쏙 빠져 있었습니다.',
+          text: '안갯속에서 길을 잃어 한참을 헤맸습니다. 정신을 차리자 마력이 쏙 빠져 있었습니다.',
           xp: level => 2 + Math.floor(level / 2),
           mpLoss: 0.06
         }
@@ -2571,12 +2625,12 @@
         action: '바위에 귀를 대고 물결의 소리를 듣는다',
         text: '물가 바위에 귀를 대면 물결 소리 사이로 지나간 이들의 속삭임이 들립니다. 누군가는 최초의 인간 칼루소스가 213년을 다스리던 드라고니아의 뱃노래를, 누군가는 은잎의 <잃어버린 뿌리의 노래>를 흥얼거리는 듯합니다.',
         success: {
-          text: '물결의 리듬에 마음을 맞추자 지친 기력이 천천히 되살아났습니다.',
+          text: '물결의 리듬에 마음을 맞추자 지친 마력이 천천히 되살아났습니다.',
           xp: level => 6 + level,
           healMp: 0.08
         },
         failure: {
-          text: '소리가 머리를 울려 집중이 흐트러졌습니다. 기력이 부쩍 줄었습니다.',
+          text: '소리가 머리를 울려 집중이 흐트러졌습니다. 마력이 부쩍 줄었습니다.',
           xp: level => 2 + Math.floor(level / 2),
           mpLoss: 0.07
         }
@@ -2596,7 +2650,7 @@
           item: 'wildHerbs'
         },
         failure: {
-          text: '불빛을 잘못 따라 수렁에 발이 빠졌습니다. 겨우 빠져나왔지만 옷과 기력이 축축해졌습니다.',
+          text: '불빛을 잘못 따라 수렁에 발이 빠졌습니다. 겨우 빠져나왔지만 옷과 마력이 축축해졌습니다.',
           xp: level => 2 + Math.floor(level / 2),
           hpLoss: 0.06,
           mpLoss: 0.04
@@ -2650,7 +2704,7 @@
         action: '숨을 참고 독안개를 가른다',
         text: '썩은 냄새가 짙은 독안개가 습지를 덮었습니다. 잿빛 심장이 고동치기 시작한 뒤로 검은 재가 섞인 안개가 자주 끼는 듯합니다. 숨을 참고 빠져나가는 것이 상책입니다.',
         success: {
-          text: '숨을 참고 독안개를 지나왔습니다. 정신이 맑아지며 기력이 조금 솟구쳤습니다.',
+          text: '숨을 참고 독안개를 지나왔습니다. 정신이 맑아지며 마력이 조금 솟구쳤습니다.',
           xp: level => 7 + level * 2,
           healMp: 0.05
         },
@@ -2878,7 +2932,7 @@
         action: '바람결을 따라 숨을 고른다',
         text: '구름 그림자가 언덕을 빠르게 가로지릅니다. 잠시 숨을 고르기 좋은 곳입니다.',
         success: {
-          text: '바람의 흐름에 숨을 맞추자 지친 기력이 조금씩 차오릅니다.',
+          text: '바람의 흐름에 숨을 맞추자 지친 마력이 조금씩 차오릅니다.',
           xp: level => 6 + level,
           healMp: 0.07,
           healHp: 0.03
@@ -2940,7 +2994,7 @@
           item: 'wildHerbs'
         },
         failure: {
-          text: '울림이 머릿속을 맴돌아 정신이 멍해졌습니다. 기력이 흐트러졌습니다.',
+          text: '울림이 머릿속을 맴돌아 정신이 멍해졌습니다. 마력이 흐트러졌습니다.',
           xp: level => 2 + Math.floor(level / 2),
           mpLoss: 0.07
         }
@@ -3032,12 +3086,12 @@
         action: '물소리를 따라 골짜기를 벗어난다',
         text: '안개가 계곡을 가득 채워 앞이 보이지 않습니다. 멀리서 물 떨어지는 소리가 들리고, 안개 속 누군가 낮게 속삭입니다 — “문을 열어라.” 문지기 나르벨의 ‘거울의 속삭임’과 같은 결입니다.',
         success: {
-          text: '물소리를 따라가자 안개가 걷히며 골짜기 입구가 드러났습니다. 맑은 물을 마시고 기력을 채웠습니다.',
+          text: '물소리를 따라가자 안개가 걷히며 골짜기 입구가 드러났습니다. 맑은 물을 마시고 마력을 채웠습니다.',
           xp: level => 7 + level * 2,
           healMp: 0.06
         },
         failure: {
-          text: '물소리를 잘못 짚어 안개 속을 한참을 헤맸습니다. 숨이 차고 기력이 빠졌습니다.',
+          text: '물소리를 잘못 짚어 안개 속을 한참을 헤맸습니다. 숨이 차고 마력이 빠졌습니다.',
           xp: level => 2 + Math.floor(level / 2),
           mpLoss: 0.06
         }
@@ -3075,7 +3129,7 @@
           item: 'bandage'
         },
         failure: {
-          text: '이정표가 부러져 흙을 한참 파헤쳤습니다. 손이 시리고 기력이 빠졌습니다.',
+          text: '이정표가 부러져 흙을 한참 파헤쳤습니다. 손이 시리고 마력이 빠졌습니다.',
           xp: level => 2 + Math.floor(level / 2),
           mpLoss: 0.05
         }
@@ -3160,7 +3214,7 @@
         action: '묘비 앞에 조용히 인사를 올린다',
         text: '무너진 묘비 앞에 찬 바람이 머뭅니다. 500년 전 ‘붉은 밤’에 세 왕국이 함께 봉인을 지키다 스러진 이름 없는 봉인지기의 무덤입니다. 오래 잠든 이의 목소리가 들리는 듯합니다.',
         success: {
-          text: '묘비 앞에 고개를 숙이자 마음이 가라앉았습니다. 지친 기력이 조용히 차오릅니다.',
+          text: '묘비 앞에 고개를 숙이자 마음이 가라앉았습니다. 지친 마력이 조용히 차오릅니다.',
           xp: level => 6 + level,
           healMp: 0.08
         },
@@ -3203,7 +3257,7 @@
           items: ['bandage', 'wildHerbs']
         },
         failure: {
-          text: '발자국이 흙에 묻혀 흔적을 잃었습니다. 헛걸음에 기력이 빠졌습니다.',
+          text: '발자국이 흙에 묻혀 흔적을 잃었습니다. 헛걸음에 마력이 빠졌습니다.',
           xp: level => 2 + Math.floor(level / 2),
           mpLoss: 0.05
         }
@@ -3252,12 +3306,12 @@
         action: '메아리에 귀를 기울인다',
         text: '발밑에서 들리는 메아리가 어딘가의 물소리인지 바람인지 헷갈립니다. 메아리 사이로 ‘문을 열어라’는 낮은 속삭임이 섞여 들립니다 — 문지기 나르벨이 500년 전에도 걸었다는 ‘거울의 속삭임’과 같은 울림입니다.',
         success: {
-          text: '메아리의 방향을 읽어 안전한 길을 찾았습니다. 마음이 가라앉으며 기력이 돌아옵니다.',
+          text: '메아리의 방향을 읽어 안전한 길을 찾았습니다. 마음이 가라앉으며 마력이 돌아옵니다.',
           xp: level => 6 + level,
           healMp: 0.05
         },
         failure: {
-          text: '메아리를 따라 걷다 같은 자리를 맴돌았습니다. 기력이 조금 줄었습니다.',
+          text: '메아리를 따라 걷다 같은 자리를 맴돌았습니다. 마력이 조금 줄었습니다.',
           xp: level => 2 + Math.floor(level / 2),
           mpLoss: 0.04
         }
@@ -3380,7 +3434,7 @@
       const loss = Math.max(0, Math.min(game.mp, Math.ceil(game.maxMp * outcome.mpLoss)));
       if (loss > 0) {
         game.mp -= loss;
-        parts.push(`기력 ${loss} 손실`);
+        parts.push(`마력 ${loss} 손실`);
       }
     }
     if (outcome.healHp) {
@@ -3394,7 +3448,7 @@
       const gain = Math.min(Math.ceil(game.maxMp * outcome.healMp), game.maxMp - game.mp);
       if (gain > 0) {
         game.mp += gain;
-        parts.push(`기력 ${gain} 회복`);
+        parts.push(`마력 ${gain} 회복`);
       }
     }
     return parts.join(' · ');
@@ -4054,18 +4108,33 @@
         item = {
           name,
           group: base.group,
+          /* 0.5.20 — 보스 유물 무기가 원본 무기의 계열·등급·특성·부가 능력치·속성·무기 스킬을 그대로 물려받는다.
+           * (0.5.19까지는 공격력×1.3만 복사하고 특성·치명·방어 무시·회피·속성·무기 스킬을 빠뜨려,
+           *  영웅 이상 원본에 붙어 있던 스킬이 유물 무기에서는 사라졌다.) */
+          family: base.family,
+          artFamily: base.artFamily,
           slot: 'weapon',
           tier: base.tier,
+          grade: base.grade,
+          gradeLabel: base.gradeLabel,
+          itemLevel: base.itemLevel,
           attack: Math.max(1, Math.round((base.attack || 1) * 1.3)),
           weaponStat: base.weaponStat,
+          weaponTrait: base.weaponTrait || '',
           accuracyBonus: base.accuracyBonus || 0,
+          critBonus: base.critBonus || 0,
+          armorPen: base.armorPen || 0,
+          evasionBonus: base.evasionBonus || 0,
           statBonus: base.statBonus,
           magicTier: base.magicTier,
           magicPower: Math.round((base.magicPower || 0) * 1.3),
+          element: base.element,
+          skills: (base.skills || []).map(s => ({ ...s })),
           levelReq: base.levelReq,
           specialSkill: { name: '재의 파동', chance: 20, bonus: 0.3 },
           description:
-            '일반 무기보다 능력치가 30% 높습니다. 성공 공격 시 20% 확률로 재의 파동이 발동해 추가 피해를 줍니다.'
+            `${base.gradeLabel || '영웅'} 등급 · 일반 무기보다 능력치가 30% 높습니다. 성공 공격 시 20% 확률로 재의 파동이 발동해 추가 피해를 줍니다.` +
+            (base.skills?.length ? ` · 스킬 ${base.skills.map(s => s.name).join(' / ')}` : '')
         };
       registerCustomItem(id, item);
       addItem(id);
@@ -4080,6 +4149,9 @@
         group: '갑옷',
         slot: 'armor',
         tier: base.tier,
+        grade: base.grade,
+        gradeLabel: base.gradeLabel,
+        itemLevel: base.itemLevel,
         defense: Math.max(1, Math.round(base.defense * 1.3)),
         hpBonus: base.hpBonus || 0,
         mpBonus: base.mpBonus || 0,
@@ -4088,7 +4160,7 @@
         regenHp: hp ? regen : 0,
         regenMp: hp ? 0 : regen,
         levelReq: base.levelReq,
-        description: `일반 갑옷보다 방어력이 30% 높습니다. 전투 매 턴 ${hp ? '생명력' : '기력'} ${regen} 회복합니다.`
+        description: `일반 갑옷보다 방어력이 30% 높습니다. 전투 매 턴 ${hp ? '생명력' : '마력'} ${regen} 회복합니다.`
       };
     registerCustomItem(id, item);
     addItem(id);
@@ -4338,6 +4410,7 @@
       buyCost,
       sellValue,
       ownedCount,
+      SHOP_SELL_PAGE_SIZE,
       lootItemForPattern,
       storeItems,
       storyLevel,

@@ -390,11 +390,11 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
 
   // (b) 단일 회복제 2종(HP 25% / MP 25%), 상점 진열대·가격
   const hpP = DATA.items.hpPotion, mpP = DATA.items.mpPotion;
-  check(hpP?.heal?.hp === 25 && !hpP?.heal?.mp && hpP.group === 'HP 회복제', '생명력 회복제 = HP 25% 단일');
-  check(mpP?.heal?.mp === 25 && !mpP?.heal?.hp && mpP.group === 'MP 회복제', '기력 회복제 = MP 25% 단일');
+  check(hpP?.heal?.hp === 25 && !hpP?.heal?.mp && hpP.group === '생명력 회복제', '생명력 회복제 = 생명력 25% 단일');
+  check(mpP?.heal?.mp === 25 && !mpP?.heal?.hp && mpP.group === '마력 회복제', '마력 회복제 = 마력 25% 단일');
   check(Boolean(DATA.items.hpSmall && DATA.items['hp-potion-00'] && DATA.items['mp-potion-49']), '옛 물약 정의 보존(세이브 호환)');
   const shop = dbg.storeItems(dummyTown, '잡화점');
-  check(shop.includes('hpPotion') && shop.includes('mpPotion'), '잡화점 진열대 = 생명력·기력 회복제', shop.join(', '));
+  check(shop.includes('hpPotion') && shop.includes('mpPotion'), '잡화점 진열대 = 생명력·마력 회복제', shop.join(', '));
   check(!shop.some(id => /^(hpSmall|hpMedium|mpSmall|mpMedium|hp-potion|mp-potion)/.test(id)), '잡화점에서 옛 등급 물약 미판매');
   const weaponShop = dbg.storeItems(dummyTown, '무기점');
   check(weaponShop.length >= 4 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성', weaponShop.join(', '));
@@ -1103,7 +1103,8 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   // (g) 0.5.18(#2319) — 요구 레벨 15 이상 장비 전투 능력치 일괄 10% 하향
   const MIN_REQ = W.ITEM_STAT_NERF_MIN_REQ, NERF = W.ITEM_STAT_NERF_MULT;
   check(MIN_REQ === 15 && NERF === 0.9, '장비 하향 경계 levelReq >= 15 · 배율 ×0.90', `min ${MIN_REQ} · ×${NERF}`);
-  const equipItems = Object.entries(DATA.items).filter(([, it]) => it.slot && it.grade >= 1 && it.grade <= 5 && it.gradeLabel);
+  /* 0.5.20 — 보스 유물(boss-relic-…)은 앞쪽 절에서 시험 삼아 등록한 런타임 아이템이라 등급 제작 무기 110종 집계에서 뺀다. */
+  const equipItems = Object.entries(DATA.items).filter(([id, it]) => /^[a-z]+-g[1-5]$/.test(id) && it.slot && it.grade >= 1 && it.grade <= 5 && it.gradeLabel);
   const nerfedItems = equipItems.filter(([, it]) => it.levelReq >= MIN_REQ);
   const keptItems = equipItems.filter(([, it]) => it.levelReq < MIN_REQ);
   const reqSet = [...new Set(equipItems.map(([, it]) => it.levelReq))].sort((a, b) => a - b);

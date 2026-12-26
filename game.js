@@ -50,7 +50,7 @@ const DATA = {
     },
     wisdom: {
       name: '맑은 샘의 지혜',
-      desc: '마음의 흐름을 읽고 기력을 다스립니다. 10레벨마다 지혜가 1 오릅니다.',
+      desc: '마음의 흐름을 읽고 마력을 다스립니다. 10레벨마다 지혜가 1 오릅니다.',
       stat: 'wisdom',
       label: '지혜'
     },
@@ -96,29 +96,29 @@ const DATA = {
     oakShield: { name: '떡갈나무 방패', group: '방패', slot: 'shield' },
     roundShield: { name: '철테 원형 방패', group: '방패', slot: 'shield' },
     runeShield: { name: '산맥 룬 방패', group: '방패', slot: 'shield' },
-    // 0.4.9 — 상점이 파는 단일 회복제 2종(총 생명력·총 기력의 25%씩). 옛 등급 물약 정의는 세이브 호환을 위해 남긴다.
+    // 0.4.9 — 상점이 파는 단일 회복제 2종(총 생명력·총 마력의 25%씩). 옛 등급 물약 정의는 세이브 호환을 위해 남긴다.
     hpPotion: {
       name: '생명력 회복제',
-      group: 'HP 회복제',
+      group: '생명력 회복제',
       heal: { hp: 25 },
       value: 30,
       description: '총 생명력의 25%를 회복합니다.'
     },
     mpPotion: {
-      name: '기력 회복제',
-      group: 'MP 회복제',
+      name: '마력 회복제',
+      group: '마력 회복제',
       heal: { mp: 25 },
       value: 30,
-      description: '총 기력의 25%를 회복합니다.'
+      description: '총 마력의 25%를 회복합니다.'
     },
-    hpSmall: { name: '소형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 20 } },
-    hpMedium: { name: '중형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 35 } },
-    hpLarge: { name: '대형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 55 } },
-    hpHuge: { name: '초대형 생명력 회복 물약', group: 'HP 회복제', heal: { hp: 80 } },
-    mpSmall: { name: '소형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 20 } },
-    mpMedium: { name: '중형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 35 } },
-    mpLarge: { name: '대형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 55 } },
-    mpHuge: { name: '초대형 기력 회복 물약', group: 'MP 회복제', heal: { mp: 80 } },
+    hpSmall: { name: '소형 생명력 회복 물약', group: '생명력 회복제', heal: { hp: 20 } },
+    hpMedium: { name: '중형 생명력 회복 물약', group: '생명력 회복제', heal: { hp: 35 } },
+    hpLarge: { name: '대형 생명력 회복 물약', group: '생명력 회복제', heal: { hp: 55 } },
+    hpHuge: { name: '초대형 생명력 회복 물약', group: '생명력 회복제', heal: { hp: 80 } },
+    mpSmall: { name: '소형 마력 회복 물약', group: '마력 회복제', heal: { mp: 20 } },
+    mpMedium: { name: '중형 마력 회복 물약', group: '마력 회복제', heal: { mp: 35 } },
+    mpLarge: { name: '대형 마력 회복 물약', group: '마력 회복제', heal: { mp: 55 } },
+    mpHuge: { name: '초대형 마력 회복 물약', group: '마력 회복제', heal: { mp: 80 } },
     hareHide: { name: '뿔토끼 가죽', group: '재료' },
     wolfFang: { name: '늑대 송곳니', group: '재료' },
     goblinPouch: { name: '검댕 동전 주머니', group: '재료' },
@@ -135,7 +135,7 @@ const DATA = {
     starScribble: { name: '별의 낙서', group: '퀘스트' },
     goblinMark: { name: '고블린 표식', group: '퀘스트' },
     villageCharm: { name: '마을의 부적', group: '퀘스트' },
-    healingDraught: { name: '회복 물약', group: 'HP 회복제', heal: { hp: 30 } },
+    healingDraught: { name: '회복 물약', group: '생명력 회복제', heal: { hp: 30 } },
     starPact: { name: '재비늘 용의 맹세', group: '퀘스트' },
     sealedRune: { name: '산의 봉인 룬', group: '퀘스트' },
     brokenRune: { name: '깨진 봉인 룬', group: '퀘스트' },
@@ -152,8 +152,8 @@ const DATA = {
     luck: '행운'
   },
   spells: [
-    // 주문 등급이 오를수록 한 방 위력(scale)이 커지지만 기력 효율은 낮아진다.
-    // 1등급은 값싼 견제기, 2·3등급은 기력이 넉넉할 때 쓰는 결정타로 쓰이도록 조정했다.
+    // 주문 등급이 오를수록 한 방 위력(scale)이 커지지만 마력 효율은 낮아진다.
+    // 1등급은 값싼 견제기, 2·3등급은 마력이 넉넉할 때 쓰는 결정타로 쓰이도록 조정했다.
     { id: 'ember', name: '불씨 탄환', tier: 1, cost: 3, power: 4, scale: 1 },
     { id: 'frost', name: '서리창', tier: 2, cost: 6, power: 10, scale: 1.15 },
     { id: 'starfall', name: '별빛 낙하', tier: 3, cost: 9, power: 20, scale: 1.3 }
@@ -499,7 +499,7 @@ function rollEquipDropId(monster, gradeOverride) {
   return DATA.items[id] ? id : null;
 }
 /* ===== 방어구 세트 효과 (같은 세트 2 / 3 / 5개 착용) ===== */
-const SET_STAGE_LABELS = { hp: '생명력', mp: '기력', attack: '공격력', defense: '방어력', critical: '치명타', evasion: '회피', damageReduction: '피해 감소' };
+const SET_STAGE_LABELS = { hp: '생명력', mp: '마력', attack: '공격력', defense: '방어력', critical: '치명타', evasion: '회피', damageReduction: '피해 감소' };
 function equippedSetState() {
   const pieces = (window.CROWN_WORLD?.ARMOR_SETS || []);
   const counts = {};
@@ -783,7 +783,7 @@ function updateCreationShowcase() {
     for (const text of [
       `시작 마을 ${race.village}`,
       `시작 무기 ${weapon.name || '낡은 철검'}`,
-      `생명력 ${hp} · 기력 ${mp}`
+      `생명력 ${hp} · 마력 ${mp}`
     ]) {
       tags.append(el('span', 'creation-tag', text));
     }
@@ -873,9 +873,12 @@ function derivedStats() {
       Object.values(game.equipment || {}).reduce((n, ref) => n + (resolveItem(ref)?.defense || 0), 0) +
       (setBonus.defense || 0),
     defense = armor + Math.floor(stat('vitality') / 5),
-    weapon = equippedItem('weapon') || {};
+    weapon = equippedItem('weapon') || {},
+    /* 0.5.20 — 무기 설명의 "관련 능력치"(weaponStat: 힘·민첩·지력)를 공격력 계산에도 실제로 반영한다.
+     * (0.5.19까지는 설명에만 적히고 공격력은 늘 힘을 썼다.) */
+    weaponStatKey = STAT_KEYS.includes(weapon.weaponStat) ? weapon.weaponStat : 'might';
   return {
-    attack: Math.max(1, Math.floor(stat('might') / 3) + (weapon.attack || 2) + (setBonus.attack || 0)),
+    attack: Math.max(1, Math.floor(stat(weaponStatKey) / 3) + (weapon.attack || 2) + (setBonus.attack || 0)),
     defense,
     magicAttack: Math.max(0, stat('intelligence') + Math.floor(weapon.magicPower || 0)),
     /* 동레벨 기준 명중률 — 전투 중 실제 명중률은 accuracyVs(적 레벨)에 레벨 차이 보정이 더해진다. */
@@ -905,7 +908,7 @@ function derivedStats() {
 }
 /* ===== 장비 장착 전/후 스탯 비교 =====
  * 인벤토리의 장비에 현재 장착 중인 장비와의 증감(공격력·방어력·마법 공격력·명중률·회피율·치명타·
- * 최대 생명력·최대 기력·능력치)을 표시한다. 실제 파생 공식(derivedStats)을 그대로 임시 게임 상태에 적용해 구한다. */
+ * 최대 생명력·최대 마력·능력치)을 표시한다. 실제 파생 공식(derivedStats)을 그대로 임시 게임 상태에 적용해 구한다. */
 function equipmentDerivedSnapshot(equipment) {
   const temp = { ...game, equipment, stats: { ...game.stats } };
   return withGame(temp, () => {
@@ -943,7 +946,7 @@ function equipmentComparison(item) {
   add('치명타', before.critical, after.critical, '%p');
   add('방어 무시', before.armorPen, after.armorPen, '%p');
   add('최대 생명력', before.maxHp, after.maxHp);
-  add('최대 기력', before.maxMp, after.maxMp);
+  add('최대 마력', before.maxMp, after.maxMp);
   for (const key of STAT_KEYS) add(DATA.stats[key], before.stats[key], after.stats[key]);
   return { currentName: resolveItem(game.equipment[item.slot])?.name || null, deltas };
 }
@@ -1009,13 +1012,13 @@ function useItem(id) {
     mp = Math.min(Math.ceil((game.maxMp * (item.heal.mp || 0)) / 100), game.maxMp - game.mp);
   if (!hp && !mp) {
     addItem(id);
-    toast('생명력과 기력이 이미 가득합니다.');
+    toast('생명력과 마력이 이미 가득합니다.');
     return;
   }
   game.hp += hp;
   game.mp += mp;
   log(
-    `${josa(item.name, '을/를')} 사용해 ${hp ? `생명력 ${hp} (${item.heal.hp}%)` : ''}${hp && mp ? ' · ' : ''}${mp ? `기력 ${mp} (${item.heal.mp}%)` : ''} 회복했습니다.`,
+    `${josa(item.name, '을/를')} 사용해 ${hp ? `생명력 ${hp} (${item.heal.hp}%)` : ''}${hp && mp ? ' · ' : ''}${mp ? `마력 ${mp} (${item.heal.mp}%)` : ''} 회복했습니다.`,
     'system'
   );
   render();
@@ -1213,7 +1216,7 @@ function inventoryEffectCore(item) {
     }
     if (item.heal.mp) {
       const gain = Math.min(Math.ceil((game.maxMp * item.heal.mp) / 100), game.maxMp - game.mp);
-      parts.push(`기력 +${gain} (${item.heal.mp}%)`);
+      parts.push(`마력 +${gain} (${item.heal.mp}%)`);
     }
     return `이번 사용량 · ${parts.join(' · ')}`;
   }
@@ -1223,7 +1226,7 @@ function inventoryEffectCore(item) {
   if (item.slot === 'weapon')
     return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}${item.weaponTrait ? item.weaponTrait + ' · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''}${item.critBonus ? ` · 치명 +${item.critBonus}%` : ''}${item.armorPen ? ` · 방어 무시 ${Math.round(item.armorPen * 100)}%` : ''}${item.evasionBonus ? ` · 회피 +${item.evasionBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   if (['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot))
-    return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 기력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 기력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+    return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 마력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 마력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   return item.description || '특별한 능력치 효과 없음';
 }
 function inventoryCategory(item) {
@@ -1282,6 +1285,14 @@ function renderInventory() {
       subgroup = category + (item.group && item.group !== category ? ' · ' + item.group : '');
     /* 0.5.8 — 아이템 카테고리 아이콘(색상 포인트)은 이 data 속성으로 고른다. */
     row.dataset.category = category;
+    /* 0.5.20 — 무기 종류별 일러스트(인벤토리 카드). 영웅(4등급)·전설(5등급) 이상은 붉은 전기 아크. */
+    if (item.slot === 'weapon') {
+      const heroic = weaponIsHeroic(item),
+        thumb = el('div', 'inventory-weapon-art' + (heroic ? ' is-heroic' : ''));
+      thumb.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />${heroic ? heroicArcSvg() : ''}`;
+      row.dataset.hasArt = '1';
+      row.append(thumb);
+    }
     detail.append(
       el('span', 'inventory-group', subgroup),
       el('strong', 'inventory-name', item.name),
@@ -1341,6 +1352,12 @@ function renderEquipment() {
       const item = equippedItem(key),
         name = item?.name || '비어 있음',
         effects = [];
+      /* 0.5.20 — 무기 슬롯은 무기 종류별 일러스트를 그린다(영웅 이상은 붉은 전기 아크). */
+      if (key === 'weapon' && item) {
+        const heroic = weaponIsHeroic(item);
+        icon.className = 'gear-icon gear-icon-art' + (heroic ? ' is-heroic' : '');
+        icon.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />${heroic ? heroicArcSvg() : ''}`;
+      }
       if (item) {
         if (item.gradeLabel) effects.push(`${item.gradeLabel} 등급`);
         if (item.setName) effects.push(item.setName);
@@ -1359,12 +1376,12 @@ function renderEquipment() {
         }
         if (item.defense) effects.push(`방어력 +${item.defense}`);
         if (item.hpBonus) effects.push(`생명력 +${item.hpBonus}`);
-        if (item.mpBonus) effects.push(`기력 +${item.mpBonus}`);
+        if (item.mpBonus) effects.push(`마력 +${item.mpBonus}`);
         for (const [stat, value] of Object.entries(item.statBonus || {}))
           if (value) effects.push(`${DATA.stats[stat] || stat} ${value > 0 ? '+' : ''}${value}`);
         if (item.armorClass) effects.push(item.armorClass);
         if (item.regenHp) effects.push(`턴당 생명력 +${item.regenHp}`);
-        if (item.regenMp) effects.push(`턴당 기력 +${item.regenMp}`);
+        if (item.regenMp) effects.push(`턴당 마력 +${item.regenMp}`);
         if (item.specialSkill) effects.push(`특수 기술 ${item.specialSkill.name}`);
       }
       card.append(
@@ -1557,9 +1574,9 @@ function gainXp(n) {
           : '') +
         ' 생명력 최대치 +' +
         totalHp +
-        ', 기력 최대치 +' +
+        ', 마력 최대치 +' +
         totalMp +
-        '. 생명력과 기력을 모두 회복했습니다.',
+        '. 생명력과 마력을 모두 회복했습니다.',
       'system'
     );
   render();
@@ -1573,6 +1590,7 @@ function sceneImpl(id) {
   applyStoryTheme();
   resetCombatAnimState();
   combat = null;
+  crownBgm(false); // 0.5.20 — 다른 장면으로 넘어가면 전투 BGM을 부드럽게 페이드 아웃한다
   $('#combat-panel').classList.add('hidden');
   const feed = $('#story-feed');
   feed.replaceChildren();
@@ -2203,19 +2221,27 @@ function combatArtFor(enemy, category, tier, gradeLabel) {
   if (category === '정령형') return 'spirit.jpg';
   return COMBAT_ART_BY_CATEGORY[category] || COMBAT_ART_BY_CATEGORY['기타'];
 }
-const WEAPON_STAGE_LABELS = {
-  sword: '검',
-  dao: '도',
-  greatsword: '대검',
-  axe: '도끼',
-  hammer: '망치',
-  mace: '철퇴',
-  spear: '창',
-  bow: '활',
+/* 0.5.20 — 무기 17계열 표기. 생성 무기의 family(빌더 id)가 그대로 키다. sword·dao·hammer는 옛 이름 판별 호환용. */
+const WEAPON_FAMILY_LABELS = {
   dagger: '단검',
+  shortsword: '숏소드',
+  longsword: '롱소드',
+  greatsword: '대검',
+  spear: '창',
+  mace: '메이스',
+  battlemace: '배틀메이스',
+  scythe: '사이드',
+  dualsword: '쌍검',
+  bow: '활',
+  warhammer: '워해머',
+  axe: '도끼',
+  poleaxe: '폴엑스',
+  longbow: '장궁',
+  crossbow: '석궁',
   staff: '지팡이',
   wand: '완드'
 };
+const WEAPON_STAGE_LABELS = { ...WEAPON_FAMILY_LABELS, sword: '검', dao: '도', hammer: '망치' };
 const COMBAT_STAGE_ANIM_CLASSES = [
   'is-attack',
   'is-skill',
@@ -2244,36 +2270,55 @@ function combatEsc(value) {
     ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
   );
 }
+/* 0.5.20 — 무기 계열 판별: 생성 무기는 family(17계열) 그대로, 옛/특수 무기는 이름·분류 글자로 17계열 중 하나로 맞춘다.
+ * (0.5.19까지는 scythe·warhammer·battlemace·poleaxe·dualsword·shortsword·longsword가 '검'으로 떨어져
+ *  사이드(낫)를 들어도 전투 주인공 일러스트가 검으로 나오는 문제가 있었다.) */
 function weaponFamilyOf(item) {
-  if (!item) return 'sword';
-  if (item.family && WEAPON_STAGE_LABELS[item.family]) return item.family;
+  if (!item) return 'longsword';
+  if (item.family && WEAPON_FAMILY_LABELS[item.family]) return item.family;
   const text = `${item.name || ''} ${item.group || ''}`;
   if (/대검/.test(text)) return 'greatsword';
-  if (/도끼/.test(text)) return 'axe';
-  if (/망치/.test(text)) return 'hammer';
-  if (/철퇴/.test(text)) return 'mace';
-  if (/창/.test(text)) return 'spear';
-  if (/활|궁/.test(text)) return 'bow';
+  if (/숏소드/.test(text)) return 'shortsword';
+  if (/배틀메이스/.test(text)) return 'battlemace';
+  if (/메이스|철퇴/.test(text)) return 'mace';
+  if (/워해머|망치/.test(text)) return 'warhammer';
+  if (/폴엑스/.test(text)) return 'poleaxe';
+  if (/사이드|낫/.test(text)) return 'scythe';
+  if (/쌍검|쌍날/.test(text)) return 'dualsword';
   if (/단검|비수/.test(text)) return 'dagger';
+  if (/석궁/.test(text)) return 'crossbow';
+  if (/장궁/.test(text)) return 'longbow';
+  if (/활|궁/.test(text)) return 'bow';
+  if (/도끼/.test(text)) return 'axe';
+  if (/창/.test(text)) return 'spear';
   if (/지팡이/.test(text)) return 'staff';
   if (/완드/.test(text)) return 'wand';
-  if (/검/.test(text)) return 'sword';
-  if (/도/.test(text)) return 'dao';
-  return 'sword';
+  if (/검/.test(text)) return 'longsword';
+  return 'longsword';
 }
 const HERO_WEAPON_ART_DIR = 'assets/combat/player/';
+/* 0.5.20 — 무기 17계열 전부에 전투 주인공 일러스트를 배정한다(새로 만든 8종: 사이드·대검·워해머·메이스·폴엑스·쌍검·석궁·완드). */
 const HERO_WEAPON_ART_BY_FAMILY = {
+  dagger: 'player_dagger.jpg',
+  shortsword: 'player_sword.jpg',
+  longsword: 'player_sword.jpg',
+  greatsword: 'player_greatsword.jpg',
+  spear: 'player_spear.jpg',
+  mace: 'player_mace.jpg',
+  battlemace: 'player_mace.jpg',
+  scythe: 'player_scythe.jpg',
+  dualsword: 'player_dualsword.jpg',
+  bow: 'player_bow.jpg',
+  warhammer: 'player_warhammer.jpg',
+  axe: 'player_axe.jpg',
+  poleaxe: 'player_poleaxe.jpg',
+  longbow: 'player_bow.jpg',
+  crossbow: 'player_crossbow.jpg',
+  staff: 'player_staff.jpg',
+  wand: 'player_wand.jpg',
   sword: 'player_sword.jpg',
   dao: 'player_sword.jpg',
-  greatsword: 'player_sword.jpg',
-  axe: 'player_axe.jpg',
-  hammer: 'player_axe.jpg',
-  mace: 'player_axe.jpg',
-  spear: 'player_spear.jpg',
-  bow: 'player_bow.jpg',
-  dagger: 'player_dagger.jpg',
-  staff: 'player_staff.jpg',
-  wand: 'player_staff.jpg'
+  hammer: 'player_warhammer.jpg'
 };
 const HERO_WEAPON_ART_FILES = [
   'player_sword.jpg',
@@ -2282,8 +2327,57 @@ const HERO_WEAPON_ART_FILES = [
   'player_bow.jpg',
   'player_dagger.jpg',
   'player_staff.jpg',
-  'player_unarmed.jpg'
+  'player_unarmed.jpg',
+  'player_scythe.jpg',
+  'player_greatsword.jpg',
+  'player_warhammer.jpg',
+  'player_mace.jpg',
+  'player_poleaxe.jpg',
+  'player_dualsword.jpg',
+  'player_crossbow.jpg',
+  'player_wand.jpg'
 ];
+/* 0.5.20 — 무기 종류별(17계열) 아이템 일러스트: assets/weapons/{계열}.jpg (480×640). */
+const WEAPON_ART_DIR = 'assets/weapons/';
+const WEAPON_ART_BY_FAMILY = {
+  dagger: 'dagger.jpg',
+  shortsword: 'shortsword.jpg',
+  longsword: 'longsword.jpg',
+  greatsword: 'greatsword.jpg',
+  spear: 'spear.jpg',
+  mace: 'mace.jpg',
+  battlemace: 'battlemace.jpg',
+  scythe: 'scythe.jpg',
+  dualsword: 'dualsword.jpg',
+  bow: 'bow.jpg',
+  warhammer: 'warhammer.jpg',
+  axe: 'axe.jpg',
+  poleaxe: 'poleaxe.jpg',
+  longbow: 'longbow.jpg',
+  crossbow: 'crossbow.jpg',
+  staff: 'staff.jpg',
+  wand: 'wand.jpg'
+};
+function weaponArtUrl(item) {
+  const family = weaponFamilyOf(item);
+  return `${WEAPON_ART_DIR}${WEAPON_ART_BY_FAMILY[family] || 'longsword.jpg'}?v=${V43_APP_VERSION}`;
+}
+/* 0.5.20 — 영웅(4등급)·전설(5등급) 이상 무기 판정 — 붉은 전기 이펙트·등급 테두리 조건. */
+function weaponIsHeroic(item) {
+  if (!item) return false;
+  if (item.gradeLabel) return item.gradeLabel === '영웅' || item.gradeLabel === '전설';
+  return Number(item.grade || item.tier || 0) >= 4;
+}
+/* 0.5.20 — 영웅 이상 무기 위에 흐르는 붉은 전기 아크(번개 줄기) SVG. 화면 전체 섬광 없이 줄기만 지그재그로 깜빡인다. */
+function heroicArcSvg() {
+  return (
+    '<svg class="heroic-arcs" viewBox="0 0 64 80" preserveAspectRatio="none" aria-hidden="true">' +
+    '<polyline class="arc arc-a" points="6,64 18,50 12,40 28,28 22,16 40,4"/>' +
+    '<polyline class="arc arc-b" points="58,70 46,56 52,44 36,32 42,20 26,10"/>' +
+    '<polyline class="arc arc-c" points="10,22 22,30 16,42 32,52 26,64 44,74"/>' +
+    '</svg>'
+  );
+}
 const COMBAT_HIT_IMAGES = {
   slash: 'assets/fx/hit_slash.webp',
   claw: 'assets/fx/hit_claw.webp',
@@ -2307,6 +2401,9 @@ function heroStageProfile() {
     /* 0.5.16(#2132) — 단검 주인공 일러스트(팔 3개 수정) 교체를 라이브에 바로 반영한다. */
     weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}?v=${V43_APP_VERSION}`,
     weaponArtKey: weaponArtFile.replace('.jpg', ''),
+    /* 0.5.20 — 무기 종류별 아이템 일러스트 · 영웅 이상 무기의 붉은 전기 이펙트 */
+    weaponIcon: hasWeapon ? weaponArtUrl(weapon) : '',
+    heroic: hasWeapon && weaponIsHeroic(weapon),
     shield: !!shield,
     heavyArmor: armor?.armorClass === '중갑',
     heavyHelmet: helmet?.armorClass === '중갑'
@@ -2401,11 +2498,15 @@ function buildCombatStage(enemies) {
     packTitle = combat?.packName || pluralMonsterName(prof.name),
     enemyTitle = isPack ? packTitle : prof.name,
     heroTag = `${heroName} · ${hero.raceName} · ${hero.weaponLabel}${hero.shield ? ' · 방패' : ''}`,
+    /* 0.5.20 — 전투 무기 슬롯: 착용 무기의 종류별 일러스트(영웅 이상이면 붉은 전기 아크). */
+    heroChip = hero.weaponIcon
+      ? `<span class="stage-weapon-chip${hero.heroic ? ' is-heroic' : ''}"><img class="stage-weapon-art" src="${hero.weaponIcon}" alt="" aria-hidden="true" draggable="false" decoding="async" />${hero.heroic ? heroicArcSvg() : ''}</span>`
+      : '',
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
     alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category})${isPack ? '와' : ' 적과'} 겨루는 장면. 배경: ${backdropLabel}.`,
     src = combatArtUrl(art.file),
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art${hero.heroic ? ' is-heroic' : ''}" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" />${hero.heroic ? `<span class="heroic-stage-arcs" aria-hidden="true">${heroicArcSvg()}</span>` : ''}<div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${heroChip}${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -2486,7 +2587,7 @@ function syncEnemyMeterBox(artBox, stageRect) {
   strip.style.setProperty('--enemy-hp-x', `${x.toFixed(1)}px`);
   strip.style.setProperty('--enemy-hp-w', `${w.toFixed(1)}px`);
 }
-/* 0.5.13 — 주인공 생명력·기력 게이지 박스도 전투 중에만 #combat-strip 안에서
+/* 0.5.13 — 주인공 생명력·마력 게이지 박스도 전투 중에만 #combat-strip 안에서
    주인공 일러스트(.combat-hero-art)의 실제 가로 위치·너비에 맞춘다. 몬스터 체력 표기
    (--enemy-hp-x/--enemy-hp-w)와 같은 행에 나란히 놓이며, 오른쪽 몬스터 박스와 겹치지 않게
    오른쪽 경계를 지킨다. */
@@ -2562,6 +2663,22 @@ function syncCombatStage(force = false) {
   const heroImg = stage.querySelector('.combat-hero-art');
   if (heroImg) heroImg.addEventListener('load', updateCombatStageArtBox);
   updateCombatStageArtBox();
+}
+/* ===== 0.5.20 — 전투 사운드(audio.js) 연결 =====
+ * audio.js가 없거나(옛 캐시 문서) Web Audio를 못 쓰는 환경에서도 조용히 넘어간다.
+ * 소리는 연출일 뿐이므로 어떤 오류도 전투 계산·진행을 막지 않게 try/catch로 감싼다. */
+function crownSfx(name, opts) {
+  try {
+    if (window.CrownAudio && typeof window.CrownAudio.sfx === 'function') window.CrownAudio.sfx(name, opts);
+  } catch (error) {}
+}
+function crownBgm(on, opts) {
+  try {
+    if (!window.CrownAudio) return;
+    if (on) {
+      if (typeof window.CrownAudio.startCombat === 'function') window.CrownAudio.startCombat(opts || {});
+    } else if (typeof window.CrownAudio.stopCombat === 'function') window.CrownAudio.stopCombat();
+  } catch (error) {}
 }
 function combatAnimClasses({ action, spell, didHit, didCrit, tookDamage, didEvade, enemyActed }) {
   const classes = [];
@@ -2787,7 +2904,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   const strip = $('#combat-strip');
   const bossCombat = monsterIsBossOf(combat);
   if (strip)
-    strip.innerHTML = `<div class="combat-head"><strong>${bossCombat ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${bossCombat ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-player-stats" title="현재 레벨과 능력치·장비가 반영된 주인공의 공격력·방어력"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+    strip.innerHTML = `<div class="combat-head"><strong>${bossCombat ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${bossCombat ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-player-stats" title="현재 레벨과 능력치·장비가 반영된 주인공의 공격력·방어력"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
   const repeatBtn = $('#repeat-action');
@@ -2802,6 +2919,8 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   syncRepeatActionButton();
   syncCombatStage(true);
   renderCombatMeters();
+  /* 0.5.20 — 전투 시작과 함께 전투 BGM을 페이드 인한다. 보스전이면 더 빠르고 웅장한 변주. */
+  crownBgm(true, { boss: monsterIsBossOf(combat), name: m.name });
 }
 function availableSpells() {
   const item = equippedItem('weapon'),
@@ -2817,7 +2936,7 @@ function combatCooldownOf(skillId) {
   return (combat?.cooldowns && combat.cooldowns[skillId]) || 0;
 }
 /* 0.5.15 — 사용할 수 있는 스킬(무기 스킬 + 마법 스킬)이 딱 1개면 선택 목록을 건너뛰고 그 스킬을 바로 사용한다.
- * 그 스킬이 지금 쓸 수 없으면(기력 부족·재사용 대기) 기존처럼 선택 목록을 열어 비활성 버튼과 이유를 보여 준다.
+ * 그 스킬이 지금 쓸 수 없으면(마력 부족·재사용 대기) 기존처럼 선택 목록을 열어 비활성 버튼과 이유를 보여 준다.
  * 0개·2개 이상도 기존과 같다(목록 없음 안내 유지 / 선택 목록 표시). */
 function combatSkillEntries() {
   const skills = weaponSkillList().map((sk, i) => ({
@@ -2879,7 +2998,7 @@ function openCombatSkills() {
       b = el('button', 'choice-button');
     b.dataset.skill = sk.id;
     b.disabled = cd > 0 || noMp;
-    b.innerHTML = `<span class="choice-number">✦</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 기력 −${sk.mp} · 쿨다운 ${sk.cooldown}턴 · 위력 ×${sk.power}${sk.status ? ` · ${statusNames[sk.status] || sk.status} ${sk.chance || 35}%` : ''}${cd > 0 ? ` · 재사용까지 ${cd}턴` : noMp ? ' · 기력 부족' : ''}</small></span>`;
+    b.innerHTML = `<span class="choice-number">✦</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 마력 −${sk.mp} · 쿨다운 ${sk.cooldown}턴 · 위력 ×${sk.power}${sk.status ? ` · ${statusNames[sk.status] || sk.status} ${sk.chance || 35}%` : ''}${cd > 0 ? ` · 재사용까지 ${cd}턴` : noMp ? ' · 마력 부족' : ''}</small></span>`;
     b.onclick = () => combatTurn('skill:' + i);
     host.append(b);
   });
@@ -2891,7 +3010,7 @@ function openCombatSkills() {
         b = el('button', 'choice-button');
       b.dataset.spell = spell.id;
       b.disabled = noMp;
-      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(accuracyVs(enemyLevel, 'intelligence'))}% · 기력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 기력 부족' : ''}</small></span>`;
+      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(accuracyVs(enemyLevel, 'intelligence'))}% · 마력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 마력 부족' : ''}</small></span>`;
       b.onclick = () => combatTurn('spell:' + spell.id);
       host.append(b);
     }
@@ -3043,6 +3162,7 @@ function combatTurn(action) {
       );
       resetCombatAnimState();
       combat = null;
+      crownBgm(false); // 0.5.20 — 도망 성공: 전투 BGM 페이드 아웃
       $('#combat-panel').classList.add('hidden');
       scene(
         c.after === 'field-won'
@@ -3069,7 +3189,7 @@ function combatTurn(action) {
   if (regenHp || regenMp) {
     game.hp += regenHp;
     game.mp += regenMp;
-    log('유물 갑옷 효과 — 생명력 +' + regenHp + ' · 기력 +' + regenMp, 'system');
+    log('유물 갑옷 효과 — 생명력 +' + regenHp + ' · 마력 +' + regenMp, 'system');
   }
   // 스킬 쿨다운은 턴마다 1씩 줄어든다.
   if (c.cooldowns) for (const k of Object.keys(c.cooldowns)) c.cooldowns[k] = Math.max(0, c.cooldowns[k] - 1);
@@ -3084,7 +3204,7 @@ function combatTurn(action) {
   }
   if (spell) {
     if (game.mp < spell.cost) {
-      log('기력이 모자랍니다. (필요 ' + spell.cost + ')', 'system');
+      log('마력이 모자랍니다. (필요 ' + spell.cost + ')', 'system');
       renderCombatMainChoices();
       return;
     }
@@ -3097,13 +3217,13 @@ function combatTurn(action) {
       return;
     }
     if (game.mp < weaponSkill.mp) {
-      log(`기력이 모자랍니다. ${weaponSkill.name} 필요 기력 ${weaponSkill.mp}.`, 'system');
+      log(`마력이 모자랍니다. ${weaponSkill.name} 필요 마력 ${weaponSkill.mp}.`, 'system');
       renderCombatMainChoices();
       return;
     }
     game.mp -= weaponSkill.mp;
     (c.cooldowns ||= {})[weaponSkill.id] = weaponSkill.cooldown + 1;
-    log(`무기 스킬 ${weaponSkill.name} — 기력 ${weaponSkill.mp} 소모 · 쿨다운 ${weaponSkill.cooldown}턴`, 'system');
+    log(`무기 스킬 ${weaponSkill.name} — 마력 ${weaponSkill.mp} 소모 · 쿨다운 ${weaponSkill.cooldown}턴`, 'system');
   }
   const playerDie = rollLuckyD9(totalStat('luck')),
     monsterDie = 1 + Math.floor(Math.random() * 9),
@@ -3115,7 +3235,7 @@ function combatTurn(action) {
     accuracy = weaponSkill
       ? Math.min(
           ACCURACY_MAX,
-          Math.max(ACCURACY_MIN, (weaponSkill.acc || 90) + accuracyLevelBonus(accuracyLevelDiff(enemyLevel)))
+          Math.max(ACCURACY_MIN, (weaponSkill.acc || 90) + (equippedItem('weapon')?.accuracyBonus || 0) + accuracyLevelBonus(accuracyLevelDiff(enemyLevel)))
         )
       : spell
         ? accuracyVs(enemyLevel, 'intelligence')
@@ -3374,6 +3494,8 @@ function combatTurn(action) {
       renderCombatMeters();
       render();
       if (didHit) {
+        /* 0.5.20 — 내 공격이 맞는 순간의 소리: 치명타는 강타+강철 공명, 스킬·주문은 각자의 무거운 변주 */
+        crownSfx(didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'attack');
         const hitKind = didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'damage',
           // 0.4.7 — 섬광 대신 타격에 어울리는 잉크화 타격 그림을 대상 위에 겹쳐 넣는다.
           impactKind = didCrit ? 'crit' : kind === 'spell' ? 'magic' : 'slash';
@@ -3383,6 +3505,7 @@ function combatTurn(action) {
         spawnCombatFloater((didCrit ? '치명타 -' : '-') + dealtDamage, { side: 'enemy', kind: hitKind });
         pulseCombatHud('.combat-enemy-meter', 'is-hurt', 460);
       } else {
+        crownSfx('miss'); // 0.5.20 — 빗나감: 허공을 가르는 짧은 휙
         setStageAnimClass('is-missed', 420);
         spawnCombatFloater('빗나감', { side: 'enemy', kind: 'miss' });
       }
@@ -3408,6 +3531,7 @@ function combatTurn(action) {
           xpGain = Math.max(1, Math.round(won.xp * xpFactor));
         gainXp(xpGain);
         combat = null;
+        crownBgm(false); // 0.5.20 — 승리: 전투 BGM 페이드 아웃
         $('#combat-panel').classList.add('hidden');
         if (won.after?.startsWith('ending'))
           ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
@@ -3452,6 +3576,8 @@ function combatTurn(action) {
       renderCombatMeters();
       render();
       if (hit.damage > 0) {
+        /* 0.5.20 — 적의 공격이 닿는 순간: 방어로 받아낸 타격(guard)과 그냥 맞은 타격(enemyAttack)을 구분한다 */
+        crownSfx(hit.guarded ? 'guard' : 'enemyAttack');
         setStageAnimClass('is-hit', 470);
         spawnCombatHitImage('claw', { side: 'player' });
         spawnCombatFloater((hit.guarded ? '방어 -' : '-') + hit.damage, {
@@ -3460,9 +3586,11 @@ function combatTurn(action) {
         });
         pulseCombatHud('.combat-player-vitals', 'is-hurt', 480);
       } else if (hit.guarded) {
+        crownSfx('guardBlock'); // 0.5.20 — 완전 방어: 방패로 통째로 흘리는 맑은 금속음
         setStageAnimClass('is-guard', 440);
         spawnCombatFloater('완전 방어', { side: 'player', kind: 'guard' });
       } else {
+        crownSfx('evade'); // 0.5.20 — 민첩 회피: 공기를 가르며 빠져나가는 휙
         setStageAnimClass('is-evade', 420);
         spawnCombatFloater('회피', { side: 'player', kind: 'miss' });
       }
@@ -3476,6 +3604,7 @@ function combatTurn(action) {
       render();
       if (playerDied) {
         combat = null;
+        crownBgm(false); // 0.5.20 — 패배: 전투 BGM 페이드 아웃
         $('#combat-panel').classList.add('hidden');
         scene('death-return');
         render();
@@ -4044,6 +4173,7 @@ function loadSavedGame(payload = null) {
     game = upgradeSavedCharacter(JSON.parse(JSON.stringify(data.game)));
     resetCombatAnimState();
     combat = null;
+    crownBgm(false); // 0.5.20 — 불러오기로 전투가 끊기면 BGM도 멈춘다
     $('#hero').classList.add('hidden');
     $('#setup').classList.add('hidden');
     $('#prologue').classList.add('hidden');
@@ -4112,6 +4242,7 @@ function reset() {
   game = null;
   resetCombatAnimState();
   combat = null;
+  crownBgm(false); // 0.5.20 — 첫 화면으로 돌아가면 BGM을 멈춘다
   lastCombatAction = null;
   updateLoadButton();
   updateEndingMemoryUI();
@@ -4302,7 +4433,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.19';
+const V43_APP_VERSION = '0.5.20';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5191,11 +5322,25 @@ function v43SetReduceMotion(on, silent = false) {
   const toggle = $('#setting-reduce-motion');
   if (toggle) toggle.checked = v43ReduceMotion;
 }
+/* ===== 0.5.20 — 상단 상태 바 소리 켜기/끄기 버튼(#hud-audio) =====
+ * 음소거 상태는 audio.js가 localStorage('crown-of-ash-muted-v1')에 기억하고, 버튼 그림·문구는 여기서 맞춘다. */
+function v43RefreshAudioToggle() {
+  const btn = $('#hud-audio');
+  if (!btn) return;
+  const muted = Boolean(window.CrownAudio && typeof window.CrownAudio.isMuted === 'function' && window.CrownAudio.isMuted());
+  btn.classList.toggle('is-muted', muted);
+  btn.setAttribute('aria-pressed', String(!muted));
+  btn.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기');
+  btn.title = muted ? '소리 켜기 (전투 BGM · 효과음)' : '소리 끄기 (전투 BGM · 효과음)';
+  const label = $('#hud-audio-label');
+  if (label) label.textContent = muted ? '음소거' : '소리';
+}
 function v43RefreshSettings() {
   v43RenderOverlaySaves();
+  const soundLabel = window.CrownAudio && typeof window.CrownAudio.isMuted === 'function' && window.CrownAudio.isMuted() ? '음소거' : '켜짐';
   v43SetText(
     '#settings-version',
-    `크라운 오브 애쉬 ${V43_APP_VERSION} · 저장 형식 v${SCHEMA_VERSION} · 모션 ${v43ReduceMotion ? '줄임' : '기본'}`
+    `크라운 오브 애쉬 ${V43_APP_VERSION} · 저장 형식 v${SCHEMA_VERSION} · 모션 ${v43ReduceMotion ? '줄임' : '기본'} · 소리 ${soundLabel}`
   );
   const toggle = $('#setting-reduce-motion');
   if (toggle) toggle.checked = v43ReduceMotion;
@@ -5362,6 +5507,14 @@ log = function (text, kind = 'story') {
     v43RefreshSettings();
   });
   $('#restart')?.addEventListener('click', () => v43CloseOverlay());
+  const audioToggle = $('#hud-audio');
+  if (audioToggle)
+    audioToggle.addEventListener('click', () => {
+      const muted = window.CrownAudio && typeof window.CrownAudio.toggleMuted === 'function' ? window.CrownAudio.toggleMuted() : false;
+      v43RefreshAudioToggle();
+      toast(muted ? '소리를 껐습니다. (전투 BGM · 효과음)' : '소리를 켰습니다. (전투 BGM · 효과음)');
+    });
+  v43RefreshAudioToggle();
 
   const savedMotion = localStorage.getItem('crown-of-ash-reduce-motion');
   if (savedMotion !== null) v43SetReduceMotion(savedMotion === '1', true);

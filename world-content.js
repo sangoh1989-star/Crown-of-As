@@ -1073,7 +1073,7 @@
   }
   /* 0.5.18(#2319) — 요구 레벨 15 이상 장비(실제로는 g4 levelReq 18 · g5 levelReq 24)의 전투 능력치를 일부 10% 하향한다.
    * 사용자 요청 "요구레벨 10중반 20초반 정도부터 … 능력치들을 하단 10% 하향조정". 경계는 levelReq >= 15로 두었고,
-   * 현재 요구 레벨 분포(1·6·12·18·24)상 g1~g3(1/6/12)는 그대로, g4(18)·g5(24)의 공격력·방어력·마법 위력·생명력·기력 보너스·능력치 보너스·세트 효과에 ×0.90(반올림, 최소 1)을 적용한다. */
+   * 현재 요구 레벨 분포(1·6·12·18·24)상 g1~g3(1/6/12)는 그대로, g4(18)·g5(24)의 공격력·방어력·마법 위력·생명력·마력 보너스·능력치 보너스·세트 효과에 ×0.90(반올림, 최소 1)을 적용한다. */
   const ITEM_STAT_NERF_MIN_REQ = 15;
   const ITEM_STAT_NERF_MULT = 0.9;
   const nerfItemStat = v => (typeof v === 'number' && v > 0 ? Math.max(1, Math.round(v * ITEM_STAT_NERF_MULT)) : v);
@@ -1140,7 +1140,7 @@
       skills,
       artFamily: def.art,
       value,
-      description: `${ITEM_GRADE_LABELS[g]} 등급 · ${def.trait ? def.trait + ' · ' : ''}공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${def.crit ? ` · 치명 +${def.crit}%` : ''}${def.pen ? ` · 방어 무시 ${Math.round(def.pen * 100)}%` : ''}${def.eva ? ` · 회피 +${def.eva}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''}${def.magic ? '' : ` · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'}`} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
+      description: `${ITEM_GRADE_LABELS[g]} 등급 · ${def.trait ? def.trait + ' · ' : ''}공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${def.crit ? ` · 치명 +${def.crit}%` : ''}${def.pen ? ` · 방어 무시 ${Math.round(def.pen * 100)}%` : ''}${def.eva ? ` · 회피 +${def.eva}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''} · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
     };
     generatedBases.push(id);
   }
@@ -1193,13 +1193,13 @@
       nn = String(i).padStart(2, '0');
     DATA.items[`hp-potion-${nn}`] = {
       name: `${POTION_GRADES[band]} 생명력 영약 ${ROMAN[step]}`,
-      group: 'HP 회복제',
+      group: '생명력 회복제',
       heal: { hp: heal },
       ...common
     };
     DATA.items[`mp-potion-${nn}`] = {
-      name: `${POTION_GRADES[band]} 기력 영약 ${ROMAN[step]}`,
-      group: 'MP 회복제',
+      name: `${POTION_GRADES[band]} 마력 영약 ${ROMAN[step]}`,
+      group: '마력 회복제',
       heal: { mp: heal },
       ...common
     };
@@ -1309,7 +1309,7 @@
       });
       for (let i = 0; i < 50; i++) {
         const hp = nm(itemParts[(i * 7) % 50], '생명력 영약'),
-          mp = nm(itemParts[(i * 11 + 5) % 50], '기력 영약');
+          mp = nm(itemParts[(i * 11 + 5) % 50], '마력 영약');
         cache[hp] = `hp-potion-${String(i).padStart(2, '0')}`;
         cache[mp] = `mp-potion-${String(i).padStart(2, '0')}`;
         cache['하급 ' + hp] = cache[hp];

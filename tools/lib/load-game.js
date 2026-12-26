@@ -8,7 +8,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const SCRIPT_ORDER = ['game.js', 'world-content.js', 'campaign.js', 'story-events.js'];
+/* 0.5.20 — audio.js(전투 사운드 엔진)를 맨 앞에 둔다. 브라우저에서는 AudioContext가 없으면(Node 대역처럼) 조용한 no-op으로 동작한다. */
+const SCRIPT_ORDER = ['audio.js', 'game.js', 'world-content.js', 'campaign.js', 'story-events.js'];
 
 function makeClassList(el) {
   const set = new Set();
@@ -447,6 +448,7 @@ function loadGame() {
     getBuild: () => build,
     setBuild: v => { build = v; },
     getLastCombatAction: () => lastCombatAction,
+    getAudio: () => window.CrownAudio,
     DATA, ITEM_BY_NAME, SCHEMA_VERSION, ENDING_LABELS, ENDINGS_KEY, ENDING_TEXTS, ENDING_MEMORIES,
     V43_APP_VERSION, D9_CLASH_BONUS_PER_DIFF,
     begin, scene, render, log, startCombat, combatTurn, attackPreview,
