@@ -232,9 +232,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.20'") && pkg.version === '0.5.20')
-  ok('버전 0.5.20', `package.json ${pkg.version}`);
-else fail('버전 0.5.20 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.21'") && pkg.version === '0.5.21')
+  ok('버전 0.5.21', `package.json ${pkg.version}`);
+else fail('버전 0.5.21 미반영', `package.json ${pkg.version}`);
 if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
 else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
 
@@ -409,7 +409,7 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=57', 'game.js?v=62']; /* 0.5.20에서 style 57(무기 일러스트·붉은 전기 아크 CSS 추가) · game 62로 올림(0.5.19: 55 · 61) */
+const v0510Cache = ['style.css?v=58', 'game.js?v=63']; /* 0.5.21에서 style 58(붉은 전기 아크 CSS 제거) · game 63(아크 코드 제거)으로 올림(0.5.20: 57 · 62) */
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
@@ -988,29 +988,20 @@ const audioPath = path.join(ROOT, 'audio.js');
 const audioJs = fs.existsSync(audioPath) ? fs.readFileSync(audioPath, 'utf8') : '';
 if (audioJs) ok('audio.js 존재', `${audioJs.split('\n').length}줄`);
 else fail('audio.js 누락');
-if (html.includes('<script src="audio.js?v=1"></script>') && html.indexOf('audio.js?v=1') < html.indexOf('game.js?v=62'))
-  ok('index.html: audio.js가 game.js보다 먼저 로드(?v=1)');
+if (html.includes('<script src="audio.js?v=2"></script>') && html.indexOf('audio.js?v=2') < html.indexOf('game.js?v=63'))
+  ok('index.html: audio.js가 game.js보다 먼저 로드(?v=2)');
 else fail('index.html audio.js 로드 순서/캐시 버스팅 누락');
-if (audioJs && !/https?:\/\//.test(audioJs) && !/new Audio\(|\.src\s*=/.test(audioJs))
-  ok('audio.js 외부 음원 URL·오디오 파일 참조 0건(전부 Web Audio 합성)');
-else fail('audio.js에 외부 URL/오디오 파일 참조가 있음');
+if (audioJs && !/https?:\/\//.test(audioJs) && audioJs.includes("const BGM_SRC = 'assets/audio/battle_bgm.mp3'"))
+  ok('audio.js 외부 음원 URL 0건 — 전투 BGM은 로컬 MP3(assets/audio/battle_bgm.mp3) · 효과음은 Web Audio 합성');
+else fail('audio.js에 외부 URL이 있거나 로컬 전투 BGM 경로 누락');
+const bgmMp3 = path.join(ROOT, 'assets/audio/battle_bgm.mp3');
+if (fs.existsSync(bgmMp3) && fs.statSync(bgmMp3).size > 1000000 && html.includes('href="assets/audio/battle_bgm.mp3"'))
+  ok('전투 BGM MP3 파일(assets/audio/battle_bgm.mp3) · index.html preload', `${fs.statSync(bgmMp3).size}바이트`);
+else fail('전투 BGM MP3 파일/프리로드 누락');
 const audioKeys = [
   'new AudioCtor',
   'OfflineAudioContext',
   'createDynamicsCompressor',
-  'createConvolver',
-  "const STORAGE_MUTED = 'crown-of-ash-muted-v1'",
-  'const BGM_TEMPO = { normal: 96, boss: 112 }',
-  'const BGM_BARS = 8',
-  'function scheduleBar(',
-  'function startDrone(',
-  'function createBgmBuses(',
-  'function softClipCurve(',
-  'function buildAttack(',
-  'function buildSkill(',
-  'function buildSpell(',
-  'function buildMiss(',
-  'function buildEvade(',
   'function buildCrit(',
   'function buildEnemyAttack(',
   'function buildGuard(',
@@ -1019,10 +1010,15 @@ const audioKeys = [
   'crit: buildCrit,',
   'evade: buildEvade,',
   'miss: buildMiss,',
-  'SWELL_STARTS',
-  'HORN_MOTIF',
-  'DRUM_BASE',
-  'DRUM_FILL',
+  'function getBgmElement(',
+  'el.loop = true;',
+  'function fadeBgmTo(',
+  'function bgmPlay(',
+  'function bgmPause(',
+  'LEVELS.bgm',
+  'bgm: 0.42,',
+  'BGM_FADE_IN',
+  'BGM_FADE_OUT',
   'startCombat,',
   'stopCombat,',
   'toggleMuted,',
@@ -1115,29 +1111,49 @@ const missHero = heroFiles.filter(f => !fs.existsSync(path.join(ROOT, 'assets/co
 if (!missHero.length && gameJs.includes("scythe: 'player_scythe.jpg'") && !gameJs.includes("if (/도/.test(text)) return 'dao';"))
   ok('전투 주인공 일러스트 15장(기존 7 + 신규 8: 사이드·대검·워해머·메이스·폴엑스·쌍검·석궁·완드) · 사이드→player_scythe');
 else fail('전투 주인공 무기 일러스트/사이드 매핑 누락', missHero.join(', '));
-const v0520ArtKeys = ['function weaponArtUrl(', 'function weaponIsHeroic(', 'function heroicArcSvg(', 'function weaponFamilyOf(item) {', 'WEAPON_FAMILY_LABELS', 'inventory-weapon-art', 'gear-icon-art', 'stage-weapon-chip', 'heroic-stage-arcs', 'weaponStatKey', "(equippedItem('weapon')?.accuracyBonus || 0)", "weaponIcon: hasWeapon ? weaponArtUrl(weapon) : ''"];
+const v0520ArtKeys = ['function weaponArtUrl(', 'function weaponFamilyOf(item) {', 'WEAPON_FAMILY_LABELS', 'inventory-weapon-art', 'gear-icon-art', 'stage-weapon-chip', 'weaponStatKey', "(equippedItem('weapon')?.accuracyBonus || 0)", "weaponIcon: hasWeapon ? weaponArtUrl(weapon) : ''"];
 const missingArt = v0520ArtKeys.filter(k => !gameJs.includes(k));
-if (!missingArt.length) ok('game.js 무기 일러스트·계열 판별·영웅 이상 판정·붉은 전기 아크·weaponStat 공격력·무기 스킬 명중 보너스 키');
+if (!missingArt.length) ok('game.js 무기 일러스트·계열 판별·weaponStat 공격력·무기 스킬 명중 보너스 키');
 else fail('game.js 무기 일러스트/능력치 키 누락', missingArt.join(' | '));
-const v0520CampKeys = ['shopArtOpts(item)', 'weaponArtUrl(item)', 'weaponIsHeroic(item)', 'skills: (base.skills || []).map(s => ({ ...s }))', 'weaponTrait: base.weaponTrait', 'critBonus: base.critBonus', 'element: base.element'];
+const v0520CampKeys = ['shopArtOpts(item)', 'weaponArtUrl(item)', 'skills: (base.skills || []).map(s => ({ ...s }))', 'weaponTrait: base.weaponTrait', 'critBonus: base.critBonus', 'element: base.element'];
 const missingCamp = v0520CampKeys.filter(k => !campaignJs.includes(k));
 if (!missingCamp.length) ok('campaign.js 상점 무기 줄 일러스트 · 별의 유물 무기 승계(스킬·특성·치명·방어 무시·회피·속성)');
 else fail('campaign.js 무기 일러스트/유물 승계 누락', missingCamp.join(' | '));
 if (!worldJs.includes("def.magic ? '' : ` · 스킬") && worldJs.includes(" · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'} · 요구 레벨"))
   ok('world-content.js buildWeapon 설명 — 마법 무기(지팡이·완드)도 스킬 문구 표기');
 else fail('buildWeapon 마법 무기 스킬 문구 누락');
-const v0520CssArt = ['.inventory-weapon-art', '.gear-icon-art', '.sc-art', '.stage-weapon-chip', '.heroic-stage-arcs', '.heroic-arcs .arc', '@keyframes crown-heroic-arc', 'body.reduce-motion .heroic-arcs .arc { animation: none; opacity: 0.8; }'];
+const v0520CssArt = ['.inventory-weapon-art', '.gear-icon-art', '.sc-art', '.stage-weapon-chip'];
 const missingCssArt = v0520CssArt.filter(k => !css.includes(k));
-if (!missingCssArt.length) ok('style.css 0.5.20 무기 일러스트·붉은 전기 아크(작은 상자 + 전투 주인공 위 non-scaling-stroke · 모션 줄이기 정지)');
-else fail('style.css 무기 일러스트/전기 아크 누락', missingCssArt.join(' | '));
+if (!missingCssArt.length) ok('style.css 0.5.20 무기 종류별 일러스트 상자(인벤토리·장비 슬롯·상점 줄·전투 무기 칩)');
+else fail('style.css 무기 일러스트 상자 누락', missingCssArt.join(' | '));
 const auditWeaponsSrc = fs.existsSync(path.join(ROOT, 'tools/audit-weapons.js')) ? fs.readFileSync(path.join(ROOT, 'tools/audit-weapons.js'), 'utf8') : '';
 const runAllSrc = fs.readFileSync(path.join(ROOT, 'tools/run-all.js'), 'utf8');
 if (auditWeaponsSrc.includes('무기 전수 감사') && auditWeaponsSrc.includes('weaponSkillList') && runAllSrc.includes("['무기 감사', ['tools/audit-weapons.js']]"))
   ok('tools/audit-weapons.js(무기 95종 전수 감사) 존재 · run-all.js 무기 감사 단계 연결');
 else fail('무기 감사 스크립트/run-all 연결 누락');
-if (cl520.includes('무기 전수 감사') && cl520.includes('heroicArcSvg') && cl520.includes('assets/weapons/') && designDoc.slice(designDoc.indexOf('### 0.5.20 —')).includes('WEAPON_FAMILY_LABELS'))
-  ok('CHANGELOG·설계서 0.5.20에 무기 감사·무기 일러스트·붉은 전기 아크 기재');
+if (cl520.includes('무기 전수 감사') && cl520.includes('assets/weapons/') && designDoc.slice(designDoc.indexOf('### 0.5.20 —')).includes('WEAPON_FAMILY_LABELS'))
+  ok('CHANGELOG·설계서 0.5.20에 무기 감사·무기 일러스트 기재');
 else fail('0.5.20 문서에 무기 감사/일러스트 기재 누락');
+
+/* ---- 0.5.21: 영웅 이상 붉은 전기 아크 표시 제거 · 나머지 기능 그대로 ---- */
+console.log('24) 0.5.21 영웅 이상 붉은 전기 아크 표시 제거(나머지 0.5.20 기능 유지)');
+const heroicTokens = ['heroicArcSvg', 'weaponIsHeroic', 'heroic-arcs', 'heroic-stage-arcs', 'heroic-arc', 'is-heroic'];
+const heroicLeft = heroicTokens.filter(k => gameJs.includes(k) || campaignJs.includes(k) || css.includes(k));
+if (!heroicLeft.length) ok('game.js·campaign.js·style.css에 붉은 전기 아크 코드·클래스·키프레임 0건');
+else fail('붉은 전기 아크 잔존', heroicLeft.join(', '));
+if (!/heroicArcSvg|heroic-arcs|is-heroic/.test(html)) ok('index.html에 붉은 전기 아크 흔적 없음');
+else fail('index.html에 붉은 전기 아크 흔적');
+const v0521Docs = [
+  [/## 0\.5\.21/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.21/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.21 —/, '설계서.md', designDoc]
+];
+const missingDocs521 = v0521Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs521.length) ok('CHANGELOG·README·설계서 0.5.21 항목');
+else fail('0.5.21 문서 항목 누락', missingDocs521.join(', '));
+if (['audio.js?v=2', 'style.css?v=58', 'game.js?v=63'].every(k => html.includes(k)) && fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').slice(0, 6000).includes('battle_bgm.mp3'))
+  ok('0.5.21 캐시 버스팅(audio 2 · style 58 · game 63) · CHANGELOG에 MP3 BGM 기재');
+else fail('0.5.21 캐시 버스팅/MP3 BGM 기재 누락');
 
 if (notes.length) {
   console.log('\n참고:');

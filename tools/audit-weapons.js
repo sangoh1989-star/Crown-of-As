@@ -6,7 +6,7 @@
  *   3) 기본 공격력·관련 능력치(weaponStat)·명중·치명타·방어 무시·회피·마법 위력·추가 옵션 스탯이 derivedStats()에 반영되는지
  *   4) 무기 스킬이 Ⅲ 스킬 목록에 등록되고, 발동 시 위력 배율·마력 소모·쿨다운·방어 무시·치명 보너스·상태이상·회복이 적용되는지
  *   5) 속성 무기의 상태이상 · 별의 유물의 특성/스킬 승계/재의 파동 발동
- *   6) 장비 슬롯·인벤토리·전투 무대에 종류별 일러스트와 (영웅 이상) 붉은 전기 아크가 그려지는지
+ *   6) 장비 슬롯·인벤토리·전투 무대에 종류별 일러스트가 그려지고 붉은 전기 아크가 없는지
  * 사용: node tools/audit-weapons.js  (tools/run-all.js에 포함) */
 'use strict';
 const fs = require('node:fs');
@@ -129,12 +129,7 @@ console.log('\n[2] 무기 17계열 판별 · 종류별 일러스트 매핑');
   const legacyWant = { shortBow: 'bow', ironSword: 'longsword', twinDaggers: 'dualsword', ashStaff: 'staff', pilgrimMace: 'mace', orcAxe: 'axe', starStaff: 'staff', silverBow: 'longbow', elfBow: 'bow', runeHammer: 'warhammer' };
   const legacyBad = Object.entries(legacyWant).filter(([id, fam]) => legacyFam[id] !== fam).map(([id, fam]) => `${id}:${legacyFam[id]}≠${fam}`);
   check(legacyBad.length === 0, '기존 무기 10종 계열 판별(쌍날 비수→쌍검 · 룬 망치→워해머 · 은월 장궁→장궁 등)', legacyBad.join(', ') || '10/10');
-  const heroicBad = [];
-  for (const [id, it] of WEAPONS) {
-    const want = (it.grade || 0) >= 4 || it.gradeLabel === '영웅' || it.gradeLabel === '전설';
-    if (Boolean(run(`weaponIsHeroic(DATA.items[${JSON.stringify(id)}])`)) !== want) heroicBad.push(id);
-  }
-  check(heroicBad.length === 0, '붉은 전기 이펙트 대상 = 영웅(4등급)·전설(5등급) 무기만(일반·고급·희귀 0건)', heroicBad.slice(0, 5).join(', ') || '영웅+ 34종 · 미만 61종');
+  check(run('typeof weaponIsHeroic') === 'undefined' && run('typeof heroicArcSvg') === 'undefined', '0.5.21 — 영웅 이상 붉은 전기 아크 이펙트 제거(weaponIsHeroic·heroicArcSvg 미정의)', '효과 없음');
 }
 
 console.log('\n[3] 무기 능력치 → derivedStats() 반영 (전수 95종)');
@@ -331,7 +326,6 @@ console.log('\n[5] 속성 무기 상태이상 · 별의 유물(보스 유물) �
     if (!relic.specialSkill || relic.specialSkill.name !== '재의 파동') relicBad.push(`${name}: 재의 파동 없음`);
     const eff = run(`inventoryEffect(DATA.items[${JSON.stringify(addedId)}])`);
     if (!eff.includes('재의 파동') || (base.skills || []).some(s => !eff.includes(s.name))) relicBad.push(`${name}: 효과 줄 누락 (${eff})`);
-    if (!run(`weaponIsHeroic(DATA.items[${JSON.stringify(addedId)}])`)) relicBad.push(`${name}: 영웅+ 이펙트 대상 아님`);
   }
   check(relics === 9 && relicBad.length === 0, '별의 유물 무기 9계열: 원본의 등급·계열·특성·치명·방어 무시·회피·속성·무기 스킬을 승계 + 재의 파동', relicBad.slice(0, 6).join(' | ') || '9계열 통과');
   // 유물 무기로 전투 → 무기 스킬 등록 + 재의 파동 발동(20%)
@@ -350,7 +344,7 @@ console.log('\n[5] 속성 무기 상태이상 · 별의 유물(보스 유물) �
   } else check(false, '별의 유물 무기 전투 시험', '유물 무기를 찾지 못함');
 }
 
-console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 · 상점 줄 · 전투 무기 칩) · 영웅 이상 붉은 전기 아크');
+console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 · 상점 줄 · 전투 무기 칩) · 붉은 전기 아크 없음');
 {
   /* Node DOM 대역은 innerHTML로 넣은 문자열만 보관한다(자식으로 붙인 요소는 각자 _html · className은 속성).
    * 트리의 className과 _html을 모두 이어 붙여 화면에 그려질 마크업을 만든다. */
@@ -385,9 +379,9 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   };
   const hero = renderSlot('scythe-g5');
   const normal = renderSlot('scythe-g3');
-  check(hero.slot.includes('gear-icon gear-icon-art is-heroic') && hero.slot.includes('assets/weapons/scythe.jpg') && hero.slot.includes('heroic-arcs'), '장비 무기 슬롯: 사이드 일러스트 + 영웅 등급 붉은 전기 아크', 'gear-slot-weapon');
-  check(normal.slot.includes('gear-icon gear-icon-art') && normal.slot.includes('assets/weapons/scythe.jpg') && !normal.slot.includes('heroic-arcs') && !normal.slot.includes('is-heroic'), '장비 무기 슬롯: 희귀(3등급) 사이드는 일러스트만(전기 아크 없음)');
-  check(hero.inv.includes('inventory-weapon-art is-heroic') && hero.inv.includes('assets/weapons/scythe.jpg') && hero.inv.includes('heroic-arcs'), '인벤토리 카드: 무기 종류별 일러스트 + 영웅 이상 붉은 전기 아크');
+  check(hero.slot.includes('gear-icon gear-icon-art') && !hero.slot.includes('is-heroic') && hero.slot.includes('assets/weapons/scythe.jpg') && !hero.slot.includes('heroic-arcs'), '장비 무기 슬롯: 영웅 등급 사이드 일러스트만(붉은 전기 아크 없음)', 'gear-slot-weapon');
+  check(normal.slot.includes('gear-icon gear-icon-art') && normal.slot.includes('assets/weapons/scythe.jpg') && !normal.slot.includes('heroic-arcs') && !normal.slot.includes('is-heroic'), '장비 무기 슬롯: 희귀(3등급) 사이드도 일러스트만');
+  check(hero.inv.includes('inventory-weapon-art') && !hero.inv.includes('is-heroic') && hero.inv.includes('assets/weapons/scythe.jpg') && !hero.inv.includes('heroic-arcs'), '인벤토리 카드: 영웅 이상 사이드도 종류별 일러스트만(붉은 전기 아크 없음)');
   check(normal.inv.includes('inventory-weapon-art') && normal.inv.includes('assets/weapons/scythe.jpg') && !normal.inv.includes('inventory-weapon-art is-heroic'), '인벤토리 카드: 희귀 무기는 일러스트만');
   // 다른 계열도 제각기 자기 일러스트가 붙는다
   const picks = [['dagger-g5', 'dagger.jpg'], ['greatsword-g5', 'greatsword.jpg'], ['warhammer-g5', 'warhammer.jpg'], ['staff-g5', 'staff.jpg'], ['crossbow-g5', 'crossbow.jpg'], ['dualsword-g5', 'dualsword.jpg']];
@@ -399,7 +393,7 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   fixedRng(0.5);
   G.startCombat(dummy, '무대 감사', 'smoke-after');
   const stageHeroic = doc.querySelector('#combat-stage')?.innerHTML || '';
-  check(stageHeroic.includes('data-weapon="player_scythe"') && stageHeroic.includes('combat-hero-art is-heroic') && stageHeroic.includes('stage-weapon-chip is-heroic') && stageHeroic.includes('assets/weapons/scythe.jpg') && stageHeroic.includes('사이드'), '전투 무대: 사이드 장착 → 주인공 일러스트 player_scythe(검 아님) · 무기 칩 일러스트 · 사이드 표기 · 영웅 이상 붉은 전기 아크');
+  check(stageHeroic.includes('data-weapon="player_scythe"') && !stageHeroic.includes('combat-hero-art is-heroic') && !stageHeroic.includes('stage-weapon-chip is-heroic') && !stageHeroic.includes('heroic-stage-arcs') && stageHeroic.includes('assets/weapons/scythe.jpg') && stageHeroic.includes('사이드'), '전투 무대: 사이드 장착 → 주인공 일러스트 player_scythe(검 아님) · 무기 칩 일러스트 · 사이드 표기 · 붉은 전기 아크 없음');
   G.setCombat(null);
   g.equipment.weapon = 'scythe-g2'; G.syncEquipmentVitals(); g.hp = g.maxHp; g.mp = g.maxMp;
   fixedRng(0.5);
@@ -407,7 +401,7 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   const stageNormal = doc.querySelector('#combat-stage')?.innerHTML || '';
   check(stageNormal.includes('data-weapon="player_scythe"') && !stageNormal.includes('heroic-stage-arcs') && !stageNormal.includes('stage-weapon-chip is-heroic'), '전투 무대: 고급(2등급) 사이드는 일러스트만, 붉은 전기 아크 없음');
   G.setCombat(null);
-  // 상점 줄: 무기 판매 줄에만 sc-art 일러스트가 붙고 영웅 이상은 is-heroic
+  // 상점 줄: 무기 판매 줄에만 sc-art 일러스트가 붙고 붉은 전기 아크(is-heroic)는 없다
   g.equipment.weapon = 'scythe-g2';
   const town = h.window.CROWN_WORLD.villages[0];
   g.campaign = g.campaign || {};
@@ -417,11 +411,11 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   const shopSellRows = (doc.querySelector('#story-choices').children || []).map(dump);
   const sellWeaponRow = shopSellRows.find(x => x.includes('사이드')) || '';
   const sellPotionRow = shopSellRows.find(x => x.includes('마력 회복제')) || '';
-  check(sellWeaponRow.includes('sc-art is-heroic') && sellWeaponRow.includes('assets/weapons/scythe.jpg') && !sellPotionRow.includes('sc-art'), '상점 판매 줄: 무기(사이드) 줄에 일러스트 + 영웅 이상 붉은 전기 아크, 잡화 줄에는 없음', `${sellWeaponRow.includes('sc-art is-heroic')} / ${sellPotionRow.includes('sc-art')}`);
+  check(sellWeaponRow.includes('sc-art') && !sellWeaponRow.includes('is-heroic') && sellWeaponRow.includes('assets/weapons/scythe.jpg') && !sellPotionRow.includes('sc-art'), '상점 판매 줄: 무기(사이드) 줄에 일러스트만(붉은 전기 아크 없음), 잡화 줄에는 없음', `${sellWeaponRow.includes('sc-art')} / ${sellPotionRow.includes('sc-art')}`);
   run(`CROWN_CAMPAIGN.debug.showShop(${JSON.stringify(town)}, '무기점', 'buy')`);
   const shopBuyRows = (doc.querySelector('#story-choices').children || []).map(dump);
   const buyWeaponRows = shopBuyRows.filter(x => x.includes('sc-art'));
-  check(buyWeaponRows.length >= 4 && buyWeaponRows.every(x => x.includes('assets/weapons/') && !x.includes('sc-art is-heroic')), '상점 구매 줄: 진열 무기(1~2등급)마다 일러스트(전기 아크 없음)', `${buyWeaponRows.length}개`);
+  check(buyWeaponRows.length >= 4 && buyWeaponRows.every(x => x.includes('assets/weapons/') && !x.includes('is-heroic')), '상점 구매 줄: 진열 무기(1~2등급)마다 일러스트(붉은 전기 아크 없음)', `${buyWeaponRows.length}개`);
 }
 
 console.log(`\n무기 전수 감사: 통과 ${passed} · 실패 ${failures.length}`);

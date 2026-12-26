@@ -733,7 +733,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.20/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.20/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.21/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.21/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1055,7 +1055,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && labels[0].includes('28% 할인'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.20/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.21/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1130,7 +1130,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('전투 없음'), '수레 선택지에 비전투 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.20/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.21/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1345,12 +1345,12 @@ console.log('\n[0.5.20] 전투 사운드 트리거(audio.js) · 소리 토글 ·
   test('0.5.20 audio.js — Node 대역(무음)에서도 로드되고 트리거는 조용한 no-op · 통계 기록', () => {
     assert(A8 && typeof A8.sfx === 'function' && typeof A8.startCombat === 'function', 'CrownAudio 미노출');
     assert(A8.isSupported() === false, 'Node 대역에서 Web Audio를 지원한다고 잘못 보고');
-    assert(A8.getStats().version === '0.5.20' && A8.getStats().ctxState === 'none', 'getStats 기본 상태 오류');
+    assert(A8.getStats().version === '0.5.21' && A8.getStats().ctxState === 'none', 'getStats 기본 상태 오류');
     assert(A8.sfx('attack') === false, 'AudioContext 없이도 sfx가 true를 반환(오류)');
     assert(sfxCounts().attack === 1, 'sfx 트리거 횟수가 기록되지 않음');
     const builders = Object.keys(A8.__internals.sfxBuilders).sort().join(',');
     assert(builders === 'attack,crit,enemyAttack,evade,guard,guardBlock,miss,skill,spell', `효과음 빌더 목록 오류: ${builders}`);
-    assert(A8.__internals.BGM_BARS === 8 && A8.__internals.BGM_TEMPO.normal === 96 && A8.__internals.BGM_TEMPO.boss === 112, 'BGM 상수 오류');
+    assert(A8.__internals.BGM_SRC === 'assets/audio/battle_bgm.mp3' && A8.__internals.LEVELS.bgm === 0.42 && A8.__internals.BGM_FADE_IN === 1.25 && A8.__internals.BGM_FADE_OUT === 0.85, 'BGM MP3 설정(경로·음량·페이드) 오류');
   });
 
   test('0.5.20 전투 시작 → BGM 시작, 공격·치명타·빗나감·회피·적 공격·방어·완전 방어 효과음 트리거', () => {
@@ -1359,7 +1359,7 @@ console.log('\n[0.5.20] 전투 사운드 트리거(audio.js) · 소리 토글 ·
     G8.startCombat(id, '소리 시험', null);
     assert(G8.getCombat(), '전투 시작 실패');
     let a = A8.getStats();
-    assert(a.bgmActive === true && a.bgmStarts === 1, `전투 시작과 함께 BGM 요청 실패: ${JSON.stringify(a)}`);
+    assert(a.bgmActive === true && a.bgmStarts === 1 && a.bgmSrc === 'assets/audio/battle_bgm.mp3' && a.bgmLoop === true && a.bgmTargetGain === 0.42, `전투 시작과 함께 BGM 요청 실패: ${JSON.stringify(a)}`);
     assert(a.bgmBoss === false, '일반 몬스터인데 보스 변주로 시작');
     // 민첩 200 → 치명타율 55% · 회피율 75%. 상수 난수로 각 판정을 하나씩 찍어 본다.
     g8.stats.agility = 200;

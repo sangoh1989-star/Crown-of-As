@@ -1285,11 +1285,10 @@ function renderInventory() {
       subgroup = category + (item.group && item.group !== category ? ' · ' + item.group : '');
     /* 0.5.8 — 아이템 카테고리 아이콘(색상 포인트)은 이 data 속성으로 고른다. */
     row.dataset.category = category;
-    /* 0.5.20 — 무기 종류별 일러스트(인벤토리 카드). 영웅(4등급)·전설(5등급) 이상은 붉은 전기 아크. */
+    /* 0.5.20 — 무기 종류별 일러스트(인벤토리 카드). 0.5.21 — 영웅 이상 붉은 전기 아크 제거. */
     if (item.slot === 'weapon') {
-      const heroic = weaponIsHeroic(item),
-        thumb = el('div', 'inventory-weapon-art' + (heroic ? ' is-heroic' : ''));
-      thumb.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />${heroic ? heroicArcSvg() : ''}`;
+      const thumb = el('div', 'inventory-weapon-art');
+      thumb.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
       row.dataset.hasArt = '1';
       row.append(thumb);
     }
@@ -1352,11 +1351,10 @@ function renderEquipment() {
       const item = equippedItem(key),
         name = item?.name || '비어 있음',
         effects = [];
-      /* 0.5.20 — 무기 슬롯은 무기 종류별 일러스트를 그린다(영웅 이상은 붉은 전기 아크). */
+      /* 0.5.20 — 무기 슬롯은 무기 종류별 일러스트를 그린다. (0.5.21 — 붉은 전기 아크 제거) */
       if (key === 'weapon' && item) {
-        const heroic = weaponIsHeroic(item);
-        icon.className = 'gear-icon gear-icon-art' + (heroic ? ' is-heroic' : '');
-        icon.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />${heroic ? heroicArcSvg() : ''}`;
+        icon.className = 'gear-icon gear-icon-art';
+        icon.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
       }
       if (item) {
         if (item.gradeLabel) effects.push(`${item.gradeLabel} 등급`);
@@ -2362,22 +2360,7 @@ function weaponArtUrl(item) {
   const family = weaponFamilyOf(item);
   return `${WEAPON_ART_DIR}${WEAPON_ART_BY_FAMILY[family] || 'longsword.jpg'}?v=${V43_APP_VERSION}`;
 }
-/* 0.5.20 — 영웅(4등급)·전설(5등급) 이상 무기 판정 — 붉은 전기 이펙트·등급 테두리 조건. */
-function weaponIsHeroic(item) {
-  if (!item) return false;
-  if (item.gradeLabel) return item.gradeLabel === '영웅' || item.gradeLabel === '전설';
-  return Number(item.grade || item.tier || 0) >= 4;
-}
-/* 0.5.20 — 영웅 이상 무기 위에 흐르는 붉은 전기 아크(번개 줄기) SVG. 화면 전체 섬광 없이 줄기만 지그재그로 깜빡인다. */
-function heroicArcSvg() {
-  return (
-    '<svg class="heroic-arcs" viewBox="0 0 64 80" preserveAspectRatio="none" aria-hidden="true">' +
-    '<polyline class="arc arc-a" points="6,64 18,50 12,40 28,28 22,16 40,4"/>' +
-    '<polyline class="arc arc-b" points="58,70 46,56 52,44 36,32 42,20 26,10"/>' +
-    '<polyline class="arc arc-c" points="10,22 22,30 16,42 32,52 26,64 44,74"/>' +
-    '</svg>'
-  );
-}
+/* 0.5.21 — 영웅 이상 무기의 붉은 전기 아크 표시를 제거했다. */
 const COMBAT_HIT_IMAGES = {
   slash: 'assets/fx/hit_slash.webp',
   claw: 'assets/fx/hit_claw.webp',
@@ -2401,9 +2384,8 @@ function heroStageProfile() {
     /* 0.5.16(#2132) — 단검 주인공 일러스트(팔 3개 수정) 교체를 라이브에 바로 반영한다. */
     weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}?v=${V43_APP_VERSION}`,
     weaponArtKey: weaponArtFile.replace('.jpg', ''),
-    /* 0.5.20 — 무기 종류별 아이템 일러스트 · 영웅 이상 무기의 붉은 전기 이펙트 */
+    /* 0.5.20 — 무기 종류별 아이템 일러스트 (0.5.21 — 붉은 전기 이펙트 제거) */
     weaponIcon: hasWeapon ? weaponArtUrl(weapon) : '',
-    heroic: hasWeapon && weaponIsHeroic(weapon),
     shield: !!shield,
     heavyArmor: armor?.armorClass === '중갑',
     heavyHelmet: helmet?.armorClass === '중갑'
@@ -2498,15 +2480,15 @@ function buildCombatStage(enemies) {
     packTitle = combat?.packName || pluralMonsterName(prof.name),
     enemyTitle = isPack ? packTitle : prof.name,
     heroTag = `${heroName} · ${hero.raceName} · ${hero.weaponLabel}${hero.shield ? ' · 방패' : ''}`,
-    /* 0.5.20 — 전투 무기 슬롯: 착용 무기의 종류별 일러스트(영웅 이상이면 붉은 전기 아크). */
+    /* 0.5.20 — 전투 무기 슬롯: 착용 무기의 종류별 일러스트. */
     heroChip = hero.weaponIcon
-      ? `<span class="stage-weapon-chip${hero.heroic ? ' is-heroic' : ''}"><img class="stage-weapon-art" src="${hero.weaponIcon}" alt="" aria-hidden="true" draggable="false" decoding="async" />${hero.heroic ? heroicArcSvg() : ''}</span>`
+      ? `<span class="stage-weapon-chip"><img class="stage-weapon-art" src="${hero.weaponIcon}" alt="" aria-hidden="true" draggable="false" decoding="async" /></span>`
       : '',
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
     alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category})${isPack ? '와' : ' 적과'} 겨루는 장면. 배경: ${backdropLabel}.`,
     src = combatArtUrl(art.file),
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art${hero.heroic ? ' is-heroic' : ''}" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" />${hero.heroic ? `<span class="heroic-stage-arcs" aria-hidden="true">${heroicArcSvg()}</span>` : ''}<div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${heroChip}${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${heroChip}${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -4433,7 +4415,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.20';
+const V43_APP_VERSION = '0.5.21';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

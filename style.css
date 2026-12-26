@@ -14941,10 +14941,10 @@ body.is-playing {
 }
 
 /* ==========================================================================
-   0.5.20 — 무기 종류별 일러스트(17계열) · 영웅(4등급)·전설(5등급) 이상 무기의 붉은 전기 아크
+   0.5.20 — 무기 종류별 일러스트(17계열)
    - 인벤토리 카드(.inventory-weapon-art) · 장비 무기 슬롯(.gear-icon-art) · 상점 줄(.sc-art) ·
-     전투 무기 칩(.stage-weapon-chip) · 전투 주인공 일러스트 위(.heroic-stage-arcs)
-   - 섬광·화면 플래시 없음: 작은 상자 안 번개 줄기(.heroic-arcs)만 지그재그로 깜빡인다.
+     전투 무기 칩(.stage-weapon-chip)
+   - 0.5.21 — 영웅 이상 붉은 전기 아크 표시를 제거.
    ========================================================================== */
 .inventory-weapon-art,
 .gear-icon-art,
@@ -14969,51 +14969,6 @@ body.is-playing {
 .gear-icon-art { overflow: visible; }
 .sc-art { width: 27px; height: 36px; align-self: center; }
 .stage-weapon-chip { width: 21px; height: 28px; display: inline-block; vertical-align: middle; margin-right: 5px; }
-.heroic-stage-arcs { position: absolute; z-index: 3; left: 2%; top: 0; height: 100%; aspect-ratio: 1 / 1; max-width: 36%; pointer-events: none; }
-/* 전투 무대(주인공 일러스트 크기 ~210px)에서는 같은 SVG가 3배 넘게 커지므로,
-   선 두께를 화면 픽셀 기준(non-scaling-stroke)으로 고정하고 투명도를 낮춰 가는 붉은 전기 줄기로만 보이게 한다. */
-.heroic-stage-arcs .heroic-arcs .arc { stroke-width: 1.6px; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 4px rgba(255, 70, 90, 0.8)); }
-.heroic-stage-arcs .heroic-arcs .arc-b { stroke-width: 1.3px; }
-.heroic-stage-arcs .heroic-arcs .arc-c { stroke-width: 1.1px; }
-/* 붉은 전기 아크(번개 줄기) — 영웅 이상 무기를 표시하는 상자에만 덧씌운다 */
-.heroic-arcs {
-  position: absolute;
-  left: -3px;
-  top: -3px;
-  width: calc(100% + 6px);
-  height: calc(100% + 6px);
-  pointer-events: none;
-  overflow: visible;
-}
-.heroic-arcs .arc {
-  fill: none;
-  stroke: #ff4a5c;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 3px rgba(255, 70, 90, 0.9)) drop-shadow(0 0 6px rgba(220, 30, 50, 0.5));
-  animation: crown-heroic-arc 1.9s steps(1, end) infinite;
-}
-.heroic-arcs .arc-b { stroke-width: 1.7; animation-delay: 0.5s; }
-.heroic-arcs .arc-c { stroke-width: 1.5; animation-delay: 1.05s; }
-@keyframes crown-heroic-arc {
-  0%, 100% { opacity: 0.3; }
-  7% { opacity: 1; }
-  13% { opacity: 0.2; }
-  21% { opacity: 0.95; }
-  29% { opacity: 0.3; }
-  44% { opacity: 0.85; }
-  51% { opacity: 0.2; }
-  59% { opacity: 1; }
-  68% { opacity: 0.35; }
-}
-.is-heroic > img {
-  border-color: rgba(224, 72, 92, 0.9);
-  box-shadow: 0 0 9px rgba(224, 50, 72, 0.45), 0 1px 3px rgba(0, 0, 0, 0.6);
-}
-/* 장비 슬롯 아이콘 규칙(.gear-slot .gear-icon svg)이 아크를 18px로 줄이지 않게 */
-.gear-slot .gear-icon.gear-icon-art svg.heroic-arcs { width: calc(100% + 6px); height: calc(100% + 6px); }
-body.reduce-motion .heroic-arcs .arc { animation: none; opacity: 0.8; }
 @media (max-width: 899px) {
   .inventory-weapon-art { width: 36px; height: 46px; }
   .sc-art { width: 24px; height: 32px; }

@@ -166,9 +166,9 @@
   function button(label, sub, fn, opts = {}) {
     const b = el('button', 'story-choice-line' + (opts.disabled ? ' is-disabled' : ''));
     b.type = 'button';
-    /* 0.5.20 — 무기 진열/판매 줄에는 무기 종류별 일러스트를 붙인다(영웅 이상은 붉은 전기 아크). */
+    /* 0.5.20 — 무기 진열/판매 줄에는 무기 종류별 일러스트를 붙인다. (0.5.21 — 붉은 전기 아크 제거) */
     const art = opts.art
-      ? `<span class="sc-art${opts.heroic ? ' is-heroic' : ''}"><img src="${opts.art}" alt="" aria-hidden="true" draggable="false" decoding="async" />${opts.heroic ? heroicArcSvg() : ''}</span>`
+      ? `<span class="sc-art"><img src="${opts.art}" alt="" aria-hidden="true" draggable="false" decoding="async" /></span>`
       : '';
     b.innerHTML = `<span class="sc-num">✧</span>${art}<span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>`;
     if (opts.disabled) {
@@ -1017,7 +1017,7 @@
    * 선택지 영역이 내부 스크롤·하단 독 겹침 없이 들어오도록 예전 12줄(6행) 대신 5행으로 잡았다. */
   const SHOP_SELL_PAGE_SIZE = 10;
   function shopArtOpts(item) {
-    return item && item.slot === 'weapon' ? { art: weaponArtUrl(item), heroic: weaponIsHeroic(item) } : {};
+    return item && item.slot === 'weapon' ? { art: weaponArtUrl(item) } : {};
   }
   function showShop(town, shop, mode = 'buy', note = '', page = 1) {
     game.location = `${town.name} · ${shop}`;

@@ -1,6 +1,21 @@
 # 변경 기록
 
-## 0.5.20 — 전투 BGM · 공격/회피/크리티컬 효과음(`audio.js`) · 상단 상태 바 소리 토글 · 상점 판매 목록 페이지네이션 · 생명력/마력 라벨·두 바 같은 길이 · 무기 스킬·능력치 전수 감사 · 무기 종류별 일러스트 17종 · 영웅 이상 붉은 전기 아크 (`audio.js`·`tools/audit-weapons.js` 신규, `assets/weapons/*.jpg` 17장, `assets/combat/player/player_*.jpg` 8장 추가, `game.js`, `campaign.js`, `world-content.js`, `index.html`, `style.css`, `tools/*`)
+## 0.5.21 — 영웅 이상 무기 붉은 전기 아크 표시 제거 · 전투 BGM을 실제 MP3(`assets/audio/battle_bgm.mp3`)로 교체 (`game.js`, `campaign.js`, `style.css`, `audio.js`, `assets/audio/battle_bgm.mp3`, `index.html`, `package.json`, `tools/check-static.js`, `tools/audit-weapons.js`, `tools/smoke-scenario.js`)
+
+**사용자 요청**
+- “일단 무기 이펙트 제외하고나머지는 업로드해”
+- “전투 bgm은 이걸로 넣어줘” (첨부: `The War Drum's Call-397d62dea18841d6b9bd3920fa4bf6e1.mp3`)
+
+- **전투 BGM MP3 교체:** 첨부 MP3를 원본 바이트 그대로 `assets/audio/battle_bgm.mp3`(4,283,701바이트 · 약 3분 05초/184.7초 · MP3 48kHz 스테레오 · 평균 약 185kbps)로 복사했다. `audio.js`의 `startCombat()`은 이제 Web Audio 절차적 BGM 합성 대신 `HTMLAudioElement`(`loop = true`, `preload = 'auto'`, `data-crown-bgm="battle"`)로 이 파일을 심리스 루프한다. 전투 시작 시 `element.volume`을 1.25초에 걸쳐 0 → `LEVELS.bgm = 0.42`로 선형 페이드 인하고, 전투 종료(승리·패배·도망·장면 전환·불러오기·초기화) 시 0.85초에 걸쳐 페이드 아웃 후 정지한다. `index.html` 머리에 `battle_bgm.mp3` 프리로드를 추가했다.
+- **소리 버튼·자동재생 안전:** 상단 `소리` 버튼(음소거)은 Web Audio 마스터 게인과 함께 BGM 엘리먼트를 즉시 정지하고, 음소거 중 전투가 시작되면 해제할 때 처음부터 재생한다. 음소거 중 전투가 끝난 뒤 해제하면 재생하지 않는다. 오디오 로드 실패·자동재생 차단(`play()` 거부)은 `state.lastError`에 기록하고 다음 입력 제스처에서 재시도하며 콘솔 에러나 게임 정지를 일으키지 않는다. BGM은 Web Audio 리미터·리버브를 거치지 않는다(`file://` CORS 안전).
+- **효과음 유지:** 공격·스킬·주문·빗나감·회피·크리티컬·적 공격·방어·완전 방어 9종 SFX 합성과 리미터·리버브는 그대로 유지한다. BGM 0.42 vs SFX 1.0 마스터 0.82 밸런스로 타격음이 묻히지 않는다.
+- 0.5.20에 들어간 **영웅(4등급)·전설(5등급) 이상 무기의 붉은 전기 아크 표시만** 걷어냈다. `game.js`의 `heroicArcSvg()`·`weaponIsHeroic()`·`heroStageProfile().heroic`, `campaign.js` 상점 줄의 `heroic` 선택지, `style.css`의 `.heroic-arcs` · `.heroic-stage-arcs` · `.is-heroic > img` · `@keyframes crown-heroic-arc` · 모션 줄이기 정지 규칙을 제거했다. 인벤토리 카드·장비 무기 슬롯·상점 판매/구매 줄·전투 무기 칩·전투 주인공 일러스트는 무기 종류별 일러스트와 기본 테두리만 보여 준다.
+- 0.5.20의 나머지 — 전투 효과음(`audio.js`)·상단 상태 바 소리 토글·상점 판매 목록 페이지네이션·생명력/마력 라벨과 두 바 같은 길이·무기 95종 스킬/능력치 전수 감사·무기 17계열 일러스트(17장)·전투 주인공 일러스트 8종 추가 — 는 하나도 건드리지 않고 그대로 유지한다.
+- 무기를 두르는 번개 형태의 개선안은 이 커밋에 넣지 않았다(`main`은 번개 없는 상태).
+- 버전·캐시: `V43_APP_VERSION = '0.5.21'`, `package.json` 0.5.21, `audio.js` 내부 버전 `0.5.21`, `COMBAT_ART_VER = '0.5.17'` 유지, `index.html` `audio.js?v=2` · `style.css?v=58` · `game.js?v=63` (`world-content.js?v=28` · `campaign.js?v=41` · `story-events.js?v=12` 유지).
+- 점검: `tools/check-static.js` 22)의 audio.js 키를 MP3 BGM(`BGM_SRC`·`el.loop = true`·`fadeBgmTo`·`LEVELS.bgm 0.42`)과 SFX 합성 키로 교체하고 MP3 파일·프리로드 확인 추가, 23)에서 붉은 전기 아크 키를 빼고 **24) 0.5.21** 절(아크 토큰 잔존 0건 · 0.5.21 문서 · 캐시)을 추가. `tools/audit-weapons.js`의 아크 단언을 "일러스트만, 아크 없음"으로 교체, `tools/smoke-scenario.js` BGM 상수를 MP3 설정으로 갱신. `node tools/run-all.js` 전체 통과.
+
+## 0.5.20 — 전투 BGM · 공격/회피/크리티컬 효과음(`audio.js`) · 상단 상태 바 소리 토글 · 상점 판매 목록 페이지네이션 · 생명력/마력 라벨·두 바 같은 길이 · 무기 스킬·능력치 전수 감사 · 무기 종류별 일러스트 17종 · 영웅 이상 붉은 전기 아크 (0.5.21에서 제거)`audio.js`·`tools/audit-weapons.js` 신규, `assets/weapons/*.jpg` 17장, `assets/combat/player/player_*.jpg` 8장 추가, `game.js`, `campaign.js`, `world-content.js`, `index.html`, `style.css`, `tools/*`)
 
 **사용자 요청**
 - “크라운 전투할때 긴장감흐르는 bgm과 공격시 효과음, 회피시 효과음, 크리티컬 효과음 만들어서 적용해줘”
