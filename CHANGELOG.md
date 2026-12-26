@@ -1,5 +1,63 @@
 # 변경 기록
 
+## 0.5.19 — 비전투 이동 이벤트 2종(길 잃은 떠돌이 행상 · 쓰러진 상인의 수레)(`#2351`) · 코드 버그·미작동 기능 전수 점검·수정(`#2362`) (`campaign.js`, `game.js`, `story-events.js`, `assets/scenes/field_wandering_merchant.jpg`, `assets/scenes/field_fallen_cart.jpg`, `tools/audit-data.js`, `tools/smoke-scenario.js`, `tools/check-static.js`, `index.html`, `package.json`)
+
+**① 필드 이동 이벤트 통합 추첨과 비전투 이벤트 2종 — `#2351` (`campaign.js`, `game.js`, 신규 장면 2종)**
+
+- 요청 `#2351` "1번3번 반영해줘" — 기획안 6종 중 사용자가 고른 **1번 길 잃은 떠돌이 행상**(`wandering-merchant`)과 **3번 쓰러진 상인의 수레**(`fallen-cart`)를 반영했다. "너무 몬스터 만나고 이동하는 반복에서 탈피"라는 기획 포인트대로 **두 이벤트 모두 전투 기습이 전혀 없는 순수 비전투 이벤트**다(두 이벤트 코드에 `startCombat` 0건).
+- **발생 확률·쿨다운:** `advanceField()`의 나무상자 단일 훅을 `rollTravelEvent(c)` 통합 추첨으로 바꿨다. 구간 첫 장(`fieldStep < 2`)과 마을·수도·상점 같은 안전 구역에서는 나오지 않는다.
+
+| 이동 이벤트 | 확률 | 쿨다운 | 선택지 |
+| --- | --- | --- | --- |
+| 나무상자 `chest` (0.5.16 보존) | 12% | 3칸 | `상자를 연다` / `그냥 지나친다` |
+| 길 잃은 떠돌이 행상 `wandering-merchant` | 8% | 4칸 | 3개 (`1`/`2`/`3`) |
+| 쓰러진 상인의 수레 `fallen-cart` | 8% | 3칸 | 3개 (`1`/`2`/`3`) |
+| **합계** | **28%** | | 3~4칸 이동마다 전투 말고 숨 고르는 장면 |
+
+- 쿨다운은 `campaign.travelMerchantCooldown` · `travelCartCooldown`에 저장하고, 옛 세이브에는 `ensureCampaign()`이 0으로 채운다(기존 `fieldChestCooldown`과 같은 방식).
+- **추첨 순서:** `rollFieldChest(c)`(나무상자) → `rollTravelEventDef(c,'travelMerchantCooldown',0.08,2)` → `rollTravelEventDef(c,'travelCartCooldown',0.08,2)`. 쿨다운이 남은 이벤트는 주사위를 굴리지 않고 1칸씩 줄어든다.
+
+**1) 길 잃은 떠돌이 행상 — `showWanderingMerchant()` (`campaign.js`)**
+
+| 선택지 | 효과 | 안전 장치 |
+| --- | --- | --- |
+| `할인 소모품을 산다` | `hpPotion`(30→22닢) · `mpPotion`(30→22) · `wildHerbs`(8→6) · `bandage`(8→6) 중 한 품목을 **시세 28% 할인**(`TRAVEL_MERCHANT_DISCOUNT = 0.28`). 상점 시세 `price(item)` 기준 | 은화 부족 시 안내 후 선택지 유지. 물약(`heal`) 보유 10개면 구매 불가 안내(한도 초과 지급 없음) |
+| `안 쓰는 잡화를 비싸게 넘긴다` | 가방의 잡화·소모품·재료·전리품 또는 1~2등급 잉여 장비 중 **가장 비싸게 팔리는 1개**를 평소 판매가(`sellValue`)의 **1.3배**(`TRAVEL_MERCHANT_SELL_MULT = 1.3`)에 처분. 퀘스트·이야기·보스 유물 제외 | 넘길 물건이 없으면 안내 후 선택지 유지 |
+| `길만 알려 주고 보낸다` | 소량 사례 — 은화 `2 + 레벨×0.6 + 0~2`닢, 경험치 `3 + 레벨×0.4`, `WORLD_OMENS` 왕국 소문 한 줄을 다음 갈림길에 전달 | 전투 없음. 다음 갈림길로 이동 |
+
+**2) 쓰러진 상인의 수레 — `showFallenCart()` (`campaign.js`)**
+
+| 선택지 | 효과 | 리스크/기록 |
+| --- | --- | --- |
+| `수레 수리를 도와준다` | 생명력 약 8%(`TRAVEL_CART_HP_RATIO = 0.08`, 최소 1·생명력 1 아래로는 안 내려감) 소모 · 사례금 은화 `12 + 레벨×2.4 + 0~`닢 + 경험치 `8 + 레벨×1.8` | `campaign.cartGoodwill = 1` 기록 → 다음 마을에 닿으면 상점 구매 **5% 추가 우대**(`townGoodwill`, `buyCost` ×0.95). `showShop`에 우대 안내 한 줄 |
+| `굴러떨어진 은화만 슬쩍 챙긴다` | 즉시 은화 `22 + 레벨×4 + 0~`닢(두둑한 은화) | `campaign.shadyPending = 1` 기록(찝찝한 소문/평판 하락). 다음 마을 도착 시 "찝찝한 소문이 퍼졌습니다" 안내, 우대 없음(전투 없음) |
+| `모른 척 지나친다` | 손익 없음 | 다음 갈림길로 안전 이동 |
+
+- **장면 일러스트:** 전용 16:9 장면 `assets/scenes/field_wandering_merchant.jpg`(길 잃은 행상과 등불 단 손수레) · `assets/scenes/field_fallen_cart.jpg`(쓰러진 수레)를 `images`로 생성해 1280×720으로 정규화하고 육안 확인했다. `V43_SCENES`에 `field_wandering_merchant` · `field_fallen_cart`를 더하고 `v43SceneForState()`가 `game.location`의 `떠돌이 행상` · `쓰러진 수레`로 고른다.
+- **번호 단축키:** 선택지가 양피지 선택지 줄(`story-choice-line`) 3개라 기존 `1~9` 숫자키 핸들러가 그대로 동작한다(`1`/`2`/`3`).
+
+**② 코드 버그·미작동 기능 전수 점검·수정 — `#2362`**
+
+- 요청 `#2362` "설산과 크라운 코드 버그나 에러 기획한 기능중 작동안되는 부분들 점검 및 수정" — `game.js` · `campaign.js` · `world-content.js` · `story-events.js` · `index.html` · `style.css`를 정적 검사(4파일 문법, HTML id·참조·캐시, CSS 중괄호·글꼴, DOM id 90개 대조) · Node vm 스모크/퍼즈 12회(무작위 클릭 500스텝) · Node vm 하네스(던전 5층·수도 사건 3종·옛 세이브 이전) · Playwright Chromium(1920×945) 실플레이(마을 메뉴 4곳·오버레이 설정/지도·세계지도 드래그·필드 전투·지형 사건·휴식 기습·신규 이벤트 숫자키)로 훑어 **실제 버그 5건**을 찾아 고쳤다. 콘솔 에러·경고 0건.
+
+| # | 심각도 | 위치 | 원인 | 수정 |
+| --- | --- | --- | --- | --- |
+| 1 | 중간 | `campaign.js:1037` (`showShop`) | 마을 잡화점에서 물약을 10개 보유한 채 더 사면 `addItem()`이 한도 초과로 거절하는데 `game.gold -= cost`가 먼저 실행돼 **은화만 27닢 빠져나가고 물약은 늘지 않았다**(안내도 "샀습니다"로 잘못 표시) | 은화 차감 전에 `item.heal && ownedCount(id) >= 10`이면 "최대 10개까지 보관할 수 있어 더는 살 수 없습니다" 안내 후 중단. 9개일 때는 정상 구매 유지 |
+| 2 | 중간 | `story-events.js:16` (`GEAR.dragon`) | 새끼 용의 둥지 보상 장비 가문이 `'sword'`였는데 1~5등급 장비 ID는 `longsword-gN`(sword-gN 없음)이라 4종 중 하나가 뽑히면(25%) 오류 없이 **장비가 지급되지 않았다** | `'longsword'`로 수정(스피어·지팡이·완드와 같은 유효 가문) |
+| 3 | 중간(잠재) | `campaign.js:2026` (`dungeonMonsterId`) | 0.5.18에서 등급 정규화를 넣으며 `scaledGrade` 초기식이 같은 선언문의 아직 초기화 전인 `scaledTier`를 읽어 **TDZ ReferenceError**가 날 수 있었다(등급이 비었거나 낯선 몬스터가 던전에 나오면 입장 즉시 예외). 현재 320개체는 모두 등급이 있어 미발생 | `normalizedGrade` → `scaledTier` → `scaledGrade` 순으로 재배치. 등급 없는 개체도 티어 기본 등급(일반)으로 계산 |
+| 4 | 낮음 | `story-events.js:140` · `game.js:144` | 숲 수도 사건 보상 `숲의 봉인 조각`만 아이템 정의가 없어 `addItem`이 임시 `story-…`(이야기) 아이템으로 만들었다(산의 봉인 룬 `sealedRune`·깨진 룬·용의 맹세는 정식 퀘스트 아이템) | `DATA.items.forestShard = { name: '숲의 봉인 조각', group: '퀘스트' }`를 추가하고 `addItem('forestShard')`로 지급. 옛 세이브의 `story-숲의 봉인 조각`도 그대로 유효 |
+| 5 | 낮음 | `game.js:2981-2993` (`syncRepeatActionButton`) | '이전 행동 다시' 버튼에 `<strong>`이 없는데 코드가 `btn.querySelector('strong')`만 갱신해 **직전 행동 이름 라벨이 늘 비어 있었다**(툴팁만 맞음) | `<strong>`이 없으면 `btn.textContent = '↻ 공격 다시'` 등으로 직접 갱신 |
+
+- **점검해서 이상 없음을 확인한 기획 기능(수정 없음):** 단일 저장 슬롯 저장·불러오기·자동 저장 통합·옛 키 이전(`-low`/`-high` 폐지 이전, `희귀`→`정예` 도감 정규화, `campaign` 새 쿨다운 필드 기본값) · 숫자키 전투 `1~4`/비전투 `1~9` · 스킬 1개 즉시 발동·2개 이상 목록·영웅 이상 무기 스킬 · d9 겨룸(눈금 차 ×8%, 최대 +64%, 무리 공유)과 레벨 차 명중 보정 · `Lv · 공격 · 방어` 한 줄 표기 · 나무상자 3분기·쿨다운·복귀 · 무기점 희귀 이상 0건과 대장간 1~5등급 승급 · 세계지도 2000×1125 아이콘 32개·이름 32개·포커스·드래그 팬(실브라우저 드래그 scrollLeft/scrollTop 변화 확인) · 92종 몬스터·18지형 생태·전투 일러스트 락·4등급 가중치·Lv15+ 10% 하향 · 오버레이 6탭 열기/닫기(Esc·배경 클릭·게임 초기화 시 자동 닫힘) · 이벤트 리스너 중복 0 · 죽은 버튼 0(HTML 버튼 11개 전부 바인딩) · 던전 5층·보스·복귀 · 수도 사건 3종 · 결말·다회차.
+
+**③ 검증 · 문서 · 버전**
+
+- `tools/audit-data.js` **22) 0.5.19** 섹션 추가(확률표·쿨다운·할인/매입 배율·품목·장면 파일·`rollTravelEvent` 순서/쿨다운/첫 장 제외·전투 호출 0건·옛 세이브 기본값·TDZ·forestShard·dragon 가문·상점 한도 게이트). 검사 **284항목 실패 0건**. 필드 일러스트 기대 수 18 → 20.
+- `tools/smoke-scenario.js` **0.5.19 블록 13개** 추가(행상 4 + 수레 4 + 추첨/통합 2 + 버그 회귀 3). 통과 **65** · 실패 0.
+- `tools/check-static.js` 버전 0.5.19·캐시 번호 갱신 + **21) 0.5.19** 검사 추가. `node tools/run-all.js` 전체 통과(정적·데이터·스모크·밸런스).
+- `V43_APP_VERSION = '0.5.19'`, `package.json` 0.5.19, `COMBAT_ART_VER = '0.5.17'` 유지. `index.html` `game.js?v=61` · `campaign.js?v=40` · `story-events.js?v=12`(world-content 28 · style.css 55 유지).
+- 0.5.14~0.5.18의 모든 기능 보존.
+
 ## 0.5.18 — 몬스터 등급 4단계 통일·능력치/보상 가중치(`#2299`) · 요구레벨 15 이상 장비 10% 하향(`#2319`) (`world-content.js`, `game.js`, `campaign.js`, `story-events.js`, `tools/audit-data.js`, `tools/smoke-scenario.js`, `tools/check-static.js`, `tools/lib/load-game.js`)
 
 **① 몬스터 등급을 일반·강화·정예·보스 4단계로 통일 — `#2299` (`world-content.js`, `game.js`, `campaign.js`, `story-events.js`)**

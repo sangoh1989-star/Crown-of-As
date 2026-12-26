@@ -11,7 +11,9 @@
   const GEAR = {
     forest: ['bow', 'dagger', 'helmet', 'gloves', 'boots'],
     forge: ['axe', 'greatsword', 'armor', 'shield'],
-    dragon: ['sword', 'spear', 'staff', 'wand']
+    /* 0.5.19(#2362) 버그 수정 — 'sword'는 1~5등급 장비 ID(gearId)에 없는 가문 이름이었다(sword-gN 아이템 없음).
+     * 그래서 새끼 용의 둥지 보상 장비 4종 중 하나가 뽑힐 때마다 오류 없이 장비가 빠졌다. 'longsword'로 바로잡는다. */
+    dragon: ['longsword', 'spear', 'staff', 'wand']
   };
   const FOES = {
     forest: {
@@ -135,7 +137,7 @@
           resultLine(r, '뿌리 틈 잠입');
           if (r.success) {
             flags.relic = true;
-            addItem('숲의 봉인 조각');
+            addItem('forestShard');
             conclude(
               'forest',
               'outwit',
