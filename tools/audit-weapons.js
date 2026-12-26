@@ -344,6 +344,163 @@ console.log('\n[5] 속성 무기 상태이상 · 별의 유물(보스 유물) �
   } else check(false, '별의 유물 무기 전투 시험', '유물 무기를 찾지 못함');
 }
 
+console.log('\n[5b] 0.5.22 — 별의 유물 무기 스킬 전수 발동(9계열) · 구버전 세이브 유물 자동 복구');
+{
+  const dummy2 = Object.keys(D.monsters).find(k => (D.monsters[k].level || 1) <= 2 && !G.monsterIsBossOf(D.monsters[k]));
+  const beginDummy = (id, level = 30) => {
+    g.level = level;
+    g.equipment.weapon = id;
+    g.stats.might = 60; g.stats.agility = 40; g.stats.intelligence = 40; g.stats.luck = 10;
+    G.syncEquipmentVitals();
+    g.hp = g.maxHp; g.mp = g.maxMp;
+    fixedRng(0.01);
+    G.startCombat(dummy2, '유물 스킬 감사', 'smoke-after');
+    const c = G.getCombat();
+    if (!c) return null;
+    c.maxHp = c.hp = 999999;
+    c.cooldowns = {};
+    g.hp = g.maxHp; g.mp = g.maxMp;
+    return c;
+  };
+  /* ① 새로 생성된 별의 유물 무기 9계열(롱소드·도끼·단검·활·지팡이·대검·창·워해머·사이드):
+   *    Ⅲ 스킬 메뉴에 원본 스킬이 뜨고, 버튼을 실제로 눌렀을 때 위력·마력 소모·쿨다운·방어 무시·상태이상·회복이 적용되는지 */
+  const newRelicIds = Object.keys(g.customItems || {}).filter(k => /^boss-relic-/.test(k) && g.customItems[k].slot === 'weapon' && (g.customItems[k].skills || []).length > 0);
+  const menuProblems = [];
+  const useProblems = [];
+  let relicSkillCount = 0;
+  for (const id of newRelicIds) {
+    const it = D.items[id];
+    const skills = it.skills || [];
+    const c0 = beginDummy(id);
+    if (!c0) { menuProblems.push(`${id}: 전투 시작 실패`); continue; }
+    if (JSON.stringify(G.weaponSkillList().map(s => s.id)) !== JSON.stringify(skills.map(s => s.id))) menuProblems.push(`${id}: weaponSkillList 불일치`);
+    G.renderCombatMainChoices();
+    const mainSkill = doc.querySelector('#skill');
+    if (!mainSkill) { menuProblems.push(`${id}: Ⅲ 스킬 버튼 없음`); continue; }
+    mainSkill.click(); // Ⅲ 스킬 메뉴 열기(스킬 2개 이상 → 선택 목록)
+    const menuButtons = [...doc.querySelector('#combat-choices').children].filter(n => n.dataset && n.dataset.skill);
+    if (menuButtons.length !== skills.length) menuProblems.push(`${id}: Ⅲ 스킬 메뉴 버튼 ${menuButtons.length} ≠ ${skills.length}`);
+    if (!skills.every(sk => menuButtons.some(b => b.dataset.skill === sk.id && b.innerHTML.includes(sk.name)))) menuProblems.push(`${id}: Ⅲ 스킬 메뉴에 스킬 이름 누락`);
+    if (G.getCombat()) G.setCombat(null);
+    for (let i = 0; i < skills.length; i++) {
+      const sk = skills[i];
+      relicSkillCount++;
+      const c = beginDummy(id);
+      if (!c) { useProblems.push(`${id}#${i}: 전투 시작 실패`); continue; }
+      const mp0 = g.mp, hp0 = (g.hp = g.maxHp - 80);
+      G.renderCombatMainChoices();
+      doc.querySelector('#skill').click();
+      const btn = [...doc.querySelector('#combat-choices').children].find(n => n.dataset && n.dataset.skill === sk.id);
+      if (!btn) { useProblems.push(`${id}#${i} ${sk.name}: 버튼 없음`); continue; }
+      const feedLen0 = doc.querySelector('#story-feed').textContent.length;
+      fixedRng(0.01);
+      btn.click(); // Ⅲ 스킬 메뉴의 스킬 버튼을 실제 클릭
+      const tail = doc.querySelector('#story-feed').textContent.slice(feedLen0).replace(/\s+/g, ' ');
+      if (!tail.includes(`무기 스킬 ${sk.name} 위력 ×${sk.power}`)) useProblems.push(`${id}#${i} ${sk.name}: 위력 ×${sk.power} 로그 없음`);
+      if (!tail.includes('피해를 줍니다')) useProblems.push(`${id}#${i} ${sk.name}: 피해 로그 없음`);
+      if (g.mp !== Math.max(0, mp0 - sk.mp)) useProblems.push(`${id}#${i} ${sk.name}: 마력 ${mp0}→${g.mp} (소모 ${sk.mp})`);
+      if ((c.cooldowns?.[sk.id] || 0) !== sk.cooldown + 1) useProblems.push(`${id}#${i} ${sk.name}: 쿨다운 ${c.cooldowns?.[sk.id]} ≠ ${sk.cooldown + 1}`);
+      if (sk.pierce && !tail.includes(`스킬 방어 무시 ${Math.round(sk.pierce * 100)}%`)) useProblems.push(`${id}#${i} ${sk.name}: 방어 무시 로그 없음`);
+      const wantStatus = sk.status || it.element?.status;
+      if (wantStatus && c.status?.key !== wantStatus) useProblems.push(`${id}#${i} ${sk.name}: 상태 ${wantStatus} 미적용(${c.status?.key})`);
+      if (sk.heal && !(g.hp > hp0 && tail.includes('회복'))) useProblems.push(`${id}#${i} ${sk.name}: 회복 ${hp0}→${g.hp}`);
+      if (G.getCombat()) G.setCombat(null);
+    }
+  }
+  check(newRelicIds.length === 9 && menuProblems.length === 0, '새 별의 유물 무기 9계열: Ⅲ 스킬 메뉴에 원본 무기 스킬이 모두 표시(계열별 2스킬)', menuProblems.slice(0, 5).join(' | ') || `${newRelicIds.length}계열`);
+  check(relicSkillCount === 18 && useProblems.length === 0, '새 별의 유물 무기 9계열 스킬 18개 전수: Ⅲ 메뉴 버튼 클릭 발동 → 피해·마력 소모·쿨다운·방어 무시·상태이상·회복 적용', useProblems.slice(0, 6).join(' | ') || `${relicSkillCount}스킬 통과`);
+
+  /* ② 구버전 세이브(0.5.20 이전)에서 저장된 별의 유물: skills·특성·등급 등이 비어 있어도 불러올 때 자동 복구 */
+  const baseW = D.items['longsword-g5'],
+    baseB = D.items['bow-g5'],
+    ridLegacy = 'boss-relic-legacy-test',
+    legacyName = baseW.name + ' · 별의 유물',
+    oldWeaponRelic = {
+      /* 0.5.19 이하 저장 형태: grade·family·skills·weaponTrait·critBonus·armorPen·evasionBonus·element 없음 */
+      name: legacyName, group: baseW.group, slot: 'weapon', tier: baseW.tier,
+      attack: 137, weaponStat: baseW.weaponStat, accuracyBonus: baseW.accuracyBonus || 0, statBonus: baseW.statBonus,
+      magicTier: baseW.magicTier, magicPower: Math.round((baseW.magicPower || 0) * 1.3), levelReq: baseW.levelReq,
+      specialSkill: { name: '재의 파동', chance: 20, bonus: 0.3 },
+      description: '일반 무기보다 능력치가 30% 높습니다. 성공 공격 시 20% 확률로 재의 파동이 발동해 추가 피해를 줍니다.'
+    },
+    oldSword4Name = run(`Object.entries(CROWN_WORLD.legacyItemNames()).find(([, v]) => v === 'sword-31')[0]`),
+    ridLegacyOld = 'boss-relic-legacy-04x',
+    oldLegacyRelic = { name: oldSword4Name + ' · 별의 유물', group: '검', slot: 'weapon', tier: 7, attack: 99, weaponStat: 'might', accuracyBonus: 5, specialSkill: { name: '재의 파동', chance: 20, bonus: 0.3 }, description: '옛 무기' },
+    oldArmorName = run(`Object.entries(CROWN_WORLD.legacyItemNames()).find(([, v]) => v === 'armor-31')[0]`),
+    ridLegacyArmor = 'boss-relic-legacy-armor',
+    oldArmorRelic = { name: oldArmorName + ' · 별의 수호 갑옷', group: '갑옷', slot: 'armor', tier: 7, defense: 40, hpBonus: 10, mpBonus: 0, statBonus: { agility: 1 }, regenHp: 6, regenMp: 0, description: '옛 갑옷' };
+  const prevGame = g;
+  const snap = JSON.parse(JSON.stringify(prevGame));
+  snap.schemaVersion = 4;
+  snap.customItems = { [ridLegacy]: oldWeaponRelic, [ridLegacyOld]: oldLegacyRelic, [ridLegacyArmor]: oldArmorRelic };
+  snap.equipment.weapon = ridLegacy;
+  snap.inventory = [{ id: ridLegacy, count: 1 }, { id: ridLegacyOld, count: 1 }, { id: ridLegacyArmor, count: 1 }, { id: 'hpSmall', count: 2 }];
+  const upgraded = G.upgradeSavedCharacter(snap);
+  const upW = D.items[ridLegacy], upOld = D.items[ridLegacyOld], upArmor = D.items[ridLegacyArmor];
+  const recoverProblems = [];
+  if (upgraded.customItems[ridLegacy] !== upW) recoverProblems.push('customItems↔DATA.items 연결 이상');
+  const wantSkillIds = (baseW.skills || []).map(s => s.id).join(',');
+  if ((upW.skills || []).map(s => s.id).join(',') !== wantSkillIds) recoverProblems.push(`skills ${JSON.stringify(upW.skills)}`);
+  for (const k of ['grade', 'gradeLabel', 'family', 'weaponTrait', 'critBonus', 'armorPen', 'evasionBonus', 'itemLevel'])
+    if (JSON.stringify(upW[k]) !== JSON.stringify(baseW[k])) recoverProblems.push(`${k} ${JSON.stringify(upW[k])}≠${JSON.stringify(baseW[k])}`);
+  if (JSON.stringify(upW.element) !== JSON.stringify(baseW.element)) recoverProblems.push('element 미복구');
+  if (upW.attack !== 137 || upW.name !== legacyName || upgraded.equipment.weapon !== ridLegacy) recoverProblems.push(`기존 공격력/이름/장착 id 훼손(${upW.attack}, ${upW.name}, ${upgraded.equipment.weapon})`);
+  if (upW.levelReq !== baseW.levelReq || upW.weaponStat !== baseW.weaponStat) recoverProblems.push('기존 요구레벨/능력치 훼손');
+  if (upW.description.includes('스킬 ') === false) recoverProblems.push('설명에 스킬 문구 누락');
+  const wantOldIds = (D.items['longsword-g4'].skills || []).map(s => s.id).join(',');
+  if (upOld.family !== 'longsword' || upOld.grade !== 4 || (upOld.skills || []).map(s => s.id).join(',') !== wantOldIds) recoverProblems.push(`0.4.x 옛 이름 유물 복구 실패(${upOld.family}/${upOld.grade}/${JSON.stringify((upOld.skills || []).map(s => s.id))})`);
+  if (upOld.attack !== 99) recoverProblems.push('옛 유물 공격력 훼손');
+  if (upArmor.grade !== 4 || upArmor.gradeLabel !== '영웅' || upArmor.setName !== '은빛 수호자 세트' || upArmor.armorClass !== '중갑' || upArmor.defense !== 40 || upArmor.regenHp !== 6)
+    recoverProblems.push(`유물 갑옷 복구/보존 실패(${upArmor.grade}/${upArmor.setName}/${upArmor.defense}/${upArmor.regenHp})`);
+  const invStack = (upgraded.inventory || []).find(s => s.id === ridLegacy) || {};
+  if ((invStack.skills || []).map(s => s.id).join(',') !== wantSkillIds) recoverProblems.push('인벤토리 복사본 skills 미갱신');
+  const effLegacy = run(`inventoryEffect(DATA.items[${JSON.stringify(ridLegacy)}])`);
+  if (!effLegacy.includes('전설 등급') || !effLegacy.includes(baseW.skills[0].name) || !effLegacy.includes('재의 파동')) recoverProblems.push(`효과 줄 누락(${effLegacy})`);
+  check(recoverProblems.length === 0, '구버전 세이브(0.5.20 이전) 유물 무기 자동 복구: skills·등급·계열·특성·치명·방어 무시·회피·속성 승계 + 기존 공격력(137)·id·이름 보존', recoverProblems.slice(0, 6).join(' | ') || `0.4.x 옛 이름·유물 갑옷까지 복구 (${wantSkillIds})`);
+
+  /* 복구된 유물을 실제로 장착한 채 불러왔을 때: Ⅲ 스킬 메뉴 → 클릭 발동·재의 파동까지 */
+  const legacyCombatProblems = [];
+  G.withGame(upgraded, () => {
+    g_eq: {
+      const gg = G.getGame();
+      gg.level = 30;
+      gg.stats.might = 60; gg.stats.agility = 40; gg.stats.intelligence = 40; gg.stats.luck = 10;
+      G.syncEquipmentVitals(); gg.hp = gg.maxHp; gg.mp = gg.maxMp;
+      const listed = G.weaponSkillList().map(s => s.id);
+      if (listed.join(',') !== wantSkillIds) legacyCombatProblems.push(`무기 스킬 목록 ${listed.join(',')}`);
+      fixedRng(0.01);
+      G.startCombat(dummy2, '옛 유물 복구 시험', 'smoke-after');
+      const c = G.getCombat();
+      if (!c) { legacyCombatProblems.push('전투 시작 실패'); break g_eq; }
+      c.maxHp = c.hp = 999999; c.cooldowns = {}; gg.mp = gg.maxMp;
+      G.renderCombatMainChoices();
+      const mainSkill2 = doc.querySelector('#skill');
+      if (!mainSkill2) { legacyCombatProblems.push('Ⅲ 스킬 버튼 없음'); break g_eq; }
+      mainSkill2.click();
+      const btn = [...doc.querySelector('#combat-choices').children].find(n => n.dataset && n.dataset.skill === upW.skills[0].id);
+      if (!btn) { legacyCombatProblems.push('Ⅲ 메뉴에 복구 스킬 없음'); break g_eq; }
+      const mp0 = gg.mp, feedLen0 = doc.querySelector('#story-feed').textContent.length;
+      fixedRng(0.01);
+      btn.click();
+      const tail = doc.querySelector('#story-feed').textContent.slice(feedLen0).replace(/\s+/g, ' ');
+      if (!tail.includes(`무기 스킬 ${upW.skills[0].name} 위력 ×${upW.skills[0].power}`)) legacyCombatProblems.push('복구 스킬 발동 로그 없음');
+      if (gg.mp !== Math.max(0, mp0 - upW.skills[0].mp)) legacyCombatProblems.push('마력 소모 불일치');
+      if ((c.cooldowns?.[upW.skills[0].id] || 0) !== upW.skills[0].cooldown + 1) legacyCombatProblems.push('쿨다운 미기록');
+      if (G.getCombat()) G.setCombat(null);
+      /* 기본 공격에는 기존 재의 파동이 그대로 발동 */
+      fixedRng(0.01);
+      G.startCombat(dummy2, '옛 유물 재의 파동', 'smoke-after');
+      const c2 = G.getCombat(); c2.maxHp = c2.hp = 999999;
+      G.combatTurn('attack');
+      if (!doc.querySelector('#story-feed').textContent.slice(-400).includes('재의 파동 발동')) legacyCombatProblems.push('재의 파동 미발동');
+      if (G.getCombat()) G.setCombat(null);
+    }
+  });
+  G.setGame(prevGame);
+  G.setCombat(null);
+  check(legacyCombatProblems.length === 0, '구버전 유물을 불러와 장착한 채 전투: Ⅲ 스킬 메뉴에 복구 스킬 표시 → 클릭 발동(마력·쿨다운) · 기본 공격 재의 파동 유지', legacyCombatProblems.join(' | ') || upW.skills.map(s => s.name).join(' / '));
+}
+
 console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 · 상점 줄 · 전투 무기 칩) · 붉은 전기 아크 없음');
 {
   /* Node DOM 대역은 innerHTML로 넣은 문자열만 보관한다(자식으로 붙인 요소는 각자 _html · className은 속성).

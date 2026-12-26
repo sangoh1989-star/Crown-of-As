@@ -232,9 +232,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.21'") && pkg.version === '0.5.21')
-  ok('버전 0.5.21', `package.json ${pkg.version}`);
-else fail('버전 0.5.21 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.22'") && pkg.version === '0.5.22')
+  ok('버전 0.5.22', `package.json ${pkg.version}`);
+else fail('버전 0.5.22 미반영', `package.json ${pkg.version}`);
 if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
 else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
 
@@ -409,7 +409,7 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=58', 'game.js?v=63']; /* 0.5.21에서 style 58(붉은 전기 아크 CSS 제거) · game 63(아크 코드 제거)으로 올림(0.5.20: 57 · 62) */
+const v0510Cache = ['style.css?v=58', 'game.js?v=64']; /* 0.5.22에서 game 64(구버전 유물 자동 복구·무기 계열 효과음)로 올림(0.5.21: 58 · 63) */
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
@@ -988,8 +988,8 @@ const audioPath = path.join(ROOT, 'audio.js');
 const audioJs = fs.existsSync(audioPath) ? fs.readFileSync(audioPath, 'utf8') : '';
 if (audioJs) ok('audio.js 존재', `${audioJs.split('\n').length}줄`);
 else fail('audio.js 누락');
-if (html.includes('<script src="audio.js?v=2"></script>') && html.indexOf('audio.js?v=2') < html.indexOf('game.js?v=63'))
-  ok('index.html: audio.js가 game.js보다 먼저 로드(?v=2)');
+if (html.includes('<script src="audio.js?v=3"></script>') && html.indexOf('audio.js?v=3') < html.indexOf('game.js?v=64'))
+  ok('index.html: audio.js가 game.js보다 먼저 로드(?v=3)');
 else fail('index.html audio.js 로드 순서/캐시 버스팅 누락');
 if (audioJs && !/https?:\/\//.test(audioJs) && audioJs.includes("const BGM_SRC = 'assets/audio/battle_bgm.mp3'"))
   ok('audio.js 외부 음원 URL 0건 — 전투 BGM은 로컬 MP3(assets/audio/battle_bgm.mp3) · 효과음은 Web Audio 합성');
@@ -1032,7 +1032,7 @@ else fail('audio.js에 사각파(칩튠 비프음) 사용');
 const gameAudioKeys = [
   'function crownSfx(',
   'function crownBgm(',
-  "crownSfx(didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'attack')",
+  "crownSfx(didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'attack', { family: sfxFamily })",
   "crownSfx('miss')",
   "crownSfx(hit.guarded ? 'guard' : 'enemyAttack')",
   "crownSfx('guardBlock')",
@@ -1151,9 +1151,59 @@ const v0521Docs = [
 const missingDocs521 = v0521Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
 if (!missingDocs521.length) ok('CHANGELOG·README·설계서 0.5.21 항목');
 else fail('0.5.21 문서 항목 누락', missingDocs521.join(', '));
-if (['audio.js?v=2', 'style.css?v=58', 'game.js?v=63'].every(k => html.includes(k)) && fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').slice(0, 6000).includes('battle_bgm.mp3'))
-  ok('0.5.21 캐시 버스팅(audio 2 · style 58 · game 63) · CHANGELOG에 MP3 BGM 기재');
+if (['audio.js?v=3', 'style.css?v=58', 'game.js?v=64'].every(k => html.includes(k)) && fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').slice(0, 6000).includes('battle_bgm.mp3'))
+  ok('0.5.21 캐시 버스팅(audio 3 · style 58 · game 64) · CHANGELOG에 MP3 BGM 기재');
 else fail('0.5.21 캐시 버스팅/MP3 BGM 기재 누락');
+
+/* ---- 0.5.22: 공격 효과음 전면 재설계 · 구버전 세이브 유물 스킬 자동 복구 ---- */
+console.log('25) 0.5.22 공격 효과음 재설계 · 구버전 유물 스킬 자동 복구');
+const sfxAudioKeys = [
+  'ATTACK_FAMILY_TONES',
+  'function noiseLayer(',
+  'function buildAttack(',
+  'function buildBluntStrike(',
+  'function buildBowShot(',
+  'function buildCrit(',
+  'vary(0.05)',
+  'vary(0.08)'
+];
+const missingSfxAudio = sfxAudioKeys.filter(k => !audioJs.includes(k));
+if (!missingSfxAudio.length)
+  ok('audio.js 0.5.22 — 날렵한 베기(whoosh)+짧은 파열+90~160Hz 저역+3~6kHz 날 스침 · 계열별(검/둔기/활) 톤 · 피치 ±5%·필터 ±8% 변주');
+else fail('audio.js 0.5.22 공격음 재설계 키 누락', missingSfxAudio.join(' | '));
+if (audioJs.includes("version: '0.5.22'") && !audioJs.includes("osc(ctx, 'sine', 165 * p") && !audioJs.includes('peak: 0.7 * Math.min(1.25, heavy)'))
+  ok('audio.js 내부 버전 0.5.22 · 옛 둔탁한 165→48Hz 펀치 제거');
+else fail('audio.js 0.5.22 버전/옛 둔탁한 펀치 제거 누락');
+const sfxGameKeys = [
+  'function backfillRelicItem(',
+  'function relicBaseItem(',
+  'RELIC_WEAPON_SUFFIX',
+  'RELIC_ARMOR_SUFFIX',
+  'RELIC_LEGACY_FAMILY',
+  'backfillRelicItem(item)',
+  '{ family: sfxFamily }',
+  'weaponFamilyOf(w)'
+];
+const missingSfxGame = sfxGameKeys.filter(k => !gameJs.includes(k));
+if (!missingSfxGame.length)
+  ok('game.js 0.5.22 — 구버전 세이브 유물 자동 복구(등급·계열·스킬·특성·속성) · 공격 효과음에 무기 계열 전달');
+else fail('game.js 0.5.22 유물 복구/계열 전달 누락', missingSfxGame.join(' | '));
+if (!worldJs.includes('0.5.22') && !campaignJs.includes('0.5.22')) ok('월드 데이터·캠페인 변경 없음(0.5.22 범위 밖 유지)');
+const v0522Docs = [
+  [/## 0\.5\.22/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.22/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.22 —/, '설계서.md', designDoc]
+];
+const missingDocs522 = v0522Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs522.length) ok('CHANGELOG·README·설계서 0.5.22 항목');
+else fail('0.5.22 문서 항목 누락', missingDocs522.join(', '));
+const cl522 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+if (cl522.includes('backfillRelicItem') && cl522.includes('ATTACK_FAMILY_TONES') && auditWeaponsSrc.includes('구버전 세이브(0.5.20 이전) 유물 무기 자동 복구') && auditWeaponsSrc.includes('새 별의 유물 무기 9계열 스킬'))
+  ok('CHANGELOG 0.5.22 기재 · audit-weapons.js 유물 스킬 발동/구버전 세이브 복구 시험 추가');
+else fail('CHANGELOG 0.5.22/유물 감사 시험 누락');
+if (['audio.js?v=3', 'game.js?v=64', 'style.css?v=58'].every(k => html.includes(k)))
+  ok('0.5.22 캐시 버스팅(audio 3 · game 64 · style 58)');
+else fail('0.5.22 캐시 버스팅 누락');
 
 if (notes.length) {
   console.log('\n참고:');

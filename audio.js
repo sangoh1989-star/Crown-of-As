@@ -1,11 +1,13 @@
 /* ============================================================
-   크라운 오브 애쉬 — 0.5.21 전투 사운드 엔진 (audio.js)
+   크라운 오브 애쉬 — 0.5.22 전투 사운드 엔진 (audio.js)
    ------------------------------------------------------------
    · 전투 BGM  : 실제 오디오 파일 assets/audio/battle_bgm.mp3 를 HTMLAudioElement(loop=true)로 심리스 루프한다.
                  전투 시작 시 부드러운 페이드 인(1.25초), 전투 종료 시 페이드 아웃(0.85초), 상단 소리/음소거 버튼과 완전 연동.
                  파일 로드·자동재생이 막히면 조용히 예외를 삼키고 게임 진행을 막지 않는다.
    · 효과음    : 외부 음원 0건 — attack(검격) · skill · spell · crit(강타) · miss(빗나감) · evade(회피) · enemyAttack · guard · guardBlock을
                  Web Audio API로 그 자리에서 합성한다(리미터·리버브 포함).
+                 0.5.22 — attack/skill/crit을 날렵한 베기(whoosh) + 짧은 파열 타격 + 90~160Hz 저역 + 얇은 고역 날 스침으로
+                 재설계하고, 무기 계열(family)별로 검·둔기·활 톤을 가볍게 달리한다(피치 ±5% · 필터 ±8% 변주).
    · 음소거    : 상단 상태 바 버튼(#hud-audio)이 toggleMuted()를 부르고 상태는 localStorage('crown-of-ash-muted-v1')에 남는다.
    · AudioContext가 없는 환경(Node 점검 도구 등)에서는 조용한 no-op으로 동작하며, 트리거 횟수는 getStats()로 확인할 수 있다.
    ============================================================ */
@@ -191,69 +193,361 @@
      효과음 합성 — 공격 · 스킬 · 주문 · 빗나감 · 회피 · 크리티컬 · 적 공격 · 방어
      ============================================================ */
 
-  /* 일반 공격(검격): 날카로운 검기 스윽 → 묵직한 저역 펀치 + 타격 크랙 + 강철의 짧은 여운 */
+  /* ============================================================
+     0.5.22 — 공격 효과음 전면 재설계
+     곡괭이처럼 둔탁하던(저역 사인 165→48Hz 0.2초 + 500~1200Hz 강철 덩어리) 소리를 걷어 내고,
+     날렵한 공기 베기(whoosh) → 찰나의 파열 어택 → 따뜻하고 짧은 저역(90~160Hz, 80~110ms) →
+     아주 얇은 고역 날 스침(3~6kHz)만 남긴 전통 RPG 검격으로 바꿨다.
+     연속으로 때려도 같은 소리가 반복되지 않게 피치 ±5% · 필터 중심 ±8% 랜덤 변주를 넣는다.
+     ============================================================ */
+  /* 무기 계열별 가벼운 톤 변주 — 기본(검·도끼·창 등)은 날카로운 베기, 둔기는 묵직한 타격, 활은 시위+화살 */
+  const ATTACK_FAMILY_TONES = {
+    dagger: { kind: 'slash', pitch: 1.08, weight: 0.9 },
+    shortsword: { kind: 'slash', pitch: 1.03, weight: 0.95 },
+    longsword: { kind: 'slash', pitch: 1.0, weight: 1 },
+    dualsword: { kind: 'slash', pitch: 1.06, weight: 0.94 },
+    scythe: { kind: 'slash', pitch: 0.96, weight: 1.08 },
+    greatsword: { kind: 'slash', pitch: 0.92, weight: 1.14 },
+    axe: { kind: 'slash', pitch: 0.95, weight: 1.1 },
+    poleaxe: { kind: 'slash', pitch: 0.97, weight: 1.08 },
+    spear: { kind: 'thrust', pitch: 1.02, weight: 1.0 },
+    mace: { kind: 'blunt', pitch: 0.96, weight: 1.12 },
+    battlemace: { kind: 'blunt', pitch: 0.93, weight: 1.16 },
+    warhammer: { kind: 'blunt', pitch: 0.9, weight: 1.22 },
+    bow: { kind: 'bow', pitch: 1.0, weight: 0.95 },
+    longbow: { kind: 'bow', pitch: 0.95, weight: 1.05 },
+    crossbow: { kind: 'bow', pitch: 0.88, weight: 1.05 },
+    staff: { kind: 'slash', pitch: 1.0, weight: 0.9 },
+    wand: { kind: 'slash', pitch: 1.05, weight: 0.86 }
+  };
+  function vary(amount) {
+    return 1 + (rnd() - 0.5) * 2 * amount; // ±amount
+  }
+  /* 필터를 거친 노이즈 한 겹: freqPath([[sec, Hz], ...])로 스윕하고 decayEnv로 감쇠한다 */
+  function noiseLayer(mix, out, t, opts) {
+    const ctx = mix.ctx;
+    const dur = Math.max(0.02, opts.dur);
+    const src = noiseSrc(ctx, mix.noise, t, dur + 0.05);
+    let node = src;
+    if (opts.hp) {
+      const hp = biquad(ctx, 'highpass', opts.hp, opts.hpQ ?? 0.6);
+      node.connect(hp);
+      node = hp;
+    }
+    const flt = biquad(ctx, opts.filter || 'bandpass', opts.freq, opts.q ?? 0.8);
+    if (Array.isArray(opts.freqPath)) {
+      const p0 = opts.freqPath[0];
+      flt.frequency.setValueAtTime(clampFreq(p0[1]), t + p0[0]);
+      for (let i = 1; i < opts.freqPath.length; i++)
+        flt.frequency.exponentialRampToValueAtTime(clampFreq(opts.freqPath[i][1]), t + opts.freqPath[i][0]);
+    }
+    if (opts.qTo != null) {
+      flt.Q.setValueAtTime(opts.q ?? 0.8, t);
+      flt.Q.linearRampToValueAtTime(opts.qTo, t + Math.max(0.01, opts.qTime ?? dur));
+    }
+    node.connect(flt);
+    const g = gainNode(ctx, 0);
+    decayEnv(g.gain, t, {
+      attack: opts.attack ?? 0.002,
+      peak: opts.peak,
+      decay: opts.decay ?? dur,
+      hold: opts.hold ?? 0
+    });
+    flt.connect(g);
+    g.connect(out);
+    return g;
+  }
+
+  /* 일반 공격: 날렵한 베기(검·도끼·창) — 기본 attack 소리 */
   function buildAttack(mix, t, opts = {}) {
     const ctx = mix.ctx;
-    const heavy = opts.heavy || 1;
-    const p = 1 + (rnd() - 0.5) * 0.1; // 매번 ±5% 피치가 달라져 같은 소리가 반복되지 않는다
-    const out = voiceOut(mix, { dry: 1, wet: 0.24 + 0.07 * (heavy - 1) });
-    const hit = t + 0.05;
+    const tone = (opts.family && ATTACK_FAMILY_TONES[opts.family]) || { kind: 'slash', pitch: 1, weight: 1 };
+    const heavy = (opts.heavy || 1) * tone.weight;
+    const p = tone.pitch * vary(0.05); // 무기 계열 ± 피치 랜덤 ±5%
+    const fc = vary(0.08); // 필터 중심 ±8%
+    const wet = 0.12 + 0.04 * Math.max(0, Math.min(1.2, heavy - 1));
+    const out = voiceOut(mix, { dry: 1, wet });
+    /* 짧은 감쇠로 전체 RMS가 내려가므로 입력을 1.45배 올려 BGM(0.42)에 묻히지 않게 한다(리미터가 피크를 누른다) */
+    out.gain.value = 1.45;
+    const hit = t + 0.045;
 
-    /* 1) 칼날이 공기를 가르는 스윽 — 밴드패스 노이즈가 2.6k → 0.7k로 내려앉는다 */
+    if (tone.kind === 'blunt') {
+      buildBluntStrike(mix, out, t, hit, { p, fc, heavy });
+      return;
+    }
+    if (tone.kind === 'bow') {
+      buildBowShot(mix, out, t, hit, { p, fc, heavy, family: opts.family });
+      return;
+    }
+
+    const thrust = tone.kind === 'thrust';
+    /* 1) 칼날이 공기를 가르는 스윽 — 넓은(Q 0.65) 밴드패스가 0.9k → 5.6k로 열리며 고역까지 깔끔하게 올라간다 */
+    noiseLayer(mix, out, t, {
+      dur: thrust ? 0.11 : 0.15,
+      hp: 420,
+      hpQ: 0.5,
+      filter: 'bandpass',
+      freq: 900 * p * fc,
+      freqPath: thrust
+        ? [[0, 1100 * p * fc], [0.04, 5200 * p * fc], [0.095, 3400 * p * fc]]
+        : [[0, 900 * p * fc], [0.042, 5600 * p * fc], [0.11, 3600 * p * fc], [0.15, 1900 * p * fc]],
+      q: 0.62,
+      qTo: 0.5,
+      qTime: 0.14,
+      attack: thrust ? 0.022 : 0.032,
+      peak: (thrust ? 0.4 : 0.45) + 0.05 * Math.max(0, heavy - 1),
+      decay: (thrust ? 0.075 : 0.105) + 0.025 * Math.max(0, heavy - 1)
+    });
+    /* 2) 고역 공기 베임 — 2.6kHz 위로만 지나가는 얇은 바람 (3~6kHz 날 스침의 앞결) */
+    noiseLayer(mix, out, t, {
+      dur: 0.12,
+      hp: 2500,
+      hpQ: 0.5,
+      filter: 'bandpass',
+      freq: 5200 * p * fc,
+      freqPath: [[0, 4000 * p * fc], [0.04, 6400 * p * fc], [0.12, 5200 * p * fc]],
+      q: 0.55,
+      attack: 0.032,
+      peak: 0.19 + 0.04 * Math.max(0, heavy - 1),
+      decay: 0.08
+    });
+    /* 3) 찰나의 파열 어택 — 1ms 남짓의 선명한 "촥" (날이 닿는 순간) */
+    noiseLayer(mix, out, hit, {
+      dur: 0.05,
+      filter: 'bandpass',
+      freq: 3400 * p * fc,
+      freqPath: [[0, 3800 * p * fc], [0.04, 1900 * p * fc]],
+      q: 0.72,
+      attack: 0.0012,
+      peak: 0.58 + 0.08 * Math.max(0, heavy - 1),
+      decay: 0.036
+    });
+    /* 3b) 아주 짧은 고역 틱 — 6kHz 위의 날카로운 끝맺음(1ms) */
+    noiseLayer(mix, out, hit, {
+      dur: 0.022,
+      filter: 'highpass',
+      freq: 5600 * p * fc,
+      q: 0.6,
+      attack: 0.0008,
+      peak: 0.3,
+      decay: 0.016
+    });
+    /* 3c) 고기·가죽을 가르는 살붙은 크랙 — 1.6kHz 중심의 짧은 대역(500~1200Hz 울림 없음) */
+    noiseLayer(mix, out, hit, {
+      dur: 0.06,
+      filter: 'bandpass',
+      freq: 1700 * p * fc,
+      freqPath: [[0, 2100 * p * fc], [0.035, 980 * p * fc]],
+      q: 0.85,
+      attack: 0.0015,
+      peak: 0.34 + 0.04 * Math.max(0, heavy - 1),
+      decay: 0.045
+    });
+    /* 4) 따뜻하고 단단한 저역 — 90~160Hz에서 빠르게 떨어지고 80~110ms 만에 사그라진다 */
     {
-      const src = noiseSrc(ctx, mix.noise, t, 0.17);
-      const bp = biquad(ctx, 'bandpass', 2600 * p, 1.15);
-      bp.frequency.setValueAtTime(2900 * p, t);
-      bp.frequency.exponentialRampToValueAtTime(760 * p, t + 0.13);
+      const bodyF = Math.max(118, 156 - 16 * Math.max(0, heavy - 1)) * p;
       const g = gainNode(ctx, 0);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.42, t + 0.045);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17);
-      src.connect(bp);
-      bp.connect(g);
+      decayEnv(g.gain, hit, {
+        attack: 0.003,
+        peak: 0.5 + 0.1 * Math.min(1.4, Math.max(0, heavy - 0.8)),
+        decay: 0.088 + 0.03 * Math.max(0, heavy - 1)
+      });
+      osc(ctx, 'sine', bodyF, hit, 0.16, { glideTo: Math.max(82, bodyF * 0.58), glideTime: 0.032 }).connect(g);
+      g.connect(out);
+      const g2 = gainNode(ctx, 0);
+      decayEnv(g2.gain, hit, { attack: 0.004, peak: 0.13 * Math.min(1.3, heavy), decay: 0.07 });
+      osc(ctx, 'triangle', bodyF * 0.72, hit, 0.13, { glideTo: bodyF * 0.5, glideTime: 0.04 }).connect(g2);
+      g2.connect(out);
+    }
+    /* 4b) 무거운 변주(스킬·대검)만: 아주 짧은 깊은 울림 88→54Hz로 묵직함을 더한다(0.17초) */
+    if (heavy >= 1.3) {
+      const g = gainNode(ctx, 0);
+      decayEnv(g.gain, hit, { attack: 0.006, peak: 0.26 + 0.1 * (heavy - 1.3), decay: 0.16 });
+      osc(ctx, 'sine', 88 * p, hit, 0.24, { glideTo: 54, glideTime: 0.08 }).connect(g);
       g.connect(out);
     }
-    /* 2) 묵직한 저역 펀치 — 사인 165Hz → 48Hz로 떨어진다 */
+    /* 5) 아주 미세하고 얇은 고역 날 스침(3~6kHz) — 좁은 대역의 바람 같은 "싱" + 귀에 거슬리지 않을 만큼 작은 배음 */
+    noiseLayer(mix, out, hit + 0.002, {
+      dur: 0.1,
+      filter: 'bandpass',
+      freq: 4700 * p * fc,
+      freqPath: [[0, 5200 * p * fc], [0.09, 3800 * p * fc]],
+      q: 2.2,
+      qTo: 1.4,
+      qTime: 0.09,
+      attack: 0.004,
+      peak: 0.11,
+      decay: 0.095
+    });
     {
-      const g = gainNode(ctx, 0);
-      decayEnv(g.gain, hit, { attack: 0.004, peak: 0.7 * Math.min(1.25, heavy), decay: 0.2 + 0.04 * heavy });
-      osc(ctx, 'sine', 165 * p, hit, 0.32, { glideTo: 48, glideTime: 0.15 }).connect(g);
-      g.connect(out);
-      if (heavy > 1) {
-        const g2 = gainNode(ctx, 0);
-        decayEnv(g2.gain, hit, { attack: 0.006, peak: 0.42, decay: 0.36 });
-        osc(ctx, 'triangle', 84 * p, hit, 0.42, { glideTo: 36, glideTime: 0.22 }).connect(g2);
-        g2.connect(out);
-      }
-    }
-    /* 3) 타격 크랙 — 고역에서 저역으로 떨어지는 노이즈 버스트 */
-    {
-      const src = noiseSrc(ctx, mix.noise, hit, 0.15);
-      const lp = biquad(ctx, 'lowpass', 2500, 0.8);
-      lp.frequency.setValueAtTime(2500, hit);
-      lp.frequency.exponentialRampToValueAtTime(380, hit + 0.1);
-      const g = gainNode(ctx, 0);
-      decayEnv(g.gain, hit, { attack: 0.002, peak: 0.58, decay: 0.085 });
-      src.connect(lp);
-      lp.connect(g);
-      g.connect(out);
-    }
-    /* 4) 강철의 짧은 여운 — 비조화 배음 두 개 */
-    {
-      const ring = gainNode(ctx, 0.08);
+      const ring = gainNode(ctx, 0.045);
       ring.connect(out);
-      [1860, 2740].forEach((f, i) => {
+      [3900, 5800].forEach((f, i) => {
         const g = gainNode(ctx, 0);
-        decayEnv(g.gain, hit, { attack: 0.002, peak: 1 - i * 0.3, decay: 0.13 + i * 0.06 });
-        osc(ctx, 'triangle', f * p * (1 + i * 0.05), hit, 0.26).connect(g);
+        decayEnv(g.gain, hit, { attack: 0.004, peak: 0.9 - i * 0.25, decay: 0.13 - i * 0.04 });
+        osc(ctx, i ? 'sine' : 'triangle', f * p, hit, 0.2).connect(g);
         g.connect(ring);
       });
     }
   }
 
-  /* 무기 스킬: 일반 공격의 무거운 변주(더 깊은 저역 + 긴 울림) */
+  /* 둔기(메이스·배틀메이스·워해머): 베기 대신 묵직하게 부수는 "쿵" — 짧은 크런치 + 단단한 저역 90~165Hz */
+  function buildBluntStrike(mix, out, t, hit, { p, fc, heavy }) {
+    const ctx = mix.ctx;
+    /* 1) 내려찍는 짧은 바람 */
+    noiseLayer(mix, out, t, {
+      dur: 0.085,
+      hp: 500,
+      hpQ: 0.5,
+      filter: 'bandpass',
+      freq: 1300 * p * fc,
+      freqPath: [[0, 1000 * p * fc], [0.03, 4200 * p * fc], [0.085, 2600 * p * fc]],
+      q: 0.58,
+      attack: 0.02,
+      peak: 0.34 + 0.04 * Math.max(0, heavy - 1),
+      decay: 0.055
+    });
+    /* 2) 부서지는 크런치 — 넓은 노이즈가 2.2k → 0.9k로 내려앉는다 */
+    noiseLayer(mix, out, hit, {
+      dur: 0.085,
+      filter: 'bandpass',
+      freq: 2000 * p * fc,
+      freqPath: [[0, 2300 * p * fc], [0.035, 1150 * p * fc], [0.085, 850 * p * fc]],
+      q: 0.62,
+      attack: 0.0015,
+      peak: 0.64 + 0.06 * Math.max(0, heavy - 1),
+      decay: 0.058
+    });
+    /* 2b) 단단한 틱 — 4.4kHz 이상의 짧은 끝맺음 */
+    noiseLayer(mix, out, hit, {
+      dur: 0.024,
+      filter: 'highpass',
+      freq: 4400 * p * fc,
+      q: 0.6,
+      attack: 0.0008,
+      peak: 0.34,
+      decay: 0.016
+    });
+    /* 3) 단단한 저역 — 165→80Hz 빠른 드롭, 105~130ms 감쇠 */
+    {
+      const bodyF = 166 * p;
+      const g = gainNode(ctx, 0);
+      decayEnv(g.gain, hit, {
+        attack: 0.003,
+        peak: 0.56 + 0.12 * Math.min(1.2, heavy - 1),
+        decay: 0.105 + 0.03 * Math.max(0, heavy - 1)
+      });
+      osc(ctx, 'sine', bodyF, hit, 0.18, { glideTo: 78 * p, glideTime: 0.038 }).connect(g);
+      g.connect(out);
+      const g2 = gainNode(ctx, 0);
+      decayEnv(g2.gain, hit, { attack: 0.004, peak: 0.2 * heavy, decay: 0.1 });
+      osc(ctx, 'triangle', bodyF * 0.66, hit, 0.15, { glideTo: 58 * p, glideTime: 0.05 }).connect(g2);
+      g2.connect(out);
+    }
+    /* 4) 아주 작은 금속 틱(5kHz 대역의 짧은 바람) */
+    noiseLayer(mix, out, hit + 0.002, {
+      dur: 0.05,
+      filter: 'bandpass',
+      freq: 5200 * p * fc,
+      q: 1.6,
+      attack: 0.003,
+      peak: 0.07,
+      decay: 0.045
+    });
+  }
+
+  /* 활·장궁·석궁: 시위가 튕기는 탕 + 화살이 가르는 바람 + 짧은 명중 */
+  function buildBowShot(mix, out, t, hit, { p, fc, heavy, family }) {
+    const ctx = mix.ctx;
+    const crossbow = family === 'crossbow';
+    /* 1) 시위 튕김 — 삼각파가 210→160Hz로 빠르게 떨어진다(석궁은 낮게) */
+    {
+      const root = (crossbow ? 152 : 216) * p;
+      const g = gainNode(ctx, 0);
+      decayEnv(g.gain, t, { attack: 0.002, peak: 0.48, decay: crossbow ? 0.1 : 0.13 });
+      osc(ctx, 'triangle', root, t, 0.18, { glideTo: root * 0.74, glideTime: 0.085 }).connect(g);
+      g.connect(out);
+      const g2 = gainNode(ctx, 0);
+      decayEnv(g2.gain, t, { attack: 0.001, peak: 0.2, decay: 0.035 });
+      osc(ctx, 'sine', root * 2.02, t, 0.08).connect(g2);
+      g2.connect(out);
+    }
+    /* 1b) 시위가 풀리는 짧은 지핑 — 1.5kHz 좁은 노이즈(석궁은 딸깍하는 기계음) */
+    noiseLayer(mix, out, t, {
+      dur: crossbow ? 0.05 : 0.045,
+      filter: 'bandpass',
+      freq: (crossbow ? 2300 : 1600) * p * fc,
+      q: crossbow ? 2.4 : 2.0,
+      attack: 0.001,
+      peak: crossbow ? 0.34 : 0.22,
+      decay: crossbow ? 0.028 : 0.035
+    });
+    /* 2) 화살이 공기를 가르는 바람 — 1.8k → 5.2k로 열렸다가 3k로 잦아든다 */
+    noiseLayer(mix, out, t + 0.008, {
+      dur: 0.12,
+      hp: 600,
+      hpQ: 0.5,
+      filter: 'bandpass',
+      freq: 1700 * p * fc,
+      freqPath: [[0, 1500 * p * fc], [0.04, 5200 * p * fc], [0.12, 3000 * p * fc]],
+      q: 0.6,
+      attack: 0.028,
+      peak: 0.42,
+      decay: 0.085
+    });
+    /* 3) 명중 — 짧은 파열 + 단단한 저역 90~155Hz */
+    noiseLayer(mix, out, hit, {
+      dur: 0.045,
+      filter: 'bandpass',
+      freq: 3600 * p * fc,
+      freqPath: [[0, 4000 * p * fc], [0.04, 2200 * p * fc]],
+      q: 0.75,
+      attack: 0.0012,
+      peak: 0.5 + 0.06 * Math.max(0, heavy - 1),
+      decay: 0.03
+    });
+    noiseLayer(mix, out, hit, {
+      dur: 0.022,
+      filter: 'highpass',
+      freq: 5800 * p * fc,
+      q: 0.6,
+      attack: 0.0008,
+      peak: 0.26,
+      decay: 0.014
+    });
+    noiseLayer(mix, out, hit, {
+      dur: 0.055,
+      filter: 'bandpass',
+      freq: 1800 * p * fc,
+      freqPath: [[0, 2100 * p * fc], [0.03, 1050 * p * fc]],
+      q: 0.85,
+      attack: 0.0015,
+      peak: 0.28,
+      decay: 0.04
+    });
+    {
+      const g = gainNode(ctx, 0);
+      decayEnv(g.gain, hit, { attack: 0.003, peak: 0.48 + 0.08 * Math.max(0, heavy - 1), decay: 0.082 });
+      osc(ctx, 'sine', 154 * p, hit, 0.15, { glideTo: 90 * p, glideTime: 0.03 }).connect(g);
+      g.connect(out);
+    }
+    noiseLayer(mix, out, hit + 0.002, {
+      dur: 0.07,
+      filter: 'bandpass',
+      freq: 4800 * p * fc,
+      freqPath: [[0, 5300 * p * fc], [0.07, 3900 * p * fc]],
+      q: 2.0,
+      qTo: 1.4,
+      qTime: 0.07,
+      attack: 0.004,
+      peak: 0.08,
+      decay: 0.065
+    });
+  }
+
+  /* 무기 스킬: 일반 공격의 묵직하고 긴 변주(깊은 저역 + 긴 꼬리 + 고역 날 스침은 그대로) */
   function buildSkill(mix, t, opts = {}) {
-    buildAttack(mix, t, { heavy: 1.38 });
+    buildAttack(mix, t, { ...opts, heavy: 1.38 });
   }
 
   /* 마법 스킬: 공기의 상승 스윕 + 부드러운 공명 화음 + 낮은 울림 (쨍한 전자음 없이) */
@@ -365,130 +659,218 @@
     pan.connect(dest);
   }
 
-  /* 크리티컬: 일반 공격과 확연히 다른 묵직한 강타 — 금속성 예고 → 저역 드롭 + 강타 + 하모닉 크랙 + 긴 강철 공명 */
+  /* 크리티컬(강타): 일반 공격보다 확연히 묵직하고 시원한 강타 —
+     더 크게 열리는 베기 + 찰나의 파열 + 깊은 저역 드롭 + 3~7kHz의 긴 고역 날 울림 */
   function buildCrit(mix, t, opts = {}) {
     const ctx = mix.ctx;
-    const p = 1 + (rnd() - 0.5) * 0.05;
-    const out = voiceOut(mix, { dry: 1, wet: 0.42 });
-    const hit = t + 0.055;
+    const tone = (opts.family && ATTACK_FAMILY_TONES[opts.family]) || { kind: 'slash', pitch: 1, weight: 1 };
+    const p = tone.pitch * vary(0.05);
+    const fc = vary(0.08);
+    const out = voiceOut(mix, { dry: 1, wet: 0.3 });
+    const hit = t + 0.05;
+    const blunt = tone.kind === 'blunt';
+    const bow = tone.kind === 'bow';
 
-    /* 0) 강타 직전의 짧은 금속성 예고 */
-    {
-      const src = noiseSrc(ctx, mix.noise, t, 0.08);
-      const bp = biquad(ctx, 'bandpass', 5200, 2.4);
-      bp.frequency.setValueAtTime(3200, t);
-      bp.frequency.exponentialRampToValueAtTime(6400, t + 0.05);
-      const g = gainNode(ctx, 0);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
-      src.connect(bp);
-      bp.connect(g);
-      g.connect(out);
+    /* 0) 강타 직전의 짧은 공기 예고 — 금속성 클랭 대신 3k → 7.2k로 열리는 바람 */
+    if (!bow) {
+      noiseLayer(mix, out, t, {
+        dur: 0.09,
+        hp: 1800,
+        hpQ: 0.5,
+        filter: 'bandpass',
+        freq: 2800 * p * fc,
+        freqPath: [[0, 2600 * p * fc], [0.05, 7200 * p * fc], [0.09, 5400 * p * fc]],
+        q: 1.15,
+        qTo: 0.7,
+        qTime: 0.09,
+        attack: 0.038,
+        peak: 0.24,
+        decay: 0.045
+      });
     }
-    /* 1) 저역 드롭 + 묵직한 강타(사인 140 → 30Hz, 삼각파 보강) */
+    /* 1) 크게 열리는 베기 — 0.9k → 6.8k → 3.2k, 일반 공격보다 길고 넓다 */
+    if (!blunt) {
+      noiseLayer(mix, out, bow ? t + 0.008 : t, {
+        dur: 0.2,
+        hp: 400,
+        hpQ: 0.5,
+        filter: 'bandpass',
+        freq: 900 * p * fc,
+        freqPath: [[0, 850 * p * fc], [0.048, 6900 * p * fc], [0.12, 4200 * p * fc], [0.2, 2000 * p * fc]],
+        q: 0.62,
+        qTo: 0.5,
+        qTime: 0.18,
+        attack: 0.04,
+        peak: 0.54,
+        decay: 0.15
+      });
+      /* 1b) 고역 공기 베임 — 2.8kHz 위의 얇은 고역 바람 */
+      noiseLayer(mix, out, t, {
+        dur: 0.16,
+        hp: 2600,
+        hpQ: 0.5,
+        filter: 'bandpass',
+        freq: 5200 * p * fc,
+        freqPath: [[0, 4200 * p * fc], [0.05, 7200 * p * fc], [0.16, 5600 * p * fc]],
+        q: 0.55,
+        attack: 0.04,
+        peak: 0.28,
+        decay: 0.115
+      });
+    }
+    /* 1c) 활 강타: 시위 탕 + 화살 바람 */
+    if (bow) {
+      noiseLayer(mix, out, t, {
+        dur: 0.06,
+        filter: 'bandpass',
+        freq: 1800 * p * fc,
+        freqPath: [[0, 1700 * p * fc], [0.05, 5000 * p * fc]],
+        q: 1.2,
+        attack: 0.035,
+        peak: 0.32,
+        decay: 0.04
+      });
+      const g0 = gainNode(ctx, 0);
+      decayEnv(g0.gain, t, { attack: 0.002, peak: 0.36, decay: 0.13 });
+      osc(ctx, 'triangle', 200 * p, t, 0.2, { glideTo: 148 * p, glideTime: 0.09 }).connect(g0);
+      g0.connect(out);
+    }
+    /* 2) 찰나의 파열 어택 — 강타 순간 1ms의 날카로운 파열 + 6kHz 틱 */
+    noiseLayer(mix, out, hit, {
+      dur: 0.07,
+      filter: 'bandpass',
+      freq: 3700 * p * fc,
+      freqPath: [[0, 4200 * p * fc], [0.06, 1900 * p * fc]],
+      q: 0.7,
+      attack: 0.001,
+      peak: 0.78,
+      decay: 0.052
+    });
+    noiseLayer(mix, out, hit, {
+      dur: 0.028,
+      filter: 'highpass',
+      freq: 6000 * p * fc,
+      q: 0.6,
+      attack: 0.0007,
+      peak: 0.44,
+      decay: 0.02
+    });
+    /* 2b) 살붙은 크랙 — 2.2k → 0.9k로 내려앉는 짧은 대역 */
+    noiseLayer(mix, out, hit, {
+      dur: 0.085,
+      filter: 'bandpass',
+      freq: 2000 * p * fc,
+      freqPath: [[0, 2400 * p * fc], [0.045, 1000 * p * fc]],
+      q: 0.8,
+      attack: 0.0013,
+      peak: 0.46,
+      decay: 0.062
+    });
+    /* 3) 깊고 묵직한 저역 드롭 — 150→62Hz, 빠른 드롭과 0.3초 감쇠(일반 공격보다 묵직) */
     {
       const g = gainNode(ctx, 0);
-      decayEnv(g.gain, hit, { attack: 0.003, peak: 1.0, decay: 0.42 });
-      osc(ctx, 'sine', 140 * p, hit, 0.55, { glideTo: 30, glideTime: 0.3 }).connect(g);
+      decayEnv(g.gain, hit, { attack: 0.003, peak: 0.82, decay: 0.29 });
+      osc(ctx, 'sine', 152 * p, hit, 0.44, { glideTo: 62 * p, glideTime: 0.07 }).connect(g);
       g.connect(out);
       const g2 = gainNode(ctx, 0);
-      decayEnv(g2.gain, hit, { attack: 0.005, peak: 0.55, decay: 0.5 });
-      osc(ctx, 'triangle', 70 * p, hit, 0.62, { glideTo: 34, glideTime: 0.35 }).connect(g2);
+      decayEnv(g2.gain, hit, { attack: 0.005, peak: 0.36, decay: 0.31 });
+      osc(ctx, 'triangle', 92 * p, hit, 0.46, { glideTo: 48 * p, glideTime: 0.1 }).connect(g2);
       g2.connect(out);
     }
-    /* 2) 날카로운 하모닉 크랙 + 저역 폭발 노이즈 */
+    /* 4) 시원한 고역 날 울림 — 3.5~7kHz의 긴 "싱"(일반 공격과 가장 크게 갈리는 부분) */
+    noiseLayer(mix, out, hit + 0.002, {
+      dur: 0.45,
+      filter: 'bandpass',
+      freq: 5600 * p * fc,
+      freqPath: [[0, 6800 * p * fc], [0.12, 5200 * p * fc], [0.45, 3900 * p * fc]],
+      q: 2.0,
+      qTo: 1.2,
+      qTime: 0.4,
+      attack: 0.005,
+      peak: 0.23,
+      decay: 0.42
+    });
     {
-      const src = noiseSrc(ctx, mix.noise, hit, 0.12);
-      const bp = biquad(ctx, 'bandpass', 4200, 2.8);
-      bp.frequency.setValueAtTime(4600, hit);
-      bp.frequency.exponentialRampToValueAtTime(900, hit + 0.09);
-      const g = gainNode(ctx, 0);
-      decayEnv(g.gain, hit, { attack: 0.0015, peak: 0.62, decay: 0.08 });
-      src.connect(bp);
-      bp.connect(g);
-      g.connect(out);
-
-      const src2 = noiseSrc(ctx, mix.noise, hit, 0.32);
-      const lp = biquad(ctx, 'lowpass', 1400, 0.7);
-      lp.frequency.setValueAtTime(1800, hit);
-      lp.frequency.exponentialRampToValueAtTime(180, hit + 0.26);
-      const g2 = gainNode(ctx, 0);
-      decayEnv(g2.gain, hit, { attack: 0.003, peak: 0.66, decay: 0.3 });
-      src2.connect(lp);
-      lp.connect(g2);
-      g2.connect(out);
-    }
-    /* 3) 강철 공명 — 비조화 배음이 맥놀이하며 길게 울린다(일반 공격과 가장 크게 갈리는 부분) */
-    {
-      const ring = gainNode(ctx, 0.2);
+      const ring = gainNode(ctx, 0.07);
       ring.connect(out);
-      const partials = [528, 1397, 2231, 3190, 4410];
-      const amps = [1, 0.78, 0.62, 0.46, 0.32];
+      const partials = [3480, 4950, 6640];
+      const amps = [1, 0.75, 0.5];
       partials.forEach((f, i) => {
         const g = gainNode(ctx, 0);
-        decayEnv(g.gain, hit, { attack: 0.002, peak: amps[i], decay: 0.78 - i * 0.1 });
-        osc(ctx, i < 2 ? 'triangle' : 'sine', f * p, hit, 0.9).connect(g);
+        decayEnv(g.gain, hit, { attack: 0.004, peak: amps[i], decay: 0.56 - i * 0.1 });
+        osc(ctx, i < 2 ? 'triangle' : 'sine', f * p, hit, 0.7).connect(g);
         g.connect(ring);
         const g2 = gainNode(ctx, 0);
-        decayEnv(g2.gain, hit, { attack: 0.003, peak: amps[i] * 0.5, decay: 0.58 - i * 0.07 });
-        osc(ctx, 'sine', f * 1.007 * p, hit, 0.72).connect(g2);
+        decayEnv(g2.gain, hit, { attack: 0.005, peak: amps[i] * 0.45, decay: 0.42 - i * 0.06 });
+        osc(ctx, 'sine', f * 1.006 * p, hit, 0.56).connect(g2);
         g2.connect(ring);
       });
     }
   }
 
-  /* 적의 공격이 주인공을 때림: 더 어둡고 할퀴는 듯한 타격 */
+  /* 적의 공격이 주인공을 때림: 더 어둡고 할퀴는 듯한 타격(날카로운 할퀴기 + 짧은 저역) */
   function buildEnemyAttack(mix, t, opts = {}) {
     const ctx = mix.ctx;
-    const p = 1 + (rnd() - 0.5) * 0.1;
-    const out = voiceOut(mix, { dry: 1, wet: 0.3 });
+    const p = vary(0.05);
+    const fc = vary(0.08);
+    const out = voiceOut(mix, { dry: 1, wet: 0.18 });
+    out.gain.value = 1.2;
     const hit = t + 0.045;
 
-    /* 1) 앞발·무기가 스치는 거친 바람 */
+    /* 1) 앞발·무기가 스치는 거친 할퀴는 바람 — 0.9k → 4.2k → 1.7k */
+    noiseLayer(mix, out, t, {
+      dur: 0.155,
+      hp: 350,
+      hpQ: 0.5,
+      filter: 'bandpass',
+      freq: 900 * p * fc,
+      freqPath: [[0, 850 * p * fc], [0.042, 4200 * p * fc], [0.155, 1700 * p * fc]],
+      q: 0.78,
+      qTo: 0.62,
+      qTime: 0.15,
+      attack: 0.034,
+      peak: 0.33,
+      decay: 0.11
+    });
+    /* 2) 짧고 묵직한 타격 135 → 64Hz(0.12초) */
     {
-      const src = noiseSrc(ctx, mix.noise, t, 0.15);
-      const bp = biquad(ctx, 'bandpass', 1400, 1.0);
-      bp.frequency.setValueAtTime(1500 * p, t);
-      bp.frequency.exponentialRampToValueAtTime(420 * p, t + 0.12);
       const g = gainNode(ctx, 0);
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.3, t + 0.04);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
-      src.connect(bp);
-      bp.connect(g);
+      decayEnv(g.gain, hit, { attack: 0.003, peak: 0.58, decay: 0.115 });
+      osc(ctx, 'sine', 136 * p, hit, 0.2, { glideTo: 64 * p, glideTime: 0.045 }).connect(g);
       g.connect(out);
     }
-    /* 2) 묵직한 타격 120 → 38 */
-    {
-      const g = gainNode(ctx, 0);
-      decayEnv(g.gain, hit, { attack: 0.004, peak: 0.78, decay: 0.24 });
-      osc(ctx, 'sine', 122 * p, hit, 0.36, { glideTo: 38, glideTime: 0.17 }).connect(g);
-      g.connect(out);
-    }
-    /* 3) 둔탁한 노이즈 */
-    {
-      const src = noiseSrc(ctx, mix.noise, hit, 0.2);
-      const lp = biquad(ctx, 'lowpass', 950, 0.8);
-      lp.frequency.setValueAtTime(1100 * p, hit);
-      lp.frequency.exponentialRampToValueAtTime(260, hit + 0.13);
-      const g = gainNode(ctx, 0);
-      decayEnv(g.gain, hit, { attack: 0.002, peak: 0.55, decay: 0.13 });
-      src.connect(lp);
-      lp.connect(g);
-      g.connect(out);
-    }
-    /* 4) 낮게 긁히는 금속음 */
-    {
-      const ring = gainNode(ctx, 0.05);
-      ring.connect(out);
-      [410, 730].forEach((f, i) => {
-        const g = gainNode(ctx, 0);
-        decayEnv(g.gain, hit, { attack: 0.002, peak: 1 - i * 0.3, decay: 0.16 + i * 0.05 });
-        osc(ctx, 'triangle', f * p, hit, 0.26).connect(g);
-        g.connect(ring);
-      });
-    }
+    /* 3) 살을 긁는 크랙 — 2.4k → 0.9k, 짧다 */
+    noiseLayer(mix, out, hit, {
+      dur: 0.085,
+      filter: 'bandpass',
+      freq: 2300 * p * fc,
+      freqPath: [[0, 2700 * p * fc], [0.05, 1100 * p * fc], [0.085, 900 * p * fc]],
+      q: 0.85,
+      attack: 0.0015,
+      peak: 0.44,
+      decay: 0.062
+    });
+    /* 3b) 발톱이 두 번 긁히는 듯한 늦은 두 번째 스침 */
+    noiseLayer(mix, out, hit + 0.032, {
+      dur: 0.045,
+      filter: 'bandpass',
+      freq: 3200 * p * fc,
+      freqPath: [[0, 3600 * p * fc], [0.045, 2000 * p * fc]],
+      q: 1.1,
+      attack: 0.002,
+      peak: 0.17,
+      decay: 0.036
+    });
+    /* 4) 낮게 깔리는 아주 작은 공기 울림(쇠 파이프 공명 없음) */
+    noiseLayer(mix, out, hit + 0.004, {
+      dur: 0.12,
+      filter: 'bandpass',
+      freq: 520 * p * fc,
+      q: 1.8,
+      attack: 0.006,
+      peak: 0.07,
+      decay: 0.11
+    });
   }
 
   /* 방어(막아서 피해 20%): 방패·가죽에 둔탁하게 받아내는 소리 */
@@ -944,7 +1326,7 @@
 
   function getStats() {
     return {
-      version: '0.5.21',
+      version: '0.5.22',
       supported: Boolean(AudioCtor),
       offlineSupported: Boolean(OfflineCtor),
       ctxState: state.ctx ? state.ctx.state : 'none',

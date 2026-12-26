@@ -3325,6 +3325,11 @@ function combatTurn(action) {
      연출이 도는 동안에는 버튼을 잠가 두 번 눌러도 같은 턴이 두 번 처리되지 않는다. */
   const won = combat.hp <= 0 ? combat : null;
   const kind = action === 'defend' ? 'guard' : weaponSkill ? 'skill' : spell ? 'spell' : 'attack';
+  /* 0.5.22 — 공격 효과음이 무기 계열(검·둔기·활 등)에 따라 톤을 가볍게 달리하도록 계열을 넘긴다 */
+  const sfxFamily = (() => {
+    const w = equippedItem('weapon');
+    return w ? weaponFamilyOf(w) : '';
+  })();
   const impactAt = { attack: 210, skill: 250, spell: 300, guard: 0 }[kind];
   const playerBeatEnd = { attack: 520, skill: 560, spell: 620, guard: 440 }[kind];
   const enemyHits = [];
@@ -3476,8 +3481,8 @@ function combatTurn(action) {
       renderCombatMeters();
       render();
       if (didHit) {
-        /* 0.5.20 — 내 공격이 맞는 순간의 소리: 치명타는 강타+강철 공명, 스킬·주문은 각자의 무거운 변주 */
-        crownSfx(didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'attack');
+        /* 0.5.20 — 내 공격이 맞는 순간의 소리: 치명타는 강타, 스킬·주문은 각자의 변주. 0.5.22 — 무기 계열별 베기/둔기/활 톤 */
+        crownSfx(didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'attack', { family: sfxFamily });
         const hitKind = didCrit ? 'crit' : kind === 'skill' ? 'skill' : kind === 'spell' ? 'spell' : 'damage',
           // 0.4.7 — 섬광 대신 타격에 어울리는 잉크화 타격 그림을 대상 위에 겹쳐 넣는다.
           impactKind = didCrit ? 'crit' : kind === 'spell' ? 'magic' : 'slash';
@@ -3890,18 +3895,120 @@ function registerCustomItem(id, item) {
   ITEM_BY_NAME[item.name] = { id, ...item };
   if (game) (game.customItems ||= {})[id] = item;
 }
+/* ===== 0.5.22 — 구버전 세이브의 별의 유물(보스 유물) 자동 복구 =====
+ * 0.5.20 이전에 저장한 별의 유물 무기는 skills·weaponTrait·critBonus·armorPen·evasionBonus·element·family·grade가
+ * 저장되지 않아 Ⅲ 스킬 메뉴에 스킬이 뜨지 않았다. 이름("… · 별의 유물")으로 원본 장비를 찾아 "빠진 필드만" 채운다.
+ * 저장된 공격력·방어력·재생 수치·id·이름·설명(기존 스킬 문구)은 절대 덮어쓰지 않는다. */
+const RELIC_WEAPON_SUFFIX = ' · 별의 유물',
+  RELIC_ARMOR_SUFFIX = ' · 별의 수호 갑옷',
+  RELIC_LEGACY_FAMILY = { sword: 'longsword', dao: 'longsword', bow: 'longbow' };
+function relicBaseItem(item) {
+  const name = String(item?.name || '');
+  const armor = item?.slot === 'armor' || (!item?.slot && name.endsWith(RELIC_ARMOR_SUFFIX));
+  const suffix = armor ? RELIC_ARMOR_SUFFIX : RELIC_WEAPON_SUFFIX;
+  if (!name.endsWith(suffix)) return null;
+  const baseName = name.slice(0, -suffix.length);
+  /* 1) 0.5.0 이후 원본: 현재 등급 장비 이름과 정확히 같으면 그대로 찾는다 */
+  for (const it of Object.values(DATA.items)) {
+    if (!it || it === item || it.specialSkill) continue;
+    if (it.name !== baseName) continue;
+    if (armor ? it.slot === 'armor' : it.slot === 'weapon') return it;
+  }
+  /* 2) 0.4.x 옛 장비 이름: legacyItemNames()의 옛 ID(family-NN)로 계열·등급을 되돌린다 */
+  const legacyId = window.CROWN_WORLD?.legacyItemNames ? window.CROWN_WORLD.legacyItemNames()[baseName] : null;
+  const m = legacyId && /^([a-z]+)-(\d{2})$/.exec(legacyId);
+  if (m) {
+    const fam = RELIC_LEGACY_FAMILY[m[1]] || m[1],
+      g = Math.max(1, Math.min(5, 1 + Math.floor(Number(m[2]) / 10))),
+      base = DATA.items[armor ? `armor-g${g}` : `${fam}-g${g}`];
+    if (base) return base;
+  }
+  return null;
+}
+function backfillRelicItem(item) {
+  if (!item || typeof item !== 'object') return false;
+  const name = String(item.name || '');
+  const weaponRelic = item.slot === 'weapon' && (name.endsWith(RELIC_WEAPON_SUFFIX) || item.specialSkill?.name === '재의 파동');
+  const armorRelic = item.slot === 'armor' && name.endsWith(RELIC_ARMOR_SUFFIX);
+  if (!weaponRelic && !armorRelic) return false;
+  const base = relicBaseItem(item);
+  if (!base) return false;
+  let changed = false;
+  const fill = (key, value) => {
+    if (value === undefined || value === null) return;
+    const cur = item[key];
+    if (cur !== undefined && cur !== null && !(cur === '' && value !== '') && !(typeof value === 'number' && !Number.isFinite(cur))) return;
+    item[key] = value;
+    changed = true;
+  };
+  if (weaponRelic) {
+    /* 무기 스킬: 없거나 비어 있는데 원본 등급에 스킬이 있으면(영웅 4등급 이상) 승계한다 */
+    if (!Array.isArray(item.skills) || (item.skills.length === 0 && (base.skills || []).length > 0)) {
+      item.skills = (base.skills || []).map(s => ({ ...s }));
+      changed = true;
+    }
+    fill('family', base.family);
+    fill('artFamily', base.artFamily);
+    fill('grade', base.grade);
+    fill('gradeLabel', base.gradeLabel);
+    fill('itemLevel', base.itemLevel);
+    fill('weaponTrait', base.weaponTrait || '');
+    fill('weaponStat', base.weaponStat);
+    fill('accuracyBonus', base.accuracyBonus || 0);
+    fill('critBonus', base.critBonus || 0);
+    fill('armorPen', base.armorPen || 0);
+    fill('evasionBonus', base.evasionBonus || 0);
+    fill('magicTier', base.magicTier);
+    fill('magicPower', base.magicPower);
+    fill('levelReq', base.levelReq);
+    if (item.element === undefined && base.element) {
+      item.element = { ...base.element };
+      changed = true;
+    }
+    if (!item.specialSkill) {
+      item.specialSkill = { name: '재의 파동', chance: 20, bonus: 0.3 };
+      changed = true;
+    }
+    if (item.skills.length && typeof item.description === 'string' && !item.description.includes('스킬 ')) {
+      item.description += ` · 스킬 ${item.skills.map(s => s.name).join(' / ')}`;
+      changed = true;
+    }
+  } else {
+    fill('grade', base.grade);
+    fill('gradeLabel', base.gradeLabel);
+    fill('itemLevel', base.itemLevel);
+    fill('setName', base.setName);
+    fill('armorClass', base.armorClass);
+    if (item.statBonus === undefined && base.statBonus) {
+      item.statBonus = { ...base.statBonus };
+      changed = true;
+    }
+    fill('hpBonus', base.hpBonus || 0);
+    fill('mpBonus', base.mpBonus || 0);
+    fill('levelReq', base.levelReq);
+  }
+  return changed;
+}
 function registerCustomItems(saved) {
   const found = { ...(saved.customItems || {}) };
   for (const stack of saved.inventory || []) {
-    if (/^boss-relic-/.test(stack.id) && stack.slot && !found[stack.id]) {
+    if (/^boss-relic-/.test(stack.id) && !found[stack.id] && (stack.slot || stack.name)) {
       const { count, ...item } = stack;
       found[stack.id] = item;
     }
   }
   saved.customItems = found;
   for (const [id, item] of Object.entries(found)) {
+    if (/^boss-relic-/.test(id) || /별의 (유물|수호 갑옷)$/.test(item?.name || '')) backfillRelicItem(item);
+  }
+  for (const [id, item] of Object.entries(found)) {
     DATA.items[id] = item;
     ITEM_BY_NAME[item.name] = { id, ...item };
+  }
+  /* 인벤토리 쪽 복사본(수량 포함)도 복구된 값으로 맞춘다 */
+  for (const stack of saved.inventory || []) {
+    const item = /^boss-relic-/.test(stack.id) ? found[stack.id] : null;
+    if (item && item !== stack) Object.assign(stack, item, { count: stack.count || 1 });
   }
 }
 /* 0.5.16(#2121) — 폐기한 하급/상급 품질 변종(-low/-high) ID를 기본 등급 장비 ID로 옮긴다. */
@@ -4415,7 +4522,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.21';
+const V43_APP_VERSION = '0.5.22';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
