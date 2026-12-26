@@ -561,13 +561,14 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     const dragons = Object.values(W3.monsters).filter(m => /드래곤/.test(m.name));
     assert(dragons.every(m => m.level >= 19 && m.tier === 4), '드래곤 레벨 19+ 규칙 위반');
   });
-  test('몬스터 등급 5단계(일반~보스)와 이름 접두사', () => {
+  test('몬스터 등급 4단계(일반·강화·정예·보스 · 0.5.18 통일)와 이름 접두사', () => {
     const grades = new Set(Object.values(W3.monsters).map(m => m.gradeLabel));
-    assert(['일반', '강화', '정예', '희귀', '보스'].every(g => grades.has(g)), '5단계 등급 누락');
+    assert(['일반', '강화', '정예', '보스'].every(g => grades.has(g)), '4단계 등급 누락');
+    assert(!grades.has('희귀') && grades.size === 4, `4단계 밖 등급 존재: ${[...grades].join(',')}`);
     const elite = Object.values(W3.monsters).find(m => m.gradeLabel === '정예');
-    assert(elite.special, '정예 특수 능력 없음');
-    const rare = Object.values(W3.monsters).find(m => m.gradeLabel === '희귀');
-    assert(rare.gradeKey === 'rare', '희귀 gradeKey 오류');
+    assert(elite.special && elite.gradeKey === 'elite', '정예 특수 능력/gradeKey 오류');
+    const boss = Object.values(W3.monsters).find(m => m.gradeLabel === '보스');
+    assert(boss.gradeKey === 'boss' && boss.isBoss === true && boss.gradeRank === 4, '보스 gradeKey/isBoss/rank 오류');
   });
   test('방어구 5세트 × 5부위 = 25종 · 세트 2/3/5 효과', () => {
     const sets = ['낡은 모험가 세트', '견습 기사의 세트', '강철의 기사 세트', '은빛 수호자 세트', '용맹한 성기사 세트'];
@@ -583,7 +584,8 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     G3.syncEquipmentVitals();
     const d = G3.derivedStats();
     assert(d.set.def.name === '은빛 수호자 세트' && d.set.count === 5, '세트 카운트 오류');
-    assert(d.set.bonuses.defense === 10 && d.set.bonuses.attack === 8 && d.set.bonuses.damageReduction === 8, '5세트 효과 오류');
+    /* 0.5.18(#2319) — 요구레벨 15 이상 세트(set-4: levelReq 18)은 세트 효과도 ×0.90: 10→9 · 8→7 · 8→7 */
+    assert(d.set.bonuses.defense === 9 && d.set.bonuses.attack === 7 && d.set.bonuses.damageReduction === 7, '5세트 효과 오류');
   });
   test('무기 15종 × 5등급 = 75종 · 스킬 0~2개 확률', () => {
     const fams = ['단검', '숏소드', '롱소드', '대검', '창', '메이스', '배틀메이스', '사이드', '쌍검', '활', '워해머', '도끼', '폴엑스', '장궁', '석궁'];
@@ -731,7 +733,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(doc4.querySelector('#scene-frame-img').getAttribute('src').includes('field_wooden_chest.jpg?v=0.5.17') || doc4.querySelector('#scene-frame-img').src.includes('field_wooden_chest.jpg?v=0.5.17'), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.18/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.18/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -932,6 +934,88 @@ console.log('\n[0.5.17] #2177 몬스터 92종 확장 · #2188 지형별 생태 �
   });
 }
 
+
+console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS 가중치 · 요구레벨 15+ 장비 10% 하향');
+{
+  const h6 = loadGame();
+  seedRandom(h6, SEED + 81);
+  const G6 = h6.exports,
+    W6 = h6.window.CROWN_WORLD,
+    doc6 = h6.document;
+  playToTown(h6, 'human');
+  const g6 = G6.getGame();
+
+  test('#2299 몬스터 등급 4단계(일반·강화·정예·보스) · 희귀 0건 · isBoss=보스 · 옛 등급 정규화', () => {
+    const grades = new Set(Object.values(W6.monsters).map(m => m.gradeLabel));
+    assert(grades.size === 4 && ['일반', '강화', '정예', '보스'].every(g => grades.has(g)) && !grades.has('희귀'), `등급 ${[...grades].join(',')}`);
+    assert(W6.MONSTER_ROSTER.every(r => ['일반', '강화', '정예', '보스'].includes(r[2])), '로스터에 4단계 밖 등급');
+    assert(Object.values(W6.monsters).every(m => m.isBoss === (m.gradeLabel === '보스')), 'isBoss와 보스 등급 불일치');
+    assert(G6.monsterGradeLabelOf({ gradeLabel: '희귀', tier: 1, level: 4 }) === '정예', '옛 희귀 등급 → 정예 정규화 실패');
+    assert(G6.normalizeMonsterGradeLabel('rare') === '정예' && G6.normalizeMonsterGradeLabel('희귀') === '정예', 'normalizeMonsterGradeLabel 실패');
+    assert(G6.monsterIsBossOf({ gradeLabel: '보스' }) && !G6.monsterIsBossOf({ gradeLabel: '정예' }), '보스 판정 오류');
+    const W_ = W6.MONSTER_GRADE_WEIGHTS;
+    assert(W_ && W6.MONSTER_GRADE_ORDER.join(',') === '일반,강화,정예,보스', 'MONSTER_GRADE_WEIGHTS 공개 누락');
+    assert(W_.일반.hp === 1 && W_.강화.hp > 1 && W_.정예.hp > W_.강화.hp && W_.보스.hp > W_.정예.hp, '등급별 HP 가중치 단조 증가 실패');
+    assert(W_.보스.xp === 3 && W_.보스.gold === 3.2 && W_.보스.dropRate === 2, '보스 보상 가중치 오류');
+  });
+
+  test('#2299 전투 화면 등급 배지 4단계 · 보스 등급은 보스 전투 표기 · 은화 보상은 가중치 표대로', () => {
+    const entries = Object.entries(W6.monsters);
+    const L = 16;
+    const eliteEntry = entries.find(([, m]) => m.level === L && m.gradeLabel === '정예');
+    const bossEntry = entries.find(([, m]) => m.level === L && m.gradeLabel === '보스');
+    assert(eliteEntry && bossEntry, `Lv${L} 정예/보스 개체 없음`);
+    const killFor = (id) => {
+      g6.level = L; g6.hp = g6.maxHp; g6.mp = g6.maxMp;
+      G6.syncEquipmentVitals(); g6.hp = g6.maxHp;
+      G6.startCombat(id, '등급 가중치 점검', 'smoke-after');
+      const c = G6.getCombat();
+      const stripHtml = doc6.querySelector('#combat-strip').innerHTML;
+      const meta = (/<small id="combat-enemy-meta">([\s\S]*?)<\/small>/.exec(stripHtml) || ['', ''])[1];
+      const head = (/<strong>([^<]*)<\/strong>/.exec(stripHtml) || ['', ''])[1];
+      const goldBefore = g6.gold;
+      c.hp = 1;
+      resolveCombat(h6);
+      return { meta, head, goldGain: g6.gold - goldBefore, xp: W6.monsters[id].xp };
+    };
+    const e = killFor(eliteEntry[0]);
+    assert(/grade-badge grade-elite/.test(e.meta) && e.meta.includes('data-grade="정예"'), '정예 배지 표시 오류');
+    const b = killFor(bossEntry[0]);
+    assert(/grade-badge grade-boss/.test(b.meta) && b.meta.includes('data-grade="보스"') && b.meta.includes('☠ 보스 몬스터'), '보스 배지/보스 전투 표기 오류');
+    assert(b.head.includes('보스 전투'), `보스 등급인데 헤더가 보스 전투가 아님: ${b.head}`);
+    assert(!e.head.includes('보스 전투'), '정예 등급인데 보스 전투로 표기됨');
+    const xpRatio = b.xp / e.xp;
+    assert(xpRatio > 1.5 && xpRatio < 1.75, `보스/정예 XP 비 ${xpRatio.toFixed(2)} (기대 3.00/1.85≈1.62)`);
+    const goldRatio = b.goldGain / Math.max(1, e.goldGain);
+    assert(goldRatio > 1.35 && goldRatio < 1.85, `보스/정예 은화 비 ${goldRatio.toFixed(2)} (기대 3.20/2.00=1.60)`);
+  });
+
+  test('#2319 요구레벨 15 이상 장비(g4·g5) 전투 능력치 10% 하향 · g1~g3·가격·요구레벨·스킬 조건 유지', () => {
+    const D6 = G6.DATA.items;
+    assert(W6.ITEM_STAT_NERF_MIN_REQ === 15 && W6.ITEM_STAT_NERF_MULT === 0.9, '하향 경계/배율 상수 오류');
+    const eq = Object.values(D6).filter(it => it.slot && it.gradeLabel);
+    const nerfed = eq.filter(it => it.levelReq >= 15), kept = eq.filter(it => it.levelReq < 15);
+    assert(nerfed.length === 44 && nerfed.every(it => it.grade >= 4), `하향 대상 ${nerfed.length}종(기대 44종 g4·g5)`);
+    assert(kept.length === 66 && kept.every(it => it.grade <= 3), `하향 제외 ${kept.length}종(기대 66종 g1~g3)`);
+    assert(D6['longsword-g3'].attack === 41 && D6['longsword-g4'].attack === 59 && D6['longsword-g5'].attack === 83, `롱소드 공격력 ${D6['longsword-g3'].attack}/${D6['longsword-g4'].attack}/${D6['longsword-g5'].attack}`);
+    assert(D6['longsword-g4'].levelReq === 18 && D6['longsword-g5'].levelReq === 24 && D6['longsword-g4'].gradeLabel === '영웅' && D6['longsword-g5'].gradeLabel === '전설', '요구레벨/등급 이름이 바뀜');
+    assert(D6['longsword-g4'].value === Math.round(3 * 32 * 0.98), '가격(value)이 바뀜');
+    assert(D6['longsword-g4'].skills.length >= 1 && D6['longsword-g5'].skills.length === 2 && D6['longsword-g3'].skills.length === 0, '영웅+ 스킬 조건이 바뀜');
+    assert(D6['staff-g5'].magicPower === 86 && D6['staff-g4'].magicPower === 61, `지팡이 마법 위력 ${D6['staff-g4'].magicPower}/${D6['staff-g5'].magicPower}`);
+    assert(D6['armor-g3'].defense === 55 && D6['armor-g4'].defense === 77 && D6['armor-g5'].defense === 111, `갑옷 방어력 ${D6['armor-g3'].defense}/${D6['armor-g4'].defense}/${D6['armor-g5'].defense}`);
+    assert(D6['armor-g4'].hpBonus === 26 && D6['armor-g5'].hpBonus === 36, `갑옷 생명력 ${D6['armor-g4'].hpBonus}/${D6['armor-g5'].hpBonus}`);
+    assert(D6['longsword-g4'].description.includes('공격력 +59') && !D6['longsword-g4'].description.includes('공격력 +65'), '설명 문구가 하향 수치로 갱신되지 않음');
+    // 세트 효과: g4·g5 세트만 0.90
+    const set4 = W6.ARMOR_SETS.find(s => s.id === 'set-4'), set5 = W6.ARMOR_SETS.find(s => s.id === 'set-5'), set3 = W6.ARMOR_SETS.find(s => s.id === 'set-3');
+    assert(set4.bonuses[5].attack === 7 && set4.bonuses[2].defense === 9 && set4.bonuses[5].damageReduction === 7, 'set-4 세트 효과 하향 오류');
+    assert(set5.bonuses[5].attack === 16 && set5.bonuses[5].hp === 108 && set5.bonuses[2].defense === 14, 'set-5 세트 효과 하향 오류');
+    assert(set3.bonuses[5].attack === 5 && set3.bonuses[2].defense === 6, 'set-3 세트 효과가 바뀜');
+    // 착용하면 실제 파생 능력치에 반영된다
+    g6.equipment.weapon = 'longsword-g4'; g6.equipment.armor = 'armor-g4';
+    G6.syncEquipmentVitals();
+    assert(G6.derivedStats().attack > 0 && G6.getGame().maxHp > 0, 'g4 장비 착용 후 파생 능력치 계산 실패');
+  });
+}
 
 console.log(`\n통과 ${passed} · 실패 ${failures.length}`);
 if (failures.length) {

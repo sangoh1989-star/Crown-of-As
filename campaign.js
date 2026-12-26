@@ -1997,7 +1997,10 @@
       scale = 1 + (floor - 1) * 0.1,
       scaledId = (d.type === 'crypt' ? 'crypt-floor-' : 'cave-floor-') + floor + '-' + id,
       scaledLevel = (source.level || 1) + floor - 1,
-      scaledTier = source.gradeLabel === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
+      /* 0.5.18 — 보스 판정과 등급 '보스'를 일치시킨다. 층이 내려가도 원본 종의 등급(일반/강화/정예/보스)을 그대로 잇는다
+       * (이전엔 tierInfo에 없는 gradeLabel을 읽어 4티어 층 몬스터가 전부 보스로 보이는 버그가 있었다). */
+      scaledGrade = normalizeMonsterGradeLabel(source.gradeLabel) || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',
+      scaledTier = scaledGrade === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
       tierInfo = monsterTierInfo(scaledTier);
     DATA.monsters[scaledId] = {
       ...source,
@@ -2007,13 +2010,13 @@
       xp: Math.ceil(source.xp * (1 + (floor - 1) * 0.15)),
       level: scaledLevel,
       tier: scaledTier,
-      gradeLabel: source.gradeLabel === '보스' ? '보스' : tierInfo.gradeLabel,
+      gradeLabel: scaledGrade,
+      isBoss: scaledGrade === '보스',
       tierName: tierInfo.title,
       minLevel: tierInfo.minLevel,
       maxLevel: tierInfo.maxLevel,
       stage: tierInfo.stage,
       stageLabel: tierInfo.stageLabel,
-      isBoss: false,
       isRare: false,
       isDungeon: true
     };
@@ -2433,7 +2436,7 @@
       if (!field.explored)
         button(
           '현재 지역을 더 깊게 조사한다',
-          '5% 확률로 강화 희귀 몬스터 출현 · 더 많은 경험치와 전리품',
+          '5% 확률로 정예 개체 출현 · 더 많은 경험치와 전리품',
           () => exploreField(field)
         );
       button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 기력 5% 회복', () => {
@@ -3379,28 +3382,33 @@
       showField(field, '이미 이 필드를 충분히 살펴보았습니다.');
       return;
     }
-    // 5% 확률로 희귀 개체가 먼저 모습을 드러낸다(기존 필드 탐험의 위험 요소 유지).
+    // 5% 확률로 정예 개체가 먼저 모습을 드러낸다(기존 필드 탐험의 위험 요소 유지).
+    // 0.5.18 — 5단계 등급 통일로 표시 이름을 '정예 개체'로 바꿨다(등급은 정예, 원본이 보스면 보스).
     if (Math.random() < 0.05) {
       field.explored = true;
       const source = W.monsters[field.monsterId],
-        rareId = 'rare-' + (field.stepKey || Date.now());
+        rareId = 'rare-' + (field.stepKey || Date.now()), // 내부 ID·isRare(드랍 ×2) 플래그는 옛 세이브 호환을 위해 유지
+        eliteLabel = source.gradeLabel === '보스' ? '보스' : '정예';
       DATA.monsters[rareId] = {
         ...source,
-        name: '희귀 개체 · ' + source.name,
+        name: '정예 개체 · ' + source.name,
         hp: Math.ceil(source.hp * 1.6),
         attack: Math.ceil(source.attack * 1.3),
         defense: Math.ceil((source.defense || 0) * 1.25),
         xp: source.xp * 2,
         drops: [...(source.drops || [])],
+        gradeLabel: eliteLabel,
+        gradeKey: MONSTER_GRADE_KEYS[eliteLabel] || 'elite',
+        isBoss: eliteLabel === '보스',
         isRare: true,
         description:
-          '이 지역의 일반 개체보다 강한 희귀 괴물. 쓰러뜨리면 더 많은 경험치와 전리품을 기대할 수 있다.'
+          '이 지역의 일반 개체보다 강한 정예 괴물. 쓰러뜨리면 더 많은 경험치와 전리품을 기대할 수 있다.'
       };
       log(
-        '발자국이 끊긴 곳에서 희귀 개체가 모습을 드러냅니다! 일반 괴물보다 강하지만 경험치와 전리품을 더 많이 얻을 수 있습니다.',
+        '발자국이 끊긴 곳에서 정예 개체가 모습을 드러냅니다! 일반 괴물보다 강하지만 경험치와 전리품을 더 많이 얻을 수 있습니다.',
         'system'
       );
-      startCombat(rareId, '희귀 몬스터 · ' + source.name, 'field-stay');
+      startCombat(rareId, '정예 몬스터 · ' + source.name, 'field-stay');
       return;
     }
     const event = pickFieldEvent(terrainClassOf(field)),

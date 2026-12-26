@@ -90,7 +90,7 @@ check(uniquePlaces === allPlaceNames.length, '필드 지명 서로 겹치지 않
 const allNames = new Set([...villageNames, ...regionNames, ...allPlaceNames]).size;
 check(allNames === villageTotal + 80 + placeTotal, '마을·지역·필드 지명 전체 고유', `${allNames}`);
 
-section('3) 몬스터 — 고정 로스터 92종 · 4티어 · 5단계 등급');
+section('3) 몬스터 — 고정 로스터 92종 · 4티어 · 4단계 등급(일반·강화·정예·보스)');
 const bestiaryIds = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
 check(bestiaryIds.length === 320, '개체 320(bestiary-001~320)', String(bestiaryIds.length));
 check(
@@ -107,8 +107,9 @@ check(monsterNames.length === 92 && monsterNames.every(n => rosterNames.includes
 check(rosterNames.every(n => monsterNames.includes(n)), '로스터 92종 전원이 320개체에 최소 1번씩 등장');
 check(!monsterNames.some(n => W.MONSTER_EXCLUDED.some(e => !/\(\d+\)$/.test(e.name) && e.name === n)), '제외 몬스터가 등장하지 않음');
 check(monsterNames.includes('고대의 드래곤') && !monsterNames.includes('고대의 드레곤'), '고대의 드래곤 오타 교정');
-const grades5 = ['일반', '강화', '정예', '희귀', '보스'];
-check(grades5.every(g => Object.values(W.monsters).some(m => m.gradeLabel === g)), '등급 5단계(일반/강화/정예/희귀/보스) 모두 존재');
+/* 0.5.18 — 몬스터 등급 4단계 통일(일반·강화·정예·보스). 희귀 등 4단계 밖 등급은 쓰지 않는다(아이템 등급 5단계는 별개). */
+const grades5 = ['일반', '강화', '정예', '보스']; // 0.5.18부터 4단계
+check(grades5.every(g => Object.values(W.monsters).some(m => m.gradeLabel === g)), '등급 4단계(일반/강화/정예/보스) 모두 존재');
 const regionIds = new Set(W.regions.map(r => r.id));
 const categories = new Set(['동물형', '식물형', '고블린형', '오크형', '인간형', '언데드형', '용족', '거인형', '구성체', '정령형', '악마형']);
 let tierProblems = [], gradeProblems = [];
@@ -118,10 +119,11 @@ for (const [id, m] of Object.entries(W.monsters)) {
   if (/드래곤/.test(m.name) && m.level < 19) tierProblems.push(`${id} 드래곤 Lv${m.level}`);
   if (m.level <= 4 && /드래곤|리치|데몬|대악마|발록|타이탄|케르베로스|히드라|키메라|데스나이트/.test(m.name)) tierProblems.push(`${id} 초반 고위 괴물 ${m.name}`);
   if (!grades5.includes(m.gradeLabel) || !m.gradeKey) gradeProblems.push(`${id} 등급`);
-  if (['정예', '희귀', '보스'].includes(m.gradeLabel) && !m.special) gradeProblems.push(`${id} 특수 능력`);
+  if (['정예', '보스'].includes(m.gradeLabel) && !m.special) gradeProblems.push(`${id} 특수 능력`);
+  if (Boolean(m.isBoss) !== (m.gradeLabel === '보스')) gradeProblems.push(`${id} isBoss≠등급`);
 }
 check(tierProblems.length === 0, '티어(1~4)·레벨 구간·드래곤 Lv.19+·초반 고위 괴물 차단', tierProblems.slice(0, 4).join(' / '));
-check(gradeProblems.length === 0, '5단계 등급·정예 이상 특수 능력', gradeProblems.slice(0, 4).join(' / '));
+check(gradeProblems.length === 0, '4단계 등급(일반·강화·정예·보스) · 정예 이상 특수 능력 · isBoss=등급 보스', gradeProblems.slice(0, 4).join(' / '));
 const badMonsters = Object.entries(W.monsters).filter(([id, m]) => {
   if (!m.name || !m.category || !categories.has(m.category)) return true;
   if (!(m.level >= 1 && m.level <= 30)) return true;
@@ -542,16 +544,16 @@ section('11) 0.5.16 — #2110 전 맵 몬스터·보스 드랍 등급 상한 · 
     }
   }
   check(dropOver.length === 0, '#2110 전 맵 몬스터(320마리) 기본 드랍 장비 등급 ≤ 레벨 상한(itemGradeForLevel)', dropOver.slice(0, 4).join(' / '));
-  // (b) 레벨 1~30 × 등급 5단계 rollDropGrade: 실제 추첨 결과가 레벨 상한을 넘지 않는가
+  // (b) 레벨 1~30 × 등급 4단계 rollDropGrade: 실제 추첨 결과가 레벨 상한을 넘지 않는가
   const rollDropGrade = h.run('rollDropGrade');
   h.run(`(() => { let s = 20261225; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
-  const gradeLabels5 = ['일반', '강화', '정예', '희귀', '보스'];
+  const gradeLabels5 = ['일반', '강화', '정예', '보스'];
   const rollOver = [];
   for (let lv = 1; lv <= 30; lv++) for (const gl of gradeLabels5) for (let n = 0; n < 40; n++) {
     const g = rollDropGrade({ level: lv, gradeLabel: gl }, lv);
     if (g > capFor(lv)) rollOver.push(`Lv${lv} ${gl} g${g}`);
   }
-  check(rollOver.length === 0, '#2110 rollDropGrade(Lv1~30 × 5등급 × 40회) 레벨 상한 초과 0건', rollOver.slice(0, 4).join(' / '));
+  check(rollOver.length === 0, '#2110 rollDropGrade(Lv1~30 × 4등급 × 40회) 레벨 상한 초과 0건', rollOver.slice(0, 4).join(' / '));
   // (c) bumpTier(등급 상승)도 상한을 지키는가
   const bumpTier = h.run('bumpTier');
   const bumpOver = [];
@@ -722,11 +724,11 @@ section('8) 0.5.1 — 인물 대표 일러스트 · 무기군별 특성 · 등�
       }
   }
   check(inv.length === 0, '같은 레벨에서 상위 등급 > 하위 등급 (HP·공격·경험치 역전 0)', inv.slice(0, 4).join(' / '));
-  const gradeGold = ['일반', '강화', '정예', '희귀', '보스'].map(g => W.MONSTER_GRADE_INFO?.[g]?.mult?.gold ?? 0);
-  check(gradeGold.every((v, i) => i === 0 || v > gradeGold[i - 1]), '등급별 골드 보상 배율 단조 증가', gradeGold.join(' / '));
+  const gradeGold = ['일반', '강화', '정예', '보스'].map(g => W.MONSTER_GRADE_INFO?.[g]?.mult?.gold ?? 0);
+  check(gradeGold.every((v, i) => i === 0 || v > gradeGold[i - 1]), '등급별 골드 보상 배율 단조 증가(4단계)', gradeGold.join(' / '));
   check(
     Object.values(W.monsters).every(m => !m.species || ['일반', '강화'].includes(m.gradeLabel) ? true : Boolean(m.special)),
-    '정예·희귀·보스 개체 전부 특수 능력 보유'
+    '정예·보스 개체 전부 특수 능력 보유'
   );
 
   // ----- 텍스트 출력 오류: 조사 자리표시자 · 전투 질문 기호 잔존 검사 -----
@@ -886,7 +888,7 @@ section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬
   check(Boolean(wolfArt) && wolfArt === wolfPluralArt, '~무리 표기가 붙어도 원본 종(species)으로 일러스트 매칭', `${wolfArt}`);
 
   // ----- 몬스터 등급별 능력치·드랍 -----
-  const gradeOrder = ['일반', '강화', '정예', '희귀', '보스'];
+  const gradeOrder = ['일반', '강화', '정예', '보스'];
   const gradeInfo = W.MONSTER_GRADE_INFO;
   const statProblems = [];
   for (const k of ['hp', 'attack', 'defense', 'xp', 'gold']) {
@@ -1017,6 +1019,145 @@ section('20) 0.5.17 — 지형별 몬스터 생태(#2188) · 지형×티어 커�
   const stage2 = hc.document.querySelector('#combat-stage');
   check(stage2.dataset.sig === sigBefore && stage2.dataset.art === artBefore && hc.run('buildCombatStage(combat.pack && combat.pack.length ? combat.pack : [combat]).file') === fileBefore, '#2201 hp<=0이 되어도 무대 서명·대표 일러스트 불변(재렌더 없음)');
   check(/combat-stage-art/.test(stage2.innerHTML) && hc.run('buildCombatStage(combat.pack && combat.pack.length ? combat.pack : [combat]).file') === firstLock, '#2201 처치 순간에도 고정된 일러스트 파일 유지', `${firstLock}`);
+}
+
+section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_WEIGHTS 능력치/보상 가중치 · 요구레벨 15+ 장비 10% 하향(#2319)');
+{
+  const ORDER = ['일반', '강화', '정예', '보스'];
+  // (a) 등급 4단계 분포 — 로스터 92종 · 개체 320마리, 4단계 밖(희귀 등) 0건
+  const rosterCount = Object.fromEntries(ORDER.map(g => [g, 0])), indivCount = Object.fromEntries(ORDER.map(g => [g, 0]));
+  for (const r of W.MONSTER_ROSTER) rosterCount[r[2]] = (rosterCount[r[2]] || 0) + 1;
+  for (const m of Object.values(W.monsters)) indivCount[m.gradeLabel] = (indivCount[m.gradeLabel] || 0) + 1;
+  check(W.MONSTER_ROSTER.every(r => ORDER.includes(r[2])), '로스터 92종 등급이 4단계(일반·강화·정예·보스) 밖으로 벗어남 0건', W.MONSTER_ROSTER.filter(r => !ORDER.includes(r[2])).slice(0, 4).map(r => `${r[0]}:${r[2]}`).join(', '));
+  check(Object.values(W.monsters).every(m => ORDER.includes(m.gradeLabel) && m.gradeKey === G.MONSTER_GRADE_KEYS[m.gradeLabel]), '320개체 등급·gradeKey가 4단계와 일치(희귀 0건)');
+  check(Object.entries(rosterCount).every(([, n]) => n > 0) && rosterCount.일반 + rosterCount.강화 + rosterCount.정예 + rosterCount.보스 === 92, '로스터 92종 4등급 모두 존재', ORDER.map(g => `${g} ${rosterCount[g]}`).join(' · '));
+  check(Object.entries(indivCount).every(([, n]) => n > 0) && indivCount.일반 + indivCount.강화 + indivCount.정예 + indivCount.보스 === 320, '개체 320마리 4등급 모두 존재', ORDER.map(g => `${g} ${indivCount[g]}`).join(' · '));
+  check(Object.keys(W.MONSTER_GRADE_INFO).join(',') === ORDER.join(','), 'MONSTER_GRADE_INFO 키 = 4단계', Object.keys(W.MONSTER_GRADE_INFO).join(','));
+  console.log('  · 로스터 92종 등급 분포: ' + ORDER.map(g => `${g} ${rosterCount[g]}종(${((rosterCount[g] / 92) * 100).toFixed(1)}%)`).join(' · '));
+  console.log('  · 개체 320마리 등급 분포: ' + ORDER.map(g => `${g} ${indivCount[g]}마리(${((indivCount[g] / 320) * 100).toFixed(1)}%)`).join(' · '));
+  console.log('  · 티어별 등급 분포: ' + [1, 2, 3, 4].map(t => `T${t} ` + ORDER.map(g => `${g}${W.MONSTER_ROSTER.filter(r => r[1] === t && r[2] === g).length}`).join('/')).join(' · '));
+  // 4등급 밖 몬스터 등급 문자열이 코드·로스터에 남지 않았는지(아이템 등급 5단계의 '희귀'는 별개)
+  const rosterText = fs.readFileSync(path.join(__dirname, '..', 'world-content.js'), 'utf8').match(/const MONSTER_ROSTER = \[[\s\S]*?\n  \];/)[0];
+  check(!/'희귀'/.test(rosterText), 'MONSTER_ROSTER에 희귀 등급 0건');
+  const gradeBlockSrc = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8').match(/const MONSTER_GRADE_KEYS = \{[\s\S]*?\n\};/)[0];
+  check(!/희귀/.test(gradeBlockSrc), 'MONSTER_GRADE_KEYS에 희귀 없음(4등급만)');
+
+  // (b) MONSTER_GRADE_WEIGHTS — 단일 가중치 표, 4등급 단조 증가
+  const WEIGHTS = W.MONSTER_GRADE_WEIGHTS;
+  check(Boolean(WEIGHTS) && JSON.stringify(W.MONSTER_GRADE_ORDER) === JSON.stringify(ORDER), 'MONSTER_GRADE_WEIGHTS·ORDER 공개(일반·강화·정예·보스)');
+  const wProblems = [];
+  for (const k of ['hp', 'attack', 'defense', 'xp', 'gold', 'dropRate', 'bump']) {
+    const arr = ORDER.map(g => WEIGHTS[g][k]);
+    for (let i = 1; i < arr.length; i++) if (!(arr[i] > arr[i - 1])) wProblems.push(`${k} ${ORDER[i - 1]} ${arr[i - 1]} ≥ ${ORDER[i]} ${arr[i]}`);
+  }
+  check(wProblems.length === 0, 'MONSTER_GRADE_WEIGHTS 능력치(HP·공격·방어) · 보상(XP·골드·드랍률·등급상승) 7종 모두 4단계 단조 증가', wProblems.join(' / '));
+  check(ORDER.map(g => WEIGHTS[g].hp).join(',') === '1,1.3,1.75,2.5' && ORDER.map(g => WEIGHTS[g].attack).join(',') === '1,1.14,1.3,1.45' && ORDER.map(g => WEIGHTS[g].defense).join(',') === '1,1.12,1.24,1.44', '능력치 가중치 표(HP 1.00/1.30/1.75/2.50 · 공격 1.00/1.14/1.30/1.45 · 방어 1.00/1.12/1.24/1.44)', ORDER.map(g => `${WEIGHTS[g].hp}/${WEIGHTS[g].attack}/${WEIGHTS[g].defense}`).join(' · '));
+  check(ORDER.map(g => WEIGHTS[g].xp).join(',') === '1,1.35,1.85,3' && ORDER.map(g => WEIGHTS[g].gold).join(',') === '1,1.4,2,3.2' && ORDER.map(g => WEIGHTS[g].dropRate).join(',') === '1,1.25,1.55,2', '보상 가중치 표(XP 1.00/1.35/1.85/3.00 · 골드 1.00/1.40/2.00/3.20 · 드랍률 1.00/1.25/1.55/2.00)', ORDER.map(g => `${WEIGHTS[g].xp}/${WEIGHTS[g].gold}/${WEIGHTS[g].dropRate}`).join(' · '));
+  check(ORDER.map(g => WEIGHTS[g].rank).join(',') === '1,2,3,4' && WEIGHTS.보스.bossReward === true && WEIGHTS.보스.special === true && WEIGHTS.일반.special === false && WEIGHTS.강화.special === false, '등급 rank 1~4 · 정예·보스 특수 능력 · 보스 bossReward');
+  check(Object.values(W.monsters).every(m => m.gradeRank === WEIGHTS[m.gradeLabel].rank && m.gradeKey === WEIGHTS[m.gradeLabel].key), '320개체 gradeRank·gradeKey가 MONSTER_GRADE_WEIGHTS 파생값과 일치');
+
+  // (c) MONSTER_GRADE_DROP = 기본 확률 × dropRate, bump = weights.bump
+  const rates = G.MONSTER_GRADE_DROP, base = G.MONSTER_DROP_BASE;
+  const rateProblems = [];
+  for (const g of ORDER) {
+    const w = WEIGHTS[g];
+    for (const k of ['loot', 'equip', 'fieldEquip']) {
+      const want = Math.round(base[k] * w.dropRate * 1e5) / 1e5;
+      if (Math.abs(rates[g][k] - want) > 1e-9) rateProblems.push(`${g}.${k} ${rates[g][k]}≠${want}`);
+    }
+    if (rates[g].bump !== w.bump) rateProblems.push(`${g}.bump ${rates[g].bump}≠${w.bump}`);
+  }
+  check(rateProblems.length === 0, 'MONSTER_GRADE_DROP이 MONSTER_GRADE_WEIGHTS(dropRate·bump)에서 파생', rateProblems.join(' / '));
+  check(ORDER.map(g => `${Math.round(rates[g].equip * 1000) / 10}%`).join(' → ') === '6.5% → 8.1% → 10.1% → 13%', '등급별 장비 드랍률 6.5% → 8.1% → 10.1% → 13%(상한 15% 이내)', ORDER.map(g => `${Math.round(rates[g].equip * 1000) / 10}%`).join(' → '));
+
+  // (d) 4등급 등급별 수치 단조 — 320개체 같은 레벨에서 상위 등급이 하위 등급을 앞선다(전수, 등급 내 개체 제외)
+  const byLevel = {};
+  for (const m of Object.values(W.monsters)) (byLevel[m.level] ||= []).push(m);
+  const inv4 = [];
+  for (const [lv, arr] of Object.entries(byLevel))
+    for (const a of arr) for (const b of arr)
+      if (a.gradeRank < b.gradeRank) for (const k of ['hp', 'attack', 'defense', 'xp']) if (a[k] > b[k]) inv4.push(`Lv${lv} ${a.name}(${a.gradeLabel}) ${k} ${a[k]} > ${b.name}(${b.gradeLabel}) ${b[k]}`);
+  check(inv4.length === 0, '4등급 통일 후 같은 레벨에서 상위 등급 > 하위 등급(HP·공격·방어·XP 역전 0)', inv4.slice(0, 4).join(' / '));
+
+  // (e) 세이브 호환 — 옛 '희귀' 등급·rare 키 정규화, isBoss 일치
+  check(G.normalizeMonsterGradeLabel('희귀') === '정예' && G.normalizeMonsterGradeLabel('rare') === '정예' && G.normalizeMonsterGradeLabel('보스') === '보스' && G.normalizeMonsterGradeLabel('알 수 없음') === '', '옛 등급 문자열 정규화(희귀/rare → 정예)');
+  check(G.monsterGradeLabelOf({ gradeLabel: '희귀', tier: 4, level: 20 }) === '정예' && G.monsterGradeLabelOf({ isBoss: true, gradeLabel: '정예' }) === '보스' && G.monsterGradeLabelOf({ tier: 4, level: 20 }) === '보스', 'monsterGradeLabelOf: 희귀 → 정예 · isBoss → 보스 · 등급 누락 시 티어 기본값');
+  check(G.monsterIsBossOf({ gradeLabel: '보스' }) === true && G.monsterIsBossOf({ gradeLabel: '정예' }) === false && G.monsterIsBossOf({ isBoss: true, gradeLabel: '일반' }) === true, '보스 판정(monsterIsBossOf) = 등급 보스');
+  check(Object.values(W.monsters).every(m => G.monsterIsBossOf(m) === (m.gradeLabel === '보스')), '개체 320마리 isBoss = (gradeLabel === 보스)');
+  const legacyHc = loadGame();
+  legacyHc.exports.setGame({ name: '옛세이브', race: 'human', level: 20, gold: 0, stats: {}, equipment: {}, inventory: [], flags: {}, calendar: { year: 843, month: 1 }, schemaVersion: 4, campaign: {} });
+  legacyHc.storage.setItem('crown-of-ash-codex-v1', JSON.stringify({ beasts: [{ name: '저주받은 유령', category: '언데드형', boss: false, level: 4, tier: 1, gradeLabel: '희귀', seen: 1 }, { name: '타락한 대악마', category: '악마형', boss: true, level: 17, tier: 4, gradeLabel: '희귀', seen: 1 }] }));
+  legacyHc.run('v44CodexLoaded = false; v44LoadCodex();');
+  const codexB = legacyHc.run('v44Codex.beasts');
+  check(codexB.length === 2 && codexB[0].gradeLabel === '정예' && codexB[1].gradeLabel === '보스', '옛 도감(저장된 희귀 등급) 로드 시 정예/보스로 정규화', JSON.stringify(codexB.map(b => b.gradeLabel)));
+
+  // (f) expectedDropGrade도 4등급 · 레벨 상한 준수
+  const eOver = [];
+  for (let L = 1; L <= 30; L++) for (const g of ORDER) {
+    const eg = W.expectedDropGrade(L, g);
+    if (eg > G.itemGradeForLevel(L)) eOver.push(`Lv${L} ${g} g${eg} > g${G.itemGradeForLevel(L)}`);
+  }
+  check(eOver.length === 0 && W.expectedDropGrade(20, '보스') >= W.expectedDropGrade(20, '정예'), 'expectedDropGrade(Lv1~30 × 4등급)가 dropGradeCap(itemGradeForLevel) 초과 0건 · 보스 ≥ 정예', eOver.slice(0, 4).join(' / '));
+  check(ORDER.every((a, i) => i === 0 || W.expectedDropGrade(20, ORDER[i]) >= W.expectedDropGrade(20, ORDER[i - 1])), 'expectedDropGrade 4단계 비감소(보스 최상위)');
+
+  // (g) 0.5.18(#2319) — 요구 레벨 15 이상 장비 전투 능력치 일괄 10% 하향
+  const MIN_REQ = W.ITEM_STAT_NERF_MIN_REQ, NERF = W.ITEM_STAT_NERF_MULT;
+  check(MIN_REQ === 15 && NERF === 0.9, '장비 하향 경계 levelReq >= 15 · 배율 ×0.90', `min ${MIN_REQ} · ×${NERF}`);
+  const equipItems = Object.entries(DATA.items).filter(([, it]) => it.slot && it.grade >= 1 && it.grade <= 5 && it.gradeLabel);
+  const nerfedItems = equipItems.filter(([, it]) => it.levelReq >= MIN_REQ);
+  const keptItems = equipItems.filter(([, it]) => it.levelReq < MIN_REQ);
+  const reqSet = [...new Set(equipItems.map(([, it]) => it.levelReq))].sort((a, b) => a - b);
+  check(reqSet.join(',') === '1,6,12,18,24', '장비 요구 레벨 분포 1·6·12·18·24(g1~g5) — levelReq >= 15 경계는 g4(18)·g5(24)와 정확히 일치', reqSet.join(','));
+  check(keptItems.length === 66 && keptItems.every(([, it]) => it.grade <= 3), '#2319 하향 제외(g1~g3 · levelReq 1/6/12) 66종 — 등급 g1~g3', `${keptItems.length}종`);
+  check(nerfedItems.length === 44 && nerfedItems.every(([, it]) => it.grade >= 4), '#2319 하향 대상(g4·g5 · levelReq 18/24) 44종 — 무기 34(17계열×2등급) + 방어구 10(5부위×2세트)', `${nerfedItems.length}종`);
+  const nerfProblems = [];
+  const weaponDefs = new Map([...W.WEAPON_TYPES, ...W.CASTER_WEAPONS].map(d => [d.id, d]));
+  for (const [defId, def] of weaponDefs)
+    for (let g = 1; g <= 5; g++) {
+      const id = `${defId}-g${g}`, it = DATA.items[id], ilvl = W.ITEM_GRADE_ANCHOR[g], req = W.ITEM_GRADE_REQ[g], nf = req >= MIN_REQ ? NERF : 1;
+      if (!it) { nerfProblems.push(`${id} 없음`); continue; }
+      const wantAttack = Math.max(1, Math.round(Math.max(1, Math.round((2 + 2 * ilvl) * def.scale)) * nf));
+      const rawStat = Math.max(0, Math.floor(ilvl / 15)), wantStat = rawStat > 0 ? Math.max(1, Math.round(rawStat * nf)) : 0;
+      if (it.attack !== wantAttack) nerfProblems.push(`${id} 공격 ${it.attack}≠${wantAttack}`);
+      if (it.statBonus?.[def.stat] !== wantStat) nerfProblems.push(`${id} ${def.stat} ${it.statBonus?.[def.stat]}≠${wantStat}`);
+      if (it.levelReq !== req) nerfProblems.push(`${id} 요구레벨 ${it.levelReq}≠${req}`);
+      if (def.magic) {
+        const wantMagic = Math.max(1, Math.round(Math.max(1, Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2))) * nf));
+        if (it.magicPower !== wantMagic) nerfProblems.push(`${id} 마법 위력 ${it.magicPower}≠${wantMagic}`);
+      }
+      const sk = (it.skills || []).length;
+      if (g <= 3 && sk !== 0) nerfProblems.push(`${id} 스킬 ${sk}(0이어야 함)`);
+      if (g === 4 && sk < 1) nerfProblems.push(`${id} 스킬 ${sk}(≥1이어야 함)`);
+      if (g === 5 && sk !== 2) nerfProblems.push(`${id} 스킬 ${sk}(2이어야 함)`);
+    }
+  for (const set of W.ARMOR_SETS)
+    for (const piece of W.ARMOR_PIECES) {
+      const id = `${piece.id}-g${set.grade}`, it = DATA.items[id], ilvl = set.ilvl, nf = set.levelReq >= MIN_REQ ? NERF : 1;
+      if (!it) { nerfProblems.push(`${id} 없음`); continue; }
+      const raw = 1 + Math.floor(ilvl * 1.5);
+      const wantDef = Math.max(1, Math.round(Math.max(1, Math.round(raw * piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9))) * nf));
+      if (it.defense !== wantDef) nerfProblems.push(`${id} 방어 ${it.defense}≠${wantDef}`);
+      if (piece.armorClass === '중갑') {
+        const wantHp = Math.max(1, Math.round(Math.max(1, Math.round(piece.weight * (2 + 0.5 * ilvl))) * nf));
+        if (it.hpBonus !== wantHp) nerfProblems.push(`${id} HP ${it.hpBonus}≠${wantHp}`);
+      } else {
+        const wantAgi = Math.max(1, Math.round(Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) * nf));
+        if (it.statBonus?.agility !== wantAgi) nerfProblems.push(`${id} 민첩 ${it.statBonus?.agility}≠${wantAgi}`);
+      }
+      if (it.levelReq !== set.levelReq) nerfProblems.push(`${id} 요구레벨 ${it.levelReq}≠${set.levelReq}`);
+    }
+  check(nerfProblems.length === 0, '#2319 장비 110종 공격·방어·마법 위력·HP·능력치 보너스가 기준 공식 × (levelReq>=15 ? 0.90 : 1.00)와 일치 · 요구레벨 유지 · 영웅+ 스킬 조건 유지', nerfProblems.slice(0, 4).join(' / '));
+  // 대표 수치 전/후(감사 로그)
+  const rep = ['longsword-g3', 'longsword-g4', 'longsword-g5', 'greatsword-g4', 'staff-g4', 'staff-g5', 'armor-g3', 'armor-g4', 'armor-g5', 'shield-g5'];
+  console.log('  · 대표 장비 수치(하향 후): ' + rep.map(id => { const it = DATA.items[id]; return `${it.name}(요구 ${it.levelReq}) 공/방 ${it.attack ?? it.defense}${it.magicPower ? ` 마력 ${it.magicPower}` : ''}${it.hpBonus ? ` HP ${it.hpBonus}` : ''}${it.statBonus?.agility ? ` 민첩 ${it.statBonus.agility}` : ''}`; }).join(' · '));
+  // 세트 효과도 g4·g5만 0.90
+  const setBon = Object.fromEntries(W.ARMOR_SETS.map(s => [s.id, s.bonuses]));
+  check(JSON.stringify(setBon['set-4']) === JSON.stringify({ 2: { defense: 9 }, 3: { hp: 45, mp: 14 }, 5: { attack: 7, critical: 5, damageReduction: 7 } }) && JSON.stringify(setBon['set-5']) === JSON.stringify({ 2: { defense: 14, hp: 54 }, 3: { attack: 9, critical: 5 }, 5: { attack: 16, defense: 9, damageReduction: 11, hp: 108, mp: 27 } }) && JSON.stringify(setBon['set-3']) === JSON.stringify({ 2: { defense: 6 }, 3: { hp: 30 }, 5: { attack: 5, damageReduction: 5 } }), '세트 효과: set-4·set-5(levelReq 18/24)만 ×0.90 · set-1~3 그대로');
+  // 가격·요구레벨·등급 이름·dropGradeCap 유지
+  check(DATA.items['longsword-g4'].value === Math.max(3, Math.round(3 * 32 * 0.98)) && DATA.items['longsword-g4'].gradeLabel === '영웅' && DATA.items['longsword-g5'].gradeLabel === '전설' && h.run('dropGradeCap(30)') === 5, '#2319 가격·등급 이름·dropGradeCap 유지');
+  // game.js 은화 보상이 가중치 표를 쓰는지(소스 단일 출처)
+  const gameSrc2 = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
+  check(gameSrc2.includes('goldWeight.gold') && gameSrc2.includes('baseXpForGold') && gameSrc2.includes('monsterGradeWeightOf(won)'), '전투 은화 보상이 MONSTER_GRADE_WEIGHTS.gold · xp를 사용(단일 표)');
 }
 
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);
