@@ -20,6 +20,7 @@
       species: '고블린',
       tier: 2,
       gradeLabel: '보스',
+      isBoss: true,
       loot: '검댕 동전 주머니',
       drops: ['hpLarge', 'mpLarge']
     },
@@ -29,6 +30,7 @@
       species: '오크',
       tier: 3,
       gradeLabel: '보스',
+      isBoss: true,
       loot: '금 간 흑철 어깨갑',
       drops: ['hpLarge', 'mpLarge']
     },
@@ -38,6 +40,7 @@
       species: '와이번',
       tier: 3,
       gradeLabel: '보스',
+      isBoss: true,
       loot: '용비늘 파편',
       drops: ['hpLarge', 'mpLarge']
     }
@@ -56,7 +59,8 @@
       ...FOES[key],
       level: lv,
       tier,
-      gradeLabel: FOES[key].gradeLabel || info.gradeLabel,
+      gradeLabel: FOES[key].gradeLabel || info.gradeLabel || '보스',
+      isBoss: (FOES[key].gradeLabel || info.gradeLabel) === '보스',
       tierName: info.title,
       minLevel: info.minLevel,
       maxLevel: info.maxLevel,

@@ -219,16 +219,38 @@ function monsterTierForLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   return L <= 4 ? 1 : L <= 8 ? 2 : L <= 12 ? 3 : 4;
 }
-/* 0.5.0 — 몬스터 등급 5단계(이름 접두사 기반): 일반 · 강화 · 정예 · 희귀 · 보스
- * 티어(1~4, 레벨 구간)와 등급(5단계)은 서로 다른 축이다. 예) 1티어 희귀 '저주받은 유령', 3티어 정예 '잔혹한 그리핀'. */
-const MONSTER_GRADE_LABELS = { 1: '일반', 2: '강화', 3: '정예', 4: '희귀', 5: '보스' };
+/* ===== 몬스터 등급 4단계 가중치 (0.5.18) =====
+ * 0.5.0~0.5.17의 5단계(일반·강화·정예·희귀·보스)를 사용자 요청(#2299)대로 일반·강화·정예·보스 4단계로 통일하고,
+ * 능력치와 보상 가중치를 이 단일 상수 표 하나로 모았다. 모든 값은 일반 = 1.00 기준 배율이다(보스 보상만 절대 확률 bump).
+ *   hp·attack·defense : monsterStatsForLevel()에 곱하는 능력치 배율
+ *   xp                : 경험치 배율(monsterStatsForLevel의 xp)
+ *   gold              : 은화 보상 배율(전투 승리 시 기본 은화 × gold)
+ *   dropRate          : 전리품·장비·필드 추가 장비 드랍 확률 배율(MONSTER_GRADE_DROP = 기본 확률 × dropRate, 상한 DROP_CHANCE_CAP)
+ *   bump              : 드랍된 장비를 한 등급 올릴 확률(아이템 등급 가중치, dropGradeCap 상한 유지)
+ * 단조 증가(일반 < 강화 < 정예 < 보스)와 dropGradeCap 준수는 tools/audit-data.js가 전수 검사한다. */
+const MONSTER_GRADE_WEIGHTS = {
+  일반: { key: 'normal', rank: 1, hp: 1.0, attack: 1.0, defense: 1.0, xp: 1.0, gold: 1.0, dropRate: 1.0, bump: 0.1, special: false, desc: '기본 개체' },
+  강화: { key: 'enhanced', rank: 2, hp: 1.3, attack: 1.14, defense: 1.12, xp: 1.35, gold: 1.4, dropRate: 1.25, bump: 0.16, special: false, desc: '능력치가 오른 개체' },
+  정예: { key: 'elite', rank: 3, hp: 1.75, attack: 1.3, defense: 1.24, xp: 1.85, gold: 2.0, dropRate: 1.55, bump: 0.24, special: true, desc: '특수 능력을 지닌 개체' },
+  보스: { key: 'boss', rank: 4, hp: 2.5, attack: 1.45, defense: 1.44, xp: 3.0, gold: 3.2, dropRate: 2.0, bump: 0.34, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
+};
+const MONSTER_GRADE_ORDER = Object.keys(MONSTER_GRADE_WEIGHTS);
+/* 0.5.18 — 4단계 등급(이름 접두사 기반): 일반 · 강화 · 정예 · 보스
+ * 티어(1~4, 레벨 구간)와 등급(4단계)은 서로 다른 축이다. 예) 1티어 정예 '저주받은 유령', 3티어 정예 '잔혹한 그리핀', 4티어 보스 '고대의 드래곤'. */
+const MONSTER_GRADE_LABELS = { 1: '일반', 2: '강화', 3: '정예', 4: '보스' };
 const MONSTER_GRADE_KEYS = {
   일반: 'normal',
   강화: 'enhanced',
   정예: 'elite',
-  희귀: 'rare',
   보스: 'boss'
 };
+/* 0.5.18 — 옛 세이브·도감에 남은 폐지 등급('희귀' 및 내부 키 'rare')은 정예로 매핑한다. */
+const LEGACY_MONSTER_GRADE_MAP = { 희귀: '정예', rare: '정예', normal: '일반', enhanced: '강화', elite: '정예', boss: '보스' };
+function normalizeMonsterGradeLabel(label) {
+  if (!label) return '';
+  if (MONSTER_GRADE_KEYS[label]) return label;
+  return LEGACY_MONSTER_GRADE_MAP[label] || '';
+}
 const MONSTER_TIER_DEFAULT_GRADE = { 1: '일반', 2: '강화', 3: '정예', 4: '보스' };
 const MONSTER_SPECIAL_TEXT = {
   광폭: '생명력이 절반 아래로 떨어지면 공격력 +30%',
@@ -263,12 +285,20 @@ function monsterTierOf(enemy) {
   return monsterTierForLevel(enemy?.level || 1);
 }
 function monsterGradeLabelOf(enemy) {
-  if (enemy?.gradeLabel && MONSTER_GRADE_KEYS[enemy.gradeLabel]) return enemy.gradeLabel;
+  /* 0.5.18 — 보스 판정(isBoss)과 등급 '보스'를 항상 일치시킨다. 옛 '희귀' 등급 문자열은 정예로 정규화한다. */
   if (enemy?.isBoss) return '보스';
+  const normalized = normalizeMonsterGradeLabel(enemy?.gradeLabel);
+  if (normalized) return normalized;
   return MONSTER_TIER_DEFAULT_GRADE[monsterTierOf(enemy)] || '일반';
 }
 function monsterGradeKeyOf(enemy) {
   return MONSTER_GRADE_KEYS[monsterGradeLabelOf(enemy)] || 'normal';
+}
+function monsterGradeWeightOf(enemy) {
+  return MONSTER_GRADE_WEIGHTS[monsterGradeLabelOf(enemy)] || MONSTER_GRADE_WEIGHTS['일반'];
+}
+function monsterIsBossOf(enemy) {
+  return monsterGradeLabelOf(enemy) === '보스';
 }
 /* 0.5.3 — 몬스터가 여러 마리(무리)면 이름을 '~ 무리'로 표기한다. 이미 '무리'로 끝나면 그대로 둔다.
  * '무리'는 받침이 없어 조사(가/를/와)가 자연스럽게 붙는다(예: 사나운 늑대 무리가, 고블린 무리를). */
@@ -373,52 +403,58 @@ function progressBandForLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   return L <= 4 ? 'early' : L <= 9 ? 'mid' : L <= 15 ? 'late' : 'end';
 }
-/* 몬스터 등급(5단계) × 레벨 구간별 장비 드롭 등급 확률표([1등급..5등급]).
- * 0.5.3 — 등급이 높을수록 기대 드롭 등급이 계단식으로 올라가도록 조정(구간별 최대 등급 한도는 유지). */
+/* 몬스터 등급(4단계) × 레벨 구간별 장비 드롭 등급 확률표([1등급..5등급]) — 드랍 아이템 등급 가중치(0.5.18).
+ * 각 행의 합은 1이고, 등급이 높을수록 기대 드롭 등급이 계단식으로 올라간다.
+ * late(Lv10~15)는 상한 g3까지, end(Lv16~30)는 g4·g5까지의 분포다. 실제 드랍은 rollDropGrade가 dropGradeCap(level)로 한 번 더 자른다. */
 const DROP_GRADE_TABLE = {
   early: {
     일반: [0.88, 0.12, 0, 0, 0],
-    강화: [0.72, 0.28, 0, 0, 0],
-    정예: [0.5, 0.5, 0, 0, 0],
-    희귀: [0.3, 0.7, 0, 0, 0],
-    보스: [0.1, 0.9, 0, 0, 0]
+    강화: [0.68, 0.32, 0, 0, 0],
+    정예: [0.45, 0.55, 0, 0, 0],
+    보스: [0.12, 0.88, 0, 0, 0]
   },
   mid: {
     일반: [0.3, 0.65, 0.05, 0, 0],
     강화: [0.18, 0.72, 0.1, 0, 0],
-    정예: [0.05, 0.65, 0.3, 0, 0],
-    희귀: [0, 0.55, 0.42, 0.03, 0],
-    보스: [0, 0.4, 0.52, 0.08, 0]
+    정예: [0.04, 0.6, 0.36, 0, 0],
+    보스: [0, 0.35, 0.65, 0, 0]
   },
   late: {
-    일반: [0, 0.4, 0.58, 0.02, 0],
-    강화: [0, 0.3, 0.6, 0.1, 0],
-    정예: [0, 0.12, 0.58, 0.27, 0.03],
-    희귀: [0, 0.05, 0.45, 0.4, 0.1],
-    보스: [0, 0, 0.35, 0.45, 0.2]
+    일반: [0, 0.45, 0.55, 0, 0],
+    강화: [0, 0.3, 0.7, 0, 0],
+    정예: [0, 0.12, 0.88, 0, 0],
+    보스: [0, 0.02, 0.98, 0, 0]
   },
   end: {
     일반: [0, 0, 0.35, 0.62, 0.03],
-    강화: [0, 0, 0.2, 0.65, 0.15],
-    정예: [0, 0, 0.08, 0.58, 0.34],
-    희귀: [0, 0, 0.02, 0.48, 0.5],
-    보스: [0, 0, 0, 0.28, 0.72]
+    강화: [0, 0, 0.26, 0.65, 0.09],
+    정예: [0, 0, 0.12, 0.6, 0.28],
+    보스: [0, 0, 0.02, 0.4, 0.58]
   }
 };
-/* 0.5.3 — 등급별 드랍 확률(절대 수치는 낮게 유지)과 '장비 등급 한 단계 상승' 확률.
+/* 0.5.18 — 등급별 드랍 확률(절대 수치는 낮게 유지)과 '장비 등급 한 단계 상승' 확률.
+ * MONSTER_GRADE_WEIGHTS의 dropRate·bump에서 파생한다(기본 확률 × dropRate).
  * loot: 전리품, equip: 장비 드랍, fieldEquip: 필드 추가 장비 드랍, bump: 드랍된 장비를 한 등급 위로 올릴 확률. */
-const MONSTER_GRADE_DROP = {
-  일반: { loot: 0.09, equip: 0.065, fieldEquip: 0.035, bump: 0.1 },
-  강화: { loot: 0.11, equip: 0.08, fieldEquip: 0.045, bump: 0.16 },
-  정예: { loot: 0.13, equip: 0.095, fieldEquip: 0.055, bump: 0.22 },
-  희귀: { loot: 0.15, equip: 0.11, fieldEquip: 0.07, bump: 0.28 },
-  보스: { loot: 0.18, equip: 0.13, fieldEquip: 0.085, bump: 0.34 }
-};
+const MONSTER_DROP_BASE = { loot: 0.09, equip: 0.065, fieldEquip: 0.035 };
+const roundDropRate = v => Math.round(v * 1e5) / 1e5;
+const MONSTER_GRADE_DROP = Object.fromEntries(
+  MONSTER_GRADE_ORDER.map(label => {
+    const w = MONSTER_GRADE_WEIGHTS[label];
+    return [
+      label,
+      {
+        loot: roundDropRate(MONSTER_DROP_BASE.loot * w.dropRate),
+        equip: roundDropRate(MONSTER_DROP_BASE.equip * w.dropRate),
+        fieldEquip: roundDropRate(MONSTER_DROP_BASE.fieldEquip * w.dropRate),
+        bump: w.bump
+      }
+    ];
+  })
+);
 /* 드랍 확률 상한 — 등급·보정이 겹쳐도 지나치게 쏟아지지 않게 보수적으로 제한한다. */
 const DROP_CHANCE_CAP = { loot: 0.4, equip: 0.28, fieldEquip: 0.2 };
 function monsterGradeDropOf(monster) {
-  const grade = MONSTER_GRADE_KEYS[monster?.gradeLabel] ? monster.gradeLabel : monsterGradeLabelOf(monster);
-  return MONSTER_GRADE_DROP[grade] || MONSTER_GRADE_DROP.일반;
+  return MONSTER_GRADE_DROP[monsterGradeLabelOf(monster)] || MONSTER_GRADE_DROP.일반;
 }
 function monsterDropContextMultiplier(monster) {
   return (monster?.isRare ? 2 : monster?.isDungeon ? 1.5 : 1) * (monster?.trackBonus ? 1.25 : 1) * (monster?.scale || 1);
@@ -436,7 +472,7 @@ function dropGradeCap(level) {
 function rollDropGrade(monster, levelOverride) {
   const level = Math.max(1, Number(levelOverride || monster?.level || 1)),
     band = progressBandForLevel(level),
-    grade = MONSTER_GRADE_KEYS[monster?.gradeLabel] ? monster.gradeLabel : monsterGradeLabelOf(monster),
+    grade = monsterGradeLabelOf(monster),
     row = DROP_GRADE_TABLE[band]?.[grade] || DROP_GRADE_TABLE[band].일반,
     roll = Math.random();
   let acc = 0,
@@ -530,6 +566,7 @@ for (const [id, level, mult, category, species] of [
       adaptive: false,
       tier,
       gradeLabel,
+      isBoss: gradeLabel === '보스',
       tierName: info.title,
       minLevel: info.minLevel,
       maxLevel: info.maxLevel,
@@ -2300,8 +2337,9 @@ function enemyStageProfile(enemy) {
     tier = monsterTierOf(enemy),
     gradeLabel = monsterGradeLabelOf(enemy),
     gradeKey = MONSTER_GRADE_KEYS[gradeLabel] || 'normal',
-    isBoss = !!(enemy?.isBoss || enemy?.id === 'demon' || /나르벨|보스/.test(`${name} ${label}`)),
-    isRare = !!(enemy?.isRare || /희귀/.test(`${name} ${label}`)),
+    /* 0.5.18 — 보스 판정은 등급 '보스'와 같은 기준(monsterGradeLabelOf) 하나만 쓴다. */
+    isBoss = gradeLabel === '보스',
+    isRare = !!enemy?.isRare,
     /* 0.5.17(#2201) — 전투 시작 때 확정해 둔 일러스트(enemy.artFile / combat.lockedArtFile)가 있으면 그것을 그대로 쓴다.
      * 턴이 지나거나 무리 개체가 쓰러져도 그림이 다시 계산되어 바뀌지 않는다. */
     artFile = enemy?.artFile || enemy?.lockedArtFile || combatArtFor(enemy, category, tier, gradeLabel);
@@ -2358,13 +2396,13 @@ function buildCombatStage(enemies) {
     heroName = game?.name || '여행자',
     isPack = Boolean(combat?.pack) || enemies.length > 1,
     packTitle = combat?.packName || pluralMonsterName(prof.name),
-    enemyTitle = isPack ? packTitle : `${prof.name}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''}`,
+    enemyTitle = isPack ? packTitle : prof.name,
     heroTag = `${heroName} · ${hero.raceName} · ${hero.weaponLabel}${hero.shield ? ' · 방패' : ''}`,
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
     alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category})${isPack ? '와' : ' 적과'} 겨루는 장면. 배경: ${backdropLabel}.`,
     src = combatArtUrl(art.file),
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)}${prof.isBoss ? ' · 보스' : prof.isRare ? ' · 희귀' : ''} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -2744,8 +2782,9 @@ function startCombatImpl(monsterId, label, after, opening = null) {
      위에서부터 무대 → 상황·기록 → 선택지 → 하단 독 순서로 쌓는다. */
   panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div>`;
   const strip = $('#combat-strip');
+  const bossCombat = monsterIsBossOf(combat);
   if (strip)
-    strip.innerHTML = `<div class="combat-head"><strong>${m.isBoss ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${m.isBoss ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-player-stats" title="현재 레벨과 능력치·장비가 반영된 주인공의 공격력·방어력"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+    strip.innerHTML = `<div class="combat-head"><strong>${bossCombat ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${bossCombat ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-player-stats" title="현재 레벨과 능력치·장비가 반영된 주인공의 공격력·방어력"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">기력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
   const repeatBtn = $('#repeat-action');
@@ -3352,12 +3391,11 @@ function combatTurn(action) {
         const loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
           wonTierForGold = monsterTierOf(won),
           tierGoldMult = 1 + 0.12 * (wonTierForGold - 1),
-          gradeKeyForGold = monsterGradeKeyOf(won),
-          gradeGoldMult =
-            won.isBoss || gradeKeyForGold === 'boss'
-              ? 4
-              : { normal: 1, enhanced: 1.08, elite: 1.2, rare: 1.36 }[gradeKeyForGold] || 1,
-          coinValue = Math.ceil(won.xp / 5) * COIN_RATE * gradeGoldMult * tierGoldMult,
+          /* 0.5.18 — 은화 보상도 MONSTER_GRADE_WEIGHTS 하나로 정한다(경험치에 섞인 등급 xp 배율을 빼고 × gold 가중치).
+           * 기본 은화는 기존처럼 경험치에서 나오므로(ceil(xp/5) × COIN_RATE) 적응형 강화(scale)·레벨 차 보정도 그대로 따라간다. */
+          goldWeight = monsterGradeWeightOf(won),
+          baseXpForGold = won.xp / (goldWeight.xp || 1),
+          coinValue = Math.ceil(baseXpForGold / 5) * COIN_RATE * (goldWeight.gold || 1) * tierGoldMult,
           coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
         game.gold += coins;
         const xpFactor = xpLevelFactor(won.level || game.level, game.level),
@@ -4255,7 +4293,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.17';
+const V43_APP_VERSION = '0.5.18';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -4836,7 +4874,11 @@ function v44LoadCodex() {
   try {
     const saved = JSON.parse(localStorage.getItem(V44_CODEX_KEY) || 'null');
     if (saved && Array.isArray(saved.beasts))
-      v44Codex.beasts = saved.beasts.filter(b => b && b.name).slice(0, 400);
+      v44Codex.beasts = saved.beasts
+        .filter(b => b && b.name)
+        .slice(0, 400)
+        /* 0.5.18 — 옛 도감에 남은 폐지 등급('희귀')은 정예로 정규화한다(세이브 호환). */
+        .map(b => ({ ...b, gradeLabel: b.boss ? '보스' : normalizeMonsterGradeLabel(b.gradeLabel) || '일반' }));
   } catch (error) {
     v44Codex = { beasts: [] };
   }
@@ -4859,7 +4901,7 @@ function v44RecordBeast() {
   const entry = {
     name: combat.name,
     category: combat.category || '기타',
-    boss: Boolean(combat.isBoss) || gradeLabel === '보스',
+    boss: gradeLabel === '보스',
     level: combat.level || game?.level || 1,
     tier,
     gradeLabel
@@ -4871,7 +4913,7 @@ function v44RecordBeast() {
     existing.boss = existing.boss || entry.boss;
     existing.category = entry.category || existing.category;
     existing.tier = Math.max(existing.tier || 1, tier);
-    existing.gradeLabel = existing.boss ? '보스' : existing.gradeLabel || gradeLabel;
+    existing.gradeLabel = existing.boss ? '보스' : gradeLabel || normalizeMonsterGradeLabel(existing.gradeLabel) || '일반';
   } else {
     v44Codex.beasts.push({ ...entry, seen: 1 });
   }

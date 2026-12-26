@@ -457,6 +457,8 @@ function loadGame() {
     autoSave, listSaves, saveCurrentGame, exportSave, reset, drawSetup, updateLoadButton,
     deleteSaveSlot, importSaveText, keyForSlot, migrateLegacySave, pluralMonsterName, josa,
     monsterGradeDropOf, monsterDropChance, monsterDropContextMultiplier, MONSTER_GRADE_DROP, DROP_GRADE_TABLE,
+    MONSTER_GRADE_WEIGHTS, MONSTER_GRADE_ORDER, MONSTER_GRADE_LABELS, MONSTER_GRADE_KEYS, MONSTER_DROP_BASE,
+    monsterGradeLabelOf, monsterGradeKeyOf, monsterGradeWeightOf, monsterIsBossOf, normalizeMonsterGradeLabel,
     v44FieldScene, v44TerrainClassOf, FIELD_SCENE_RULES, V43_SCENES,
     characterArtFile, characterArtSrc, characterArtFiles, updateCreationShowcase,
     syncEquipmentVitals, derivedStats, totalStat, accuracyVs, monsterStatsForLevel, xpForLevel,

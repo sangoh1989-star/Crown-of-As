@@ -232,11 +232,11 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.17'") && pkg.version === '0.5.17')
-  ok('버전 0.5.17', `package.json ${pkg.version}`);
-else fail('버전 0.5.17 미반영', `package.json ${pkg.version}`);
-if (pkg.version === '0.5.17' && /const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17(신규 33종 추가로 갱신)');
-else fail('전투 일러스트 캐시 버전을 0.5.17로 갱신하세요.', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.18'") && pkg.version === '0.5.18')
+  ok('버전 0.5.18', `package.json ${pkg.version}`);
+else fail('버전 0.5.18 미반영', `package.json ${pkg.version}`);
+if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
+else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -379,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=38', 'story-events.js?v=10', 'world-content.js?v=27']; /* 0.5.17에서 campaign 38 · world-content 27로 올림 */
+const v059Cache = ['campaign.js?v=39', 'story-events.js?v=11', 'world-content.js?v=28']; /* 0.5.18에서 campaign 39 · story-events 11 · world-content 28로 올림 */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -409,7 +409,7 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=55', 'game.js?v=59'];
+const v0510Cache = ['style.css?v=55', 'game.js?v=60']; /* 0.5.18에서 game 60으로 올림 */
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
@@ -789,8 +789,8 @@ const v0517Keys = {
     "['리자드맨 창병', 2, '강화', 6, '용족', ['marsh', 'water', 'cave']]",
     "['거대 사막 지네', 2, '정예', 7, '동물형', ['desert', 'rock', 'cave']]",
     "['설산 예티', 2, '정예', 8, '거인형', ['snow', 'mountain']]",
-    "['사막의 스핑크스', 3, '희귀', 12, '용족', ['desert', 'ruin']]",
-    "['고대 숲의 나무 거인', 4, '희귀', 16, '식물형', ['forest', 'marsh', 'water', 'ravine']]",
+    "['사막의 스핑크스', 3, '정예', 12, '용족', ['desert', 'ruin']]",
+    "['고대 숲의 나무 거인', 4, '정예', 16, '식물형', ['forest', 'marsh', 'water', 'ravine']]",
     "const BIOME_LABELS = {",
     "const BIOME_KEYS = Object.keys(BIOME_LABELS);",
     "const BIOME_BY_MONSTER = Object.fromEntries",
@@ -847,6 +847,79 @@ const doc517Text = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 const missingDoc517Keys = ['#2177', '#2188', '#2201'].filter(k => !doc517Text.includes(k));
 if (!missingDoc517Keys.length) ok('CHANGELOG 0.5.17에 요청 번호(#2177·#2188·#2201) 모두 기재');
 else fail('CHANGELOG 0.5.17 요청 번호 누락', missingDoc517Keys.join(', '));
+
+console.log('20) 0.5.18 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_WEIGHTS · 요구레벨 15+ 장비 10% 하향(#2319)');
+const v0518Keys = {
+  game: [
+    'const MONSTER_GRADE_WEIGHTS = {',
+    "const MONSTER_GRADE_ORDER = Object.keys(MONSTER_GRADE_WEIGHTS);",
+    "일반: 'normal',",
+    "보스: 'boss'",
+    'function normalizeMonsterGradeLabel(label) {',
+    'function monsterGradeWeightOf(enemy) {',
+    'function monsterIsBossOf(enemy) {',
+    'const LEGACY_MONSTER_GRADE_MAP = { 희귀: \'정예\'',
+    'goldWeight = monsterGradeWeightOf(won),',
+    'baseXpForGold = won.xp / (goldWeight.xp || 1),',
+    'const MONSTER_DROP_BASE = { loot: 0.09, equip: 0.065, fieldEquip: 0.035 };',
+    'const MONSTER_GRADE_DROP = Object.fromEntries(',
+    "isBoss = gradeLabel === '보스',",
+    'const bossCombat = monsterIsBossOf(combat);',
+    "gradeLabel: b.boss ? '보스' : normalizeMonsterGradeLabel(b.gradeLabel) || '일반'"
+  ],
+  content: [
+    'MONSTER_GRADE_ORDER.map(label => {',
+    "isBoss: sp.grade === '보스',",
+    'const rank = MONSTER_GRADE_WEIGHTS[gradeLabel]?.rank ?? 1,',
+    "['타락한 대악마', 4, '보스', 17, '악마형',",
+    "['심연의 발록', 4, '보스', 18, '악마형',",
+    "['고대의 드래곤', 4, '보스', 19, '용족',",
+    "['심연의 고대 리치', 4, '보스', 21, '언데드형',",
+    'const ITEM_STAT_NERF_MIN_REQ = 15;',
+    'const ITEM_STAT_NERF_MULT = 0.9;',
+    'const nerfItemStat = v =>',
+    'const itemNerfScaleForReq = req =>',
+    'nerfScale = itemNerfScaleForReq(ITEM_GRADE_REQ[g]),',
+    'nerfScale = itemNerfScaleForReq(set.levelReq),',
+    'if (set.levelReq < ITEM_STAT_NERF_MIN_REQ) continue;',
+    'MONSTER_GRADE_WEIGHTS,',
+    'ITEM_STAT_NERF_MIN_REQ,'
+  ],
+  camp: [
+    "scaledGrade = normalizeMonsterGradeLabel(source.gradeLabel) || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',",
+    'isBoss: scaledGrade === \'보스\',',
+    "name: '정예 개체 · ' + source.name,",
+    '정예 개체가 모습을 드러냅니다!'
+  ],
+  story: ['isBoss: true,', "isBoss: (FOES[key].gradeLabel || info.gradeLabel) === '보스',"]
+};
+const v0518Src = { game: gameJs, content: worldContentJs, camp: campaignJs, story: storyJs };
+const missingV0518 = [];
+for (const [group, keys] of Object.entries(v0518Keys)) for (const k of keys) if (!v0518Src[group].includes(k)) missingV0518.push(`${group}: ${k.slice(0, 56)}`);
+if (!missingV0518.length) ok('0.5.18 로직·문구 키 전부 존재(4단계 가중치 표·정규화·isBoss 일치·드랍 파생·은화 가중치·장비 하향 경계)');
+else fail('0.5.18 로직/문구 누락', missingV0518.join(' | '));
+const rosterBlock0518 = (worldContentJs.match(/const MONSTER_ROSTER = \[[\s\S]*?\n  \];/) || [''])[0];
+if (rosterBlock0518 && !/'희귀'/.test(rosterBlock0518)) ok('0.5.18 MONSTER_ROSTER에 희귀 등급 0건(4단계 통일)');
+else fail('MONSTER_ROSTER에 희귀 등급 잔존');
+const monsterKeysBlock = (gameJs.match(/const MONSTER_GRADE_KEYS = \{[\s\S]*?\n\};/) || [''])[0];
+if (monsterKeysBlock && !/희귀/.test(monsterKeysBlock)) ok('0.5.18 MONSTER_GRADE_KEYS = 4단계(일반·강화·정예·보스)');
+else fail('MONSTER_GRADE_KEYS에 희귀 잔존');
+if (!/'희귀 개체'|희귀 몬스터|희귀 괴물/.test(campaignJs + gameJs)) ok('0.5.18 필드 변종 문구도 정예 개체로 통일(희귀 개체/희귀 몬스터 0건)');
+else fail('희귀 개체/희귀 몬스터 문구 잔존');
+const v0518Docs = [
+  [/## 0\.5\.18/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.18/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.18 —/, '설계서.md', designDoc]
+];
+const missingDocs518 = v0518Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs518.length) ok('CHANGELOG·README·설계서 0.5.18 항목');
+else fail('0.5.18 문서 항목 누락', missingDocs518.join(', '));
+const doc518Text = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const missingDoc518Keys = ['#2299', '#2319', 'MONSTER_GRADE_WEIGHTS', 'levelReq >= 15'].filter(k => !doc518Text.includes(k));
+if (!missingDoc518Keys.length) ok('CHANGELOG 0.5.18에 요청 번호(#2299·#2319)·가중치 표·장비 하향 경계 기재');
+else fail('CHANGELOG 0.5.18 핵심 키 누락', missingDoc518Keys.join(', '));
+if (/### 0\.5\.18 —/.test(designDoc) && designDoc.includes('MONSTER_GRADE_WEIGHTS') && designDoc.includes('levelReq >= 15') && /0\.5\.18/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
+  ok('설계서 0.5.18 절·README 0.5.18 문단 확인');
 
 if (notes.length) {
   console.log('\n참고:');

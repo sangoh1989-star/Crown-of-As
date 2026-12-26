@@ -563,11 +563,11 @@
     });
   }
   const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
-  // ===== 몬스터 4단계 티어 · 5단계 등급(일반/강화/정예/희귀/보스) =====
+  // ===== 몬스터 4단계 티어 · 4단계 등급(일반/강화/정예/보스) =====
   // 0.5.0 — 사용자가 직접 정리한 고정 이름 59종을 티어별로 배치한다. (0.4.7까지의 [접두사]+[종] 절차 조합은 없앤다.)
   //   티어(레벨 구간): 1티어 Lv.1~4 / 2티어 Lv.5~8 / 3티어 Lv.9~12 / 4티어 Lv.13~30 (드래곤 계열은 Lv.19+)
-  //   등급(이름 접두사 기반 5단계): 일반 · 강화 · 정예 · 희귀 · 보스
-  //   → 320개 개체(bestiary-001~320)는 이 59종을 레벨·지역에 맞춰 배치한 것이며, 같은 종이 여러 지역에 출현한다.
+  //   등급(이름 접두사 기반 4단계, 0.5.18): 일반 · 강화 · 정예 · 보스 — 능력치·보상 가중치는 game.js의 MONSTER_GRADE_WEIGHTS 하나로 정한다.
+  //   → 320개 개체(bestiary-001~320)는 이 92종을 레벨·지역에 맞춰 배치한 것이며, 같은 종이 여러 지역에 출현한다.
   const MONSTER_TIERS = {
     1: {
       tier: 1,
@@ -602,15 +602,26 @@
       stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.19+)'
     }
   };
-  // 0.5.1 — 등급 간 격차를 벌려 같은 레벨대에서 상위 등급이 하위 등급을 항상 앞서도록 정비.
-  // 0.5.3 — 등급별 능력치를 더 뚜렷하게 계단식으로 올리고(HP·공격·방어·XP·골드 모두 단조 상승) 보상 배율도 올렸다.
-  const MONSTER_GRADE_INFO = {
-    일반: { key: 'normal', rank: 1, mult: { hp: 1.0, attack: 1.0, defense: 1.0, xp: 1.0, gold: 1.0 }, desc: '기본 개체' },
-    강화: { key: 'enhanced', rank: 2, mult: { hp: 1.2, attack: 1.16, defense: 1.1, xp: 1.15, gold: 1.15 }, desc: '능력치가 오른 개체' },
-    정예: { key: 'elite', rank: 3, mult: { hp: 1.48, attack: 1.38, defense: 1.24, xp: 1.35, gold: 1.4 }, special: true, desc: '특수 능력을 지닌 개체' },
-    희귀: { key: 'rare', rank: 4, mult: { hp: 1.85, attack: 1.68, defense: 1.42, xp: 1.65, gold: 1.8 }, special: true, rareDrop: true, desc: '희귀 이상 아이템을 드롭하는 개체' },
-    보스: { key: 'boss', rank: 5, mult: { hp: 2.4, attack: 2.05, defense: 1.65, xp: 2.1, gold: 5 }, special: true, bossReward: true, desc: '높은 능력치와 고유 보상을 지닌 개체' }
-  };
+  // 0.5.18 — 몬스터 등급을 일반·강화·정예·보스 4단계로 통일했다. 능력치·보상 가중치는 game.js의 단일 상수 표
+  //   MONSTER_GRADE_WEIGHTS에서만 정하고, 여기 MONSTER_GRADE_INFO는 그 표를 등급별로 펼친 파생 표다.
+  const MONSTER_GRADE_INFO = Object.fromEntries(
+    MONSTER_GRADE_ORDER.map(label => {
+      const w = MONSTER_GRADE_WEIGHTS[label];
+      return [
+        label,
+        {
+          key: w.key,
+          rank: w.rank,
+          mult: { hp: w.hp, attack: w.attack, defense: w.defense, xp: w.xp, gold: w.gold },
+          dropRate: w.dropRate,
+          bump: w.bump,
+          special: Boolean(w.special),
+          bossReward: Boolean(w.bossReward),
+          desc: w.desc
+        }
+      ];
+    })
+  );
   // 0.5.17 — 지형별 몬스터 생태(biome) 태그: 필드 지형 분류(terrainClass)·던전에 따라 어울리는 몬스터를 우선 추첨한다.
   //   지형 분류 18종: water 물가·강가 / marsh 늪지·습지 / forest 숲·산림 / plain 평원·초원 / hill 언덕·구릉
   //   mountain 산·고산 / ravine 협곡·계곡 / road 길·도로 / ruin 유적·폐허 / desert 사막·황무지 / rock 돌산·바위산
@@ -653,7 +664,7 @@
     ['흉포한 스켈레톤', 1, '강화', 3, '언데드형', ['crypt', 'graveyard', 'underground', 'ruin', 'cave']],
     ['독니의 코브라', 1, '일반', 3, '동물형', ['marsh', 'water', 'forest']],
     ['사나운 하이에나', 1, '일반', 4, '동물형', ['desert', 'plain', 'rock', 'road']],
-    ['저주받은 유령', 1, '희귀', 4, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh', 'underground', 'snow']],
+    ['저주받은 유령', 1, '정예', 4, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh', 'underground', 'snow']],
     ['광폭한 산적', 1, '정예', 4, '인간형', ['road', 'forest', 'ruin', 'hill', 'plain', 'mountain', 'ravine']],
     ['독을 품은 전갈', 1, '일반', 4, '동물형', ['desert', 'rock', 'cave', 'ruin', 'volcano']],
     // --- 0.5.17 신규 ---
@@ -667,7 +678,7 @@
     ['사악한 구울', 2, '강화', 5, '언데드형', ['graveyard', 'crypt', 'ruin', 'underground', 'marsh']],
     ['날카로운 하피', 2, '강화', 6, '인간형', ['mountain', 'rock', 'ruin', 'hill']],
     ['광폭한 늑대인간', 2, '정예', 6, '동물형', ['forest', 'mountain', 'ravine', 'hill', 'marsh']],
-    ['저주받은 미라', 2, '희귀', 7, '언데드형', ['crypt', 'graveyard', 'ruin', 'underground', 'desert']],
+    ['저주받은 미라', 2, '정예', 7, '언데드형', ['crypt', 'graveyard', 'ruin', 'underground', 'desert']],
     ['맹독의 거대 거미', 2, '정예', 7, '동물형', ['cave', 'forest', 'underground', 'ruin', 'mine']],
     ['흉포한 오크 전사', 2, '강화', 8, '오크형', ['mountain', 'hill', 'ruin', 'road', 'plain']],
     ['피에 굶주린 구울 전사', 2, '정예', 8, '언데드형', ['graveyard', 'crypt', 'underground', 'ruin', 'road']],
@@ -697,12 +708,12 @@
     ['피의 뱀파이어', 3, '정예', 10, '언데드형', ['crypt', 'ruin', 'graveyard']],
     ['흉포한 미노타우로스', 3, '강화', 10, '거인형', ['ruin', 'underground', 'rock', 'mine']],
     ['지옥의 헬하운드', 3, '강화', 10, '악마형', ['volcano', 'crypt', 'underground', 'road']],
-    ['고대의 바실리스크', 3, '희귀', 11, '용족', ['marsh', 'rock', 'ruin', 'cave']],
+    ['고대의 바실리스크', 3, '정예', 11, '용족', ['marsh', 'rock', 'ruin', 'cave']],
     ['잔혹한 그리핀', 3, '정예', 11, '용족', ['mountain', 'rock', 'hill', 'plain']],
-    ['저주의 밴시', 3, '희귀', 11, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh']],
+    ['저주의 밴시', 3, '정예', 11, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh']],
     ['광기의 리치', 3, '정예', 11, '언데드형', ['crypt', 'ruin', 'underground', 'graveyard']],
     ['피의 듀라한', 3, '정예', 11, '언데드형', ['graveyard', 'road', 'ruin']],
-    ['심연의 서큐버스', 3, '희귀', 12, '악마형', ['ruin', 'crypt', 'underground']],
+    ['심연의 서큐버스', 3, '정예', 12, '악마형', ['ruin', 'crypt', 'underground']],
     ['흉포한 와이번', 3, '강화', 12, '용족', ['mountain', 'volcano', 'ravine']],
     ['맹독의 맨티코어', 3, '정예', 12, '용족', ['desert', 'rock', 'ruin']],
     // --- 0.5.17 신규 ---
@@ -711,33 +722,33 @@
     ['바위 거인', 3, '강화', 10, '거인형', ['rock', 'mountain', 'ravine']],
     ['용암 골렘', 3, '정예', 11, '구성체', ['volcano', 'cave', 'mine']],
     ['서리 거인', 3, '정예', 12, '거인형', ['snow', 'mountain']],
-    ['사막의 스핑크스', 3, '희귀', 12, '용족', ['desert', 'ruin']],
+    ['사막의 스핑크스', 3, '정예', 12, '용족', ['desert', 'ruin']],
     ['고목 나무정령', 3, '정예', 12, '식물형', ['forest', 'marsh', 'water']],
     // 4티어 · 재앙 (Lv.13~30, 드래곤은 Lv.19+) — 기존 17종 + 0.5.17 신규 7종(Lv.13~16 초입 보강)
     ['파멸의 데몬', 4, '보스', 13, '악마형', ['ruin', 'volcano', 'crypt']],
-    ['고대의 키메라', 4, '희귀', 14, '용족', ['mountain', 'rock', 'ruin', 'desert']],
+    ['고대의 키메라', 4, '정예', 14, '용족', ['mountain', 'rock', 'ruin', 'desert']],
     ['지옥의 케르베로스', 4, '정예', 15, '악마형', ['volcano', 'crypt', 'graveyard', 'road', 'plain', 'hill']],
     ['잔혹한 히드라', 4, '정예', 15, '용족', ['marsh', 'water', 'cave']],
     ['피의 데스나이트', 4, '정예', 16, '언데드형', ['graveyard', 'crypt', 'ruin', 'road']],
-    ['타락한 대악마', 4, '희귀', 17, '악마형', ['ruin', 'crypt', 'underground', 'volcano']],
-    ['심연의 발록', 4, '희귀', 18, '악마형', ['volcano', 'underground', 'cave', 'ravine']],
+    ['타락한 대악마', 4, '보스', 17, '악마형', ['ruin', 'crypt', 'underground', 'volcano']],
+    ['심연의 발록', 4, '보스', 18, '악마형', ['volcano', 'underground', 'cave', 'ravine']],
     ['파멸의 골렘', 4, '보스', 18, '구성체', ['ruin', 'mountain', 'rock', 'underground', 'mine', 'plain', 'hill']],
-    ['고대의 드래곤', 4, '희귀', 19, '용족', ['mountain', 'volcano', 'ruin']],
+    ['고대의 드래곤', 4, '보스', 19, '용족', ['mountain', 'volcano', 'ruin']],
     ['파멸의 데몬 로드', 4, '보스', 19, '악마형', ['ruin', 'crypt', 'volcano']],
     ['영겁의 타이탄', 4, '보스', 20, '거인형', ['mountain', 'rock', 'ruin']],
     ['종말의 블랙 드래곤', 4, '보스', 21, '용족', ['mountain', 'volcano', 'crypt']],
-    ['심연의 고대 리치', 4, '희귀', 21, '언데드형', ['crypt', 'graveyard', 'underground', 'ruin']],
+    ['심연의 고대 리치', 4, '보스', 21, '언데드형', ['crypt', 'graveyard', 'underground', 'ruin']],
     ['심판의 화이트 드래곤', 4, '보스', 23, '용족', ['snow', 'mountain']],
     ['혼돈의 레드 드래곤', 4, '보스', 25, '용족', ['volcano', 'mountain']],
     ['절망의 데스 드래곤', 4, '보스', 27, '용족', ['graveyard', 'crypt', 'mountain']],
     ['태초의 골드 드래곤', 4, '보스', 29, '용족', ['mountain', 'ruin', 'plain']],
     // --- 0.5.17 신규 ---
     ['불꽃 거인', 4, '정예', 13, '거인형', ['volcano', 'rock', 'mountain']],
-    ['부패한 늪의 군주', 4, '희귀', 14, '식물형', ['marsh', 'water', 'forest']],
+    ['부패한 늪의 군주', 4, '정예', 14, '식물형', ['marsh', 'water', 'forest']],
     ['폭풍 거인', 4, '정예', 14, '거인형', ['mountain', 'hill', 'plain', 'ravine']],
     ['서리 거신', 4, '정예', 15, '거인형', ['snow', 'mountain']],
     ['폐허의 룬 골렘', 4, '정예', 16, '구성체', ['ruin', 'crypt', 'underground', 'mine']],
-    ['고대 숲의 나무 거인', 4, '희귀', 16, '식물형', ['forest', 'marsh', 'water', 'ravine']],
+    ['고대 숲의 나무 거인', 4, '정예', 16, '식물형', ['forest', 'marsh', 'water', 'ravine']],
     ['모래의 스콜피온 왕', 4, '정예', 17, '동물형', ['desert', 'rock']]
   ];
   // 사용자 목록에서 제외한 몬스터(중복 정리·세계관/톤 불일치) — 문서·검증용 기록
@@ -793,7 +804,9 @@
   function expectedDropGrade(level, gradeLabel) {
     const L = Math.max(1, Math.min(30, level || 1)),
       base = Math.min(4, 1 + Math.floor((L - 1) / 8)); // Lv1~8 1, 9~16 2, 17~24 3, 25~30 4
-    const shift = { 일반: 0, 강화: 0, 정예: 1, 희귀: 1, 보스: 2 }[gradeLabel] ?? 0;
+    // 0.5.18 — 4단계 등급 가중치(rank 1~4)에서 상승 칸을 파생한다: 일반·강화 0 · 정예 +1 · 보스 +2.
+    const rank = MONSTER_GRADE_WEIGHTS[gradeLabel]?.rank ?? 1,
+      shift = Math.max(0, rank - 2);
     // 0.5.3부터 실제 드랍 등급은 game.js DROP_GRADE_TABLE(등급×구간)이 정하며, 이 값은 생성 시 기본 장비 ID용이다.
     return Math.max(1, Math.min(5, base + shift, maxGradeForLevel(L)));
   }
@@ -902,6 +915,8 @@
       gradeLabel: sp.grade,
       gradeKey: gradeInfo.key,
       gradeRank: gradeInfo.rank,
+      /* 0.5.18 — 보스 판정과 등급 '보스'를 일치시킨다. 보스 등급 개체는 모두 isBoss다. */
+      isBoss: sp.grade === '보스',
       special: gradeInfo.special ? monsterSpecialFor(name) : null,
       tierName: tierInfo.title,
       minLevel: tierInfo.minLevel,
@@ -1056,6 +1071,13 @@
     if (grade === 4) return r2 < 0.5 ? [lib[0], lib[1]] : [lib[0]];
     return [lib[0], lib[1]];
   }
+  /* 0.5.18(#2319) — 요구 레벨 15 이상 장비(실제로는 g4 levelReq 18 · g5 levelReq 24)의 전투 능력치를 일부 10% 하향한다.
+   * 사용자 요청 "요구레벨 10중반 20초반 정도부터 … 능력치들을 하단 10% 하향조정". 경계는 levelReq >= 15로 두었고,
+   * 현재 요구 레벨 분포(1·6·12·18·24)상 g1~g3(1/6/12)는 그대로, g4(18)·g5(24)의 공격력·방어력·마법 위력·생명력·기력 보너스·능력치 보너스·세트 효과에 ×0.90(반올림, 최소 1)을 적용한다. */
+  const ITEM_STAT_NERF_MIN_REQ = 15;
+  const ITEM_STAT_NERF_MULT = 0.9;
+  const nerfItemStat = v => (typeof v === 'number' && v > 0 ? Math.max(1, Math.round(v * ITEM_STAT_NERF_MULT)) : v);
+  const itemNerfScaleForReq = req => ((Number(req) || 1) >= ITEM_STAT_NERF_MIN_REQ ? ITEM_STAT_NERF_MULT : 1);
   const ARMOR_SETS = [
     { id: 'set-1', grade: 1, name: '낡은 모험가 세트', levelReq: 1, ilvl: 1, bonuses: { 2: { hp: 8 }, 3: { defense: 2 }, 5: { hp: 15, damageReduction: 3 } } },
     { id: 'set-2', grade: 2, name: '견습 기사의 세트', levelReq: 6, ilvl: 9, bonuses: { 2: { defense: 3 }, 3: { hp: 15 }, 5: { attack: 3, hp: 25 } } },
@@ -1063,6 +1085,12 @@
     { id: 'set-4', grade: 4, name: '은빛 수호자 세트', levelReq: 18, ilvl: 32, bonuses: { 2: { defense: 10 }, 3: { hp: 50, mp: 15 }, 5: { attack: 8, critical: 5, damageReduction: 8 } } },
     { id: 'set-5', grade: 5, name: '용맹한 성기사 세트', levelReq: 24, ilvl: 46, bonuses: { 2: { defense: 16, hp: 60 }, 3: { attack: 10, critical: 6 }, 5: { attack: 18, defense: 10, damageReduction: 12, hp: 120, mp: 30 } } }
   ];
+  // 0.5.18(#2319) — 요구 레벨 15 이상 세트(set-4·set-5)의 세트 효과 수치에도 같은 ×0.90을 적용한다.
+  for (const set of ARMOR_SETS) {
+    if (set.levelReq < ITEM_STAT_NERF_MIN_REQ) continue;
+    for (const stage of Object.keys(set.bonuses))
+      for (const [k, v] of Object.entries(set.bonuses[stage])) set.bonuses[stage][k] = nerfItemStat(v);
+  }
   const ARMOR_PIECES = [
     { id: 'armor', group: '갑옷', noun: '갑옷', weight: 1.6, armorClass: '중갑' },
     { id: 'helmet', group: '투구', noun: '투구', weight: 0.9, armorClass: '중갑' },
@@ -1078,10 +1106,13 @@
     const ilvl = ITEM_GRADE_ANCHOR[g],
       id = `${def.id}-g${g}`,
       name = def.names[g - 1],
-      attack = Math.max(1, Math.round((2 + 2 * ilvl) * def.scale)),
-      statBonus = { [def.stat]: Math.max(0, Math.floor(ilvl / 15)) },
+      /* 0.5.18(#2319) — 요구 레벨 15 이상(g4·g5)은 공격력·마법 위력·능력치 보너스를 ×0.90 한다(가격·요구 레벨·스킬은 그대로). */
+      nerfScale = itemNerfScaleForReq(ITEM_GRADE_REQ[g]),
+      attack = Math.max(1, Math.round(Math.round((2 + 2 * ilvl) * def.scale) * nerfScale)),
+      rawStatBonus = Math.max(0, Math.floor(ilvl / 15)),
+      statBonus = { [def.stat]: rawStatBonus > 0 ? Math.max(1, Math.round(rawStatBonus * nerfScale)) : 0 },
       magicTier = def.magic ? (ilvl >= 32 ? 3 : ilvl >= 20 ? 2 : 1) : undefined,
-      magicPower = def.magic ? Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2)) : undefined,
+      magicPower = def.magic ? Math.round(Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2)) * nerfScale) : undefined,
       element = WEAPON_ELEMENTS[id] || undefined,
       value = Math.max(3, Math.round(3 * ilvl * def.scale)),
       skills = rollWeaponSkills(def.id, g, id);
@@ -1121,9 +1152,14 @@
       setPrefix = set.name.replace(/ 세트$/, ''),
       name = `${setPrefix} ${piece.noun}`,
       raw = 1 + Math.floor(ilvl * 1.5),
-      power = Math.max(1, Math.round(raw * piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9))),
-      hpBonus = piece.armorClass === '중갑' ? Math.round(piece.weight * (2 + 0.5 * ilvl)) : 0,
-      statBonus = piece.armorClass === '중갑' ? {} : { agility: Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) },
+      /* 0.5.18(#2319) — 요구 레벨 15 이상(g4·g5) 방어구는 방어력·생명력·능력치 보너스를 ×0.90 한다(가격·요구 레벨은 그대로). */
+      nerfScale = itemNerfScaleForReq(set.levelReq),
+      power = Math.max(1, Math.round(Math.round(raw * piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9)) * nerfScale)),
+      hpBonus = piece.armorClass === '중갑' ? Math.max(1, Math.round(Math.round(piece.weight * (2 + 0.5 * ilvl)) * nerfScale)) : 0,
+      statBonus =
+        piece.armorClass === '중갑'
+          ? {}
+          : { agility: Math.max(1, Math.round(Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) * nerfScale)) },
       value = Math.max(3, Math.round(3 * ilvl * piece.weight));
     DATA.items[id] = {
       name,
@@ -1312,6 +1348,8 @@
     placeNames,
     legacyItemNames,
     MONSTER_TIERS,
+    MONSTER_GRADE_WEIGHTS,
+    MONSTER_GRADE_ORDER,
     MONSTER_GRADE_INFO,
     MONSTER_ROSTER,
     MONSTER_EXCLUDED,
@@ -1326,6 +1364,8 @@
     ITEM_GRADE_LABELS,
     ITEM_GRADE_ANCHOR,
     ITEM_GRADE_REQ,
+    ITEM_STAT_NERF_MIN_REQ,
+    ITEM_STAT_NERF_MULT,
     WEAPON_TYPES,
     CASTER_WEAPONS,
     WEAPON_ELEMENTS,
