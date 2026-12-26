@@ -232,9 +232,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.18'") && pkg.version === '0.5.18')
-  ok('버전 0.5.18', `package.json ${pkg.version}`);
-else fail('버전 0.5.18 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.19'") && pkg.version === '0.5.19')
+  ok('버전 0.5.19', `package.json ${pkg.version}`);
+else fail('버전 0.5.19 미반영', `package.json ${pkg.version}`);
 if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
 else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
 
@@ -379,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=39', 'story-events.js?v=11', 'world-content.js?v=28']; /* 0.5.18에서 campaign 39 · story-events 11 · world-content 28로 올림 */
+const v059Cache = ['campaign.js?v=40', 'story-events.js?v=12', 'world-content.js?v=28']; /* 0.5.19에서 campaign 40 · story-events 12로 올림(0.5.18: 39 · 11 · 28) */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -409,7 +409,7 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=55', 'game.js?v=60']; /* 0.5.18에서 game 60으로 올림 */
+const v0510Cache = ['style.css?v=55', 'game.js?v=61']; /* 0.5.19에서 game 61로 올림(0.5.18: 60) */
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
@@ -886,8 +886,9 @@ const v0518Keys = {
     'ITEM_STAT_NERF_MIN_REQ,'
   ],
   camp: [
-    "scaledGrade = normalizeMonsterGradeLabel(source.gradeLabel) || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',",
-    'isBoss: scaledGrade === \'보스\',',
+    'normalizedGrade = normalizeMonsterGradeLabel(source.gradeLabel),',
+    "scaledGrade = normalizedGrade || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',",
+    'isBoss: scaledGrade === \'보스\',',,
     "name: '정예 개체 · ' + source.name,",
     '정예 개체가 모습을 드러냅니다!'
   ],
@@ -920,6 +921,67 @@ if (!missingDoc518Keys.length) ok('CHANGELOG 0.5.18에 요청 번호(#2299·#231
 else fail('CHANGELOG 0.5.18 핵심 키 누락', missingDoc518Keys.join(', '));
 if (/### 0\.5\.18 —/.test(designDoc) && designDoc.includes('MONSTER_GRADE_WEIGHTS') && designDoc.includes('levelReq >= 15') && /0\.5\.18/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서 0.5.18 절·README 0.5.18 문단 확인');
+
+console.log('21) 0.5.19 비전투 이동 이벤트 2종(#2351) · 버그 전수 점검(#2362)');
+const v0519Keys = {
+  game: [
+    "field_wandering_merchant: 'assets/scenes/field_wandering_merchant.jpg',",
+    "field_fallen_cart: 'assets/scenes/field_fallen_cart.jpg'",
+    "if (/떠돌이 행상/.test(loc)) return 'field_wandering_merchant';",
+    "if (/쓰러진 (?:상인의 )?수레/.test(loc)) return 'field_fallen_cart';",
+    "forestShard: { name: '숲의 봉인 조각', group: '퀘스트' }",
+    'else btn.textContent = `↻ ${combatActionLabel(lastCombatAction)} 다시`;'
+  ],
+  camp: [
+    'function rollTravelEvent(c) {',
+    'const TRAVEL_MERCHANT_CHANCE = 0.08,',
+    'TRAVEL_MERCHANT_COOLDOWN = 4,',
+    'TRAVEL_MERCHANT_DISCOUNT = 0.28,',
+    'TRAVEL_MERCHANT_SELL_MULT = 1.3,',
+    'TRAVEL_CART_CHANCE = 0.08,',
+    'TRAVEL_CART_COOLDOWN = 3,',
+    'function consumeTravelGoodwill(c) {',
+    'function showWanderingMerchant(',
+    'function showFallenCart(',
+    '할인 소모품을 산다',
+    '안 쓰는 잡화를 비싸게 넘긴다',
+    '길만 알려 주고 보낸다',
+    '수레 수리를 도와준다',
+    '굴러떨어진 은화만 슬쩍 챙긴다',
+    '모른 척 지나친다',
+    'item.heal && ownedCount(id) >= 10',
+    'game.campaign?.townGoodwill ? 0.95 : 1',
+    'TRAVEL_EVENT_CHANCES,',
+    'normalizedGrade = normalizeMonsterGradeLabel(source.gradeLabel),'
+  ],
+  story: [
+    "dragon: ['longsword', 'spear', 'staff', 'wand']",
+    "addItem('forestShard')"
+  ]
+};
+const v0519Src = { game: gameJs, camp: campaignJs, story: storyJs };
+const missingV0519 = [];
+for (const [group, keys] of Object.entries(v0519Keys)) for (const k of keys) if (!v0519Src[group].includes(k)) missingV0519.push(`${group}: ${k.slice(0, 56)}`);
+if (!missingV0519.length) ok('0.5.19 로직·문구 키 전부 존재(통합 이동 이벤트 추첨·비전투 2종 3지선다·장면 2종·평판/우대·버그 수정 5건)');
+else fail('0.5.19 로직/문구 누락', missingV0519.join(' | '));
+const travelBlock0519 = campaignJs.slice(campaignJs.indexOf('function showWanderingMerchant'), campaignJs.indexOf('function completeKingdom'));
+if (travelBlock0519 && !/startCombat\s*\(/.test(travelBlock0519)) ok('0.5.19 비전투 이벤트 2종 코드에 전투 시작(startCombat) 0건');
+else fail('비전투 이벤트에 전투 호출이 섞임');
+const v0519Docs = [
+  [/## 0\.5\.19/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.19/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.19 —/, '설계서.md', designDoc]
+];
+const missingDocs519 = v0519Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs519.length) ok('CHANGELOG·README·설계서 0.5.19 항목');
+else fail('0.5.19 문서 항목 누락', missingDocs519.join(', '));
+const doc519Text = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const missingDoc519Keys = ['#2351', '#2362', 'wandering-merchant', 'fallen-cart', 'showShop'].filter(k => !doc519Text.includes(k));
+if (!missingDoc519Keys.length) ok('CHANGELOG 0.5.19에 요청 번호(#2351·#2362)·이벤트 키·버그 수정(showShop) 기재');
+else fail('CHANGELOG 0.5.19 핵심 키 누락', missingDoc519Keys.join(', '));
+if (/### 0\.5\.19 —/.test(designDoc) && designDoc.includes('rollTravelEvent') && /0\.5\.19/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
+  ok('설계서 0.5.19 절·README 0.5.19 문단 확인');
+else fail('설계서 0.5.19 절·README 0.5.19 문단 누락');
 
 if (notes.length) {
   console.log('\n참고:');

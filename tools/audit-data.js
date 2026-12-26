@@ -790,7 +790,7 @@ section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬
   const missingSceneFiles = Object.entries(scenes).filter(([, p]) => !fs.existsSync(path.join(__dirname, '..', p)));
   check(missingSceneFiles.length === 0, '장면 배경 파일 전부 존재(깨진 참조 0건)', missingSceneFiles.slice(0, 4).map(([k]) => k).join(', '));
   const fieldKeys = Object.keys(scenes).filter(k => k.startsWith('field_'));
-  check(fieldKeys.length === 18, '필드 일러스트 18종 등록(기존 17종 + 0.5.16 나무상자 전용 1종)', String(fieldKeys.length));
+  check(fieldKeys.length === 20, '필드 일러스트 20종 등록(기존 17종 + 0.5.16 나무상자 1종 + 0.5.19 비전투 이벤트 2종)', String(fieldKeys.length));
   const samples = [
     [{ name: '붉은 사막', terrain: '사막', terrainClass: 'desert' }, 'field_desert'],
     [{ name: '안개 늪', terrain: '늪', terrainClass: 'marsh' }, 'field_swamp'],
@@ -1158,6 +1158,112 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   // game.js 은화 보상이 가중치 표를 쓰는지(소스 단일 출처)
   const gameSrc2 = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
   check(gameSrc2.includes('goldWeight.gold') && gameSrc2.includes('baseXpForGold') && gameSrc2.includes('monsterGradeWeightOf(won)'), '전투 은화 보상이 MONSTER_GRADE_WEIGHTS.gold · xp를 사용(단일 표)');
+}
+
+section('22) 0.5.19 — 비전투 이동 이벤트 2종(#2351) · 버그 전수 점검(#2362)');
+{
+  const h19 = loadGame();
+  const G19 = h19.exports;
+  const dbg19 = h19.window.CROWN_CAMPAIGN.debug;
+  const ch = dbg19.TRAVEL_EVENT_CHANCES;
+  check(
+    ch.chest === 0.12 && ch['wandering-merchant'] >= 0.08 && ch['wandering-merchant'] <= 0.09 && ch['fallen-cart'] >= 0.08 && ch['fallen-cart'] <= 0.09 && Math.abs(ch.total - 0.28) < 1e-9,
+    '이동 이벤트 확률: 나무상자 12% + 떠돌이 행상 8% + 쓰러진 수레 8% = 28%',
+    JSON.stringify(ch)
+  );
+  check(
+    dbg19.TRAVEL_MERCHANT_COOLDOWN >= 3 && dbg19.TRAVEL_MERCHANT_COOLDOWN <= 4 && dbg19.TRAVEL_CART_COOLDOWN >= 3 && dbg19.TRAVEL_CART_COOLDOWN <= 4 && dbg19.FIELD_CHEST_COOLDOWN === 3,
+    '이벤트별 쿨다운 3~4칸(나무상자 3 · 떠돌이 행상 4 · 쓰러진 수레 3)',
+    `${dbg19.FIELD_CHEST_COOLDOWN}/${dbg19.TRAVEL_MERCHANT_COOLDOWN}/${dbg19.TRAVEL_CART_COOLDOWN}`
+  );
+  check(dbg19.TRAVEL_MERCHANT_DISCOUNT >= 0.25 && dbg19.TRAVEL_MERCHANT_DISCOUNT <= 0.3, '떠돌이 행상 할인 25~30%', String(dbg19.TRAVEL_MERCHANT_DISCOUNT));
+  check(dbg19.TRAVEL_MERCHANT_SELL_MULT >= 1.25 && dbg19.TRAVEL_MERCHANT_SELL_MULT <= 1.35, '행상 잡화 매입가 1.25~1.35배', String(dbg19.TRAVEL_MERCHANT_SELL_MULT));
+  check(
+    dbg19.TRAVEL_MERCHANT_GOODS.length === 4 && dbg19.TRAVEL_MERCHANT_GOODS.every(id => DATA.items[id]),
+    '행상 할인 품목 = 실제 소모품 4종(hpPotion·mpPotion·wildHerbs·bandage)',
+    dbg19.TRAVEL_MERCHANT_GOODS.join(',')
+  );
+  const offerSamples = Array.from({ length: 30 }, () => dbg19.merchantOffer());
+  check(
+    offerSamples.every(o => o.cost === Math.max(1, Math.round(o.base * (1 - dbg19.TRAVEL_MERCHANT_DISCOUNT))) && o.cost < o.base),
+    '행상 할인가 = 시세 × (1 − 28%) 정수 반올림',
+    offerSamples.slice(0, 3).map(o => `${o.item.name} ${o.base}→${o.cost}`).join(' / ')
+  );
+  check(
+    G19.V43_SCENES.field_wandering_merchant === 'assets/scenes/field_wandering_merchant.jpg' &&
+      G19.V43_SCENES.field_fallen_cart === 'assets/scenes/field_fallen_cart.jpg' &&
+      ['field_wandering_merchant.jpg', 'field_fallen_cart.jpg'].every(f => fs.existsSync(path.join(__dirname, '..', 'assets', 'scenes', f))),
+    '비전투 이벤트 전용 장면 2종 V43_SCENES 등록·파일 존재'
+  );
+  const seqRandom = seq =>
+    h19.run(`Math.random = (() => { const seq=${JSON.stringify(seq)}; let i=0; return () => seq[Math.min(i++, seq.length-1)]; })()`);
+  const c19 = { fieldStep: 3, fieldChestCooldown: 0, travelMerchantCooldown: 0, travelCartCooldown: 0 };
+  seqRandom([0.5]);
+  check(dbg19.rollTravelEvent(c19) === null, '확률 밖(0.5)에서는 이동 이벤트 없음');
+  seqRandom([0.05]);
+  check(dbg19.rollTravelEvent(c19) === 'chest', '주사위 0.05 → 나무상자');
+  seqRandom([0.5, 0.05]);
+  check(dbg19.rollTravelEvent(c19) === 'wandering-merchant', '상자 미발생 + 0.05 → 떠돌이 행상');
+  seqRandom([0.5, 0.5, 0.05]);
+  check(dbg19.rollTravelEvent(c19) === 'fallen-cart', '상자·행상 미발생 + 0.05 → 쓰러진 수레');
+  const c19b = { fieldStep: 1, fieldChestCooldown: 0, travelMerchantCooldown: 0, travelCartCooldown: 0 };
+  seqRandom([0.01]);
+  check(dbg19.rollTravelEvent(c19b) === null, '구간 첫 장(fieldStep 1)에서는 모든 이동 이벤트 제외');
+  const c19c = { fieldStep: 5, fieldChestCooldown: 0, travelMerchantCooldown: 2, travelCartCooldown: 0 };
+  seqRandom([0.5]);
+  check(dbg19.rollTravelEvent(c19c) === null && c19c.travelMerchantCooldown === 1, '행상 쿨다운 1칸 감소');
+  seqRandom([0.5]);
+  dbg19.rollTravelEvent(c19c);
+  seqRandom([0.5, 0.05]);
+  check(dbg19.rollTravelEvent(c19c) === 'wandering-merchant', '행상 쿨다운 해제 후 재등장');
+  const campSrc = fs.readFileSync(path.join(__dirname, '..', 'campaign.js'), 'utf8');
+  const travelBlock = campSrc.slice(campSrc.indexOf('function showWanderingMerchant'), campSrc.indexOf('function completeKingdom'));
+  check(
+    !/startCombat\s*\(/.test(travelBlock) &&
+      ['할인 소모품을 산다', '안 쓰는 잡화를 비싸게 넘긴다', '길만 알려 주고 보낸다', '수레 수리를 도와준다', '굴러떨어진 은화만 슬쩍 챙긴다', '모른 척 지나친다'].every(k => travelBlock.includes(k)),
+    '비전투 이벤트 2종 선택지 3+3개 존재 · 두 이벤트 코드에 startCombat(전투) 0건'
+  );
+  // 옛 세이브의 campaign에 0.5.19 필드가 없어도 ensureCampaign이 채운다.
+  const h19b = loadGame();
+  h19b.exports.setGame({ name: '옛세이브', race: 'human', level: 5, gold: 0, stats: { might: 5, agility: 5, wisdom: 5, intelligence: 5, vitality: 5, luck: 5 }, equipment: {}, inventory: [], flags: {}, calendar: { year: 843, month: 1 }, schemaVersion: 4, campaign: {} });
+  const cOld = h19b.window.CROWN_CAMPAIGN.debug.ensureCampaign();
+  check(
+    cOld.travelMerchantCooldown === 0 && cOld.travelCartCooldown === 0 && cOld.cartGoodwill === 0 && cOld.shadyPending === 0 && cOld.townGoodwill === false,
+    '#2362 옛 세이브(0.5.19 필드 없음) 호환 — ensureCampaign이 새 쿨다운·평판 필드를 기본값으로 채운다'
+  );
+  // #2362 수정: 던전 몬스터 스케일의 TDZ(선언 전 scaledTier 참조) 예외
+  const h19c = loadGame();
+  let tdzOk = true,
+    tdzMsg = '';
+  try {
+    const sid = h19c.window.CROWN_CAMPAIGN.api.dungeonMonsterId({ type: 'cave', floor: 2, field: { region: { level: 2 } } }, 'bestiary-001');
+    const scaled = h19c.exports.DATA.monsters[sid];
+    tdzOk = Boolean(scaled && scaled.gradeLabel);
+  } catch (e) {
+    tdzOk = false;
+    tdzMsg = e.message;
+  }
+  check(tdzOk, '#2362 던전 몬스터 스케일(dungeonMonsterId) 예외 없이 등급 계산', tdzMsg);
+  const h19d = loadGame();
+  h19d.window.CROWN_WORLD.monsters['__noGrade'] = { name: '등급 없는 시험체', level: 2, hp: 10, attack: 2, defense: 0, xp: 5, category: '야수형', drops: [] };
+  let fallbackOk = true,
+    fallbackMsg = '';
+  try {
+    const sid = h19d.window.CROWN_CAMPAIGN.api.dungeonMonsterId({ type: 'cave', floor: 2, field: { region: { level: 2 } } }, '__noGrade');
+    fallbackOk = sid === 'cave-floor-2-__noGrade' && h19d.exports.DATA.monsters[sid].gradeLabel === '일반';
+  } catch (e) {
+    fallbackOk = false;
+    fallbackMsg = e.message;
+  }
+  check(fallbackOk, '#2362 등급이 빈 몬스터도 TDZ 예외 없이 티어 기본 등급(일반)으로 스케일', fallbackMsg);
+  // #2362 수정: 숲 수도 사건 보상 아이템 정의
+  check(DATA.items.forestShard?.name === '숲의 봉인 조각' && DATA.items.forestShard.group === '퀘스트', '#2362 숲의 봉인 조각이 퀘스트 아이템으로 정의됨(산의 봉인 룬과 짝)');
+  check(fs.readFileSync(path.join(__dirname, '..', 'story-events.js'), 'utf8').includes("addItem('forestShard')"), '#2362 뿌리 틈 잠입 보상이 forestShard 아이템을 지급');
+  // #2362 수정: 새끼 용의 둥지 보상 가문 'sword' → 'longsword'
+  const storySrc = fs.readFileSync(path.join(__dirname, '..', 'story-events.js'), 'utf8');
+  check(storySrc.includes("dragon: ['longsword', 'spear', 'staff', 'wand']") && !/dragon: \['sword'/.test(storySrc), '#2362 새끼 용의 둥지 보상 가문이 실제 1~5등급 장비 가문(longsword)으로 수정됨');
+  // #2362 수정: 상점 물약 보관 한도 초과 구매 차단 게이트
+  check(campSrc.includes('item.heal && ownedCount(id) >= 10') && campSrc.indexOf('item.heal && ownedCount(id) >= 10') < campSrc.indexOf('game.gold -= cost;\n          addItem(id);'), '#2362 상점 구매에서 물약 보관 한도(10개) 초과 시 은화 차감 전에 차단');
 }
 
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);

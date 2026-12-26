@@ -149,6 +149,12 @@
     // 0.5.16(#2065) — 필드 이동 중 나무상자 이벤트 쿨다운(남은 필드 이동 수). 옛 세이브에는 없으므로 0으로 채운다.
     if (!Number.isFinite(game.campaign.fieldChestCooldown)) game.campaign.fieldChestCooldown = 0;
     if (typeof game.campaign.fieldChestWon !== 'boolean') game.campaign.fieldChestWon = false;
+    // 0.5.19(#2351) — 비전투 이동 이벤트(떠돌이 행상 · 쓰러진 상인의 수레) 쿨다운과 평판 기록. 옛 세이브에는 없으므로 기본값을 채운다.
+    if (!Number.isFinite(game.campaign.travelMerchantCooldown)) game.campaign.travelMerchantCooldown = 0;
+    if (!Number.isFinite(game.campaign.travelCartCooldown)) game.campaign.travelCartCooldown = 0;
+    if (!Number.isFinite(game.campaign.cartGoodwill)) game.campaign.cartGoodwill = 0;
+    if (!Number.isFinite(game.campaign.shadyPending)) game.campaign.shadyPending = 0;
+    if (typeof game.campaign.townGoodwill !== 'boolean') game.campaign.townGoodwill = false;
     const c = game.campaign;
     if (c.kingdom && c.currentTown && !Number.isFinite(c.fieldTarget)) c.fieldTarget = randomFieldCount();
     return c;
@@ -766,7 +772,12 @@
     if (item.heal) return rawValue(item);
     return Math.max(1, Math.round(rawValue(item) * SHOP_PRICE_MULT));
   }
-  const buyCost = item => Math.max(1, Math.round(price(item) * (game.flags.trust ? 0.9 : 1))),
+  /* 0.5.19(#2351) — 쓰러진 상인의 수레를 도와준 사례(cartGoodwill)가 다음 마을에 닿으면 그 마을 상점 구매가 5% 우대된다. */
+  const buyCost = item =>
+      Math.max(
+        1,
+        Math.round(price(item) * (game.flags.trust ? 0.9 : 1) * (game.campaign?.townGoodwill ? 0.95 : 1))
+      ),
     sellValue = item => Math.max(1, Math.floor(rawValue(item) * (game.flags.trust ? 0.6 : 0.55)));
   const ownedCount = id => game.inventory.filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
   const lootStacks = () =>
@@ -1010,6 +1021,8 @@
     if (note) log(note, 'system');
     if (game.flags.trust && !note)
       log('마을 사람들과 쌓은 신뢰가 상인에게도 전해져 구매가 10% 할인, 판매가 +5%p 우대입니다.', 'system');
+    if (game.campaign?.townGoodwill && !note)
+      log('수레를 도와준 상인의 사례 소문 덕에 이 마을 상점 구매가 5% 추가 우대입니다.', 'system');
     if (mode === 'buy') {
       for (const id of storeItems(town, shop)) {
         const item = DATA.items[id],
@@ -1017,6 +1030,12 @@
         button(`${item.name} · ${cost}닢`, inventoryEffect(item), () => {
           if (game.gold < cost) {
             log('은화가 부족합니다.', 'system');
+            return;
+          }
+          /* 0.5.19(#2362) 버그 수정 — 물약 보관 한도(10개)가 꽉 찼는데 은화만 빠져나가던 문제.
+           * addItem이 한도 초과로 거절하기 전에 미리 막는다. */
+          if (item.heal && ownedCount(id) >= 10) {
+            log(`${josa(item.name, '은/는')} 최대 10개까지 보관할 수 있어 더는 살 수 없습니다.`, 'system');
             return;
           }
           game.gold -= cost;
@@ -1152,7 +1171,10 @@
       c.forkOptions = null;
       c.currentField = null;
       c.currentRegion = null;
-      showTown(`${dest.name}에 도착했습니다. 다음 구간의 길을 새로 살핍니다.`);
+      const arrivalGoodwill = consumeTravelGoodwill(c);
+      showTown(
+        `${arrivalGoodwill ? arrivalGoodwill + ' ' : ''}${dest.name}에 도착했습니다. 다음 구간의 길을 새로 살핍니다.`
+      );
       return;
     }
     window.autoSave?.();
@@ -1998,9 +2020,12 @@
       scaledId = (d.type === 'crypt' ? 'crypt-floor-' : 'cave-floor-') + floor + '-' + id,
       scaledLevel = (source.level || 1) + floor - 1,
       /* 0.5.18 — 보스 판정과 등급 '보스'를 일치시킨다. 층이 내려가도 원본 종의 등급(일반/강화/정예/보스)을 그대로 잇는다
-       * (이전엔 tierInfo에 없는 gradeLabel을 읽어 4티어 층 몬스터가 전부 보스로 보이는 버그가 있었다). */
-      scaledGrade = normalizeMonsterGradeLabel(source.gradeLabel) || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',
-      scaledTier = scaledGrade === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
+       * (이전엔 tierInfo에 없는 gradeLabel을 읽어 4티어 층 몬스터가 전부 보스로 보이는 버그가 있었다).
+       * 0.5.19(#2362) 버그 수정 — scaledGrade 초기식이 아직 선언 전인 scaledTier를 읽던 TDZ(ReferenceError)를 바로잡는다:
+       * 등급이 비어 있는 몬스터가 던전에 나오면 scaledTier 접근 순간 예외가 났다. 정규화 → scaledTier → scaledGrade 순으로 계산한다. */
+      normalizedGrade = normalizeMonsterGradeLabel(source.gradeLabel),
+      scaledTier = normalizedGrade === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
+      scaledGrade = normalizedGrade || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',
       tierInfo = monsterTierInfo(scaledTier);
     DATA.monsters[scaledId] = {
       ...source,
@@ -3503,8 +3528,9 @@
         c.rumor = null;
         c.currentField = null;
         c.currentRegion = null;
+        const arrivalGoodwill = consumeTravelGoodwill(c);
         showTown(
-          `${note ? note + ' ' : ''}${dest.name} 마을의 지붕이 보입니다. 필드 ${completedFields}곳을 모두 건넜습니다.`
+          `${note ? note + ' ' : ''}${arrivalGoodwill ? arrivalGoodwill + ' ' : ''}${dest.name} 마을의 지붕이 보입니다. 필드 ${completedFields}곳을 모두 건넜습니다.`
         );
       } else completeKingdom(W.kingdoms.find(k => k.id === c.kingdom));
       return;
@@ -3512,20 +3538,35 @@
     if (note) log(note, 'system');
     const prevField = c.currentField,
       prevRegion = c.currentRegion,
-      chestLevel = Math.max(1, Math.min(30, prevRegion?.level || fieldLevel(c) || 1));
+      travelLevel = Math.max(1, Math.min(30, prevRegion?.level || fieldLevel(c) || 1));
     c.currentField = null;
     c.currentRegion = null;
-    // 0.5.16(#2065) — 필드 이동 중 나무상자 발견 이벤트
-    if (rollFieldChest(c)) {
+    /* 0.5.19(#2351) — 필드 이동 중 통합 이동 이벤트 추첨.
+     * 나무상자(0.5.16)에 이어 전투 없는 비전투 이벤트 2종(길 잃은 떠돌이 행상 · 쓰러진 상인의 수레)이
+     * 같은 자리에 끼어든다. 어느 쪽도 전투 기습이 없다. */
+    const travelEvent = rollTravelEvent(c);
+    const travelCtx = {
+      level: travelLevel,
+      fromName: prevField?.name || '필드',
+      region: prevRegion,
+      terrainClass: normalizeTerrainClass(prevField)
+    };
+    if (travelEvent === 'chest') {
       c.fieldChestCooldown = FIELD_CHEST_COOLDOWN;
-      showFieldChest(c, {
-        level: chestLevel,
-        fromName: prevField?.name || '필드',
-        region: prevRegion,
-        terrainClass: normalizeTerrainClass(prevField)
-      });
+      showFieldChest(c, travelCtx);
       return;
     }
+    if (travelEvent === 'wandering-merchant') {
+      c.travelMerchantCooldown = TRAVEL_MERCHANT_COOLDOWN;
+      showWanderingMerchant(c, travelCtx);
+      return;
+    }
+    if (travelEvent === 'fallen-cart') {
+      c.travelCartCooldown = TRAVEL_CART_COOLDOWN;
+      showFallenCart(c, travelCtx);
+      return;
+    }
+    c.townGoodwill = false;
     showFork();
   }
   /* ===== 0.5.16(#2065 · #2077) 필드 이동 중 나무상자 이벤트 =====
@@ -3638,6 +3679,243 @@
     c.fieldChestWon = false;
     log(`상자를 여는 순간 ${josa(source.name, '이/가')} 안에서 튀어나왔습니다!`, 'system');
     startCombat(ambushId, '나무상자의 기습 · ' + source.name, 'field-chest');
+  }
+  /* ===== 0.5.19(#2351) 필드 이동 중 비전투 이벤트 2종 =====
+   * 사용자가 고른 기획안 1번 '길 잃은 떠돌이 행상' + 3번 '쓰러진 상인의 수레'.
+   * "너무 몬스터 만나고 이동하는 반복에서 탈피" 요청대로 두 이벤트 모두 전투 기습이 전혀 없는 순수 비전투 이벤트다.
+   * 추첨은 rollTravelEvent() 하나로 묶는다: 나무상자 12%(쿨다운 3칸) → 떠돌이 행상 8%(4칸) → 쓰러진 수레 8%(3칸),
+   * 합계 28%로 3~4칸 이동마다 전투 말고 숨 고르는 장면이 끼어든다. 구간 첫 장(fieldStep < 2)과 안전 구역에서는 나오지 않는다. */
+  const TRAVEL_MERCHANT_CHANCE = 0.08,
+    TRAVEL_MERCHANT_MIN_STEP = 2,
+    TRAVEL_MERCHANT_COOLDOWN = 4,
+    TRAVEL_MERCHANT_DISCOUNT = 0.28,
+    TRAVEL_MERCHANT_SELL_MULT = 1.3,
+    TRAVEL_MERCHANT_GOODS = ['hpPotion', 'mpPotion', 'wildHerbs', 'bandage'],
+    TRAVEL_CART_CHANCE = 0.08,
+    TRAVEL_CART_MIN_STEP = 2,
+    TRAVEL_CART_COOLDOWN = 3,
+    TRAVEL_CART_HP_RATIO = 0.08;
+  const TRAVEL_EVENT_CHANCES = {
+    chest: FIELD_CHEST_CHANCE,
+    'wandering-merchant': TRAVEL_MERCHANT_CHANCE,
+    'fallen-cart': TRAVEL_CART_CHANCE,
+    total: FIELD_CHEST_CHANCE + TRAVEL_MERCHANT_CHANCE + TRAVEL_CART_CHANCE
+  };
+  function rollTravelEventDef(c, cooldownKey, chance, minStep) {
+    const cd = Number.isFinite(c[cooldownKey]) ? c[cooldownKey] : 0;
+    if (cd > 0) {
+      c[cooldownKey] = cd - 1;
+      return false;
+    }
+    if ((c.fieldStep || 0) < minStep) return false;
+    return Math.random() < chance;
+  }
+  function rollTravelEvent(c) {
+    if (rollFieldChest(c)) return 'chest';
+    if (rollTravelEventDef(c, 'travelMerchantCooldown', TRAVEL_MERCHANT_CHANCE, TRAVEL_MERCHANT_MIN_STEP))
+      return 'wandering-merchant';
+    if (rollTravelEventDef(c, 'travelCartCooldown', TRAVEL_CART_CHANCE, TRAVEL_CART_MIN_STEP)) return 'fallen-cart';
+    return null;
+  }
+  /* 마을에 닿을 때 쌓아 둔 소문/평판(수레 도움 → 5% 우대, 수레 은화 챙김 → 찝찝한 소문)을 한 번만 반영한다. */
+  function consumeTravelGoodwill(c) {
+    const notes = [];
+    if ((c.shadyPending || 0) > 0) {
+      notes.push('수레에서 은화를 챙겼다는 찝찝한 소문이 이 마을까지 퍼졌습니다. 상인들의 시선이 곱지 않습니다.');
+      c.shadyPending = 0;
+    }
+    if ((c.cartGoodwill || 0) > 0) {
+      c.cartGoodwill = 0;
+      c.townGoodwill = true;
+      notes.push('수레를 도와준 상인의 사례가 입소문을 타 이 마을 상점 구매가 5% 우대입니다.');
+    } else c.townGoodwill = false;
+    return notes.join(' ');
+  }
+  /* 1) 길 잃은 떠돌이 행상 — 할인 소모품 구매 / 안 쓰는 잡화 비싸게 넘기기 / 길만 알려 주고 보내기 */
+  function merchantOffer() {
+    const id = TRAVEL_MERCHANT_GOODS[Math.floor(Math.random() * TRAVEL_MERCHANT_GOODS.length)],
+      item = DATA.items[id],
+      base = price(item),
+      cost = Math.max(1, Math.round(base * (1 - TRAVEL_MERCHANT_DISCOUNT)));
+    return { id, item, base, cost };
+  }
+  /* 넘길 만한 물건: 잡화·소모품·재료·전리품, 또는 1~2등급 잉여 장비(퀘스트·이야기·보스 유물 제외). 가장 비싸게 팔리는 한 개를 고른다. */
+  function merchantSaleCandidate() {
+    const rows = [];
+    for (const stack of game.inventory) {
+      const item = DATA.items[stack.id] || stack;
+      if (!item || ['퀘스트', '이야기'].includes(item.group) || item.slot?.startsWith('quest') || item.type === 'story')
+        continue;
+      if (/^boss-relic-/.test(stack.id)) continue;
+      if (item.slot && (item.grade || 1) > 2) continue;
+      const normal = sellValue(item),
+        eventPrice = Math.max(1, Math.round(normal * TRAVEL_MERCHANT_SELL_MULT));
+      rows.push({ stack, item, normal, price: eventPrice });
+    }
+    rows.sort((a, b) => b.price - a.price || String(a.item.name).localeCompare(String(b.item.name)));
+    return rows[0] || null;
+  }
+  function showWanderingMerchant(
+    c,
+    { level = 1, fromName = '필드', region = null, terrainClass = '', note = '', offer = null } = {}
+  ) {
+    game.location = `${fromName} · 떠돌이 행상`;
+    clear();
+    $('#story-title').textContent = '길 잃은 떠돌이 행상';
+    $('#location-kicker').textContent = `필드 이동 중 · ${fromName} → 다음 길 · 권장 레벨 ${level}`;
+    render();
+    const ctx = { level, fromName, region, terrainClass },
+      deal = offer || merchantOffer(),
+      sale = merchantSaleCandidate(),
+      state = { ...ctx, offer: deal },
+      discountPct = Math.round(TRAVEL_MERCHANT_DISCOUNT * 100),
+      sellPct = Math.round((TRAVEL_MERCHANT_SELL_MULT - 1) * 100),
+      full = Boolean(deal.item.heal) && ownedCount(deal.id) >= 10;
+    log(
+      '길을 걷다 갈림길 어귀에서 이정표를 한참 들여다보는 나그네를 만났습니다. 등에는 너덜너덜한 보따리, 옆에는 등불을 단 작은 손수레가 서 있습니다. “길을 잃어 한참 헤매고 있었지요. 마침 반가운 얼굴이군요.”'
+    );
+    log(
+      `수레에는 팔지 못하고 남은 물건이 조금 있습니다. ${josa(deal.item.name, '을/를')} 시세 ${deal.base}닢에서 ${discountPct}% 깎은 ${deal.cost}닢에 넘기겠다고 합니다.${
+        sale
+          ? ` 짐을 줄이고 싶다며 ${josa(sale.item.name, '을/를')} 평소 시세 ${sale.normal}닢보다 ${sellPct}% 높은 ${sale.price}닢에 사겠다고 합니다.`
+          : ''
+      }`,
+      'system'
+    );
+    if (note) log(note, 'system');
+    button(
+      '할인 소모품을 산다',
+      `${deal.item.name} ${deal.cost}닢 (시세 ${deal.base}닢 · ${discountPct}% 할인) · ${deal.item.heal ? `보유 ${ownedCount(deal.id)}/10` : `보유 ${ownedCount(deal.id)}개`}${full ? ' · 보관 한도 10개 도달' : ''}${game.gold < deal.cost ? ` · 은화 부족(보유 ${game.gold}닢)` : ''}`,
+      () => buyFromWanderingMerchant(c, state, deal)
+    );
+    button(
+      '안 쓰는 잡화를 비싸게 넘긴다',
+      sale
+        ? `${sale.item.name} 한 개 → ${sale.price}닢 (평소 ${sale.normal}닢의 ${sellPct}%↑) · 보유 ${sale.stack.count}개`
+        : '넘길 만한 잡화·저등급 장비가 가방에 없습니다',
+      () => sellToWanderingMerchant(c, state, sale)
+    );
+    button('길만 알려 주고 보낸다', '소소한 사례(은화·경험치)와 왕국 소문을 얻고 다음 길로 이동한다', () =>
+      guideWanderingMerchant(c, ctx)
+    );
+  }
+  function buyFromWanderingMerchant(c, state, deal) {
+    if (game.gold < deal.cost)
+      return showWanderingMerchant(c, {
+        ...state,
+        note: `은화가 모자랍니다. ${josa(deal.item.name, '은/는')} ${deal.cost}닢인데 가진 은화는 ${game.gold}닢뿐입니다.`
+      });
+    if (deal.item.heal && ownedCount(deal.id) >= 10)
+      return showWanderingMerchant(c, {
+        ...state,
+        note: `${josa(deal.item.name, '은/는')} 최대 10개까지만 보관할 수 있어 더는 살 수 없습니다.`
+      });
+    game.gold -= deal.cost;
+    addItem(deal.id);
+    render();
+    showFieldChestResult(
+      `행상에게서 ${josa(deal.item.name, '을/를')} ${deal.cost}닢에 샀습니다. 남은 은화는 ${game.gold}닢입니다. 행상은 고맙다며 고개를 숙였습니다.`,
+      `행상에게서 ${josa(deal.item.name, '을/를')} ${deal.cost}닢에 사고 길을 이어갑니다.`
+    );
+  }
+  function sellToWanderingMerchant(c, state, sale) {
+    if (!sale)
+      return showWanderingMerchant(c, {
+        ...state,
+        note: '행상이 사겠다는 물건이 가방에 없습니다. 잡화·재료나 1~2등급 잉여 장비가 있어야 넘길 수 있습니다.'
+      });
+    removeInventoryItem(sale.stack.id);
+    game.gold += sale.price;
+    render();
+    showFieldChestResult(
+      `${josa(sale.item.name, '을/를')} 행상에게 ${sale.price}닢에 넘겼습니다(평소 시세 ${sale.normal}닢보다 ${Math.round((TRAVEL_MERCHANT_SELL_MULT - 1) * 100)}%↑). 은화 ${sale.price}닢을 더해 ${game.gold}닢이 되었습니다.`,
+      `${josa(sale.item.name, '을/를')} ${sale.price}닢에 넘기고 길을 이어갑니다.`
+    );
+  }
+  function guideWanderingMerchant(c, ctx) {
+    const gold = Math.max(1, Math.round(2 + ctx.level * 0.6 + Math.random() * 2)),
+      xp = Math.max(2, Math.round(3 + ctx.level * 0.4)),
+      omen = WORLD_OMENS[Math.floor(Math.random() * WORLD_OMENS.length)] || '';
+    game.gold += gold;
+    gainXp(xp);
+    render();
+    showFieldChestResult(
+      `갈림길마다 손짓하며 다음 마을로 가는 길을 일러 주었습니다. 고맙다며 수줍게 건넨 사례금 은화 ${gold}닢과 경험치 ${xp}을 받았습니다.`,
+      omen || `은화 ${gold}닢과 경험치 ${xp}을 사례로 받고 길을 이어갑니다.`
+    );
+  }
+  /* 2) 쓰러진 상인의 수레 — 수리 도움(사례+평판) / 은화만 슬쩍(찝찝한 소문) / 모른 척 지나치기. 전투 없음. */
+  function cartHelpReward(level) {
+    const low = Math.round(12 + level * 2.4),
+      high = Math.round(12 + level * 2.4 + 4 + level * 0.8);
+    return { low, high, xp: 8 + Math.round(level * 1.8) };
+  }
+  function cartStealReward(level) {
+    const low = Math.round(22 + level * 4),
+      high = Math.round(22 + level * 4 + 6 + level * 1.2);
+    return { low, high };
+  }
+  function cartHpLoss() {
+    return Math.min(Math.max(1, Math.round(game.maxHp * TRAVEL_CART_HP_RATIO)), Math.max(0, game.hp - 1));
+  }
+  function showFallenCart(c, { level = 1, fromName = '필드', region = null, terrainClass = '', note = '' } = {}) {
+    game.location = `${fromName} · 쓰러진 수레`;
+    clear();
+    $('#story-title').textContent = '쓰러진 상인의 수레';
+    $('#location-kicker').textContent = `필드 이동 중 · ${fromName} → 다음 길 · 권장 레벨 ${level}`;
+    render();
+    const ctx = { level, fromName, region, terrainClass },
+      help = cartHelpReward(level),
+      steal = cartStealReward(level),
+      hpLoss = cartHpLoss();
+    log(
+      '길가 수풀에 반쯤 기울어진 수레가 쓰러져 있습니다. 짐칸을 덮은 천이 찢어지고 바퀴 하나가 쳇바퀴가 나가 있습니다. 주인은 보이지 않고, 흙길에는 발자국이 멀어져 갔습니다.'
+    );
+    log(
+      '수레 앞에는 은화 몇 닢이 흙에 흩어져 굴러다닙니다. 누군가 먼저 들렀다면 고스란히 남아 있지는 않을 것입니다.',
+      'system'
+    );
+    if (note) log(note, 'system');
+    button(
+      '수레 수리를 도와준다',
+      `${hpLoss > 0 ? `생명력 ${hpLoss} 소모 · ` : '생명력 소모 없음 · '}사례금 은화 ${help.low}~${help.high}닢 + 경험치 ${help.xp} + 다음 마을 상점 5% 우대`,
+      () => helpFallenCart(c, ctx)
+    );
+    button(
+      '굴러떨어진 은화만 슬쩍 챙긴다',
+      `은화 ${steal.low}~${steal.high}닢 즉시 획득 · 찝찝한 소문/평판 하락 기록 (전투 없음)`,
+      () => stealFromFallenCart(c, ctx)
+    );
+    button('모른 척 지나친다', '손익 없이 다음 길로 이동한다', () =>
+      showFork('쓰러진 수레를 본 체하지 않고 지나쳤습니다. 앞에 다음 길목이 나타납니다.')
+    );
+  }
+  function helpFallenCart(c, ctx) {
+    const level = ctx.level,
+      hpLoss = cartHpLoss(),
+      gold = Math.round(12 + level * 2.4 + Math.random() * (4 + level * 0.8)),
+      xp = 8 + Math.round(level * 1.8);
+    if (hpLoss > 0) game.hp = Math.max(1, game.hp - hpLoss);
+    game.gold += gold;
+    gainXp(xp);
+    c.cartGoodwill = 1;
+    render();
+    showFieldChestResult(
+      `어깨를 기대어 수레를 일으켜 세우고 빠진 바퀴를 다시 끼워 묶었습니다.${hpLoss > 0 ? ` 숨이 차오르며 생명력이 ${hpLoss}만큼 줄었습니다.` : ''} 멀리서 달려온 상인은 연신 고개를 숙이며 사례금 은화 ${gold}닢과 경험치 ${xp}을 건넸습니다. “이 마을 상인들에게도 꼭 이야기하겠소.” 다음 마을 상점 구매가 5% 우대됩니다.`,
+      `수레를 고쳐 준 사례와 소문이 다음 마을까지 이어집니다.`
+    );
+  }
+  function stealFromFallenCart(c, ctx) {
+    const level = ctx.level,
+      gold = Math.round(22 + level * 4 + Math.random() * (6 + level * 1.2));
+    game.gold += gold;
+    c.cartGoodwill = 0;
+    c.shadyPending = 1;
+    render();
+    showFieldChestResult(
+      `수레 곁에 흩어진 은화와 잔돈 상자를 뒤져 은화 ${gold}닢을 챙겼습니다. 주인 없는 짐을 뒤졌다는 찝찝한 기분이 남습니다. 이 소문이 다음 마을에 퍼지면 상인들의 시선이 곱지 않을 것입니다.`,
+      `은화 ${gold}닢을 챙기고 수레 곁을 떠났습니다.`
+    );
   }
   function completeKingdom(k) {
     const c = ensureCampaign();
@@ -4026,6 +4304,25 @@
       FIELD_CHEST_COOLDOWN,
       FIELD_CHEST_OUTCOMES,
       FIELD_CHEST_GOODS,
+      /* 0.5.19(#2351) — 비전투 이동 이벤트 2종 점검용 */
+      rollTravelEvent,
+      consumeTravelGoodwill,
+      showWanderingMerchant,
+      showFallenCart,
+      merchantOffer,
+      merchantSaleCandidate,
+      helpFallenCart,
+      stealFromFallenCart,
+      guideWanderingMerchant,
+      TRAVEL_MERCHANT_CHANCE,
+      TRAVEL_MERCHANT_COOLDOWN,
+      TRAVEL_MERCHANT_DISCOUNT,
+      TRAVEL_MERCHANT_SELL_MULT,
+      TRAVEL_MERCHANT_GOODS,
+      TRAVEL_CART_CHANCE,
+      TRAVEL_CART_COOLDOWN,
+      TRAVEL_CART_HP_RATIO,
+      TRAVEL_EVENT_CHANCES,
       PM_ICON_SVG,
       focusWorldMap,
       spawnableMonsterIds,

@@ -733,7 +733,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.18/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.18/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.19/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.19/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1014,6 +1014,295 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
     g6.equipment.weapon = 'longsword-g4'; g6.equipment.armor = 'armor-g4';
     G6.syncEquipmentVitals();
     assert(G6.derivedStats().attack > 0 && G6.getGame().maxHp > 0, 'g4 장비 착용 후 파생 능력치 계산 실패');
+  });
+}
+
+console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 · 쓰러진 수레) · #2362 버그 수정 회귀');
+{
+  const h7 = loadGame();
+  seedRandom(h7, SEED + 91);
+  const G7 = h7.exports,
+    W7 = h7.window.CROWN_WORLD,
+    doc7 = h7.document,
+    api7 = h7.window.CROWN_CAMPAIGN.api,
+    dbg7 = h7.window.CROWN_CAMPAIGN.debug;
+  playToTown(h7, 'human');
+  const g7 = G7.getGame(),
+    c7 = g7.campaign,
+    town7 = c7.currentTown;
+  const setVmRandom = v => h7.run(`Math.random = () => ${v}`);
+  const setVmSeq = seq =>
+    h7.run(`Math.random = (() => { const seq=${JSON.stringify(seq)}; let i=0; return () => seq[Math.min(i++, seq.length-1)]; })()`);
+  const owned = id => g7.inventory.filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
+  const removeAll = id => {
+    g7.inventory = g7.inventory.filter(s => s.id !== id);
+  };
+  const resetTravelCooldowns = () => {
+    c7.travelMerchantCooldown = 0;
+    c7.travelCartCooldown = 0;
+    c7.fieldChestCooldown = 0;
+  };
+  const atFork = () =>
+    choiceLabels(doc7).some(l => l.includes('권장 레벨') || l.includes('지형')) ||
+    doc7.querySelector('#story-title').textContent.includes('필드');
+
+  test('#2351 떠돌이 행상 — 선택지 3개 · 전용 장면 · 전투 없음 · 할인가 28%↓', () => {
+    resetTravelCooldowns();
+    setVmRandom(0.01); // 품목 index 0 = hpPotion (시세 30닢 → 22닢)
+    dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
+    const labels = choiceLabels(doc7);
+    assert(labels.length === 3, `행상 선택지가 3개가 아님: ${labels.length}`);
+    assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && labels[0].includes('28% 할인'), `할인 선택지 문구 오류: ${labels[0]}`);
+    assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
+    assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.19/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
+  });
+
+  test('#2351 행상 할인 구매 — 은화 차감·획득 · 은화 부족/보관 한도 10개 안전 처리', () => {
+    resetTravelCooldowns();
+    removeAll('hpPotion');
+    g7.gold = 100;
+    setVmRandom(0.01);
+    dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
+    clickChoice(doc7, '할인 소모품을 산다');
+    assert(g7.gold === 78 && owned('hpPotion') === 1, `할인 구매 실패 (gold ${g7.gold}, hpPotion ${owned('hpPotion')})`);
+    assert(choiceLabels(doc7).length === 1 && choiceLabels(doc7)[0].includes('길을 이어간다'), '구매 후 결과 화면이 아님');
+    clickChoice(doc7, '길을 이어간다');
+    // 은화 부족 — 선택지 유지 + 안내
+    g7.gold = 0;
+    setVmRandom(0.01);
+    dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
+    clickChoice(doc7, '할인 소모품을 산다');
+    assert(g7.gold === 0 && choiceLabels(doc7).length === 3 && doc7.querySelector('#story-feed').textContent.includes('은화가 모자랍니다'), '은화 부족 안내/선택 유지 실패');
+    // 물약 보관 한도 10개 — 추가 구매 불가
+    g7.gold = 100;
+    while (owned('hpPotion') < 10) G7.addItem('hpPotion');
+    setVmRandom(0.01);
+    dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
+    clickChoice(doc7, '할인 소모품을 산다');
+    assert(g7.gold === 100 && owned('hpPotion') === 10 && doc7.querySelector('#story-feed').textContent.includes('최대 10개'), '행상 물약 보관 한도 초과 구매 차단 실패');
+  });
+
+  test('#2351 행상 잡화 매입 — 평소 시세 1.3배 · 넘길 물건 없으면 안내', () => {
+    resetTravelCooldowns();
+    g7.gold = 0;
+    setVmRandom(0.01);
+    dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
+    const sale = dbg7.merchantSaleCandidate();
+    assert(sale && sale.item, '행상에게 넘길 후보가 없음');
+    const countBefore = owned(sale.stack.id);
+    clickChoice(doc7, '안 쓰는 잡화를 비싸게 넘긴다');
+    assert(g7.gold === sale.price && owned(sale.stack.id) === countBefore - 1, `매입 처리 오류 (gold ${g7.gold}, 기대 ${sale.price})`);
+    assert(sale.price === Math.max(1, Math.round(sale.normal * 1.3)), '매입가 1.3배 규칙 오류');
+    clickChoice(doc7, '길을 이어간다');
+    // 넘길 물건이 없을 때: 안내만 하고 선택 유지
+    g7.inventory = g7.inventory.filter(s => {
+      const it = G7.DATA.items[s.id] || s;
+      return ['퀘스트', '이야기'].includes(it.group) || it.type === 'story' || /^boss-relic-/.test(s.id) || (it.slot && (it.grade || 1) > 2);
+    });
+    const goldKeep = g7.gold;
+    setVmRandom(0.01);
+    dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
+    assert(choiceLabels(doc7)[1].includes('넘길 만한 잡화'), '넘길 물건 없음 안내 누락');
+    clickChoice(doc7, '안 쓰는 잡화를 비싸게 넘긴다');
+    assert(g7.gold === goldKeep && choiceLabels(doc7).length === 3 && doc7.querySelector('#story-feed').textContent.includes('없습니다'), '넘길 물건 없을 때 안내/선택 유지 실패');
+  });
+
+  test('#2351 행상 길 안내 — 소량 사례(은화·경험치) + 소문 → 갈림길 복귀', () => {
+    resetTravelCooldowns();
+    g7.gold = 0;
+    const lv0 = g7.level,
+      xp0 = g7.xp;
+    setVmRandom(0.01);
+    dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
+    clickChoice(doc7, '길만 알려 주고 보낸다');
+    assert(g7.gold > 0 && (g7.level > lv0 || g7.xp > xp0) && !G7.getCombat(), '길 안내 사례(은화·경험치) 없음/전투 발생');
+    clickChoice(doc7, '길을 이어간다');
+    assert(atFork(), '행상 길 안내 후 갈림길 복귀 실패');
+  });
+
+  test('#2351 쓰러진 수레 — 선택지 3개 · 전용 장면 · 전투 없음', () => {
+    resetTravelCooldowns();
+    setVmRandom(0.5);
+    dbg7.showFallenCart(c7, { level: 3, fromName: '시험 숲길' });
+    const labels = choiceLabels(doc7);
+    assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
+    assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
+    assert(labels[1].includes('전투 없음'), '수레 선택지에 비전투 안내 없음');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.19/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
+  });
+
+  test('#2351 수레 수리 도움 — 생명력 소모 · 사례금/경험치 · 다음 마을 5% 우대', () => {
+    resetTravelCooldowns();
+    setVmRandom(0.5);
+    g7.gold = 0;
+    g7.hp = g7.maxHp;
+    c7.cartGoodwill = 0;
+    c7.shadyPending = 0;
+    dbg7.showFallenCart(c7, { level: 3, fromName: '시험 숲길' });
+    const hpBefore = g7.hp,
+      lv0 = g7.level,
+      xp0 = g7.xp;
+    clickChoice(doc7, '수레 수리를 도와준다');
+    assert(g7.hp < hpBefore && g7.hp >= 1, `수리 도움 생명력 소모 오류 (${hpBefore} → ${g7.hp})`);
+    assert(g7.gold > 0 && (g7.level > lv0 || g7.xp > xp0) && c7.cartGoodwill === 1, '사례금/경험치/우대 기록 실패');
+    clickChoice(doc7, '길을 이어간다');
+    c7.townGoodwill = false;
+    dbg7.showShop(town7, '잡화점');
+    const priceOf = s => Number((s.match(/· (\d+)닢/) || [])[1]);
+    const normalPrice = priceOf(choiceLabels(doc7)[0]);
+    c7.cartGoodwill = 1;
+    const arrivalNote = dbg7.consumeTravelGoodwill(c7);
+    assert(arrivalNote.includes('5% 우대') && c7.townGoodwill === true && c7.cartGoodwill === 0, '마을 도착 우대 전환 실패');
+    dbg7.showShop(town7, '잡화점');
+    const goodPrice = priceOf(choiceLabels(doc7)[0]);
+    assert(goodPrice < normalPrice && goodPrice === Math.max(1, Math.round(normalPrice * 0.95)), `5% 우대 가격 미반영: ${normalPrice} → ${goodPrice}`);
+  });
+
+  test('#2351 수레 은화 슬쩍 — 즉시 은화 · 찝찝한 소문/평판 하락 기록 · 전투 없음', () => {
+    resetTravelCooldowns();
+    setVmRandom(0.5);
+    g7.gold = 0;
+    c7.cartGoodwill = 1;
+    c7.shadyPending = 0;
+    dbg7.showFallenCart(c7, { level: 3, fromName: '시험 숲길' });
+    clickChoice(doc7, '굴러떨어진 은화만 슬쩍 챙긴다');
+    assert(g7.gold > 0 && c7.shadyPending === 1 && c7.cartGoodwill === 0, '은화 획득/찝찝한 소문 기록 실패');
+    assert(!G7.getCombat(), '수레 은화 슬쩍에서 전투 발생');
+    clickChoice(doc7, '길을 이어간다');
+    const note = dbg7.consumeTravelGoodwill(c7);
+    assert(note.includes('찝찝한 소문') && c7.townGoodwill === false && c7.shadyPending === 0, '찝찝한 소문 마을 도착 반영 실패');
+  });
+
+  test('#2351 수레 모른 척 — 손익 없음 → 다음 갈림길 복귀', () => {
+    resetTravelCooldowns();
+    setVmRandom(0.5);
+    g7.gold = 50;
+    g7.hp = g7.maxHp;
+    const cw0 = c7.cartGoodwill,
+      sp0 = c7.shadyPending;
+    dbg7.showFallenCart(c7, { level: 3, fromName: '시험 숲길' });
+    clickChoice(doc7, '모른 척 지나친다');
+    assert(g7.gold === 50 && g7.hp === g7.maxHp && c7.cartGoodwill === cw0 && c7.shadyPending === sp0, '모른 척에 손익 발생');
+    assert(atFork(), '수레 모른 척 후 갈림길 복귀 실패');
+  });
+
+  test('#2351 추첨 확률·쿨다운 — 상자 12% · 행상 8% · 수레 8% 합계 28%', () => {
+    const ch = dbg7.TRAVEL_EVENT_CHANCES;
+    assert(ch.chest === 0.12 && ch['wandering-merchant'] === 0.08 && ch['fallen-cart'] === 0.08 && Math.abs(ch.total - 0.28) < 1e-9, `확률표 오류: ${JSON.stringify(ch)}`);
+    const c = { fieldStep: 5, fieldChestCooldown: 0, travelMerchantCooldown: 2, travelCartCooldown: 0 };
+    setVmRandom(0.5);
+    assert(dbg7.rollTravelEvent(c) === null && c.travelMerchantCooldown === 1, '행상 쿨다운 감소 오류');
+    setVmRandom(0.5);
+    dbg7.rollTravelEvent(c);
+    assert(c.travelMerchantCooldown === 0, '행상 쿨다운 2칸 미준수');
+    setVmSeq([0.5, 0.05]);
+    assert(dbg7.rollTravelEvent(c) === 'wandering-merchant', '행상 추첨 오류');
+    setVmSeq([0.5, 0.5, 0.05]);
+    assert(dbg7.rollTravelEvent(c) === 'fallen-cart', '수레 추첨 오류');
+    const c1 = { fieldStep: 1, fieldChestCooldown: 0, travelMerchantCooldown: 0, travelCartCooldown: 0 };
+    setVmRandom(0.01);
+    assert(dbg7.rollTravelEvent(c1) === null, '구간 첫 장에서 이동 이벤트 발생');
+  });
+
+  test('#2351 advanceField 통합 추첨 — 행상 → 갈림길 → 수레 → 갈림길 · 쿨다운 기록', () => {
+    c7.fieldStep = 3;
+    c7.fieldTarget = 10;
+    c7.currentField = null;
+    c7.currentRegion = null;
+    resetTravelCooldowns();
+    setVmSeq([0.5, 0.05]);
+    dbg7.advanceField();
+    assert(doc7.querySelector('#story-title').textContent === '길 잃은 떠돌이 행상', `행상 미발생: ${doc7.querySelector('#story-title').textContent}`);
+    assert(c7.travelMerchantCooldown === 4 && !G7.getCombat(), '행상 쿨다운/비전투 오류');
+    assert((g7.location || '').includes('떠돌이 행상'), `행상 위치 라벨 오류: ${g7.location}`);
+    clickChoice(doc7, '길만 알려 주고 보낸다');
+    clickChoice(doc7, '길을 이어간다');
+    assert(atFork(), '행상 후 갈림길 복귀 실패');
+    c7.fieldStep = 4;
+    c7.currentField = null;
+    c7.currentRegion = null;
+    setVmSeq([0.5, 0.05]); // 나무상자 실패(0.5) → 행상은 쿨다운 중(주사위 미소모) → 수레 성공(0.05)
+    dbg7.advanceField();
+    assert(doc7.querySelector('#story-title').textContent === '쓰러진 상인의 수레', `수레 미발생: ${doc7.querySelector('#story-title').textContent}`);
+    assert(c7.travelCartCooldown === 3 && c7.travelMerchantCooldown === 3 && !G7.getCombat(), '수레 쿨다운/비전투 오류');
+    assert((g7.location || '').includes('쓰러진 수레'), `수레 위치 라벨 오류: ${g7.location}`);
+    clickChoice(doc7, '모른 척 지나친다');
+    assert(atFork(), '수레 후 갈림길 복귀 실패');
+  });
+
+  test('#2362 마을 상점 — 물약 10개 보유 시 초과 구매 차단(은화 미차감) · 9개면 정상 구매', () => {
+    g7.gold = 500;
+    removeAll('hpPotion');
+    for (let i = 0; i < 10; i++) G7.addItem('hpPotion');
+    dbg7.showShop(town7, '잡화점');
+    const hpBtn = choiceButtons(doc7).find(b => b.innerHTML.includes('생명력 회복제'));
+    assert(hpBtn, '잡화점에 생명력 회복제가 없음');
+    const gold0 = g7.gold;
+    hpBtn.click();
+    assert(g7.gold === gold0 && owned('hpPotion') === 10, `10개 보유인데 은화가 빠져나감: ${gold0} → ${g7.gold}`);
+    assert(doc7.querySelector('#story-feed').textContent.includes('최대 10개까지 보관할 수 있어'), '보관 한도 안내 없음');
+    G7.removeInventoryItem('hpPotion');
+    dbg7.showShop(town7, '잡화점');
+    choiceButtons(doc7).find(b => b.innerHTML.includes('생명력 회복제')).click();
+    assert(g7.gold < gold0 && owned('hpPotion') === 10, '9개일 때 정상 구매 실패');
+  });
+
+  test('#2362 dungeonMonsterId — 등급 없는 몬스터도 TDZ 예외 없이 티어 기본 등급', () => {
+    W7.monsters['__noGrade'] = { name: '등급 없는 시험체', level: 2, hp: 10, attack: 2, defense: 0, xp: 5, category: '야수형', drops: [] };
+    let sid = '',
+      err = null;
+    try {
+      sid = api7.dungeonMonsterId({ type: 'cave', floor: 2, field: { region: { level: 2 } } }, '__noGrade');
+    } catch (e) {
+      err = e;
+    }
+    assert(!err && sid && G7.DATA.monsters[sid]?.gradeLabel === '일반', `던전 스케일 오류: ${err?.message || sid}`);
+    delete W7.monsters['__noGrade'];
+  });
+
+  test('#2362 새끼 용의 둥지 보상 — 실제 존재하는 등급 장비(longsword) 지급', () => {
+    const cap = W7.villages.find(v => v.kingdom === 'river' && v.capital);
+    c7.kingdom = 'river';
+    c7.currentTown = cap;
+    c7.lastTown = cap;
+    c7.townIndex = W7.villages.filter(v => v.kingdom === 'river').findIndex(v => v.id === cap.id);
+    c7.fieldStep = 0;
+    delete (g7.flags.events ||= {}).dragon;
+    g7.level = Math.max(g7.level, 5);
+    dbg7.showTown();
+    clickChoice(doc7, '주요 사건');
+    clickChoice(doc7, '무기를 들고 용과 싸운다');
+    assert(G7.getCombat(), '새끼 용 전투 시작 실패');
+    setVmRandom(0.01); // giveGear 가문 index 0 = longsword
+    let guard = 0;
+    while (G7.getCombat() && guard++ < 30) {
+      g7.hp = g7.maxHp;
+      if (G7.getCombat().hp > 1) G7.getCombat().hp = 1;
+      doc7.querySelector('#attack').click();
+    }
+    assert(!G7.getCombat(), '새끼 용 전투 종료 실패');
+    const feed = doc7.querySelector('#story-feed').textContent;
+    assert(feed.includes('주요 사건 보상') && feed.includes('장비') && feed.includes('롱소드'), `용 보상 장비 누락: ${feed.slice(-160)}`);
+    assert((g7.flags.events || {}).dragon === 'fought', '용 사건 기록 실패');
+  });
+
+  test('#2362 뿌리 틈 잠입 보상 — 숲의 봉인 조각이 forestShard 퀘스트 아이템으로 지급', () => {
+    assert(G7.DATA.items.forestShard?.name === '숲의 봉인 조각', 'forestShard 정의 누락');
+    const cap = W7.villages.find(v => v.kingdom === 'leaf' && v.capital);
+    c7.kingdom = 'leaf';
+    c7.currentTown = cap;
+    c7.lastTown = cap;
+    c7.townIndex = W7.villages.filter(v => v.kingdom === 'leaf').findIndex(v => v.id === cap.id);
+    delete (g7.flags.events ||= {}).forest;
+    dbg7.showTown();
+    clickChoice(doc7, '주요 사건');
+    setVmRandom(0.99); // d20 20 → 성공
+    clickChoice(doc7, '사원 아래 통로로 잠입한다');
+    assert(owned('forestShard') >= 1 && !g7.inventory.some(s => String(s.id).startsWith('story-숲의 봉인')), '숲의 봉인 조각이 forestShard로 지급되지 않음');
+    assert((g7.flags.events || {}).forest === 'outwit', '숲 사건 기록 실패');
   });
 }
 

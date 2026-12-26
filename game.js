@@ -138,7 +138,10 @@ const DATA = {
     healingDraught: { name: '회복 물약', group: 'HP 회복제', heal: { hp: 30 } },
     starPact: { name: '재비늘 용의 맹세', group: '퀘스트' },
     sealedRune: { name: '산의 봉인 룬', group: '퀘스트' },
-    brokenRune: { name: '깨진 봉인 룬', group: '퀘스트' }
+    brokenRune: { name: '깨진 봉인 룬', group: '퀘스트' },
+    /* 0.5.19(#2362) 버그 수정 — 숲 수도 사건 보상 '숲의 봉인 조각'만 아이템 정의가 없어
+     * addItem이 임시 '이야기' 아이템(story-…)으로 만들었다. 산의 봉인 룬(sealedRune)과 짝을 이루도록 정의를 넣는다. */
+    forestShard: { name: '숲의 봉인 조각', group: '퀘스트' }
   },
   stats: {
     might: '힘',
@@ -2983,9 +2986,12 @@ function syncRepeatActionButton() {
     return;
   }
   btn.classList.remove('hidden');
-  const strong = btn.querySelector('strong');
-  if (strong) strong.textContent = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
-  btn.title = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
+  const strong = btn.querySelector('strong'),
+    label = `이전 행동 다시 · ${combatActionLabel(lastCombatAction)}`;
+  /* 0.5.19(#2362) 버그 수정 — 이 버튼에는 <strong>이 없어 라벨 갱신 분기가 늘 건너뛰어졌다. textContent로 직접 바꾼다. */
+  if (strong) strong.textContent = label;
+  else btn.textContent = `↻ ${combatActionLabel(lastCombatAction)} 다시`;
+  btn.title = label;
 }
 function syncCombatLogToggle() {
   const btn = $('#combat-log-toggle');
@@ -4286,14 +4292,17 @@ const V43_SCENES = {
   field_ruins_field: 'assets/scenes/field_ruins_field.jpg',
   field_graveyard: 'assets/scenes/field_graveyard.jpg',
   /* 0.5.16 — 필드 이동 중 나무상자 이벤트 전용 장면 */
-  field_wooden_chest: 'assets/scenes/field_wooden_chest.jpg'
+  field_wooden_chest: 'assets/scenes/field_wooden_chest.jpg',
+  /* 0.5.19(#2351) — 비전투 이동 이벤트 2종 전용 장면 */
+  field_wandering_merchant: 'assets/scenes/field_wandering_merchant.jpg',
+  field_fallen_cart: 'assets/scenes/field_fallen_cart.jpg'
 };
 const V43_PORTRAITS = {
   human: 'assets/portraits/human.jpg',
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.18';
+const V43_APP_VERSION = '0.5.19';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -4476,6 +4485,9 @@ function v43SceneForState() {
     return c.dungeon.type === 'crypt' ? 'dungeon_crypt' : 'dungeon_cave';
   // 0.5.16 — 필드 이동 중 나무상자 이벤트
   if (/나무 ?상자/.test(loc)) return 'field_wooden_chest';
+  // 0.5.19(#2351) — 필드 이동 중 비전투 이벤트 2종
+  if (/떠돌이 행상/.test(loc)) return 'field_wandering_merchant';
+  if (/쓰러진 (?:상인의 )?수레/.test(loc)) return 'field_fallen_cart';
   // 세 수도 주요 사건
   if (node.startsWith('story:')) {
     const key = node.split(':')[1];
