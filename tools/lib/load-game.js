@@ -471,7 +471,8 @@ function loadGame() {
     roll, rollLuckyD9, gainMonsterLoot, startFinaleFight, showInn: null,
     itemGradeForLevel, progressBandForLevel, DROP_GRADE_TABLE, rollDropGrade, rollEquipDropId,
     equippedSetState, setBonusLabel, weaponSkillList, renderCombatMainChoices, openCombatSkills,
-    DROP_GEAR_FAMILIES, DROP_WEAPON_FAMILIES, DROP_ARMOR_FAMILIES
+    DROP_GEAR_FAMILIES, DROP_WEAPON_FAMILIES, DROP_ARMOR_FAMILIES,
+    weaponArtUrl, itemArtUrl, weaponFamilyOf, itemIdOf, armorArtUrl, potionArtUrl, lootArtUrl
   };`;
   vm.runInContext(exportCode, ctx, { filename: 'tools/epilogue.js' });
   return {

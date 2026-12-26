@@ -1,5 +1,37 @@
 # 변경 기록
 
+## 0.5.23 — 모든 아이템(방어구·회복제·전리품·잡화·재료·퀘스트·탐험품) 일러스트 추가 — 583종 100% 자기 그림 (`game.js`, `campaign.js`, `style.css`, `index.html`, `package.json`, `assets/armor/*.jpg`, `assets/potions/*.jpg`, `assets/loot/*.jpg`, `assets/items/*.jpg`, `tools/check-static.js`, `tools/audit-weapons.js`, `tools/audit-item-art.js`)
+
+**사용자 요청**
+- “크라운의 인벤창에 무기 이미지를 넣은것처럼 방어구랑 전리품 잡화등 모든 아이템에 이미지 넣도록해”
+
+**① 새 아이템 일러스트 118장 — 기존 무기 17계열 그림과 같은 화풍·규격**
+- 0.5.20의 무기 17계열(`assets/weapons/*.jpg`, 480×640 JPEG)과 같은 **유화풍 중세 다크 판타지**(어두운 얼룩진 갈색 캔버스 배경 · 따뜻한 측광 · 붓결 · 물체 하나를 가운데에 3:4 세로 구도 · 글자·사람·손 없음)로 새로 그린 864×1152 원본을 **480×640 JPEG(품질 82 · progressive)** 로 정규화해 넣었다. 접촉 시트로 육안 검수했다.
+- **방어구 40장 (`assets/armor/`)**: 5세트 등급 × 5부위 = 25장 — 낡은 모험가(찢긴 가죽·녹슨 철) · 견습 기사(무딘 강철) · 강철의 기사(연마 강철·암적 문장 천) · 은빛 수호자(문양 세공 은판·푸른 광택) · 용맹한 성기사(백강판·황금 장식·태양 문장)의 갑옷 `armor-g1~5` · 투구 `helmet-g1~5` · 장갑 `gloves-g1~5` · 신발 `boots-g1~5` · 방패 `shield-g1~5`. 옛/특수 방어구 15장 — 여행자의 두건 `leatherCap` · 철테 가죽 투구 `ironCoif` · 숲길 추적자의 후드 `rangerHood` · 룬 새김 산악 투구 `runeHelm` · 여행자의 가죽 갑옷 `leatherArmor` · 고리 사슬 갑옷 `ringMail` · 잎그늘 사냥꾼 외투 `rangerCoat` · 돌숨산채 판금 흉갑 `dwarvenPlate` · 가죽 손장갑 `leatherGloves` · 매사냥꾼 손등 장갑 `rangerGloves` · 철편 건틀릿 `ironGauntlets` · 떡갈나무 방패 `oakShield` · 철테 원형 방패 `roundShield` · 산맥 룬 방패 `runeShield` · 기워 신은 장화 `boots`.
+- **회복제 31장 (`assets/potions/`)**: 등급 띠 10종(미약한·순한·맑은·진한·농축된·정제된·영험한·신비한·성스러운·별빛) × 생명/마력 = 20장 `hp-0~9` · `mp-0~9`(점점 화려해지는 병 — 첫 띠는 투박한 마개 병, 마지막 띠는 별빛이 박힌 수정병). 기본·크기별 11장 — `hpPotion`(생명력 회복제) · `hpSmall`~`hpHuge` · `healingDraught`(회복 물약) · `mpPotion`(마력 회복제) · `mpSmall`~`mpHuge`.
+- **전리품 30장 (`assets/loot/`)**: 몬스터 이름 뒤 부위 30종 — `claw`(발톱, 50종) · `heart_piece`(심장 조각, 41종) · `scale`(비늘, 36종) · `bone_dust`(뼛가루, 18종) · `fang`(송곳니) · `sulfur_crystal`(유황 결정) · `bone`(뼈) · `hide`(가죽) · `sinew`(힘줄) · `soul_stone`(영혼석 파편) · `joint_stone`(관절석) · `horn`(뿔) · `shroud_scrap`(수의 조각) · `core`(핵) · `contract_scrap`(계약 문서 조각) · `crest_scrap`(문장 조각) · `leather_scrap`(가죽 조각) · `metal_scrap`(금속 파편) · `rune_shard`(룬 조각) · `rusty_dagger`(녹슨 비수 조각) · `thorn`(가시) · `root`(뿌리) · `earring`(귀걸이) · `old_pouch`(낡은 주머니) · `war_tattoo_cloth`(전투 문신 천) · `crystal`(결정) · `essence`(정수) · `spore`(포자) · `belongings`(소지품) · `molar`(어금니).
+- **잡화·재료·퀘스트·탐험품 17장 (`assets/items/`)**: `hareHide`(뿔토끼 가죽) · `wolfFang`(늑대 송곳니) · `goblinPouch`(검댕 동전 주머니) · `orcShoulder`(금 간 흑철 어깨갑) · `dragonScale`(용비늘 파편) · `bandage`(아마포 붕대) · `wildHerbs`(마른 약초) · `demonShard`(봉인된 별의 파편) · `compass`(낡은 나침반) · `starFragment`(별자리 조각) · `starScribble`(별의 낙서) · `goblinMark`(고블린 표식) · `villageCharm`(마을의 부적) · `starPact`(재비늘 용의 맹세) · `sealedRune`(산의 봉인 룬) · `brokenRune`(깨진 봉인 룬) · `forestShard`(숲의 봉인 조각).
+
+**② 매핑 — `game.js` `itemArtUrl(item, id)` 하나로 583종 전부**
+- 무기 95종은 0.5.20의 `weaponArtUrl` (17계열 `assets/weapons/*.jpg`)을 그대로 쓰고, 나머지 488종은 `itemArtUrl`이 분류별로 고른다.
+- 방어구: 세트 등급(`grade` 1~5)이 있으면 `assets/armor/{부위}-g{등급}.jpg`(25종 · 별의 수호 갑옷 같은 유물 갑옷도 등급으로 잡힌다), 옛/특수 15종은 `assets/armor/{id}.jpg`.
+- 회복제: `hp-potion-00~49` → `assets/potions/hp-{⌊n/5⌋}.jpg` · `mp-potion-00~49` → `mp-{⌊n/5⌋}.jpg`, 기본·크기별 11종은 `assets/potions/{id}.jpg`.
+- 전리품: `group === '전리품'` 또는 `loot-*` 이면 이름 끝의 부위를 `LOOT_ART_PARTS`(긴 이름 우선)에서 찾아 `assets/loot/{부위키}.jpg`.
+- 그 밖의 잡화·재료·퀘스트·탐험품 17종은 `assets/items/{id}.jpg`. 목록에 없는 미지의 아이템은 빈 문자열을 돌려 기존 문양 표시로 남는다.
+- 모든 그림 주소에 `?v=${V43_APP_VERSION}` 캐시 버스팅을 붙인다.
+
+**③ 화면 반영 — 인벤토리·장비·상점·세공·조제**
+- **인벤토리 카드(`renderInventory`)**: 무기만 그리던 `.inventory-weapon-art`를 모든 아이템의 `.inventory-item-art`(42×54, 모바일 36×46)로 확장 — 방어구 40종 · 회복제 111종 · 전리품 320종 · 잡화/재료/퀘스트 17종까지 583종 모두 자기 그림이 붙고, 카테고리 문양(`::before`)은 숨긴다.
+- **장비 슬롯(`renderEquipment`)**: 무기 슬롯만이 아니라 투구·장갑·갑옷·신발·방패 6슬롯 모두 착용 아이템 그림을 그린다(비어 있으면 기존 SVG 아이콘).
+- **상점(`shopArtOpts`)**: 구매·판매 줄 모두 무기 외 방어구·회복제·전리품·잡화에도 그림을 붙인다. 대장간 세공(`showForge`)과 약제사 조제(`showBrew`) 줄에도 대상 아이템 그림을 붙인다.
+- **불러오기 실패 안전장치**: 그림에 `error`가 나면 인벤토리는 카테고리 문양으로, 장비 슬롯은 SVG 아이콘으로 되돌아가 깨진 이미지가 보이지 않는다.
+- CSS: `.inventory-item-art`를 0.5.20 그림 상자 규격(테두리·3:4·object-fit cover)에 추가(옛 `.inventory-weapon-art` 선택자도 유지).
+
+**④ 검증 · 버전**
+- `tools/audit-item-art.js` 신규: 실제 `DATA.items` 583종을 돌며 ① 583/583 모두 `itemArtUrl`이 비어 있지 않은지 ② 분류별 장수(무기 95→`assets/weapons` 17 · 방어구 40 · 회복제 111 · 전리품 320 · 잡화 등 17) ③ 그림 파일이 실제로 있는지(0장 누락) ④ 인벤토리·장비·상점 줄 마크업에 자기 그림 URL이 붙는지 확인한다.
+- `tools/audit-weapons.js` [6]: 인벤토리 카드 클래스명(`inventory-item-art`) 갱신 · 상점 판매/구매 줄의 무기 외 회복제·재료 줄에도 그림이 붙는지로 단언 수정. `tools/check-static.js`: 버전 0.5.23 · 캐시 단언 갱신 · 26) 0.5.23 절 추가.
+- 버전·캐시: `V43_APP_VERSION = '0.5.23'`, `package.json` 0.5.23, `index.html` `style.css?v=59` · `game.js?v=65` · `campaign.js?v=42` (`audio.js?v=3` · `world-content.js?v=28` · `story-events.js?v=12` 유지).
+
 ## 0.5.22 — 공격 효과음 전면 재설계(곡괭이 소리 제거 → 날렵한 베기) · 구버전 세이브 유물 무기 스킬 자동 복구 (`audio.js`, `game.js`, `index.html`, `package.json`, `tools/check-static.js`, `tools/audit-weapons.js`, `tools/smoke-scenario.js`)
 
 **사용자 요청**

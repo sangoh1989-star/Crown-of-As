@@ -14941,16 +14941,19 @@ body.is-playing {
 }
 
 /* ==========================================================================
-   0.5.20 — 무기 종류별 일러스트(17계열)
-   - 인벤토리 카드(.inventory-weapon-art) · 장비 무기 슬롯(.gear-icon-art) · 상점 줄(.sc-art) ·
+   0.5.20 — 무기 종류별 일러스트(17계열) → 0.5.23 모든 아이템 일러스트로 확장
+   - 인벤토리 카드(.inventory-item-art · 옛 이름 .inventory-weapon-art) · 장비 슬롯(.gear-icon-art) · 상점 줄(.sc-art) ·
      전투 무기 칩(.stage-weapon-chip)
    - 0.5.21 — 영웅 이상 붉은 전기 아크 표시를 제거.
+   - 0.5.23 — 방어구·회복제·전리품·잡화·재료·퀘스트·탐험품까지 모두 같은 상자 규격(3:4 · 480×640)을 쓴다.
    ========================================================================== */
 .inventory-weapon-art,
+.inventory-item-art,
 .gear-icon-art,
 .sc-art,
 .stage-weapon-chip { position: relative; flex: none; display: block; line-height: 0; }
 .inventory-weapon-art img,
+.inventory-item-art img,
 .gear-icon-art img,
 .sc-art img,
 .stage-weapon-chip img {
@@ -14964,13 +14967,15 @@ body.is-playing {
   background: #15110c;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 }
-.inventory-weapon-art { width: 42px; height: 54px; }
+.inventory-weapon-art,
+.inventory-item-art { width: 42px; height: 54px; }
 .overlay .bag-pane .inventory-item[data-has-art]::before { content: none; display: none; }
 .gear-icon-art { overflow: visible; }
 .sc-art { width: 27px; height: 36px; align-self: center; }
 .stage-weapon-chip { width: 21px; height: 28px; display: inline-block; vertical-align: middle; margin-right: 5px; }
 @media (max-width: 899px) {
-  .inventory-weapon-art { width: 36px; height: 46px; }
+  .inventory-weapon-art,
+  .inventory-item-art { width: 36px; height: 46px; }
   .sc-art { width: 24px; height: 32px; }
   .stage-weapon-chip { width: 18px; height: 24px; margin-right: 4px; }
 }

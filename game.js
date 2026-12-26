@@ -1285,10 +1285,19 @@ function renderInventory() {
       subgroup = category + (item.group && item.group !== category ? ' · ' + item.group : '');
     /* 0.5.8 — 아이템 카테고리 아이콘(색상 포인트)은 이 data 속성으로 고른다. */
     row.dataset.category = category;
-    /* 0.5.20 — 무기 종류별 일러스트(인벤토리 카드). 0.5.21 — 영웅 이상 붉은 전기 아크 제거. */
-    if (item.slot === 'weapon') {
-      const thumb = el('div', 'inventory-weapon-art');
-      thumb.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+    /* 0.5.23 — 모든 아이템(무기·방어구·회복제·전리품·잡화)에 자기 일러스트(인벤토리 카드).
+     * 0.5.20의 무기 카드(.inventory-weapon-art)를 .inventory-item-art로 넓혔다. */
+    const artUrl = itemArtUrl(item, stack.id);
+    if (artUrl) {
+      const thumb = el('div', 'inventory-item-art');
+      thumb.innerHTML = `<img src="${artUrl}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+      const img = thumb.firstElementChild;
+      /* 그림을 불러오지 못하면 깨진 아이콘 대신 카테고리 문양(::before)으로 돌아간다. */
+      if (img && img.addEventListener)
+        img.addEventListener('error', () => {
+          thumb.remove();
+          delete row.dataset.hasArt;
+        });
       row.dataset.hasArt = '1';
       row.append(thumb);
     }
@@ -1351,10 +1360,19 @@ function renderEquipment() {
       const item = equippedItem(key),
         name = item?.name || '비어 있음',
         effects = [];
-      /* 0.5.20 — 무기 슬롯은 무기 종류별 일러스트를 그린다. (0.5.21 — 붉은 전기 아크 제거) */
-      if (key === 'weapon' && item) {
-        icon.className = 'gear-icon gear-icon-art';
-        icon.innerHTML = `<img src="${weaponArtUrl(item)}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+      /* 0.5.23 — 여섯 장비 슬롯 모두 아이템 일러스트를 그린다(무기는 종류별, 방어구는 세트 등급·부위별). */
+      if (item) {
+        const gearArt = itemArtUrl(item, itemIdOf(game?.equipment?.[key], item));
+        if (gearArt) {
+          icon.className = 'gear-icon gear-icon-art';
+          icon.innerHTML = `<img src="${gearArt}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+          const gearImg = icon.firstElementChild;
+          if (gearImg && gearImg.addEventListener)
+            gearImg.addEventListener('error', () => {
+              icon.className = 'gear-icon';
+              icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
+            });
+        }
       }
       if (item) {
         if (item.gradeLabel) effects.push(`${item.gradeLabel} 등급`);
@@ -2359,6 +2377,102 @@ const WEAPON_ART_BY_FAMILY = {
 function weaponArtUrl(item) {
   const family = weaponFamilyOf(item);
   return `${WEAPON_ART_DIR}${WEAPON_ART_BY_FAMILY[family] || 'longsword.jpg'}?v=${V43_APP_VERSION}`;
+}
+/* 0.5.23 — 모든 아이템 일러스트 매핑: 무기 17계열(0.5.20)에 이어 방어구·회복제·전리품·잡화·재료·퀘스트·탐험품까지
+ * 583종 전부가 자기 그림을 갖는다(방어구 40장 · 회복제 31장 · 전리품 30장 · 잡화/재료/퀘스트 17장 신규, 모두 480×640).
+ *  - 방어구 40종: 세트 등급(1~5)이 있으면 assets/armor/{부위}-g{등급}.jpg(5세트×5부위=25장),
+ *    옛/특수 방어구 15종은 assets/armor/{id}.jpg.
+ *  - 회복제 111종: 등급 띠 5개 단위(hp-potion-00~49 → hp-0~9 · mp-potion-00~49 → mp-0~9, 20장),
+ *    기본·크기별 회복제(hpPotion·hpSmall~hpHuge·healingDraught·mpPotion~mpHuge, 11장)는 assets/potions/{id}.jpg.
+ *  - 전리품 320종: 이름 끝의 부위(발톱·심장 조각·비늘 등 30종) → assets/loot/{부위키}.jpg.
+ *  - 잡화·재료·퀘스트·탐험품 17종: assets/items/{id}.jpg. */
+const ARMOR_ART_DIR = 'assets/armor/';
+const POTION_ART_DIR = 'assets/potions/';
+const LOOT_ART_DIR = 'assets/loot/';
+const ITEM_ART_DIR = 'assets/items/';
+const ARMOR_ART_SLOTS = ['helmet', 'armor', 'gloves', 'boots', 'shield'];
+const ARMOR_ART_IDS = new Set([
+  'leatherCap', 'ironCoif', 'rangerHood', 'runeHelm',
+  'leatherArmor', 'ringMail', 'rangerCoat', 'dwarvenPlate',
+  'leatherGloves', 'rangerGloves', 'ironGauntlets',
+  'oakShield', 'roundShield', 'runeShield', 'boots'
+]);
+const POTION_ART_IDS = new Set([
+  'hpPotion', 'hpSmall', 'hpMedium', 'hpLarge', 'hpHuge', 'healingDraught',
+  'mpPotion', 'mpSmall', 'mpMedium', 'mpLarge', 'mpHuge'
+]);
+const ITEM_ART_IDS = new Set([
+  'hareHide', 'wolfFang', 'goblinPouch', 'orcShoulder', 'dragonScale', 'bandage', 'wildHerbs',
+  'demonShard', 'compass', 'starFragment', 'starScribble', 'goblinMark', 'villageCharm', 'starPact',
+  'sealedRune', 'brokenRune', 'forestShard'
+]);
+/* 전리품 이름 끝의 부위 → 그림 파일 키. 긴 부위 이름부터 검사한다(예: '녹슨 비수 조각'이 '조각'보다 먼저). */
+const LOOT_ART_PARTS = [
+  ['계약 문서 조각', 'contract_scrap'],
+  ['녹슨 비수 조각', 'rusty_dagger'],
+  ['전투 문신 천', 'war_tattoo_cloth'],
+  ['영혼석 파편', 'soul_stone'],
+  ['전리품 주머니', 'loot_pouch'],
+  ['심장 조각', 'heart_piece'],
+  ['유황 결정', 'sulfur_crystal'],
+  ['수의 조각', 'shroud_scrap'],
+  ['금속 파편', 'metal_scrap'],
+  ['가죽 조각', 'leather_scrap'],
+  ['문장 조각', 'crest_scrap'],
+  ['관절석', 'joint_stone'],
+  ['낡은 주머니', 'old_pouch'],
+  ['뼛가루', 'bone_dust'],
+  ['송곳니', 'fang'],
+  ['어금니', 'molar'],
+  ['귀걸이', 'earring'],
+  ['소지품', 'belongings'],
+  ['가죽', 'hide'],
+  ['발톱', 'claw'],
+  ['힘줄', 'sinew'],
+  ['비늘', 'scale'],
+  ['결정', 'crystal'],
+  ['정수', 'essence'],
+  ['뿌리', 'root'],
+  ['포자', 'spore'],
+  ['가시', 'thorn'],
+  ['핵', 'core'],
+  ['뼈', 'bone'],
+  ['뿔', 'horn'],
+  ['룬 조각', 'rune_shard']
+];
+const WEAPON_ART_GROUPS = ['무기', '검', '도', '창', '도끼', '대검', '활', '단검', '지팡이', '완드', '롱소드', '숏소드', '메이스', '배틀메이스', '사이드', '쌍검', '워해머', '폴엑스', '장궁', '석궁'];
+function armorArtUrl(item, id) {
+  const key =
+    item && ARMOR_ART_IDS.has(id)
+      ? id
+      : `${ARMOR_ART_SLOTS.includes(item?.slot) ? item.slot : 'armor'}-g${Math.min(5, Math.max(1, Number(item?.grade) || 1))}`;
+  return `${ARMOR_ART_DIR}${key}.jpg?v=${V43_APP_VERSION}`;
+}
+function potionArtUrl(item, id) {
+  const m = /^(hp|mp)-potion-(\d+)$/.exec(String(id || ''));
+  if (m) return `${POTION_ART_DIR}${m[1]}-${Math.min(9, Math.floor(Number(m[2]) / 5))}.jpg?v=${V43_APP_VERSION}`;
+  const key = POTION_ART_IDS.has(id) ? id : item?.heal?.hp ? 'hpPotion' : 'mpPotion';
+  return `${POTION_ART_DIR}${key}.jpg?v=${V43_APP_VERSION}`;
+}
+function lootArtUrl(item) {
+  const name = String(item?.name || '');
+  const hit = LOOT_ART_PARTS.find(([part]) => name === part || name.endsWith(' ' + part));
+  return `${LOOT_ART_DIR}${hit ? hit[1] : 'fang'}.jpg?v=${V43_APP_VERSION}`;
+}
+function itemIdOf(ref, item) {
+  if (item?.id) return item.id;
+  if (typeof ref === 'string' && ref) return DATA.items[ref] ? ref : ITEM_BY_NAME[ref]?.id || '';
+  return '';
+}
+function itemArtUrl(item, id) {
+  if (!item) return '';
+  const key = itemIdOf(id || item.id, item);
+  if (item.slot === 'weapon' || WEAPON_ART_GROUPS.includes(item.group)) return weaponArtUrl(item);
+  if (ARMOR_ART_SLOTS.includes(item.slot)) return armorArtUrl(item, key);
+  if (item.heal) return potionArtUrl(item, key);
+  if (item.group === '전리품' || /^loot-/.test(key)) return lootArtUrl(item);
+  if (ITEM_ART_IDS.has(key)) return `${ITEM_ART_DIR}${key}.jpg?v=${V43_APP_VERSION}`;
+  return '';
 }
 /* 0.5.21 — 영웅 이상 무기의 붉은 전기 아크 표시를 제거했다. */
 const COMBAT_HIT_IMAGES = {
@@ -4522,7 +4636,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.22';
+const V43_APP_VERSION = '0.5.23';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
