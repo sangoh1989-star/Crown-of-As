@@ -1,5 +1,29 @@
 # 변경 기록
 
+## 0.5.27 — 영웅·전설 무기를 감싸는 어두운 핏빛 자연 분기 번개 (`lightning.js`, `game.js`, `campaign.js`, `style.css`, `index.html`, `package.json`, `CHANGELOG.md`, `README.md`, `설계서.md`, `tools/check-static.js`, `tools/smoke-scenario.js`, `tools/lib/load-game.js`)
+
+**사용자 승인**
+- 0.5.25 프리뷰 2차(`35ee9ec` — 어둡고 절제된 핏빛 자연 분기 번개)를 사용자가 "반영해"로 승인해, 0.5.26(`c6ccc69`) 위에 병합했다.
+
+**기능 (`lightning.js` `CrownLightning`)**
+- **등급 게이트:** 무기 등급 4(영웅)·5(전설)일 때만 캔버스 번개가 생긴다. 1~3등급(일반·고급·희귀) 무기와 방어구·회복제 등 기타 아이템에는 캔버스 자체가 0개다.
+- **표시 위치:** 전투 주인공 일러스트의 무기 실루엣(`.hero-lightning`, 스파인 14계열)과 무기 아이콘(`.weapon-lightning`, 17계열) — 인벤토리 카드 · 장비 슬롯 · 상점 구매·판매 줄 · 세공·조제 줄 · 전투 무기 칩.
+- **자연 분기 번개(2차):** 균일한 나선 코일(1차)을 버리고 중점 변위(`fractalize`)로 무기 중심선을 좌우로 휘감으며 잘게 접히는 줄기 + 1→2→3세대 비대칭 가지를 그린다. 굵기는 뿌리에서 머리카락 끝까지 가늘어진다. 창·활·장궁은 끊기지 않는 연속 줄기.
+- **어두운 핏빛 톤:** 1차의 밝은 네온 진홍·흰빛 분홍 코어를 제거하고 어두운 크림슨 + 절제된 잔불(ember) 코어로 밝기·채도·번짐을 절반 안팎으로 낮췄다. 흰빛·분홍 네온 스파이크 없음.
+- **주기 재시드:** ≈0.62~0.95초(아이콘 0.85~1.25초)마다 새 시드로 모양을 다시 뽑아 궤적이 얼어붙지 않는다.
+- **성능·접근성:** `prefers-reduced-motion: reduce`면 정지 프레임 1장만 그린다 · `resize` 재계산 · `ResizeObserver` · 매 프레임 `clearRect`. Node 점검 환경에서는 조용한 no-op.
+- **무대 갱신:** `combatStageSignature`에 무기 등급을 포함해 무기 교체 시 전투 무대가 다시 그려진다.
+- **0.5.26 유지:** 전투 헤드 배치 수정(`--enemy-hp-w` 되먹임 제거 · 높이 ≤900px 헤드 전체 폭 한 줄) · 방어구 1~5등급 개편(영웅 재생 +14/턴 · 전설 흡혈 14%) · 종족 고유 기질 3종(전투의 재치 · 은잎의 몸놀림 · 돌숨의 뚝심) 모두 그대로.
+
+**검증**
+- `node tools/run-all.js` 6단계 전체 통과 (정적 점검 30) 0.5.27 절 · 데이터 332 · 무기 32 · 아이템 일러스트 17 · 스모크 [0.5.27] 3종 포함 전체 통과 · 밸런스 통과).
+- 라이브 GitHub Pages 0.5.27 Playwright 실측 — 아래 결과 참고.
+
+**버전·캐시**
+- `V43_APP_VERSION = '0.5.27'`, `package.json` 0.5.27, `index.html` `style.css?v=63` · `game.js?v=69` · `campaign.js?v=46` · `lightning.js?v=2` (`world-content.js?v=31` · `audio.js?v=3` · `story-events.js?v=12` 유지).
+
+---
+
 ## 0.5.26 — 방어구 1~5등급 개편(영웅 재생 +14 · 전설 흡혈 14%) · 종족 고유 기질 3종 · 전투 화면 배치 깨짐 긴급 수정 (`world-content.js`, `campaign.js`, `game.js`, `style.css`, `index.html`, `package.json`, `CHANGELOG.md`, `README.md`, `설계서.md`, `tools/audit-data.js`, `tools/audit-weapons.js`, `tools/smoke-scenario.js`, `tools/check-static.js`, `tools/simulate-combat.js`)
 
 **사용자 지적**

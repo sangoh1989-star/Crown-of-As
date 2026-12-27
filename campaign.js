@@ -344,11 +344,16 @@
   function button(label, sub, fn, opts = {}) {
     const b = el('button', 'story-choice-line' + (opts.disabled ? ' is-disabled' : ''));
     b.type = 'button';
-    /* 0.5.20 — 무기 진열/판매 줄에는 무기 종류별 일러스트를 붙인다. (0.5.21 — 붉은 전기 아크 제거) */
+    /* 0.5.20 — 무기 진열/판매 줄에는 무기 종류별 일러스트를 붙인다. (0.5.21 — 붉은 전기 아크 제거)
+     * 0.5.27 — 영웅 이상 무기(opts.lightningGrade 4·5)에는 무기를 감싸는 번개 캔버스를 얹는다. */
+    const lit = opts.lightningGrade >= 4 && opts.lightningFamily
+      ? lightningCanvasHtml('weapon', opts.lightningFamily, opts.lightningGrade)
+      : '';
     const art = opts.art
-      ? `<span class="sc-art"><img src="${opts.art}" alt="" aria-hidden="true" draggable="false" decoding="async" /></span>`
+      ? `<span class="sc-art"><img src="${opts.art}" alt="" aria-hidden="true" draggable="false" decoding="async" />${lit}</span>`
       : '';
     b.innerHTML = `<span class="sc-num">✧</span>${art}<span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>`;
+    if (lit) crownLightningAttach(b);
     if (opts.disabled) {
       b.disabled = true;
       b.setAttribute('aria-disabled', 'true');
@@ -1132,7 +1137,7 @@
             `${result.name}(으)로 세공했습니다. ${status.map(n => `${n.name} ${n.count}개`).join(', ')}와 은화 ${recipe.fee}닢을 썼습니다.`
           );
         },
-        { disabled: !ready, art: itemArtUrl(o.item, o.stack.id) }
+        { disabled: !ready, art: itemArtUrl(o.item, o.stack.id), ...lightningOpts(o.item) }
       );
     }
     button('무기점으로 돌아간다', '진열대를 다시 본다', () => showShop(town, '무기점'));
@@ -1207,7 +1212,7 @@
             `${item.name} 1개를 조제했습니다. ${status.map(n => `${n.name} ${n.count}개`).join(', ')}와 은화 ${recipe.fee}닢을 썼습니다.`
           );
         },
-        { disabled: !ready, art: itemArtUrl(item, resultId) }
+        { disabled: !ready, art: itemArtUrl(item, resultId), ...lightningOpts(item) }
       );
     }
     button('진열대로 돌아간다', '회복제와 재료를 다시 본다', () => showShop(town, '잡화점'));
@@ -1216,10 +1221,15 @@
   /* 0.5.20 — 상점 판매 목록 한 페이지 크기(2열 × 5행 = 10종). 페이지 바 한 줄이 더 늘어도 1280×720에서
    * 선택지 영역이 내부 스크롤·하단 독 겹침 없이 들어오도록 예전 12줄(6행) 대신 5행으로 잡았다. */
   const SHOP_SELL_PAGE_SIZE = 10;
+  function lightningOpts(item) {
+    /* 0.5.27 — 영웅(4)·전설(5) 이상 무기 줄에만 번개 캔버스를 단다(그 외 0). */
+    const grade = typeof weaponLightningGrade === 'function' ? weaponLightningGrade(item) : 0;
+    return grade ? { lightningGrade: grade, lightningFamily: weaponFamilyOf(item) } : {};
+  }
   function shopArtOpts(item, id) {
     /* 0.5.23 — 상점 구매·판매 줄에도 모든 아이템(무기·방어구·회복제·전리품·잡화) 일러스트를 붙인다. */
     const art = itemArtUrl(item, id);
-    return art ? { art } : {};
+    return art ? { art, ...lightningOpts(item) } : {};
   }
   function showShop(town, shop, mode = 'buy', note = '', page = 1) {
     game.location = `${town.name} · ${shop}`;

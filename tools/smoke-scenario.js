@@ -740,7 +740,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.26/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.26/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.27/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.27/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1066,7 +1066,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && labels[0].includes('28% 할인'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.26/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.27/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1141,7 +1141,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('전투 없음'), '수레 선택지에 비전투 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.26/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.27/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2187,6 +2187,75 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     assert(r5.defense === 210 && r5.regenHp === 7 && r5.setId === 'set-5' && r5.lifesteal === 4, `전설 유물 갑옷 흡혈 백필/보존 실패(def ${r5.defense}/regen ${r5.regenHp}/lifesteal ${r5.lifesteal})`);
     assert(copy4.defense === 77 && copy4.regenHp === 4 && copy4.setId === 'set-4' && copy4.setPiece === 'armor', `이전 방어구 복사본 새 필드 보존 실패(${copy4.defense}/${copy4.regenHp}/${copy4.setId})`);
     assert(G26.DATA.items['boss-relic-smoke26-g5'] === r5 && G26.DATA.items['armor-g4'].regenHp === 4 && G26.DATA.items['armor-g5'].lifesteal === 4, '백필 유물 등록/DATA 최신 수치 아님');
+  });
+}
+
+console.log('\n[0.5.27] 영웅(4)·전설(5) 이상 무기를 감싸는 붉은 번개(lightning.js)');
+{
+  const h25l = loadGame();
+  seedRandom(h25l, SEED + 250);
+  const G25l = h25l.exports,
+    D25l = G25l.DATA,
+    doc25l = h25l.document,
+    CL25l = h25l.window.CrownLightning;
+  test('0.5.27 스파인: 무기 17계열 · 주인공 14계열 전부 경로 보유', () => {
+    const fams = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow', 'staff', 'wand'];
+    assert(CL25l && CL25l.families.weapon.length === 17 && CL25l.families.hero.length === 14, '스파인 계열 수 오류');
+    assert(fams.every(f => CL25l.hasPaths('weapon', f) && CL25l.hasPaths('hero', f)), '경로가 없는 계열이 있음');
+    assert(CL25l.heroFamilyOf('shortsword') === 'sword' && CL25l.heroFamilyOf('battlemace') === 'mace' && CL25l.heroFamilyOf('longbow') === 'bow', '주인공 일러스트 공유 계열 매핑 오류');
+  });
+  test('0.5.27 등급 게이트: 영웅(4)·전설(5)만 번개 · 1~3등급·방어구·회복제는 0', () => {
+    const r = h25l.run(`({
+      g1: weaponLightningGrade(DATA.items['longsword-g1']), g2: weaponLightningGrade(DATA.items['longsword-g2']),
+      g3: weaponLightningGrade(DATA.items['longsword-g3']), g4: weaponLightningGrade(DATA.items['longsword-g4']),
+      g5: weaponLightningGrade(DATA.items['longsword-g5']), scythe: weaponLightningGrade(DATA.items['scythe-g5']),
+      armor: weaponLightningGrade(DATA.items['armor-g5']), potion: weaponLightningGrade(DATA.items['hpPotion']),
+      h0: lightningCanvasHtml('hero', 'longsword', 0), h3: lightningCanvasHtml('hero', 'longsword', 3),
+      h4: lightningCanvasHtml('hero', 'longsword', 4), w5: lightningCanvasHtml('weapon', 'scythe', 5)
+    })`);
+    assert(r.g1 === 0 && r.g2 === 0 && r.g3 === 0 && r.g4 === 4 && r.g5 === 5 && r.scythe === 5 && r.armor === 0 && r.potion === 0, '등급 게이트 오류');
+    assert(r.h0 === '' && r.h3 === '' && r.h4.includes('class="hero-lightning"') && r.h4.includes('data-grade="4"') && r.w5.includes('class="weapon-lightning"') && r.w5.includes('data-family="scythe"'), '번개 캔버스 마크업 오류');
+  });
+  test('0.5.27 전투 무대·무기 칩·인벤토리·장비 슬롯: 영웅 이상 무기에만 번개 캔버스', () => {
+    const g = G25l.referenceGame(30);
+    g.inventory = [];
+    g.equipment = { weapon: null, armor: null, helmet: null, shield: null, gloves: null, boots: null };
+    g.name = '시험'; g.location = '마을'; g.calendar = { year: 843, month: 6 }; g.gold = 100; g.inventoryFilter = '전체';
+    G25l.setGame(g);
+    const dummy = Object.keys(D25l.monsters).find(k => (D25l.monsters[k].level || 1) <= 2 && !G25l.monsterIsBossOf(D25l.monsters[k]));
+    const checkEquip = (id, expect) => {
+      g.inventory = [];
+      G25l.addItem(id);
+      G25l.equipItem(id);
+      const stageHtml = h25l.run(`buildCombatStage([DATA.monsters['${dummy}']]).html`);
+      const hero = stageHtml.includes('class="hero-lightning"');
+      const chip = stageHtml.includes('data-lightning="weapon"');
+      assert(hero === expect && chip === expect, id + ': 전투 무대/무기 칩 번개 캔버스 기대 불일치');
+      const prof = h25l.run('heroStageProfile().lightningGrade');
+      assert(prof === (expect ? Number(id.split('-g')[1]) : 0), id + ': heroStageProfile lightningGrade 오류');
+    };
+    checkEquip('scythe-g5', true);
+    checkEquip('greatsword-g4', true);
+    checkEquip('longsword-g3', false);
+    checkEquip('shortsword-g1', false);
+    g.inventory = [];
+    g.equipment = { weapon: null, armor: null, helmet: null, shield: null, gloves: null, boots: null };
+    G25l.addItem('scythe-g5');
+    G25l.addItem('greatsword-g4');
+    G25l.addItem('longsword-g3');
+    G25l.equipItem('scythe-g5');
+    G25l.renderInventory();
+    G25l.renderEquipment();
+    /* DOM 대역의 innerHTML은 append한 자식 요소를 직렬화하지 않으므로 각 카드의 그림 상자(_html)를 직접 본다. */
+    const dom = h25l.run(`(() => {
+      const rows = [...document.querySelector('#inventory').children].map(r => r.children[0] ? r.children[0]._html : '');
+      const slots = [...document.querySelector('#gear-slots').children].map(c => c.children[0] ? c.children[0]._html : '');
+      return { rows, slots };
+    })()`);
+    const litRows = dom.rows.filter(t => t.includes('class="weapon-lightning"'));
+    assert(litRows.length === 1 && litRows[0].includes('data-family="greatsword"') && litRows[0].includes('data-grade="4"'), '인벤토리 카드 번개 캔버스(영웅만) 오류');
+    const litSlots = dom.slots.filter(t => t.includes('class="weapon-lightning"'));
+    assert(litSlots.length === 1 && litSlots[0].includes('data-family="scythe"') && litSlots[0].includes('data-grade="5"'), '장비 슬롯 번개 캔버스 오류');
   });
 }
 

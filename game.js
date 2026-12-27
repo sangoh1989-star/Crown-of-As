@@ -1370,7 +1370,7 @@ function renderInventory() {
     const artUrl = itemArtUrl(item, stack.id);
     if (artUrl) {
       const thumb = el('div', 'inventory-item-art');
-      thumb.innerHTML = `<img src="${artUrl}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+      thumb.innerHTML = `<img src="${artUrl}" alt="" aria-hidden="true" draggable="false" decoding="async" />${lightningCanvasHtml('weapon', weaponFamilyOf(item), weaponLightningGrade(item))}`;
       const img = thumb.firstElementChild;
       /* 그림을 불러오지 못하면 깨진 아이콘 대신 카테고리 문양(::before)으로 돌아간다. */
       if (img && img.addEventListener)
@@ -1413,6 +1413,7 @@ function renderInventory() {
     row.append(detail, actions);
     list.append(row);
   }
+  crownLightningAttach(list);
 }
 function renderEquipment() {
   const icons = {
@@ -1447,7 +1448,7 @@ function renderEquipment() {
         const gearArt = itemArtUrl(item, itemIdOf(game?.equipment?.[key], item));
         if (gearArt) {
           icon.className = 'gear-icon gear-icon-art';
-          icon.innerHTML = `<img src="${gearArt}" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+          icon.innerHTML = `<img src="${gearArt}" alt="" aria-hidden="true" draggable="false" decoding="async" />${lightningCanvasHtml('weapon', weaponFamilyOf(item), key === 'weapon' ? weaponLightningGrade(item) : 0)}`;
           const gearImg = icon.firstElementChild;
           if (gearImg && gearImg.addEventListener)
             gearImg.addEventListener('error', () => {
@@ -1493,6 +1494,7 @@ function renderEquipment() {
       return card;
     })
   );
+  crownLightningAttach(host);
   const bonusHost = $('#gear-set-bonus');
   if (bonusHost) {
     bonusHost.replaceChildren();
@@ -2479,6 +2481,29 @@ function weaponArtUrl(item) {
   const family = weaponFamilyOf(item);
   return `${WEAPON_ART_DIR}${WEAPON_ART_BY_FAMILY[family] || 'longsword.jpg'}?v=${V43_APP_VERSION}`;
 }
+/* ===== 0.5.27 — 영웅(4등급)·전설(5등급) 이상 무기를 감싸는 붉은 번개(lightning.js) =====
+ * 무기 등급이 4·5인 무기만 대상이다(1~3등급 무기·방어구·기타 아이템은 캔버스 자체를 만들지 않는다).
+ * 실제 자연 분기형 번개 그리기·애니메이션은 lightning.js의 CrownLightning이 맡고, 여기서는 무기별
+ * 스파인에 맞는 data 속성(종류·등급)을 단 캔버스 조각만 돌려준다. */
+const WEAPON_GRADE_LABEL_NUM = { 일반: 1, 고급: 2, 희귀: 3, 영웅: 4, 전설: 5 };
+function weaponLightningGrade(item) {
+  if (!item) return 0;
+  const isWeapon = item.slot === 'weapon' || WEAPON_ART_GROUPS.includes(item.group);
+  if (!isWeapon) return 0;
+  let g = Number(item.grade) || 0;
+  if (!g && item.gradeLabel) g = WEAPON_GRADE_LABEL_NUM[item.gradeLabel] || 0;
+  return g >= 4 ? Math.min(5, Math.round(g)) : 0;
+}
+function lightningCanvasHtml(kind, family, grade) {
+  if (!(grade >= 4)) return '';
+  const cls = kind === 'hero' ? 'hero-lightning' : 'weapon-lightning';
+  return `<canvas class="${cls}" data-lightning="${kind}" data-family="${combatEsc(family)}" data-grade="${grade}" aria-hidden="true"></canvas>`;
+}
+function crownLightningAttach(root) {
+  try {
+    if (window.CrownLightning && typeof window.CrownLightning.attach === 'function') window.CrownLightning.attach(root);
+  } catch (error) {}
+}
 /* 0.5.23 — 모든 아이템 일러스트 매핑: 무기 17계열(0.5.20)에 이어 방어구·회복제·전리품·잡화·재료·퀘스트·탐험품까지
  * 583종 전부가 자기 그림을 갖는다(방어구 40장 · 회복제 31장 · 전리품 30장 · 잡화/재료/퀘스트 17장 신규, 모두 480×640).
  *  - 방어구 40종: 세트 등급(1~5)이 있으면 assets/armor/{부위}-g{등급}.jpg(5세트×5부위=25장),
@@ -2601,6 +2626,8 @@ function heroStageProfile() {
     weaponArtKey: weaponArtFile.replace('.jpg', ''),
     /* 0.5.20 — 무기 종류별 아이템 일러스트 (0.5.21 — 붉은 전기 이펙트 제거) */
     weaponIcon: hasWeapon ? weaponArtUrl(weapon) : '',
+    /* 0.5.27 — 영웅(4)·전설(5) 이상 무기일 때만 주인공 일러스트·무기 칩에 번개를 두른다. */
+    lightningGrade: hasWeapon ? weaponLightningGrade(weapon) : 0,
     shield: !!shield,
     heavyArmor: armor?.armorClass === '중갑',
     heavyHelmet: helmet?.armorClass === '중갑'
@@ -2662,7 +2689,7 @@ function combatBackdropKey() {
 }
 function combatStageSignature(enemies) {
   const hero = heroStageProfile(),
-    parts = [combatBackdropKey(), hero.race, hero.family, hero.weaponArt, hero.shield ? 1 : 0];
+    parts = [combatBackdropKey(), hero.race, hero.family, hero.weaponArt, hero.shield ? 1 : 0, hero.lightningGrade];
   for (const enemy of enemies) {
     const prof = enemyStageProfile(enemy);
     parts.push(
@@ -2697,13 +2724,15 @@ function buildCombatStage(enemies) {
     heroTag = `${heroName} · ${hero.raceName} · ${hero.weaponLabel}${hero.shield ? ' · 방패' : ''}`,
     /* 0.5.20 — 전투 무기 슬롯: 착용 무기의 종류별 일러스트. */
     heroChip = hero.weaponIcon
-      ? `<span class="stage-weapon-chip"><img class="stage-weapon-art" src="${hero.weaponIcon}" alt="" aria-hidden="true" draggable="false" decoding="async" /></span>`
+      ? `<span class="stage-weapon-chip"><img class="stage-weapon-art" src="${hero.weaponIcon}" alt="" aria-hidden="true" draggable="false" decoding="async" />${lightningCanvasHtml('weapon', hero.family, hero.lightningGrade)}</span>`
       : '',
+    /* 0.5.27 — 영웅 이상 무기: 주인공 일러스트의 무기 실루엣을 감싸는 번개 캔버스(무기 영역에 정확히 겹침). */
+    heroLightning = lightningCanvasHtml('hero', hero.family, hero.lightningGrade),
     enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
     gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
     alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category})${isPack ? '와' : ' 적과'} 겨루는 장면. 배경: ${backdropLabel}.`,
     src = combatArtUrl(art.file),
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" /><div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${heroChip}${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
+    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" />${heroLightning}<div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${heroChip}${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -2860,6 +2889,7 @@ function syncCombatStage(force = false) {
   const heroImg = stage.querySelector('.combat-hero-art');
   if (heroImg) heroImg.addEventListener('load', updateCombatStageArtBox);
   updateCombatStageArtBox();
+  crownLightningAttach(stage);
 }
 /* ===== 0.5.20 — 전투 사운드(audio.js) 연결 =====
  * audio.js가 없거나(옛 캐시 문서) Web Audio를 못 쓰는 환경에서도 조용히 넘어간다.
@@ -5043,7 +5073,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.26';
+const V43_APP_VERSION = '0.5.27';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

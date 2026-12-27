@@ -3437,16 +3437,20 @@ body[data-act='finale'] .story-column {
 /* CSS 규칙 순서가 곧 우선순위: 뒤에 오는 상태(적 피격 → 플레이어 피격 → 처치)가 앞선 모션을 덮어쓴다. */
 /* 0.5.3 — 행동한 쪽 일러스트만 움직인다(주인공 공격·스킬·마법·방어·회피 → 주인공만, 적 반격 → 몬스터만).
  * 두 일러스트가 함께 같은 거리만큼 움직이면 겹쳐 보이므로 각자 자기 슬롯 안에서만 움직인다. */
-.combat-stage.is-attack .combat-hero-art {
+.combat-stage.is-attack .combat-hero-art,
+.combat-stage.is-attack .hero-lightning {
   animation: stage-art-lunge 0.36s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-.combat-stage.is-skill .combat-hero-art {
+.combat-stage.is-skill .combat-hero-art,
+.combat-stage.is-skill .hero-lightning {
   animation: stage-art-skill 0.4s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-.combat-stage.is-cast .combat-hero-art {
+.combat-stage.is-cast .combat-hero-art,
+.combat-stage.is-cast .hero-lightning {
   animation: stage-art-cast 0.44s ease;
 }
-.combat-stage.is-guard .combat-hero-art {
+.combat-stage.is-guard .combat-hero-art,
+.combat-stage.is-guard .hero-lightning {
   animation: stage-art-guard 0.42s ease;
 }
 .combat-stage.is-guard .fx-shield {
@@ -3455,7 +3459,8 @@ body[data-act='finale'] .story-column {
 .combat-stage.is-enemy-turn .combat-stage-art {
   animation: stage-enemy-lunge 0.42s cubic-bezier(0.25, 0.8, 0.3, 1);
 }
-.combat-stage.is-evade .combat-hero-art {
+.combat-stage.is-evade .combat-hero-art,
+.combat-stage.is-evade .hero-lightning {
   animation: stage-art-dodge 0.4s ease;
 }
 .combat-stage.is-enemy-hit .combat-stage-art {
@@ -3467,7 +3472,8 @@ body[data-act='finale'] .story-column {
 .combat-stage.is-hit {
   animation: stage-frame-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
-.combat-stage.is-hit .combat-hero-art {
+.combat-stage.is-hit .combat-hero-art,
+.combat-stage.is-hit .hero-lightning {
   animation: stage-art-hurt 0.38s ease;
 }
 .combat-stage.is-defeated .combat-stage-art {
@@ -15016,6 +15022,44 @@ body.is-playing {
   .inventory-item-art { width: 36px; height: 46px; }
   .sc-art { width: 24px; height: 32px; }
   .stage-weapon-chip { width: 18px; height: 24px; margin-right: 4px; }
+}
+
+/* ==========================================================================
+   0.5.27 — 영웅(4등급)·전설(5등급) 이상 무기를 감싸는 붉은 번개(lightning.js 캔버스)
+   - 전투 주인공 일러스트(.hero-lightning): 실제로 그려진 그림 영역(--hero-l/t/w/h)에 정확히 겹치고,
+     주인공 공격·스킬·방어·회피·피격 모션을 .combat-hero-art 와 똑같이 따라 움직인다.
+   - 무기 아이콘(.weapon-lightning): 인벤토리 카드 · 장비 슬롯 · 상점 줄 · 전투 무기 칩의 그림 상자보다
+     위·아래·양옆 3px 넓게 겹쳐 번짐만 살짝 밖으로 내보낸다(글자·수치는 가리지 않는다).
+   - 캔버스는 영웅 이상 무기에만 만들어진다(일반·고급·희귀는 요소 0개).
+   ========================================================================== */
+.hero-lightning {
+  position: absolute;
+  z-index: 3;
+  left: calc(var(--hero-l, 0.02) * 100%);
+  top: calc(var(--hero-t, 0) * 100%);
+  width: calc(var(--hero-w, 0.36) * 100%);
+  height: calc(var(--hero-h, 1) * 100%);
+  transform-origin: 50% 55%;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  overflow: visible;
+}
+.combat-stage.is-fallback .hero-lightning { display: none; }
+.weapon-lightning {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: calc(100% + 6px);
+  height: calc(100% + 6px);
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-lightning,
+  .weapon-lightning { animation: none !important; }
 }
 
 /* ==========================================================================

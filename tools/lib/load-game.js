@@ -9,7 +9,7 @@ const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 /* 0.5.20 — audio.js(전투 사운드 엔진)를 맨 앞에 둔다. 브라우저에서는 AudioContext가 없으면(Node 대역처럼) 조용한 no-op으로 동작한다. */
-const SCRIPT_ORDER = ['audio.js', 'game.js', 'world-content.js', 'campaign.js', 'story-events.js'];
+const SCRIPT_ORDER = ['lightning.js', 'audio.js', 'game.js', 'world-content.js', 'campaign.js', 'story-events.js'];
 
 function makeClassList(el) {
   const set = new Set();
