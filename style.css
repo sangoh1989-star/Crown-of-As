@@ -14979,3 +14979,227 @@ body.is-playing {
   .sc-art { width: 24px; height: 32px; }
   .stage-weapon-chip { width: 18px; height: 24px; margin-right: 4px; }
 }
+
+/* ==========================================================================
+   0.5.24 — 원정 1~4막 보스 관문 배지(세계지도) · 결전 관문 진행도(퀘스트 · 일지)
+   - 지역 권장 레벨대로 나뉜 1~4막(1막 변경지 Lv1~6 → 4막 용화염 문·신들의 무덤 Lv20~30)의
+     권장 레벨 · 보스 관문 이름 · 돌파 배지(✓ 돌파 / ⚔ 도전 가능 / 잠김) · 돌파 보상을 보여 준다.
+   - 콜드 애쉬 팔레트(잿빛 강철 · 흑요석 · 은 · 딥 크림슨)만 쓴다.
+   ========================================================================== */
+.map-status-item .ms-flag { color: #cfd8e6; }
+.map-act-strip {
+  margin: 0 0 10px;
+  padding: 9px 10px 8px;
+  border: 1px solid rgba(92, 101, 114, 0.55);
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(26, 30, 36, 0.92), rgba(12, 14, 18, 0.92));
+  box-shadow: inset 0 1px 0 rgba(230, 232, 236, 0.05);
+}
+.map-act-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0 0 7px;
+}
+.map-act-head strong {
+  font: 600 14px var(--heading, var(--serif));
+  letter-spacing: 0.04em;
+  color: var(--bone-100, #e6e8ec);
+}
+.map-act-head span {
+  font: 500 11.5px var(--sans);
+  color: #98a0ac;
+}
+.map-act-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.map-act-chip {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 6px 8px 6px;
+  border: 1px solid rgba(92, 101, 114, 0.5);
+  border-radius: 3px;
+  background: rgba(19, 22, 27, 0.85);
+  min-width: 0;
+}
+.map-act-chip .act-no {
+  grid-row: 1 / span 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 30px;
+  padding: 0 5px;
+  border: 1px solid rgba(152, 58, 66, 0.65);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(62, 69, 80, 0.85), rgba(22, 26, 32, 0.9));
+  font: 700 11.5px var(--sans);
+  color: var(--bone-100, #e6e8ec);
+  letter-spacing: 0.02em;
+}
+.map-act-chip .act-name {
+  font: 600 12.5px var(--sans);
+  color: #d7deea;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-act-chip .act-lv {
+  font: 600 11.5px var(--sans);
+  color: #9aa4b2;
+  font-variant-numeric: tabular-nums;
+}
+.map-act-chip .act-badge {
+  grid-column: 1 / -1;
+  display: inline-block;
+  justify-self: start;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border: 1px solid rgba(92, 101, 114, 0.6);
+  border-radius: 2px;
+  font: 600 11.5px var(--sans);
+  color: #aab4c2;
+  background: rgba(12, 14, 18, 0.7);
+}
+.map-act-chip .act-gate,
+.map-act-chip .act-reward {
+  grid-column: 1 / -1;
+  font: 400 11.5px var(--sans);
+  color: #8791a0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.map-act-chip .act-reward { display: none; }
+.map-act-chip.is-current {
+  border-color: rgba(214, 225, 240, 0.75);
+  box-shadow: 0 0 0 1px rgba(214, 225, 240, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.map-act-chip.is-cleared { border-color: rgba(111, 143, 134, 0.75); }
+.map-act-chip.is-cleared .act-badge {
+  color: #d3e6e0;
+  border-color: rgba(111, 143, 134, 0.8);
+  background: linear-gradient(180deg, rgba(52, 79, 74, 0.75), rgba(24, 38, 36, 0.85));
+}
+.map-act-chip.is-open { border-color: rgba(152, 58, 66, 0.85); }
+.map-act-chip.is-open .act-badge {
+  color: #ffe6e3;
+  border-color: rgba(176, 58, 58, 0.85);
+  background: linear-gradient(180deg, rgba(124, 46, 53, 0.9), rgba(78, 28, 33, 0.92));
+}
+.map-act-chip.is-locked { opacity: 0.62; }
+.map-act-chip.is-locked .act-badge {
+  color: #7f8895;
+  border-style: dashed;
+}
+.map-act-chip.is-progress .act-badge {
+  color: #b4bdcb;
+  border-style: dashed;
+}
+.map-act-final {
+  margin: 7px 0 0;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(92, 101, 114, 0.45);
+  font: 500 11.5px var(--sans);
+  color: #9aa4b2;
+}
+.map-act-final.is-cleared { color: #cfe0db; }
+@media (max-width: 899px) {
+  .map-act-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map-act-chip .act-gate { display: none; }
+}
+
+/* 결전 관문 — 퀘스트 · 일지 */
+.quest-conquest { margin: 0 0 12px; }
+.conquest-card {
+  display: block;
+  padding: 12px 14px;
+  border: 1px solid rgba(190, 201, 214, 0.38);
+  background: linear-gradient(150deg, rgba(30, 34, 40, 0.66), rgba(12, 13, 15, 0.82));
+}
+.conquest-card p {
+  margin: 0 0 5px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #bec7d2;
+  word-break: keep-all;
+}
+.conquest-card .quest-objective-title { display: block; margin-bottom: 4px; }
+.conquest-meter {
+  position: relative;
+  height: 8px;
+  margin: 8px 0 5px;
+  border: 1px solid rgba(92, 101, 114, 0.65);
+  border-radius: 2px;
+  background: #0c0e12;
+  overflow: hidden;
+}
+.conquest-meter > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #5c6572 0%, #983a42 100%);
+  transition: width 0.25s ease;
+}
+.conquest-count {
+  margin: 0 0 6px;
+  font: 600 12px var(--sans);
+  color: #d7deea;
+  font-variant-numeric: tabular-nums;
+}
+.conquest-acts {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.conquest-act {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 2px 7px;
+  padding: 5px 7px;
+  border: 1px solid rgba(92, 101, 114, 0.45);
+  border-radius: 2px;
+  background: rgba(12, 14, 18, 0.55);
+}
+.conquest-act b { font: 600 12px var(--sans); color: #dbe2ee; }
+.conquest-act span { font: 500 11.5px var(--sans); color: #98a0ac; font-variant-numeric: tabular-nums; }
+.conquest-act em {
+  justify-self: end;
+  font: 600 11.5px var(--sans);
+  font-style: normal;
+  color: #aab4c2;
+}
+.conquest-act small {
+  grid-column: 1 / -1;
+  font: 400 11.5px var(--sans);
+  color: #8791a0;
+}
+.conquest-act.is-cleared { border-color: rgba(111, 143, 134, 0.7); }
+.conquest-act.is-cleared em { color: #cfe0db; }
+.conquest-act.is-open { border-color: rgba(152, 58, 66, 0.8); }
+.conquest-act.is-open em { color: #ffd6d1; }
+.conquest-act.is-locked { opacity: 0.65; }
+.conquest-sub {
+  margin: 0 0 4px;
+  font: 500 11.5px var(--sans);
+  color: #b3bcc9;
+}
+.conquest-hint {
+  display: block;
+  font: 400 11.5px var(--sans);
+  color: #8c96a4;
+  line-height: 1.45;
+}
+.pm-town.pm-act-1 .pm-name, .pm-town.pm-act-2 .pm-name, .pm-town.pm-act-3 .pm-name, .pm-town.pm-act-4 .pm-name { letter-spacing: 0.01em; }
+
+/* 0.5.24 — 1280px 안팎 화면에서도 통합 오버레이가 화면 중앙에 들어오도록 그리드 열 폭을 가용 폭으로 제한한다.
+   (전에는 오버레이 그리드의 자동 열이 내용 max-content(약 1652px)로 늘어나 1280px에서 오른쪽이 잘렸다) */
+.overlay { grid-template-columns: minmax(0, 1fr); }

@@ -563,11 +563,70 @@
     });
   }
   const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
+  // ===== 0.5.24 — 1~4막(지역 막) 권장 레벨 · 보스 관문 · 돌파 보상 =====
+  //   막은 지역·필드의 권장 레벨대로 나눈다: 1막 변경지 Lv1~6 → 2막 숲/늪 Lv7~12 → 3막 유적/왕릉 Lv13~19 → 4막 용화염 문/신들의 무덤 Lv20~30.
+  //   각 막의 '보스 관문'은 막 상한 레벨의 수호자이며, 돌파하면 배지(✓)와 보상(은화·경험치)을 준다.
+  //   4개 관문을 모두 돌파하면 결전 보상이 한 번 더 주어진다. (관문은 진행을 막지 않는다 — 도전은 선택)
+  const WORLD_ACTS = [
+    {
+      id: 1,
+      short: '1막',
+      name: '제1막 · 잿빛 변경지',
+      label: '변경지',
+      minLevel: 1,
+      maxLevel: 6,
+      levelLabel: 'Lv 1~6',
+      biomesLabel: '변경지 · 길 · 평원',
+      gate: { id: 'actGate1', level: 6, name: '변경지의 약탈왕', species: '광폭한 산적', category: '인간형', blurb: '변경지 길목을 장악한 산적 무리의 우두머리' },
+      reward: { gold: 70, xp: 45 }
+    },
+    {
+      id: 2,
+      short: '2막',
+      name: '제2막 · 숲과 늪의 경계',
+      label: '숲·늪',
+      minLevel: 7,
+      maxLevel: 12,
+      levelLabel: 'Lv 7~12',
+      biomesLabel: '숲 · 늪 · 물가',
+      gate: { id: 'actGate2', level: 12, name: '늪의 비늘 군주', species: '고대의 바실리스크', category: '용족', blurb: '안개 늪의 주인으로 군림하는 비늘의 고룡' },
+      reward: { gold: 150, xp: 110 }
+    },
+    {
+      id: 3,
+      short: '3막',
+      name: '제3막 · 유적과 왕릉',
+      label: '유적·왕릉',
+      minLevel: 13,
+      maxLevel: 19,
+      levelLabel: 'Lv 13~19',
+      biomesLabel: '유적 · 왕릉 · 묘지',
+      gate: { id: 'actGate3', level: 19, name: '왕릉의 타락 대악마', species: '타락한 대악마', category: '악마형', blurb: '봉인의 틈을 따라 왕릉 깊은 곳까지 기어 든 대악마' },
+      reward: { gold: 300, xp: 240 }
+    },
+    {
+      id: 4,
+      short: '4막',
+      name: '제4막 · 용화염 문과 신들의 무덤',
+      label: '용화염 문·신들의 무덤',
+      minLevel: 20,
+      maxLevel: 30,
+      levelLabel: 'Lv 20~30',
+      biomesLabel: '화산 · 설산 · 고대 유적',
+      gate: { id: 'actGate4', level: 28, name: '모데우스의 잔영', species: '고대의 드래곤', category: '용족', blurb: '타락한 왕 모데우스의 뒤틀린 잔영이 용화염 문 앞에 서 있다' },
+      reward: { gold: 600, xp: 450 }
+    }
+  ];
+  const ACT_FINAL_REWARD = { gold: 500, xp: 300 };
+  function actForLevel(level) {
+    const L = Math.max(1, Math.min(30, Math.round(Number(level) || 1)));
+    return WORLD_ACTS.find(a => L >= a.minLevel && L <= a.maxLevel) || WORLD_ACTS[WORLD_ACTS.length - 1];
+  }
   // ===== 몬스터 4단계 티어 · 4단계 등급(일반/강화/정예/보스) =====
   // 0.5.0 — 사용자가 직접 정리한 고정 이름 59종을 티어별로 배치한다. (0.4.7까지의 [접두사]+[종] 절차 조합은 없앤다.)
   //   티어(레벨 구간): 1티어 Lv.1~4 / 2티어 Lv.5~8 / 3티어 Lv.9~12 / 4티어 Lv.13~30 (드래곤 계열은 Lv.19+)
   //   등급(이름 접두사 기반 4단계, 0.5.18): 일반 · 강화 · 정예 · 보스 — 능력치·보상 가중치는 game.js의 MONSTER_GRADE_WEIGHTS 하나로 정한다.
-  //   → 320개 개체(bestiary-001~320)는 이 92종을 레벨·지역에 맞춰 배치한 것이며, 같은 종이 여러 지역에 출현한다.
+  //   → 320개 개체(bestiary-001~320)는 이 104종을 레벨·지역에 맞춰 배치한 것이며, 같은 종이 여러 지역에 출현한다.
   const MONSTER_TIERS = {
     1: {
       tier: 1,
@@ -647,8 +706,8 @@
     graveyard: '공동묘지'
   };
   const BIOME_KEYS = Object.keys(BIOME_LABELS);
-  // 고정 몬스터 로스터 92종(0.5.0 사용자 정리 59종 + 0.5.17 신규 33종): [이름, 티어, 등급, 레벨, 분류, [서식 지형(biomes)]]
-  //   티어별: 1티어 21종 · 2티어 22종 · 3티어 25종 · 4티어 24종
+  // 고정 몬스터 로스터 104종(0.5.0 사용자 정리 59종 + 0.5.17 신규 33종 + 0.5.24 신규 12종): [이름, 티어, 등급, 레벨, 분류, [서식 지형(biomes)]]
+  //   티어별: 1티어 21종 · 2티어 22종 · 3티어 25종 · 4티어 36종
   const MONSTER_ROSTER = [
     // 1티어 · 초반 (Lv.1~4) — 기존 16종 + 0.5.17 신규 5종(물가·늪·사막 저티어 생태)
     ['굶주린 고블린', 1, '일반', 1, '고블린형', ['forest', 'road', 'ruin', 'hill', 'plain']],
@@ -749,7 +808,23 @@
     ['서리 거신', 4, '정예', 15, '거인형', ['snow', 'mountain']],
     ['폐허의 룬 골렘', 4, '정예', 16, '구성체', ['ruin', 'crypt', 'underground', 'mine']],
     ['고대 숲의 나무 거인', 4, '정예', 16, '식물형', ['forest', 'marsh', 'water', 'ravine']],
-    ['모래의 스콜피온 왕', 4, '정예', 17, '동물형', ['desert', 'rock']]
+    ['모래의 스콜피온 왕', 4, '정예', 17, '동물형', ['desert', 'rock']],
+    // --- 0.5.24 신규 12종 — Lv 18~30 후반 공백 보강(잿빛·용암·타락·심연·고룡 수하) ---
+    //   기존 4티어는 Lv 18~30에 보스 드래곤·대악마뿐이라 Lv 24~26에서 사실상 드래곤 1종만 반복됐다.
+    //   일반·강화·정예 등급의 수하 12종을 Lv 18~29 사이에 고르게 채운다.
+    //   전투 일러스트는 0.5.1·0.5.17 유화풍 중 로스터가 쓰지 않던 12장을 1:1로 매핑한다(신규 생성 0장).
+    ['잿빛 날개의 가고일', 4, '정예', 18, '구성체', ['ruin', 'crypt', 'volcano', 'mountain']],
+    ['타락한 가면 심문관', 4, '정예', 19, '인간형', ['ruin', 'crypt', 'underground', 'graveyard']],
+    ['서리 수하 정령', 4, '일반', 20, '정령형', ['snow', 'mountain', 'crypt']],
+    ['봉인 금고의 미믹', 4, '정예', 21, '동물형', ['underground', 'crypt', 'ruin', 'cave']],
+    ['잿빛 잔해 골렘', 4, '정예', 22, '구성체', ['ruin', 'mountain', 'rock', 'volcano']],
+    ['심연의 촉수 괴물', 4, '일반', 23, '동물형', ['water', 'marsh', 'cave', 'underground']],
+    ['은잎의 잊힌 정령', 4, '일반', 24, '정령형', ['forest', 'marsh', 'ruin']],
+    ['봉인을 삼킨 식인꽃', 4, '강화', 25, '식물형', ['forest', 'marsh', 'ruin']],
+    ['용교단의 암살자', 4, '정예', 26, '인간형', ['ruin', 'crypt', 'road', 'underground']],
+    ['잿빛 용암 거인', 4, '정예', 27, '거인형', ['volcano', 'mountain', 'rock']],
+    ['심연의 그림자 야수', 4, '일반', 28, '동물형', ['desert', 'rock', 'cave', 'graveyard']],
+    ['봉인의 마족 후예', 4, '정예', 29, '악마형', ['crypt', 'underground', 'ruin', 'volcano']]
   ];
   // 사용자 목록에서 제외한 몬스터(중복 정리·세계관/톤 불일치) — 문서·검증용 기록
   const MONSTER_EXCLUDED = [
@@ -1353,6 +1428,9 @@
     MONSTER_GRADE_INFO,
     MONSTER_ROSTER,
     MONSTER_EXCLUDED,
+    WORLD_ACTS,
+    ACT_FINAL_REWARD,
+    actForLevel,
     TIER_MONSTER_KINDS,
     BIOME_LABELS,
     BIOME_KEYS,

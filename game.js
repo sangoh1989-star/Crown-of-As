@@ -2063,6 +2063,20 @@ const COMBAT_ART_BY_TIER = {
  * 위에서부터 먼저 걸리는 규칙이 이기므로, 좁은 이름(강철 골렘·박쥐 귀족·악마견)을 넓은 이름보다 앞에 둔다.
  * 값이 함수면 tier를 받아 파일을 돌려준다. */
 const COMBAT_ART_NAME_RULES = [
+  // 0.5.24 — 신규 후반 수하 12종: 로스터가 쓰지 않던 기존 유화풍 전투 일러스트 12장을 1:1로 매핑한다(신규 생성 0장 · 공유 0종).
+  //   각 그림의 장면 설명(COMBAT_ART_SCENES)과 몬스터 이름이 맞는 것만 골랐다.
+  [/잿빛 날개의 가고일/, 'gargoyle.jpg'],
+  [/타락한 가면 심문관/, 'cultist_knight.jpg'],
+  [/서리 수하 정령/, 'frost_elemental.jpg'],
+  [/봉인 금고의 미믹/, 'mimic.jpg'],
+  [/잿빛 잔해 골렘/, 'construct.jpg'],
+  [/심연의 촉수 괴물/, 'tentacle_abyss.jpg'],
+  [/은잎의 잊힌 정령/, 'spirit.jpg'],
+  [/봉인을 삼킨 식인꽃/, 'plant_monster.jpg'],
+  [/용교단의 암살자/, 'rogue.jpg'],
+  [/잿빛 용암 거인/, 'giant.jpg'],
+  [/심연의 그림자 야수/, 'beast.jpg'],
+  [/봉인의 마족 후예/, 'demon_boss.jpg'],
   // 0.5.17 — 신규 33종 전용 일러스트. 기존의 넓은 규칙(악어·리자드맨·지네·물거미·늪 괴물·룬 수호자·가고일·거인·스핑크스·표범·늑대·용병·정령 등)보다 먼저 걸리도록 맨 위에 둔다.
   [/불룩한 늪 두꺼비/, 'swamp_toad.jpg'],
   [/성난 모래 도마뱀/, 'sand_lizard.jpg'],
@@ -3267,9 +3281,11 @@ function combatTurn(action) {
             ? 'field-rest-fled'
             : c.after === 'dungeon-floor' || c.after === 'dungeon-boss'
               ? 'dungeon-fled'
-              : String(c.after).startsWith('story:')
-                ? c.after.replace(/:[^:]+$/, ':fled')
-                : c.after
+              : c.after === 'act-gate'
+                ? 'act-gate-fled'
+                : String(c.after).startsWith('story:')
+                  ? c.after.replace(/:[^:]+$/, ':fled')
+                  : c.after
       );
       return;
     }
@@ -4636,7 +4652,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.23';
+const V43_APP_VERSION = '0.5.24';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -4984,6 +5000,18 @@ function v43Objective() {
     else lines.push(`『${town.name}』에서 여관 · 상점 · 광장을 이용하고, 다음 마을까지 필드 ${left}곳을 지나세요.`);
     if (remain.length) lines.push(`남은 왕국: ${remain.join(', ')}`);
     if (done.length) lines.push(`순례를 마친 왕국: ${done.join(', ')}`);
+    // 0.5.24 — 원정 막(권장 레벨 구간)과 보스 관문 돌파 배지
+    const actApi = window.CROWN_CAMPAIGN?.api;
+    if (actApi?.actProgress && W?.WORLD_ACTS) {
+      const acts = actApi.actProgress(c),
+        nowAct = actApi.actForStory(c),
+        clearedActs = acts.filter(a => a.cleared).length,
+        nextAct = acts.find(a => a.challengeAvailable);
+      lines.push(
+        `원정 막: ${nowAct.short} ${nowAct.label} (${nowAct.levelLabel}) · 보스 관문 돌파 ${clearedActs}/${acts.length}` +
+          (nextAct ? ` · 다음 관문 ${nextAct.short} ${nextAct.gate.name}(Lv ${nextAct.gateLevel})` : '')
+      );
+    }
     const evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
     lines.push(`세 수도 사건 ${evDone} / 3`);
     if (c.request) {
@@ -5127,6 +5155,15 @@ function v43RefreshQuest() {
         el('small', '', V43_EVENT_PLACES[key])
       );
       evHost.append(card);
+    }
+  }
+  // 0.5.24 — 결전 관문 진행도 · 1~4막 보스 관문 배지 · 돌파 보상
+  const conquestHost = $('#quest-conquest');
+  if (conquestHost) {
+    const html = window.CROWN_CAMPAIGN?.conquestHtml?.() || '';
+    if (conquestHost.dataset.html !== html) {
+      conquestHost.dataset.html = html;
+      conquestHost.innerHTML = html;
     }
   }
   const reqHost = $('#quest-requests');
