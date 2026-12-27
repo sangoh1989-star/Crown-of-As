@@ -211,8 +211,8 @@ if (omenCount >= 15 && /칼루소스/.test(omenBlock) && /붉은 밤/.test(omenB
 else fail('광장 소문 0.5.5 확인 실패', `문구 ${omenCount}개`);
 const dungeonBlock = (campaignJs.match(/const DUNGEON_LORE = \{[\s\S]*?\n  \};/) || [''])[0];
 const dungeonLines = (dungeonBlock.match(/\n      '/g) || []).length;
-if (dungeonLines === 10 && /칼루소스/.test(dungeonBlock) && /모데우스/.test(dungeonBlock) && /금지된 전승 술식/.test(dungeonBlock) && /문지기는 잠들지 않는다/.test(dungeonBlock))
-  ok('던전 층별 세계관 문구 10줄(동굴·왕릉 5층)', `${dungeonLines}줄`);
+if (dungeonLines === 20 && /칼루소스/.test(dungeonBlock) && /모데우스/.test(dungeonBlock) && /금지된 전승 술식/.test(dungeonBlock) && /문지기는 잠들지 않는다/.test(dungeonBlock))
+  ok('던전 층별 세계관 문구 20줄(동굴·왕릉 각 10줄 — 0.5.24 심층 단서 5줄씩 확장)', `${dungeonLines}줄`);
 else fail('던전 세계관 문구 확인 실패', `${dungeonLines}줄`);
 const storyLore = ['붉은 밤의 장', '닫힌 문의 맹세', '잃어버린 뿌리의 노래', '거울의 속삭임', '발톱', '금지된 전승 술식'];
 const missingStoryLore = storyLore.filter(k => !storyJs.includes(k));
@@ -232,9 +232,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.23'") && pkg.version === '0.5.23')
-  ok('버전 0.5.23', `package.json ${pkg.version}`);
-else fail('버전 0.5.23 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.24'") && pkg.version === '0.5.24')
+  ok('버전 0.5.24', `package.json ${pkg.version}`);
+else fail('버전 0.5.24 미반영', `package.json ${pkg.version}`);
 if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
 else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
 
@@ -379,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=42', 'story-events.js?v=12', 'world-content.js?v=28']; /* 0.5.23에서 campaign 42로 올림(0.5.20: 41 · 0.5.19: 40) */
+const v059Cache = ['campaign.js?v=43', 'story-events.js?v=12', 'world-content.js?v=29']; /* 0.5.24에서 campaign 43·world-content 29로 올림(0.5.23: 42 · 28 · 0.5.20: 41 · 0.5.19: 40) */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -409,7 +409,7 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=59', 'game.js?v=65']; /* 0.5.23에서 style 59·game 65(모든 아이템 일러스트)로 올림(0.5.22: 58 · 64) */
+const v0510Cache = ['style.css?v=60', 'game.js?v=66']; /* 0.5.24에서 style 60·game 66(원정 1~4막·층 기믹·결전 관문)으로 올림(0.5.23: 59 · 65 · 0.5.22: 58 · 64) */
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
@@ -988,7 +988,7 @@ const audioPath = path.join(ROOT, 'audio.js');
 const audioJs = fs.existsSync(audioPath) ? fs.readFileSync(audioPath, 'utf8') : '';
 if (audioJs) ok('audio.js 존재', `${audioJs.split('\n').length}줄`);
 else fail('audio.js 누락');
-if (html.includes('<script src="audio.js?v=3"></script>') && html.indexOf('audio.js?v=3') < html.indexOf('game.js?v=65'))
+if (html.includes('<script src="audio.js?v=3"></script>') && html.indexOf('audio.js?v=3') < html.indexOf('game.js?v=66'))
   ok('index.html: audio.js가 game.js보다 먼저 로드(?v=3)');
 else fail('index.html audio.js 로드 순서/캐시 버스팅 누락');
 if (audioJs && !/https?:\/\//.test(audioJs) && audioJs.includes("const BGM_SRC = 'assets/audio/battle_bgm.mp3'"))
@@ -1151,7 +1151,7 @@ const v0521Docs = [
 const missingDocs521 = v0521Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
 if (!missingDocs521.length) ok('CHANGELOG·README·설계서 0.5.21 항목');
 else fail('0.5.21 문서 항목 누락', missingDocs521.join(', '));
-if (['audio.js?v=3', 'style.css?v=59', 'game.js?v=65'].every(k => html.includes(k)) && fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').includes('battle_bgm.mp3'))
+if (['audio.js?v=3', 'style.css?v=60', 'game.js?v=66'].every(k => html.includes(k)) && fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').includes('battle_bgm.mp3'))
   ok('0.5.21 캐시 버스팅(audio 3 · style 58 · game 64) · CHANGELOG에 MP3 BGM 기재');
 else fail('0.5.21 캐시 버스팅/MP3 BGM 기재 누락');
 
@@ -1201,8 +1201,8 @@ const cl522 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 if (cl522.includes('backfillRelicItem') && cl522.includes('ATTACK_FAMILY_TONES') && auditWeaponsSrc.includes('구버전 세이브(0.5.20 이전) 유물 무기 자동 복구') && auditWeaponsSrc.includes('새 별의 유물 무기 9계열 스킬'))
   ok('CHANGELOG 0.5.22 기재 · audit-weapons.js 유물 스킬 발동/구버전 세이브 복구 시험 추가');
 else fail('CHANGELOG 0.5.22/유물 감사 시험 누락');
-if (['audio.js?v=3', 'game.js?v=65', 'style.css?v=59'].every(k => html.includes(k)))
-  ok('0.5.22 캐시 버스팅(audio 3 · game 65 · style 59)');
+if (['audio.js?v=3', 'game.js?v=66', 'style.css?v=60'].every(k => html.includes(k)))
+  ok('0.5.22 캐시 버스팅(audio 3 · game 66 · style 60 — 0.5.24에서 올림)');
 else fail('0.5.22 캐시 버스팅 누락');
 
 /* ---- 0.5.23: 모든 아이템 일러스트(방어구·회복제·전리품·잡화·재료·퀘스트·탐험품) 583종 100% ---- */
@@ -1258,9 +1258,101 @@ const cl523 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 if (cl523.includes('## 0.5.23') && cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes('itemArtUrl') && ['assets/armor/', 'assets/potions/', 'assets/loot/', 'assets/items/'].every(k => cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes(k)))
   ok('CHANGELOG 0.5.23에 itemArtUrl·4개 그림 폴더 기재');
 else fail('CHANGELOG 0.5.23 핵심 키 누락');
-if (['style.css?v=59', 'game.js?v=65', 'campaign.js?v=42'].every(k => html.includes(k)))
-  ok('0.5.23 캐시 버스팅(style 59 · game 65 · campaign 42)');
+if (['style.css?v=60', 'game.js?v=66', 'campaign.js?v=43'].every(k => html.includes(k)))
+  ok('0.5.23 캐시 버스팅(style 60 · game 66 · campaign 43 — 0.5.24에서 올림)');
 else fail('0.5.23 캐시 버스팅 누락');
+
+/* ---- 0.5.24: 후반 반복감 개선 4종(1~4막 보스 관문 · 후반 수하 12종·±3 스폰 · 던전 층 기믹 · 막 연동 세계 사건) ---- */
+console.log('27) 0.5.24 후반 반복감 개선 4종 — 1~4막 보스 관문 · 후반 수하 12종 ±3 스폰 · 던전 층 기믹 · 막 연동 세계 사건');
+const v0524Keys = {
+  world: [
+    'const WORLD_ACTS = [',
+    "short: '1막',",
+    "short: '4막',",
+    'minLevel: 1,',
+    'maxLevel: 30,',
+    'const ACT_FINAL_REWARD = { gold: 500, xp: 300 };',
+    'function actForLevel(level) {',
+    "['잿빛 날개의 가고일', 4, '정예', 18, '구성체', ['ruin', 'crypt', 'volcano', 'mountain']]",
+    "['타락한 가면 심문관', 4, '정예', 19, '인간형', ['ruin', 'crypt', 'underground', 'graveyard']]",
+    "['서리 수하 정령', 4, '일반', 20, '정령형', ['snow', 'mountain', 'crypt']]",
+    "['봉인을 삼킨 식인꽃', 4, '강화', 25, '식물형', ['forest', 'marsh', 'ruin']]",
+    "['봉인의 마족 후예', 4, '정예', 29, '악마형', ['crypt', 'underground', 'ruin', 'volcano']]",
+    'WORLD_ACTS,',
+    'ACT_FINAL_REWARD,',
+    'actForLevel,'
+  ],
+  camp: [
+    'const DUNGEON_GIMMICKS = {',
+    'function dungeonGimmickFor(d) {',
+    'function dungeonGimmickSummary(d) {',
+    'span = L >= 19 ? 3 : 1;',
+    'const L = Math.max(1, Math.min(30, Math.round(Number(level) || 1)));',
+    'function actProgress(c = ensureCampaign()) {',
+    'function actClearedCount(c) {',
+    'function actForStory(c = ensureCampaign()) {',
+    'function actGateMonster(act) {',
+    'function startActGate(actId) {',
+    'function finishActGate(actId, won = true) {',
+    'function actStripHtml(c = ensureCampaign()) {',
+    'function conquestHtml() {',
+    'const ACT_WORLD_EVENTS = {',
+    'const ACT_RUMOR_TEMPLATES = {',
+    '...(ACT_RUMOR_TEMPLATES[actId] || [])',
+    'function descendDungeonFloor(d) {',
+    'loreShift = actForStory(c).id >= 3 ? 5 : 0,',
+    "gimmick?.enemyHpMult || 1",
+    'restHpRate = 0.1 + (gimmick?.restHpBonus || 0),',
+    "if (id === 'act-gate') {",
+    "if (id === 'act-gate-fled') {",
+    'map-act-strip',
+    '⚔ 보스 관문 도전 · ${nextActGate.short} ${nextActGate.gate.name}'
+  ],
+  game: [
+    "const V43_APP_VERSION = '0.5.24';",
+    "c.after === 'act-gate'",
+    "? 'act-gate-fled'",
+    "const conquestHost = $('#quest-conquest');",
+    "[/잿빛 날개의 가고일/, 'gargoyle.jpg'],",
+    "[/타락한 가면 심문관/, 'cultist_knight.jpg'],",
+    "[/서리 수하 정령/, 'frost_elemental.jpg'],",
+    "[/봉인 금고의 미믹/, 'mimic.jpg'],",
+    "[/잿빛 잔해 골렘/, 'construct.jpg'],",
+    "[/심연의 촉수 괴물/, 'tentacle_abyss.jpg'],",
+    "[/은잎의 잊힌 정령/, 'spirit.jpg'],",
+    "[/봉인을 삼킨 식인꽃/, 'plant_monster.jpg'],",
+    "[/용교단의 암살자/, 'rogue.jpg'],",
+    "[/잿빛 용암 거인/, 'giant.jpg'],",
+    "[/심연의 그림자 야수/, 'beast.jpg'],",
+    "[/봉인의 마족 후예/, 'demon_boss.jpg'],",
+    "원정 막: ${nowAct.short} ${nowAct.label}"
+  ]
+};
+const v0524Src = { world: worldContentJs, camp: campaignJs, game: gameJs };
+const missingV0524 = [];
+for (const [group, keys] of Object.entries(v0524Keys)) for (const k of keys) if (!v0524Src[group].includes(k)) missingV0524.push(`${group}: ${k.slice(0, 56)}`);
+if (!missingV0524.length) ok('0.5.24 로직·문구 키 전부 존재(1~4막 WORLD_ACTS·보스 관문·±3 스폰·신규 수하 12종 매핑·층 기믹·심층 로어·막 연동 세계 사건·결전 관문)');
+else fail('0.5.24 로직/문구 누락', missingV0524.join(' | '));
+if (html.includes('id="quest-conquest"') && html.includes('style.css?v=60') && html.includes('game.js?v=66') && html.includes('world-content.js?v=29') && html.includes('campaign.js?v=43'))
+  ok('0.5.24 index.html — 결전 관문 컨테이너 · 캐시 버스팅(style 60 · game 66 · world-content 29 · campaign 43)');
+else fail('0.5.24 index.html 캐시 버스팅/컨테이너 누락');
+const v0524CssKeys = ['.map-act-strip {', '.map-act-chip {', '.map-act-chip.is-cleared', '.map-act-chip.is-open', '.map-act-chip.is-locked', '.conquest-meter {', '.conquest-acts {', '.ms-flag'];
+const missingV0524Css = v0524CssKeys.filter(k => !css.includes(k));
+if (!missingV0524Css.length) ok('0.5.24 style.css — 세계지도 1~4막 막대·배지(✓ 돌파/⚔ 도전 가능/잠김) · 결전 관문 진행 바');
+else fail('0.5.24 style.css 누락', missingV0524Css.join(' | '));
+const v0524Docs = [
+  [/## 0\.5\.24/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.24/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.24 —/, '설계서.md', designDoc]
+];
+const missingDocs524 = v0524Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs524.length) ok('CHANGELOG·README·설계서 0.5.24 항목');
+else fail('0.5.24 문서 항목 누락', missingDocs524.join(', '));
+const cl524All = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const cl524 = cl524All.includes('## 0.5.24') ? cl524All.slice(cl524All.indexOf('## 0.5.24'), cl524All.indexOf('## 0.5.23')) : '';
+if (['WORLD_ACTS', 'DUNGEON_GIMMICKS', 'ACT_WORLD_EVENTS', '보스 관문', 'Lv 24~26', '±3', '12종'].every(k => cl524.includes(k)))
+  ok('CHANGELOG 0.5.24에 4대 개선 키(1~4막·보스 관문·수하 12종·±3 스폰·층 기믹·세계 사건) 기재');
+else fail('CHANGELOG 0.5.24 핵심 키 누락');
 
 if (notes.length) {
   console.log('\n참고:');

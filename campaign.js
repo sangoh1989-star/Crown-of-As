@@ -10,34 +10,79 @@
     crypt: { name: '잊힌 왕릉' }
   };
   // 0.5.5 — 던전 층별 세계관 문구(벽화·비문·유해·봉인 파편)로 모데우스·칼루소스·펠쿠노스·나르벨의 복선을 쌓는다.
+  // 0.5.24 — 동굴·왕릉 각 5줄 → 10줄 확장. 1~2막은 앞 5줄(층 1~5), 3~4막은 뒤 5줄(심층 단서)을 읽어 후반에도 새 단서가 나온다.
   const DUNGEON_LORE = {
     cave: [
       '젖은 벽에는 드라고니아 시대 석공이 새긴 용 비늘 문양과 ‘페르소스의 길을 잇다’라는 옛 글씨가 남아 있습니다.',
       '바닥의 돌 조각들이 꺾인 채 흩어져 있습니다. 돌을 깎아 만든 가고일의 발자국과 발톱 자국이 안쪽으로 이어집니다.',
       '동굴 깊은 곳의 벽면에는 사람 필체를 흉내 낸, 발톱으로 그은 듯한 명령서 자국이 있습니다. “문을 열어라. 눈을 심어라.” — 문지기 나르벨의 수하들이 이 길을 지나갔습니다.',
       '석벽에 금지된 전승 술식의 룬이 반쯤 지워진 채 남아 있습니다. ‘깨어 있는 것에 눈을 심는 편(篇)’ — 구성체의 손톱이 룬을 긁어낸 흔적도 함께 있습니다.',
-      '가장 깊은 곳의 제단에는 용화염 문과 같은 자물쇠 룬, 그리고 페르소스 시대의 봉인 조각 하나가 박혀 있습니다.'
+      '가장 깊은 곳의 제단에는 용화염 문과 같은 자물쇠 룬, 그리고 페르소스 시대의 봉인 조각 하나가 박혀 있습니다.',
+      '동굴 안쪽의 물소리가 멎은 곳에 드라고니아 시대의 피난 흔적이 남아 있습니다. 돌무더기 사이로 낡은 왕국 문장과 ‘모데우스의 불이 오기 전에’라는 긁힌 글씨가 보입니다.',
+      '천장의 검은 그을음이 한 방향으로 길게 뻗어 있습니다. 누군가 이곳에서 용의 불꽃을 피해 몸을 낮추고 기어 갔다는 표시입니다.',
+      '바닥에 흩어진 룬 조각들이 ‘깨어 있는 눈’을 심는 편의 반대편 — 눈을 감기는 편의 일부를 담고 있습니다. 누군가 이 술식을 막으려 한 흔적입니다.',
+      '수정 같은 결정이 박힌 벽에 금지된 전승 술식의 가장자리 문장이 새겨져 있습니다. “문지기는 잠들지 않는다. 다만 문의 안쪽에서 기다린다.”',
+      '가장 깊은 틈은 바깥의 용화염 문 아래로 이어져 있습니다. 봉인의 파편 하나가 그 틈을 막고 있으며, 틈 너머에서 붉은 빛이 숨 쉬듯 밝아졌다 어두워집니다.'
     ],
     crypt: [
       '왕릉 입구의 비문에는 칼루소스 핸드릭의 213년과 펠쿠노스의 이름이 새겨져 있습니다.',
       '관 옆 부조에는 타락한 왕 모데우스가 드래곤의 알을 ‘신들의 무덤’ 용암에 던지는 장면이 새겨져 있습니다.',
       '무덤의 벽화에는 500년 전 ‘붉은 밤’ 세 왕국이 마안의 유물 앞에서 서로 검을 겨누는 모습과, 그 위를 가로지르는 거울 같은 룬이 함께 그려져 있습니다.',
       '봉인 파편의 무늬는 에하드의 마안을 닮았습니다. 부서진 봉인의 조각 하나가 이곳에 잠들어 있습니다.',
-      '가장 깊은 석실의 빈 관 위에 마족의 발톱으로 새긴 글씨가 남아 있습니다 — “문지기는 잠들지 않는다.”'
+      '가장 깊은 석실의 빈 관 위에 마족의 발톱으로 새긴 글씨가 남아 있습니다 — “문지기는 잠들지 않는다.”',
+      '석실 벽의 부조에는 모데우스가 왕관을 내려놓고 용의 알 앞에 무릎을 꿇는 장면이 있습니다. 조각은 반쯤 긁혀 지워져 있습니다.',
+      '관 뚜껑 안쪽에 에하드의 마안을 닮은 문양과 함께 ‘500년 뒤 재의 별이 다시 뜨면’이라는 문장이 남아 있습니다.',
+      '무덤 회랑의 촛불은 그림자를 서로 다른 방향으로 드리웁니다. ‘거울의 속삭임’이 남긴 자국이라 불리는 흔적이 벽면에 둥글게 새겨져 있습니다.',
+      '봉인 파편이 박힌 제단 아래에는 ‘문지기 나르벨 — 문 너머에서 500년을 기다린 자’라는 마족 글씨가 있습니다.',
+      '가장 깊은 석실 너머로 왕도 지하로 이어지는 듯한 바람이 붑니다. 붉은 밤의 봉인이 다시 갈라지며 잿빛 심장의 고동이 이곳까지 울려 옵니다.'
     ]
   };
+  /* ===== 0.5.24 — 던전 5층 단위 환경 기믹 =====
+   * 층마다 기믹 하나가 깔리고, 실제 전투(괴물 능력치)·휴식 회복·층 진입 회복·은화 보상에 소폭 반영된다.
+   *   enemyHpMult/enemyAttackMult/enemyDefenseMult/xpMult — dungeonMonsterId가 괴물을 만들 때 곱한다
+   *   restHpBonus/restMpBonus/restAmbushDelta — 휴식 회복량·습격 확률 보정
+   *   entryHeal — 다음 층으로 내려설 때 생명력 비율 회복
+   *   goldMult — 괴물을 쓰러뜨릴 때 은화 보너스(1 이상일 때만) */
+  const DUNGEON_GIMMICKS = {
+    cave: [
+      { id: 'cave-moss', name: '축슴한 이끼 길', desc: '휴식 시 생명력 회복 +5%p', line: '천장에서 떨어진 물방울이 이끼 낀 바닥을 적십니다. 이끼가 스며든 공기 덕에 잠시 숨을 고르기 좋습니다.', restHpBonus: 0.05 },
+      { id: 'cave-ashfog', name: '잿빛 안개', desc: '안개에 시야를 잃은 괴물의 방어 −8%', line: '잿빛 안개가 무릎까지 끼어 있습니다. 발밑이 흐릿한 대신, 안개 너머의 괴물도 이쪽을 똑똑히 보지 못합니다.', enemyDefenseMult: 0.92 },
+      { id: 'cave-heat', name: '용암 열기', desc: '열기로 괴물의 공격 +8% · 쓰러뜨리면 은화 보너스', line: '바닥 틈으로 용암의 열기가 올라옵니다. 숨이 뜨거워지고 괴물들의 움직임도 거칠어졌습니다.', enemyAttackMult: 1.08, goldMult: 1.12 },
+      { id: 'cave-blessing', name: '고대의 축복', desc: '이 층에 들어설 때 생명력 8% 회복', line: '흰 이끼가 낀 제단에서 은은한 빛이 배어 나옵니다. 고대의 축복이 상처를 조금 덜어 갑니다.', entryHeal: 0.08 },
+      { id: 'cave-seal', name: '봉인의 압력', desc: '봉인의 무게로 괴물의 생명력 −10% · 경험치 +15%', line: '봉인의 압력이 공기를 짓누릅니다. 숨은 무겁지만, 이곳의 괴물들도 그 무게를 견디지 못합니다.', enemyHpMult: 0.9, xpMult: 1.15 }
+    ],
+    crypt: [
+      { id: 'crypt-candle', name: '촛불의 온기', desc: '휴식 시 마력 회복 +5%p', line: '꺼지지 않는 푸른 촛불이 석실을 지킵니다. 불빛 아래에서 마력의 숨이 조금씩 돌아옵니다.', restMpBonus: 0.05 },
+      { id: 'crypt-chill', name: '무덤의 한기', desc: '한기로 괴물의 공격 −6%', line: '무덤의 한기가 뼈까지 스뭅니다. 한기에 굳은 괴물들의 손끝이 둔해 보입니다.', enemyAttackMult: 0.94 },
+      { id: 'crypt-whisper', name: '망자의 속삭임', desc: '속삭임에 홀린 괴물의 공격 +6% · 은화 보너스', line: '벽 너머의 속삭임이 괴물들을 흥분시킵니다. 대신 그들이 흘린 은화도 그만큼 많습니다.', enemyAttackMult: 1.06, goldMult: 1.12 },
+      { id: 'crypt-grace', name: '고대 왕의 가호', desc: '이 층에 들어설 때 생명력 8% 회복', line: '무너진 관 앞에 놓인 호구에서 따뜻한 빛이 번집니다. 고대 왕의 가호가 상처를 감싸 줍니다.', entryHeal: 0.08 },
+      { id: 'crypt-rift', name: '봉인의 균열', desc: '균열로 괴물의 방어 −10% · 경험치 +15%', line: '봉인의 틈으로 붉은 빛이 스며듭니다. 균열은 괴물의 껍질을 갉아먹었지만, 그 안의 경험은 더 깊어졌습니다.', enemyDefenseMult: 0.9, xpMult: 1.15 }
+    ]
+  };
+  function dungeonGimmickFor(d) {
+    const floor = Math.max(1, Math.min(5, d?.floor || 1)),
+      list = DUNGEON_GIMMICKS[d?.type === 'crypt' ? 'crypt' : 'cave'];
+    return list[floor - 1];
+  }
+  function dungeonGimmickSummary(d) {
+    const g = dungeonGimmickFor(d);
+    return g ? `${g.name} — ${g.desc}` : '';
+  }
   // ===== 몬스터 등급·구간 스폰 규칙 =====
-  // 진행 레벨과 몬스터 레벨 차이는 ±1까지만, 티어는 현재 레벨의 티어를 넘지 못한다.
+  // 0.5.24 — Lv 19 이상 후반부는 허용 레벨 차이를 ±3으로 넓힌다(그 아래는 기존 ±1). 티어는 현재 레벨의 티어를 넘지 못한다.
   // → Lv.1~4에는 1티어(일반)만, Lv.5~8에는 2티어(정예)까지, Lv.9~12에는 3티어(위험)까지, Lv.13+에는 4티어(재앙)까지.
-  //   초반에 드래곤·상위 악마·거인·가고일·골렘·오우거·트롤이 등장할 수 없다.
+  //   0.5.24 전에는 Lv 24~26에서 드래곤 보스 1~2종만 반복됐으나, ±3과 신규 수하 12종으로 여러 종이 고루 나온다.
+  //   계산 전 레벨·몬스터 레벨을 1~30으로 클램프해 경계값도 안전하다.
   function monsterSpawnAllowed(m, level) {
     if (!m) return false;
-    // 드래곤 계열은 레벨 19 이상의 후반부에서만 출현한다(레벨 차 ±1 경계 포함).
-    if (/드래곤/.test(m.name || '') && level < 19) return false;
-    const lv = m.level || 1,
+    const L = Math.max(1, Math.min(30, Math.round(Number(level) || 1)));
+    // 드래곤 계열은 레벨 19 이상의 후반부에서만 출현한다(허용 범위 경계 포함).
+    if (/드래곤/.test(m.name || '') && L < 19) return false;
+    const lv = Math.max(1, Math.min(30, m.level || 1)),
       tier = m.tier || monsterTierForLevel(lv),
-      cap = monsterTierForLevel(level);
-    return Math.abs(lv - level) <= 1 && tier <= cap;
+      cap = monsterTierForLevel(L),
+      span = L >= 19 ? 3 : 1;
+    return Math.abs(lv - L) <= span && tier <= cap;
   }
   function filterSpawnableMonsters(ids, level) {
     return (ids || []).filter(id => monsterSpawnAllowed(W.monsters[id], level));
@@ -75,6 +120,129 @@
         return matched[Math.floor(Math.random() * matched.length)];
     }
     return list[Math.floor(Math.random() * list.length)];
+  }
+  /* ===== 0.5.24 — 1~4막 진행 · 보스 관문 · 돌파 배지 =====
+   * 막은 지역 권장 레벨대로 나뉜다(W.WORLD_ACTS): 1막 변경지 Lv1~6 → 2막 숲/늪 7~12 → 3막 유적/왕릉 13~19 → 4막 용화염 문/신들의 무덤 20~30.
+   * 관문은 진행을 막지 않는다. 자기 레벨이 막 입장 레벨(minLevel) 이상이면 열리고, 관문 수호자 레벨(gate.level)에 닿으면 도전할 수 있다.
+   * 돌파하면 막 배지가 ✓로 바뀌고 은화·경험치 보상을 준다. 4개를 모두 돌파하면 결전 보상이 한 번 더 주어진다. */
+  function actProgress(c = ensureCampaign()) {
+    const lv = Math.max(1, Math.min(30, Math.round(Number(game.level) || 1))),
+      gates = c.actGates || {};
+    return (W.WORLD_ACTS || []).map(act => {
+      const cleared = Boolean(gates[act.id]?.cleared),
+        legacy = Boolean(gates[act.id]?.legacy),
+        unlocked = lv >= act.minLevel,
+        challengeAvailable = unlocked && !cleared && lv >= act.gate.level,
+        remaining = Math.max(0, act.gate.level - lv),
+        state = cleared ? 'cleared' : !unlocked ? 'locked' : challengeAvailable ? 'open' : 'progress',
+        badge = cleared ? '✓ 돌파' : !unlocked ? `잠김 · Lv ${act.minLevel} 필요` : challengeAvailable ? '⚔ 도전 가능' : `Lv ${act.gate.level}에 도전 가능`;
+      return { ...act, cleared, legacy, unlocked, challengeAvailable, remaining, state, badge, gateLevel: act.gate.level };
+    });
+  }
+  function actClearedCount(c) {
+    return actProgress(c).filter(a => a.cleared).length;
+  }
+  function actForStory(c = ensureCampaign()) {
+    // 왕국 선택 전·왕국 완료 직후처럼 c.kingdom이 없을 때는 이야기 레벨이 30으로 튀므로 지금 내 레벨을 쓴다.
+    const lv = c?.kingdom && c?.currentTown ? storyLevel(c) : Math.max(1, Math.min(30, Math.round(Number(game.level) || 1)));
+    return W.actForLevel(lv);
+  }
+  function actGateMonster(act) {
+    const level = act.gate.level,
+      tier = monsterTierForLevel(level),
+      info = monsterTierInfo(tier);
+    DATA.monsters[act.gate.id] = {
+      name: act.gate.name,
+      ...monsterStatsForLevel(level, { hp: 1.9, attack: 1.12, defense: 1.15, xp: 3 }),
+      drops: [],
+      level,
+      tier,
+      gradeLabel: '보스',
+      tierName: info.title,
+      minLevel: info.minLevel,
+      maxLevel: info.maxLevel,
+      stage: info.stage,
+      stageLabel: info.stageLabel,
+      category: act.gate.category,
+      species: act.gate.species,
+      special: W.monsterSpecialFor(`${act.gate.species} ${act.gate.name}`),
+      isBoss: true
+    };
+    return act.gate.id;
+  }
+  function startActGate(actId) {
+    const c = ensureCampaign(),
+      act = actProgress(c).find(a => a.id === Number(actId));
+    if (!act) return showTown('해당 관문을 찾지 못했습니다.');
+    if (act.cleared) return showTown(`${act.short} 관문은 이미 돌파했습니다. 남은 막의 관문에 도전해 보세요.`);
+    if (!act.challengeAvailable) {
+      const msg = !act.unlocked
+        ? `${act.short} 관문은 아직 열리지 않았습니다. Lv ${act.minLevel} 이상이 필요합니다.`
+        : `${act.short} 보스 관문은 Lv ${act.gateLevel}부터 도전할 수 있습니다. (현재 Lv ${game.level})`;
+      return showTown(msg);
+    }
+    c.pendingActGate = act.id;
+    const id = actGateMonster(act);
+    startCombat(id, `보스 관문 · ${act.name} — ${act.gate.name}`, 'act-gate');
+  }
+  function finishActGate(actId, won = true) {
+    const c = ensureCampaign(),
+      act = (W.WORLD_ACTS || []).find(a => a.id === Number(actId));
+    c.pendingActGate = null;
+    if (!act) return showTown();
+    if (!won) return showTown(`${act.short} 보스 관문 「${act.gate.name}」 앞에서 물러났습니다. 체력을 추스린 뒤 다시 도전할 수 있습니다.`);
+    c.actGates ||= {};
+    const first = !c.actGates[act.id]?.cleared;
+    c.actGates[act.id] = { cleared: true, legacy: false, clearedAt: game.level };
+    let note = `${act.short} 보스 관문 돌파! ${josa(act.gate.name, '을/를')} 물리치고 「${act.label}」의 길을 열었습니다.`;
+    if (first) {
+      const r = act.reward || { gold: 0, xp: 0 };
+      if (r.gold) game.gold += r.gold;
+      if (r.xp) gainXp(r.xp);
+      note += ` 돌파 보상 — 은화 ${r.gold}닢 · 경험치 ${r.xp}.`;
+      const total = (W.WORLD_ACTS || []).length,
+        clearedCount = actClearedCount(c);
+      if (clearedCount >= total && !c.actFinalRewardClaimed) {
+        c.actFinalRewardClaimed = true;
+        const fr = W.ACT_FINAL_REWARD || { gold: 0, xp: 0 };
+        if (fr.gold) game.gold += fr.gold;
+        if (fr.xp) gainXp(fr.xp);
+        note += ` 네 막의 관문을 모두 돌파했습니다 — 결전 보상으로 은화 ${fr.gold}닢 · 경험치 ${fr.xp}를 받았습니다. 이제 「신들의 무덤」 아래 문지기 나르벨이 기다리는 왕도 지하로 향할 수 있습니다.`;
+      } else note += ` 남은 보스 관문 ${total - clearedCount}개.`;
+    }
+    render();
+    showTown(note);
+  }
+  function actStripHtml(c = ensureCampaign()) {
+    const acts = actProgress(c),
+      current = actForStory(c),
+      cleared = acts.filter(a => a.cleared).length;
+    const chips = acts
+      .map(a => {
+        const isCurrent = a.id === current.id;
+        return `<div class="map-act-chip act-${a.id} is-${a.state}${isCurrent ? ' is-current' : ''}" data-act="${a.id}" title="${a.name} · 권장 ${a.levelLabel} · 보스 관문 ${a.gate.name} (Lv ${a.gate.level}) · ${a.badge} · 돌파 보상 은화 ${a.reward.gold}닢 · 경험치 ${a.reward.xp}"><span class="act-no">${a.short}</span><strong class="act-name">${a.label}</strong><small class="act-lv">${a.levelLabel}</small><span class="act-badge">${a.badge}</span><span class="act-gate">관문 · ${a.gate.name}${a.cleared ? '' : ` (Lv ${a.gate.level})`}</span><span class="act-reward">돌파 보상 ${a.reward.gold}닢 · 경험치 ${a.reward.xp}</span></div>`;
+      })
+      .join('');
+    const allCleared = cleared >= acts.length;
+    const finalLine = allCleared
+      ? `결전 관문 돌파! 결전 보상 ${W.ACT_FINAL_REWARD?.gold || 0}닢 · 경험치 ${W.ACT_FINAL_REWARD?.xp || 0} 수령 — 문지기 나르벨이 기다리는 왕도 지하로 향할 수 있습니다.`
+      : `4개 막 관문을 모두 돌파하면 결전 보상 ${W.ACT_FINAL_REWARD?.gold || 0}닢 · 경험치 ${W.ACT_FINAL_REWARD?.xp || 0}`;
+    return `<div class="map-act-strip" aria-label="1~4막 진행과 보스 관문 돌파 배지"><div class="map-act-head"><strong>원정 1~4막 · 보스 관문</strong><span>현재 ${current.short} ${current.label} · 돌파 ${cleared}/${acts.length} · 내 레벨 Lv ${game.level}</span></div><div class="map-act-chips">${chips}</div><div class="map-act-final${allCleared ? ' is-cleared' : ''}">${finalLine}</div></div>`;
+  }
+  function conquestHtml() {
+    const c = ensureCampaign(),
+      acts = actProgress(c),
+      cleared = acts.filter(a => a.cleared).length,
+      completed = W.kingdoms.filter(k => c.completed?.[k.id]).length,
+      ev = ['forest', 'forge', 'dragon'].filter(k => game.flags?.events?.[k]).length,
+      clues = ['relic', 'dragon'].filter(k => game.flags?.[k]).length,
+      allCleared = cleared >= acts.length,
+      progress = cleared + (allCleared && c.actFinalRewardClaimed ? 1 : 0),
+      total = acts.length + 1;
+    const actRows = acts
+      .map(a => `<li class="conquest-act is-${a.state}"><b>${a.short} ${a.label}</b><span>${a.levelLabel}</span><em>${a.badge}</em><small>보스 관문 「${a.gate.name}」(Lv ${a.gate.level}) · 돌파 보상 은화 ${a.reward.gold}닢 · 경험치 ${a.reward.xp}</small></li>`)
+      .join('');
+    return `<article class="quest-card conquest-card"><strong class="quest-objective-title">결전 관문 · 잿빛 심장으로 가는 길</strong><p>세 왕국의 순례와 1~4막 보스 관문을 지나 왕도 지하 「신들의 무덤」의 문지기 마족 나르벨 · 모데우스의 잔영과 맞서는 마지막 길입니다.</p><div class="conquest-meter" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${progress}"><span style="width:${Math.round((progress / total) * 100)}%"></span></div><p class="conquest-count">결전 준비 ${progress} / ${total}${allCleared ? ' · 네 막 관문 모두 돌파 (결전 보상 수령)' : ''}</p><ul class="conquest-acts">${actRows}</ul><p class="conquest-sub">세 왕국 순례 ${completed}/3 · 세 수도 사건 ${ev}/3 · 봉인의 단서 ${clues}/2 (봉인의 조각 · 재비늘 용의 맹세)</p><small class="conquest-hint">${allCleared ? '마지막 관문이 열렸습니다 — 세 왕국 순례를 마치면 왕도 지하로 향하는 길이 열립니다.' : `보스 관문을 모두 돌파하면 결전 보상 — 은화 ${W.ACT_FINAL_REWARD?.gold || 0}닢 · 경험치 ${W.ACT_FINAL_REWARD?.xp || 0}. 관문은 마을 화면에서 도전할 수 있고, 진행을 막지는 않습니다.`}</small></article>`;
   }
   const $ = s => document.querySelector(s),
     el = (tag, cls, text) => {
@@ -155,6 +323,16 @@
     if (!Number.isFinite(game.campaign.cartGoodwill)) game.campaign.cartGoodwill = 0;
     if (!Number.isFinite(game.campaign.shadyPending)) game.campaign.shadyPending = 0;
     if (typeof game.campaign.townGoodwill !== 'boolean') game.campaign.townGoodwill = false;
+    // 0.5.24 — 1~4막 관문 돌파 기록. 옛 세이브(필드 없음)는 현재 레벨보다 낮은 막을 이미 지나온 막(돌파)으로 간주해 호환한다.
+    if (!game.campaign.actGates || typeof game.campaign.actGates !== 'object') {
+      const gates = {},
+        legacyLevel = Math.max(1, Math.min(30, Math.round(Number(game.level) || 1)));
+      for (const act of W.WORLD_ACTS || []) {
+        if (legacyLevel > act.maxLevel) gates[act.id] = { cleared: true, legacy: true };
+      }
+      game.campaign.actGates = gates;
+    }
+    if (typeof game.campaign.actFinalRewardClaimed !== 'boolean') game.campaign.actFinalRewardClaimed = false;
     const c = game.campaign;
     if (c.kingdom && c.currentTown && !Number.isFinite(c.fieldTarget)) c.fieldTarget = randomFieldCount();
     return c;
@@ -279,6 +457,11 @@
     log(
       `${town.description} 여관과 무기점, 잡화점, 광장을 오갈 수 있습니다.${dest ? ` 다음 마을 ${dest.name}까지는 갈림길을 골라 ${c.fieldTarget}곳의 필드를 지나야 합니다.` : ' 이곳은 왕국 순례길의 마지막 마을입니다.'}`
     );
+    // 0.5.24 — 막(권장 레벨 구간)에 따른 마을 분위기·세계 사건 1줄
+    const townAct = actForStory(c),
+      townActEvent = actEvent(c);
+    if (!note && townActEvent?.town?.length)
+      log(`【${townAct.short} ${townAct.label} · ${townAct.levelLabel}】 ${actAtmosphere(c, 'town', townOrder(town))}`, 'system');
     if (note) log(note, 'system');
     window.CROWN_STORY?.offer(town);
     const encounter = availableTownEncounter(town);
@@ -299,6 +482,14 @@
         () => showTownEncounter(town)
       );
     button('세계 지도 펼쳐보기', '현재 위치와 세 왕국의 마을 배치 확인', showWorldMap);
+    // 0.5.24 — 보스 관문 도전: 막 입장 레벨 이상이고 관문 수호자 레벨에 닿은 막 중 가장 낮은 관문
+    const nextActGate = actProgress(c).find(a => a.challengeAvailable);
+    if (nextActGate)
+      button(
+        `⚔ 보스 관문 도전 · ${nextActGate.short} ${nextActGate.gate.name}`,
+        `권장 Lv ${nextActGate.gateLevel} · ${nextActGate.name} · 돌파 보상 은화 ${nextActGate.reward.gold}닢 · 경험치 ${nextActGate.reward.xp}`,
+        () => startActGate(nextActGate.id)
+      );
     if (dest)
       button(
         `길목으로 나간다 · ${dest.name} 방면`,
@@ -462,6 +653,7 @@
         .map(t => {
           const k = W.kingdoms.find(x => x.id === t.kingdom) || {},
             pt = layoutFor(t),
+            tAct = W.actForLevel(t.level),
             isCurrent = t.id === curId,
             active = game.campaign?.kingdom === t.kingdom && game.campaign.townIndex === t.mapIndex,
             isVisited = visited.has(t.id),
@@ -485,20 +677,20 @@
               isCurrent ? ' · 현재 위치' : ''
             }${isVisited ? ' · 방문함' : ' · 미방문'}${
               t.capital ? (eventDone ? ` · 수도 사건 완료 (${eventLabel})` : ' · 수도 사건 미완료') : ''
-            } (Lv.${t.level})`,
+            } (Lv.${t.level} · ${tAct.short} ${tAct.label})`,
             // 0.5.16(#2152) — 모든 마을 이름을 지도 위에 직접 표기한다(아래 목록 제거).
             nameTag = `<span class="pm-name">${t.name}</span>`,
             iconSvg = t.capital ? PM_ICON_SVG.capital : t.frontier ? PM_ICON_SVG.frontier : PM_ICON_SVG.village,
             visitedRing = isVisited ? `<span class="map-visited-ring" aria-hidden="true"></span>` : '',
             tick = isVisited ? `<span class="map-visited-tick" aria-hidden="true">✓</span>` : '',
             eventMark = eventDone ? `<span class="map-event-mark" aria-hidden="true">✦</span>` : '';
-          return `<span class="${cls}" style="--x:${pt[0]};--y:${pt[1]}" title="${tip}"><span class="pm-dot">${iconSvg}</span>${visitedRing}${tick}${eventMark}${nameTag}</span>`;
+          return `<span class="${cls} pm-act-${tAct.id}" data-act="${tAct.id}" style="--x:${pt[0]};--y:${pt[1]}" title="${tip}"><span class="pm-dot">${iconSvg}</span>${visitedRing}${tick}${eventMark}${nameTag}</span>`;
         })
         .join(''),
       landmarks = [
-        { cls: 'grave', icon: PM_ICON_SVG.grave, x: WORLD_MAP_LAYOUT.grave[0], y: WORLD_MAP_LAYOUT.grave[1], name: '신들의 무덤', sub: '잿빛 심장 · 재의 화산' },
-        { cls: 'center', icon: PM_ICON_SVG.ruin, x: WORLD_MAP_LAYOUT.center[0], y: WORLD_MAP_LAYOUT.center[1], name: '옛 왕도 드라고니아', sub: '세 왕국이 맞닿은 폐허' },
-        { cls: 'gate', icon: PM_ICON_SVG.gate, x: WORLD_MAP_LAYOUT.gate[0], y: WORLD_MAP_LAYOUT.gate[1], name: '용화염 문', sub: '드워프의 봉인된 성문' }
+        { cls: 'grave', icon: PM_ICON_SVG.grave, x: WORLD_MAP_LAYOUT.grave[0], y: WORLD_MAP_LAYOUT.grave[1], name: '신들의 무덤', sub: '4막 · 잿빛 심장 · 재의 화산' },
+        { cls: 'center', icon: PM_ICON_SVG.ruin, x: WORLD_MAP_LAYOUT.center[0], y: WORLD_MAP_LAYOUT.center[1], name: '옛 왕도 드라고니아', sub: '3막 · 세 왕국이 맞닿은 폐허' },
+        { cls: 'gate', icon: PM_ICON_SVG.gate, x: WORLD_MAP_LAYOUT.gate[0], y: WORLD_MAP_LAYOUT.gate[1], name: '용화염 문', sub: '4막 · 드워프의 봉인된 성문' }
       ]
         .map(
           m =>
@@ -528,13 +720,16 @@
       })(),
       visitedCount = visited.size,
       evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length,
-      statusLine = `<div class="map-status" aria-label="지도 상태"><span class="map-status-item"><i class="ms-dot" aria-hidden="true">●</i>방문한 마을 ${visitedCount}/${W.villages.length}</span><span class="map-status-item"><i class="ms-star" aria-hidden="true">✦</i>수도 사건 ${evDone}/3</span><span class="map-status-item"><i class="ms-diamond" aria-hidden="true">◆</i>다음 갈림길</span></div>`,
+      actTotal = (W.WORLD_ACTS || []).length,
+      actCleared = actClearedCount(camp),
+      actStrip = actStripHtml(camp),
+      statusLine = `<div class="map-status" aria-label="지도 상태"><span class="map-status-item"><i class="ms-dot" aria-hidden="true">●</i>방문한 마을 ${visitedCount}/${W.villages.length}</span><span class="map-status-item"><i class="ms-star" aria-hidden="true">✦</i>수도 사건 ${evDone}/3</span><span class="map-status-item"><i class="ms-flag" aria-hidden="true">⚔</i>보스 관문 돌파 ${actCleared}/${actTotal}</span><span class="map-status-item"><i class="ms-diamond" aria-hidden="true">◆</i>다음 갈림길</span></div>`,
       ariaLabel = `세이룬 대륙 양피지 지도. ${W.kingdoms
         .map(k => `${k.name}(${k.biome}) ${W.villages.filter(v => v.kingdom === k.id).length}개 마을`)
         .join(', ')}과 세 수도, 신들의 무덤·옛 왕도 드라고니아·용화염 문이 표시되어 있습니다.`;
     /* 0.5.16(#2152) — 넓어진 스크롤 지도 캔버스(2000×1125, 16:9). 옛 16:9 한 화면 지도보다 약 1.7배 넓어
      * 마을 사이 거리·숲·길이 또렷하다. 이름은 아래 목록 대신 지도 위 각 아이콘 아래에 직접 표시한다. */
-    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${statusLine}<div class="parchment-map" role="group" aria-label="${ariaLabel}" tabindex="0"><div class="parchment-map-canvas"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div></div><div class="map-caption">지도 위 집 아이콘은 순례 마을, 성채 아이콘은 수도(+ 표시가 수도의 방문 기록), 폐허·화산·성문 아이콘은 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 다음 갈림길이고 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)입니다. 마을 이름은 각 아이콘 아래에 표시되며, 지도를 끌거나 스크롤해 둘러볼 수 있습니다.</div></div>`;
+    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>세 왕국의 국경이 맞닿은 옛 왕도 드라고니아를 중심으로 한 양피지 지도</span></div>${actStrip}${statusLine}<div class="parchment-map" role="group" aria-label="${ariaLabel}" tabindex="0"><div class="parchment-map-canvas"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${roads}${connectors}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextFork}</div></div></div><div class="map-caption">지도 위 집 아이콘은 순례 마을, 성채 아이콘은 수도(+ 표시가 수도의 방문 기록), 폐허·화산·성문 아이콘은 신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문입니다. ✓와 점선 고리는 방문한 마을, ✦은 수도 사건을 마친 수도, ◆는 다음 갈림길이고 금빛 고리는 현재 위치(출발 전에는 고향의 변경 마을)입니다. 위의 <b>원정 1~4막</b> 막대에는 막별 권장 레벨(1막 변경지 Lv 1~6 → 2막 숲·늪 Lv 7~12 → 3막 유적·왕릉 Lv 13~19 → 4막 용화염 문·신들의 무덤 Lv 20~30)과 보스 관문 돌파 배지(✓ 돌파 · ⚔ 도전 가능 · 잠김)가 표시됩니다. 마을 이름은 각 아이콘 아래에 표시되며, 지도를 끌거나 스크롤해 둘러볼 수 있습니다.</div></div>`;
   }
   /* 0.5.16(#2152) — 지도가 열리면 현재 위치 마을이 보이도록 스크롤을 맞춘다. */
   function focusWorldMap(rootEl) {
@@ -624,6 +819,11 @@
       `여관 주인 ${josa(innkeeper, '이/가')} 난롯가 자리를 권합니다. “먼 길을 떠나는 분이라면 하룻밤 쉬어 가세요. 상처와 마력을 모두 추스를 수 있답니다.”`
     );
     if (note) log(note, 'system');
+    // 0.5.24 — 막에 따른 여관 인사 1줄
+    if (!note) {
+      const innLine = actAtmosphere(ensureCampaign(), 'inn', townOrder(town));
+      if (innLine) log(`${innkeeper}: “${innLine}”`);
+    }
     const fee = innCost();
     button('하룻밤 묵는다', `은화 ${fee}닢 · 생명력과 마력을 모두 회복`, () => {
       if (game.gold < fee) {
@@ -1031,6 +1231,11 @@
       `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '생명력·마력 회복제와 모험 재료를 거래한다.'}`
     );
     if (note) log(note, 'system');
+    // 0.5.24 — 막에 따른 상점 인사 1줄
+    if (!note) {
+      const shopLine = actAtmosphere(ensureCampaign(), 'shop', townOrder(town) + (shop === '무기점' ? 0 : 1));
+      if (shopLine) log(`${seller}: “${shopLine}”`);
+    }
     if (game.flags.trust && !note)
       log('마을 사람들과 쌓은 신뢰가 상인에게도 전해져 구매가 10% 할인, 판매가 +5%p 우대입니다.', 'system');
     if (game.campaign?.townGoodwill && !note)
@@ -1235,22 +1440,29 @@
     }
     window.autoSave?.();
     const options = routeOptions(),
-      from = c.currentTown;
+      from = c.currentTown,
+      forkLevel = fieldLevel(c),
+      forkAct = W.actForLevel(forkLevel);
     game.location = `${josa(from.name, '와/과')} ${dest.name} 사이`;
     clear();
     $('#story-title').textContent =
       `필드 ${c.fieldStep + 1}/${c.fieldTarget} · 방문 필드 ${c.visitedFields} · ${options.length === 2 ? '갈림길' : '외길'}`;
     $('#location-kicker').textContent =
-      `${from.name} → ${dest.name} · ${W.kingdoms.find(k => k.id === c.kingdom).name}`;
+      `${from.name} → ${dest.name} · ${W.kingdoms.find(k => k.id === c.kingdom).name} · ${forkAct.short} ${forkAct.label}(${forkAct.levelLabel})`;
     log(
       `${from.name}에서 ${josa(dest.name, '으로/로')} 이어지는 먼 길. ${c.fieldStep === 0 ? `파수꾼이 일러 준 길은 필드 ${c.fieldTarget}곳과 동굴을 지나야 다음 마을에 닿는다고 합니다.` : '앞서 지난 곳이 뒤로 멀어지고, 낯선 이름의 다음 길목이 나타납니다.'} 이번 길은 ${options.length === 2 ? '두 갈래로 나뉩니다. 지형을 골라 이동하세요.' : '한 갈래 길이 이어집니다.'}`
     );
+    log(
+      `【${forkAct.short} ${forkAct.label} · 권장 ${forkAct.levelLabel}】 ${forkAct.biomesLabel} 지대입니다.${actProgress(c).find(a => a.id === forkAct.id)?.cleared ? ' 보스 관문을 이미 돌파한 막입니다.' : ` 보스 관문 「${forkAct.gate.name}」은 Lv ${forkAct.gate.level}에 도전할 수 있습니다.`}`,
+      'system'
+    );
     if (note) log(note, 'system');
     for (const o of options) {
-      const marked = c.rumor?.fieldStep === c.fieldStep && c.rumor.branch === o.id;
+      const marked = c.rumor?.fieldStep === c.fieldStep && c.rumor.branch === o.id,
+        optAct = W.actForLevel(o.region.level);
       button(
         `${o.name}${marked ? ' · 소문이 가리킨 곳' : ''}`,
-        `${o.terrain} 지형 · 권장 레벨 ${o.region.level}${marked ? ' · 괴물과 전리품 정보 확인' : ''}`,
+        `${o.terrain} 지형 · 권장 레벨 ${o.region.level} · ${optAct.short} ${optAct.label}${marked ? ' · 괴물과 전리품 정보 확인' : ''}`,
         () => enterField(o)
       );
     }
@@ -1289,8 +1501,131 @@
     '수도사가 손목의 고리를 내려다보듯 중얼거립니다. “500년 전 ‘붉은 밤’에 마지막 에하드가 유물을 세 조각으로 나누어 숨기고 자취를 감췄다지. 그 뒤로 새 에하드가 나오지 않았어. 그런데 올해 843년, 재의 별이 다시 타올랐다.”',
     '사냥꾼이 괴물의 소지품을 보여 줍니다. “동굴에서 주운 명령서인데, 사람 필체를 흉내 냈지만 획이 발톱으로 그은 듯하오. 가고일과 골렘을 깨워 용화염 문으로 몰고 있었소.”',
     '밤 순찰자가 성벽 아래에서 목소리를 낮춥니다. “문 너머의 ‘문지기’ 나르벨을 아시오? 500년 전 세 왕국 사이에 ‘거울의 속삭임’을 걸었다는 마족이오. 500년 전이나 지금이나, 녀석이 노리는 건 봉인이 아니라 문 그 자체라더군.”',
-    '역사가가 서가에서 시선을 떼지 못한 채 말합니다. “세이룬력 343년 ‘검은 조수’ 때 세 왕국이 처음으로 힘을 합쳐 신들의 무덤 앞에서 대악을 막아 냈소. 그 승리의 증표가 마안의 유물이었지. 그런데 봉인 전야에 모두가 서로를 의심하기 시작했소.”'
+    '역사가가 서가에서 시선을 떼지 못한 채 말합니다. “세이룬력 343년 ‘검은 조수’ 때 세 왕국이 처음으로 힘을 합쳐 신들의 무덤 앞에서 대악을 막아 냈소. 그 승리의 증표가 마안의 유물이었지. 그런데 봉인 전야에 모두가 서로를 의심하기 시작했소.”',
+    // 0.5.24 — 막 진행에 맞춰 돌아가는 세계 사건 전조(경계령 · 붉은 밤 · 봉인의 균열)
+    '전령이 마을 경계석에 새 왕명을 붙입니다. “은잎의 숲길과 돌숨의 산길에 왕국 경계령이 내렸소! 밤 사이 괴물들이 국경을 넘어 남하하고 있소.”',
+    '마을의 종지기가 밤하늘을 가리킵니다. “저 붉은 별의 궤적을 보시오. 500년 전 ‘붉은 밤’의 전조와 똑같다고 늙은이들이 수군거리더군요.”',
+    '성문 파수꾼이 성벽의 금 간 봉인석을 가리킵니다. “봉인의 균열이 눈으로 보이기 시작했소. 신들의 무덤 쪽에서 잿빛 심장의 고동이 세어 나온다는 소리가 들려요.”',
+    '성직자가 무너진 제단 앞에서 기도합니다. “문지기는 잠들지 않는다고 했지요. 그 수하들이 이제 동굴이든 왕릉이든 어디에나 나타나고 있어요.”'
   ];
+  /* ===== 0.5.24 — 막·레벨 연동 세계 사건(World Events) =====
+   * 1막 변경지 → 2막 왕국 경계령 → 3막 붉은 밤의 전조 → 4막 봉인의 균열.
+   * 막이 올라가면 마을 분위기(town) · 광장·월드 이벤트(omens) · 상점 인사(shop) · 여관 인사(inn) · 소문(ACT_RUMOR_TEMPLATES)이 바뀐다. */
+  const ACT_WORLD_EVENTS = {
+    1: {
+      title: '제1막 · 잿빛 변경지',
+      slogan: '변경지의 길에 불안한 기운이 맴돕니다.',
+      town: [
+        '변경지의 아침은 안개가 짙습니다. 마을 입구의 경계초가 흔들리고, 사냥꾼들이 밤새 들개와 고블린 흔적을 쫓았습니다.',
+        '마을 사람들이 길가에 나와 다음 마을로 가는 길을 살핍니다. 누군가 국경 돌탑에 새 부적을 걸어 두었습니다.'
+      ],
+      omens: [
+        '광장 어귀의 경계초에 바람이 붙어 있습니다. “변경지 너머 길목에 괴물 떼가 풀렸소. 사냥꾼들이 밤새 횃불을 들고 다녔지요.”',
+        '마을의 파수꾼이 길가에 표식을 새깁니다. “이 길을 지나려면 변경지의 풍습대로 발자국을 남겨야 하오. 괴물도 여행자도 같은 길을 쓰니까.”',
+        '변경지의 장날이 열렸습니다. 상인들이 말채찍을 끌며 “고블린과 들개 소식은 값이 나가오. 소문 한 줄에 은화 한 닢이지.”라고 웃습니다.'
+      ],
+      shop: [
+        '변경지 길이라 물건이 자주 바뀝니다. 필요한 게 있으면 오늘 챙기시오.',
+        '요즘 배달이 뜸하군요. 길목에 괴물이 늘어서 사입도 쉽지 않습니다.',
+        '초행이면 열쇠보다 붕대를 먼저 사시오. 변경지에서는 상처가 곧 돈입니다.'
+      ],
+      inn: [
+        '변경지의 밤은 길지요. 난로 자리를 비워 두었습니다.',
+        '요즘 길손들은 밤이 오기 전에 여관에 들어옵니다. 듣는 이야기라도 있으면 나눠 주세요.'
+      ]
+    },
+    2: {
+      title: '제2막 · 숲과 늪의 경계',
+      slogan: '왕국 경계령이 내려진 국경의 숲과 늪을 지납니다.',
+      town: [
+        '국경의 종탑에서 경계령이 울립니다. 마을 성문에는 은잎과 돌숨의 문장이 나란히 걸리고, 순찰대가 밤마다 숲과 늪을 돕니다.',
+        '장터마다 국경을 넘으려는 피난민 소문이 돕니다. 늪 안개 속에서 이름 모를 괴물들이 내려와 길을 막았다 합니다.'
+      ],
+      omens: [
+        '왕국 경계령이 마을 광장에도 붙었습니다. “숲과 늪을 지나는 길손은 어두워지기 전에 마을로 돌아오시오. 국경 너머에서 괴물들이 내려오고 있소.”',
+        '국경 순찰대가 마른 횃불을 고치며 말합니다. “늘과 안개 속에서 등불이 스며드는 걸 보았어. 이길 텐데도 자꾸 같은 자리를 맴돌더군.”',
+        '마을 사제가 국경의 길손을 위해 기도를 올립니다. “숲의 뿌리와 늪의 물길이 모두 같은 곳으로 향하고 있소. 이번에는 바르게 길을 잡으시오.”'
+      ],
+      shop: [
+        '국경 경계령이 내려서 물건을 더 실어 왔습니다. 늪길 간다면 준비를 아끼지 마시오.',
+        '숲길 상인들의 발걸음이 요즘 부쩍 바빠졌어요. 다들 경계령 때문에 챙기는 물건이 다르더군요.',
+        '늪 안개에서 돌아온 손님이 많습니다. 해독초와 붕대를 같이 챙기면 좋지요.'
+      ],
+      inn: [
+        '경계령이 내려 밤마다 순찰대가 들리곤 하지요. 난로 불에 얼굴을 녹이고 가세요.',
+        '숲과 늪을 지나온 손님은 잠이 얕아요. 문단속은 저희가 하니 푹 쉬어 가세요.'
+      ]
+    },
+    3: {
+      title: '제3막 · 유적과 왕릉',
+      slogan: '붉은 밤의 전조가 하늘과 유적에 드리웁니다.',
+      town: [
+        '밤하늘의 별 하나가 붉게 타오릅니다. 마을 사람들이 500년 전 ‘붉은 밤’의 전조라 수군거리고, 승려들이 오래된 유적의 봉인을 살핍니다.',
+        '유적과 왕릉 쪽에서 낮에도 한기가 흘러옵니다. 마을 어귀에 봉인 부적이 걸리고, 아이들은 붉은 별을 보며 노래를 부릅니다.'
+      ],
+      omens: [
+        '늙은 사제가 붉은 별을 올려다봅니다. “붉은 밤의 전조라지요. 500년 전 이 밤에도 유적과 왕릉의 봉인이 안쪽에서부터 녹슬고 있었소.”',
+        '유적을 살피던 학자가 흙먼지를 털며 말합니다. “왕릉 비문에 ‘붉은 밤이 다시 오면’이라는 문장이 있소. 지금 이대로 걷힐 일은 없게 해야 하지요.”',
+        '마을 광장의 종지기가 붉은 달을 바라봅니다. “오늘은 밤을 밝혀 두시오. 유적에서 녹슨 쇠 냄새가 바람에 실려 온다는 말이 있소.”'
+      ],
+      shop: [
+        '붉은 밤의 전조라던가요. 유적에 들어갈 거면 성수를 묻힌 방패를 챙기시오.',
+        '밤마다 붉은 별이 커져서 손님들의 안색이 좋지 않군요. 회복제를 조금 더 챙겨 드릴까요?',
+        '유적에서 돌아온 사냥꾼들이 등불을 사 갑니다. 이 시기에는 밝은 빛이 곧 생명이지요.'
+      ],
+      inn: [
+        '붉은 별이 뜨는 밤에는 모두들 일찍 방에 듭니다. 창문을 잘 잠그고 쉬세요.',
+        '오늘 밤은 유난히 바람이 흡사하지요. 난로 곁에서 한숨 돌리다 가세요.'
+      ]
+    },
+    4: {
+      title: '제4막 · 용화염 문과 신들의 무덤',
+      slogan: '봉인의 균열이 열리며 잿빛 심장의 고동이 마을까지 울립니다.',
+      town: [
+        '하늘의 붉은 빛이 낮에도 걷히지 않습니다. 마을 성벽의 봉인석에 금이 가고, 사람들은 신들의 무덤 쪽에서 잿빛 심장의 고동이 들린다고 말합니다.',
+        '용화염 문 너머에서 잿빛 연기가 피어오릅니다. 마을 광장에는 세 왕국의 사절과 사냥꾼들이 모여 마지막 원정을 준비하고 있습니다.'
+      ],
+      omens: [
+        '성벽의 봉인석이 갈라집니다. “봉인의 균열이 마을 앞까지 번졌소. 신들의 무덤의 잿빛 심장을 잠재우지 못하면 이 길에도 내일은 없소.”',
+        '세 왕국의 사절이 지도를 펼칩니다. “용화염 문과 신들의 무덤으로 가는 길이 열렸소. 모데우스의 잔영과 문지기 나르벨이 마지막을 기다린다 하오.”',
+        '마을의 노파가 길손의 손을 잡습니다. “재의 별이 처음 떴을 때 네가 태어났지요. 이번에는 에하드가 끊어 버린 계승을 다시 잇소서.”'
+      ],
+      shop: [
+        '봉인의 균열이 시작됐어요. 마지막 원정이라면 가진 은화를 아끼지 마시오.',
+        '용화염 문 쪽은 열기가 걷잡을 수 없지요. 화염을 막는 장비와 회복제를 더 챙겨 두었습니다.',
+        '잿빛 심장의 고동이 들려 오는 밤에는 상점 못을 닫지 않지요. 마지막 길에 필요한 것을 말씀만 하시오.'
+      ],
+      inn: [
+        '봉인이 갈라지면서 밤이 유난히 짧게 느껴집니다. 그래도 잠은 쉬어야 마지막 길을 걷지요.',
+        '문지기 나르벨이 기다리는 왕도 지하로 가는 길이오? 그럼 오늘 밤이 마지막이라 생각하고 푹 쉬어 가세요.'
+      ]
+    }
+  };
+  const ACT_RUMOR_TEMPLATES = {
+    1: [
+      a => `${a.who}: “변경지의 길은 밤이 무섭지요. ${a.place} 쪽에 ${josa(a.monster, '이/가')} 자리를 틀었다는 소문이오. ${josa(a.item, '을/를')} 끌고 다닌다더군요.”`,
+      a => `${a.who}: “경계초가 흔들리면 변경지에 새 괴물이 왔다는 뜻이지요. ${a.place}에서 ${a.monster} 목격담이 벌써 몇 건이고요.”`
+    ],
+    2: [
+      a => `${a.who}: “왕국 경계령 때문에 숲길 순찰대가 밤마다 돕니다. ${a.place}에서 ${josa(a.monster, '이/가')} 국경을 넘었다고 하오.”`,
+      a => `${a.who}: “국경 너머 늪과 숲에서 ${a.monster}이 내려와 ${a.place}을 막았다더군요. ${josa(a.item, '이/가')} 함께 있었다니 조심하시오.”`
+    ],
+    3: [
+      a => `${a.who}: “붉은 밤의 전조라지요. 유적의 봉인이 녹슬면서 ${a.place}의 ${josa(a.monster, '이/가')} 깨어났다는 소문이오.”`,
+      a => `${a.who}: “붉은 별이 뜬 뒤로 왕릉과 유적이 소란하오. ${a.place}의 ${josa(a.monster, '이/가')} ${josa(a.item, '을/를')} 지녔다는 얘기가 있어요.”`
+    ],
+    4: [
+      a => `${a.who}: “봉인의 균열이 열렸소. ${a.place}에서 ${josa(a.monster, '이/가')} 나타났다니, 용화염 문을 노리는 무리일지도 모르지.”`,
+      a => `${a.who}: “신들의 무덤의 잿빛 심장이 울리면 괴물들도 함께 설친다더군요. ${a.place}의 ${a.monster}, ${a.item} 부분은 그대로 두시오.”`
+    ]
+  };
+  function actEvent(c = ensureCampaign()) {
+    return ACT_WORLD_EVENTS[actForStory(c).id] || ACT_WORLD_EVENTS[1];
+  }
+  function actAtmosphere(c, kind, seed = 0) {
+    const list = actEvent(c)[kind] || [];
+    return list.length ? list[Math.abs(Math.floor(seed)) % list.length] : '';
+  }
   // ===== 마을별 소문·의뢰 문구 템플릿 =====
   // 같은 소문·의뢰라도 왕국과 마을에 따라 화자와 말투가 달라지도록 번갈아 쓴다.
   const RUMOR_TEMPLATES = {
@@ -1320,8 +1655,11 @@
   };
   const townOrder = town => Math.max(0, W.villages.findIndex(v => v.id === town.id));
   function rumorLine(kingdom, town, who, o, rumor, variant = 0) {
-    const list = RUMOR_TEMPLATES[kingdom] || RUMOR_TEMPLATES.common,
-      index = (townOrder(town) + variant + Math.floor(storyLevel(ensureCampaign()) / 4)) % list.length;
+    const c = ensureCampaign(),
+      actId = actForStory(c).id,
+      baseList = RUMOR_TEMPLATES[kingdom] || RUMOR_TEMPLATES.common,
+      list = [...baseList, ...(ACT_RUMOR_TEMPLATES[actId] || [])],
+      index = (townOrder(town) + variant + Math.floor(storyLevel(c) / 4)) % list.length;
     return list[index]({
       who,
       town: town.name,
@@ -1827,6 +2165,10 @@
         (Math.max(0, W.villages.findIndex(v => v.id === town.id)) + Math.floor(storyLevel(c) / 5)) %
         WORLD_OMENS.length;
       log(WORLD_OMENS[omenIndex], 'system');
+      // 0.5.24 — 막·레벨 연동 세계 사건 1줄(1막 변경지 → 2막 왕국 경계령 → 3막 붉은 밤의 전조 → 4막 봉인의 균열)
+      const actNow = actForStory(c),
+        actOmen = actAtmosphere(c, 'omens', townOrder(town));
+      if (actOmen) log(`【${actEvent(c).title}】 ${actOmen}`, 'system');
     }
     if (note) log(note, 'system');
     if (special) {
@@ -2053,6 +2395,20 @@
     d.betweenWaves = false;
     d.bossRolled = false;
   }
+  /* 0.5.24 — 다음 층으로 내려가기: 층 기믹의 entryHeal(진입 회복)을 여기서 딱 한 번 적용한다. */
+  function descendDungeonFloor(d) {
+    d.floor = Math.max(1, Math.min(5, (d.floor || 1) + 1));
+    resetDungeonFloor(d);
+    const g = dungeonGimmickFor(d);
+    let healNote = '';
+    if (g?.entryHeal && game.hp < game.maxHp) {
+      const gain = Math.min(Math.ceil(game.maxHp * g.entryHeal), game.maxHp - game.hp);
+      game.hp += gain;
+      healNote = `층 기믹 「${g.name}」이 상처를 감싸 생명력 ${gain}을 회복했습니다.`;
+      render();
+    }
+    showDungeonFloor(healNote);
+  }
   function dungeonMonsterPool(d) {
     const local = filterSpawnableMonsters(d.field.region.monsters, d.field.region.level || 1),
       level = d.field.region.level || 1,
@@ -2082,13 +2438,15 @@
       normalizedGrade = normalizeMonsterGradeLabel(source.gradeLabel),
       scaledTier = normalizedGrade === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
       scaledGrade = normalizedGrade || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',
-      tierInfo = monsterTierInfo(scaledTier);
+      tierInfo = monsterTierInfo(scaledTier),
+      // 0.5.24 — 층 기믹(잿빛 안개·용암 열기·봉인의 압력 등)을 괴물 능력치에 소폭 반영
+      gimmick = dungeonGimmickFor(d);
     DATA.monsters[scaledId] = {
       ...source,
-      hp: Math.ceil(source.hp * scale),
-      attack: Math.ceil(source.attack * (1 + (floor - 1) * 0.06)),
-      defense: Math.ceil((source.defense || 0) * (1 + (floor - 1) * 0.06)),
-      xp: Math.ceil(source.xp * (1 + (floor - 1) * 0.15)),
+      hp: Math.ceil(source.hp * scale * (gimmick?.enemyHpMult || 1)),
+      attack: Math.ceil(source.attack * (1 + (floor - 1) * 0.06) * (gimmick?.enemyAttackMult || 1)),
+      defense: Math.ceil((source.defense || 0) * (1 + (floor - 1) * 0.06) * (gimmick?.enemyDefenseMult || 1)),
+      xp: Math.ceil(source.xp * (1 + (floor - 1) * 0.15) * (gimmick?.xpMult || 1)),
       level: scaledLevel,
       tier: scaledTier,
       gradeLabel: scaledGrade,
@@ -2099,7 +2457,8 @@
       stage: tierInfo.stage,
       stageLabel: tierInfo.stageLabel,
       isRare: false,
-      isDungeon: true
+      isDungeon: true,
+      gimmickId: gimmick?.id || null
     };
     return scaledId;
   }
@@ -2118,11 +2477,17 @@
     if (!d) return showField(c.currentField);
     d.name = d.name || '수상한 동굴';
     d.floor = Math.max(1, Math.min(5, d.floor || 1));
-    const n = d.floor;
+    const n = d.floor,
+      gimmick = dungeonGimmickFor(d),
+      loreLines = DUNGEON_LORE[d.type === 'crypt' ? 'crypt' : 'cave'],
+      // 0.5.24 — 1~2막은 기본 5줄(층 1~5), 3~4막은 심층 단서 5줄(6~10번째)을 읽어 후반에도 새 단서가 나온다.
+      loreShift = actForStory(c).id >= 3 ? 5 : 0,
+      loreLine = loreLines[(n - 1 + loreShift) % loreLines.length];
     game.location = d.name + ' · 지하 ' + n + '층';
     clear();
     $('#story-title').textContent = `${d.field.name}의 ${d.name}`;
-    $('#location-kicker').textContent = d.field.name + ' · 지하 ' + n + '층 / 5층';
+    $('#location-kicker').textContent =
+      d.field.name + ' · 지하 ' + n + '층 / 5층' + (gimmick ? ' · 층 기믹: ' + gimmick.name : '');
     log(
       note ||
         d.name +
@@ -2132,10 +2497,16 @@
           d.encounterTarget +
           '마리를 상대해야 합니다.'
     );
-    if (!note) log(DUNGEON_LORE[d.type === 'crypt' ? 'crypt' : 'cave'][n - 1]);
+    if (!note) {
+      log(loreLine);
+      if (gimmick) log(`【층 기믹 · ${gimmick.name}】 ${gimmick.line} (${gimmick.desc})`, 'system');
+    }
+    const restHpRate = 0.1 + (gimmick?.restHpBonus || 0),
+      restMpRate = 0.05 + (gimmick?.restMpBonus || 0),
+      ambushRate = Math.max(0.1, Math.min(0.85, 0.4 + (gimmick?.restAmbushDelta || 0)));
     const restInCave = () =>
-      button('잠시 휴식한다', '40% 확률로 몬스터 습격 · 60% 확률로 생명력 10%, 마력 5% 회복', () => {
-        if (Math.random() < 0.4) {
+      button('잠시 휴식한다', `${Math.round(ambushRate * 100)}% 확률로 몬스터 습격 · ${100 - Math.round(ambushRate * 100)}% 확률로 생명력 ${Math.round(restHpRate * 100)}%, 마력 ${Math.round(restMpRate * 100)}% 회복`, () => {
+        if (Math.random() < ambushRate) {
           const pool = dungeonMonsterPool(d),
             id = pool[Math.floor(Math.random() * pool.length)];
           d.event = 'monster';
@@ -2150,8 +2521,8 @@
           );
           return;
         }
-        const hp = Math.min(Math.ceil(game.maxHp * 0.1), game.maxHp - game.hp),
-          mp = Math.min(Math.ceil(game.maxMp * 0.05), game.maxMp - game.mp);
+        const hp = Math.min(Math.ceil(game.maxHp * restHpRate), game.maxHp - game.hp),
+          mp = Math.min(Math.ceil(game.maxMp * restMpRate), game.maxMp - game.mp);
         game.hp += hp;
         game.mp += mp;
         render();
@@ -2280,11 +2651,7 @@
         button(
           '지하 ' + (n + 1) + '층으로 내려간다',
           '이 층의 ' + d.encounters + '번 조우를 마쳤습니다.',
-          () => {
-            d.floor++;
-            resetDungeonFloor(d);
-            showDungeonFloor();
-          }
+          () => descendDungeonFloor(d)
         );
       button(
         n === 5 && d.bossDefeated ? '보스를 물리치고 다음 필드로 건너간다' : d.name + ' 밖으로 돌아간다',
@@ -2313,11 +2680,7 @@
           }
         );
       } else if (n < 5)
-        button('지하 ' + (n + 1) + '층으로 내려간다', '이 층을 마치고 다음 층으로 이동한다', () => {
-          d.floor++;
-          resetDungeonFloor(d);
-          showDungeonFloor();
-        });
+        button('지하 ' + (n + 1) + '층으로 내려간다', '이 층을 마치고 다음 층으로 이동한다', () => descendDungeonFloor(d));
       else {
         button(d.name + ' 밖으로 돌아간다', '현재 필드로 복귀한다', () => {
           c.dungeon = null;
@@ -4271,8 +4634,16 @@
       d.event = null;
       d.betweenWaves = d.encounters < d.encounterTarget;
       d.cleared = d.encounters >= d.encounterTarget;
+      // 0.5.24 — 용암 열기·망자의 속삭임 같은 층 기믹은 은화 보너스로도 반영된다.
+      const gimmick = dungeonGimmickFor(d);
+      let bonusNote = '';
+      if (gimmick?.goldMult && gimmick.goldMult > 1) {
+        const bonus = Math.max(1, Math.round((4 + (d.field?.region?.level || 1)) * (gimmick.goldMult - 1) * 2));
+        game.gold += bonus;
+        bonusNote = ` 층 기믹 「${gimmick.name}」 은화 보너스 +${bonus}닢.`;
+      }
       showDungeonFloor(
-        '동굴 괴물을 물리쳤습니다. 이 층 조우 ' + d.encounters + '/' + d.encounterTarget + '회.'
+        '동굴 괴물을 물리쳤습니다. 이 층 조우 ' + d.encounters + '/' + d.encounterTarget + '회.' + bonusNote
       );
       return;
     }
@@ -4281,9 +4652,25 @@
       d.cleared = true;
       d.bossDefeated = true;
       d.event = 'boss';
+      const gimmick = dungeonGimmickFor(d);
+      let bonusNote = '';
+      if (gimmick?.goldMult && gimmick.goldMult > 1) {
+        const bonus = Math.max(1, Math.round((8 + (d.field?.region?.level || 1)) * (gimmick.goldMult - 1) * 2));
+        game.gold += bonus;
+        bonusNote = ` 층 기믹 「${gimmick.name}」 은화 보너스 +${bonus}닢.`;
+      }
       showDungeonFloor(
-        '지하 5층의 보스가 쓰러졌습니다. 보스는 일반 몬스터보다 봉인 궤짝·강화 장비·별의 유물을 훨씬 자주 떨어뜨립니다.'
+        '지하 5층의 보스가 쓰러졌습니다. 보스는 일반 몬스터보다 봉인 궤짝·강화 장비·별의 유물을 훨씬 자주 떨어뜨립니다.' + bonusNote
       );
+      return;
+    }
+    // 0.5.24 — 1~4막 보스 관문 전투 결과
+    if (id === 'act-gate') {
+      finishActGate(game.campaign?.pendingActGate, true);
+      return;
+    }
+    if (id === 'act-gate-fled') {
+      finishActGate(game.campaign?.pendingActGate, false);
       return;
     }
     if (id === 'death-return') {
@@ -4304,6 +4691,8 @@
     open: openCampaign,
     mapHtml: buildWorldMap,
     focusMap: focusWorldMap,
+    conquestHtml: conquestHtml,
+    actStripHtml: actStripHtml,
     resumeSaved() {
       const c = ensureCampaign(),
         townId = c.currentTown?.id || c.lastTown?.id,
@@ -4349,7 +4738,18 @@
       normalizeTerrainClass,
       monsterFitsBiome,
       filterBiomeMonsters,
-      GEAR_FAMILIES
+      GEAR_FAMILIES,
+      // 0.5.24 — 1~4막 · 보스 관문 · 던전 층 기믹
+      actProgress,
+      actClearedCount,
+      actForStory,
+      startActGate,
+      finishActGate,
+      actGateMonster,
+      dungeonGimmickFor,
+      dungeonGimmickSummary,
+      descendDungeonFloor,
+      DUNGEON_GIMMICKS
     },
     // 자동 점검 도구용 읽기 전용 참조(게임 플레이에는 쓰지 않는다)
     debug: {
@@ -4359,6 +4759,26 @@
       KINGDOM_CONTACTS,
       RUMOR_TEMPLATES,
       REQUEST_TEMPLATES,
+      // 0.5.24 — 막 연동 세계 사건 · 보스 관문 · 층 기믹
+      ACT_WORLD_EVENTS,
+      ACT_RUMOR_TEMPLATES,
+      DUNGEON_LORE,
+      DUNGEON_GIMMICKS,
+      actProgress,
+      actClearedCount,
+      actForStory,
+      actStripHtml,
+      conquestHtml,
+      startActGate,
+      finishActGate,
+      actGateMonster,
+      dungeonGimmickFor,
+      dungeonGimmickSummary,
+      descendDungeonFloor,
+      showDungeonFloor,
+      enterDungeon,
+      showWorldMap,
+      rumorLine,
       ensureCampaign,
       beginKingdom,
       showTown,
@@ -4366,6 +4786,7 @@
       showField,
       showFork,
       showKingdomContact,
+      showInn,
       showShop,
       showForge,
       showBrew,
