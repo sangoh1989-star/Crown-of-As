@@ -31,7 +31,7 @@ const DATA = {
       age: '열일곱 해',
       passive: {
         id: 'elf-grace',
-        name: '은잎의 몸놀림',
+        name: '숲혈의 몸놀림',
         short: '회피 +15% · 명중 +8% · 마법 위력 +15% · 전투 턴마다 마력 +2',
         desc: '숲의 감각이 몸을 인도한다 — 회피 +15%, 명중 +8%, 마법 위력 +15%, 전투 턴마다 마력 +2.'
       }
@@ -48,7 +48,7 @@ const DATA = {
       age: '열일곱 해',
       passive: {
         id: 'dwarf-grit',
-        name: '돌숨의 뚝심',
+        name: '산혈의 뚝심',
         short: '피해 감소 +12% · 방어 무시 +15% · 물리 공격 +12% · 생명력 35% 이하 시 공격·방어 +15% · 회피 −8%',
         desc: '산의 사람은 쓰러지지 않는다 — 피해 감소 +12%, 방어 무시 +15%, 물리 공격 +12%, 생명력 35% 이하일 때 공격·방어 +15%, 회피 −8%.'
       }
@@ -158,7 +158,7 @@ const DATA = {
     starPact: { name: '재비늘 용의 맹세', group: '퀘스트' },
     sealedRune: { name: '산의 봉인 룬', group: '퀘스트' },
     brokenRune: { name: '깨진 봉인 룬', group: '퀘스트' },
-    /* 0.5.19(#2362) 버그 수정 — 숲 수도 사건 보상 '숲의 봉인 조각'만 아이템 정의가 없어
+    /* 0.5.19(#2362) 버그 수정 — 숲 성소 사건 보상 '숲의 봉인 조각'만 아이템 정의가 없어
      * addItem이 임시 '이야기' 아이템(story-…)으로 만들었다. 산의 봉인 룬(sealedRune)과 짝을 이루도록 정의를 넣는다. */
     forestShard: { name: '숲의 봉인 조각', group: '퀘스트' }
   },
@@ -236,7 +236,7 @@ function monsterStatsForLevel(level, mult = {}) {
 /* ===== 몬스터 4단계 등급(티어) =====
  * 1티어 일반(Lv.1~4) · 2티어 정예(Lv.4~8) · 3티어 위험(Lv.8~13) · 4티어 재앙(Lv.12+)
  * 경계 레벨은 인접 티어와 겹치며, 생성·스폰 시에는 1–4 / 5–8 / 9–12 / 13–30으로 나눈다.
- * 보스(던전 보스·나르벨·수도 사건 우두머리)는 등급 배지가 '보스'로 표시된다. */
+ * 보스(던전 보스·나르벨·성소 사건 우두머리)는 등급 배지가 '보스'로 표시된다. */
 function monsterTierForLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
   return L <= 4 ? 1 : L <= 8 ? 2 : L <= 12 ? 3 : 4;
@@ -287,7 +287,7 @@ function monsterTierInfo(tier) {
     {
       1: { tier: 1, title: '1티어 · 초반', minLevel: 1, maxLevel: 4, stage: 'early', stageLabel: '초반 · 변경지와 첫 번째 왕국 초입' },
       2: { tier: 2, title: '2티어 · 중반', minLevel: 5, maxLevel: 8, stage: 'mid', stageLabel: '중반 · 깊은 숲·늪·산맥·마을 외곽' },
-      3: { tier: 3, title: '3티어 · 중후반', minLevel: 9, maxLevel: 12, stage: 'late', stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변' },
+      3: { tier: 3, title: '3티어 · 중후반', minLevel: 9, maxLevel: 12, stage: 'late', stageLabel: '중후반 · 고대 유적·왕릉·성소 사건 주변' },
       4: { tier: 4, title: '4티어 · 재앙', minLevel: 13, maxLevel: 30, stage: 'endgame', stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.19+)' }
     }[tier] || {
       tier,
@@ -697,7 +697,7 @@ const PROLOGUES = {
     mark: '❋',
     copy: [
       '은잎숲의 나무들은 태어난 아이의 첫 울음을 기억합니다. 당신이 세상에 온 밤, 오래 잠들었던 별샘이 은빛으로 빛났고 숲의 수호자들은 뿌리 아래서 깨어난 옛 노래를 들었습니다. 그 노래는 천 년 전 에하드가 드래곤을 잠재울 때 남긴 자장가이며, 500년 전 ‘붉은 밤’에 숲이 잃어버린 뿌리의 노래와 이어집니다.',
-      '열일곱 해가 흐른 지금, 숲의 가장자리에서 낯선 발자국과 검은 재가 발견됩니다. 장로는 별샘의 물 한 병을 건네며 말합니다. “500년 전 세 왕국이 에하드의 흔적을 두고 서로를 배신이라 오해한 뒤, 숲 밖의 맹세는 끊겨 있었다. 은잎의 노래는 인간의 국왕이 유물을 왕도로 옮기려 했고 돌숨의 망치가 먼저 들렸다고 부르지만, 그 노래 끝에는 ‘그 밤 유물은 어느 왕국의 손에도 남지 않았다’는 구절이 남아 있다. 이제 그 오해를 풀 때가 왔다.”'
+      '열일곱 해가 흐른 지금, 숲의 가장자리에서 낯선 발자국과 검은 재가 발견됩니다. 장로는 별샘의 물 한 병을 건네며 말합니다. “500년 전 세 지방이 에하드의 흔적을 두고 서로를 배신이라 오해한 뒤, 숲 밖의 맹세는 끊겨 있었다. 은잎의 노래는 인간의 국왕이 유물을 왕도로 옮기려 했고 돌숨의 망치가 먼저 들렸다고 부르지만, 그 노래 끝에는 ‘그 밤 유물은 어느 왕국의 손에도 남지 않았다’는 구절이 남아 있다. 이제 그 오해를 풀 때가 왔다.”'
     ]
   },
   dwarf: {
@@ -763,7 +763,7 @@ function drawSetup() {
       const b = el('button', 'choice-card' + (chosen ? ' selected' : ''));
       b.type = 'button';
       b.setAttribute('aria-pressed', String(chosen));
-      b.innerHTML = `<strong>${n.name}</strong><small>${n.label} 판정 +1 · 10레벨마다 ${n.label} +1</small>`;
+      b.innerHTML = `<strong>${n.name}</strong><small>${n.label} 재주 +1 · 10레벨마다 ${n.label} +1</small>`;
       b.onclick = () => {
         if (build.nature === id) return;
         build.nature = id;
@@ -806,7 +806,7 @@ function updateCreationShowcase() {
     const hp = 24 + race.hpGrowth * 2,
       mp = 10 + race.mpGrowth * 2;
     for (const text of [
-      `시작 마을 ${race.village}`,
+      `혈통의 고향 ${race.village}`,
       `시작 무기 ${weapon.name || '낡은 철검'}`,
       `생명력 ${hp} · 마력 ${mp}`,
       ...(race.passive ? [`✦ ${race.passive.name} — ${race.passive.short}`] : [])
@@ -821,13 +821,13 @@ function updateCreationShowcase() {
       const base = 5 + (race.stats[key] || 0);
       const chip = el('span', 'creation-stat' + (nature.stat === key ? ' is-nature' : ''));
       chip.innerHTML = `<small>${DATA.stats[key] || key}</small><b>${base}</b>${
-        nature.stat === key ? '<i>+1 판정</i>' : ''
+        nature.stat === key ? '<i>재주 +1</i>' : ''
       }`;
       statsHost.append(chip);
     }
   }
   const note = $('#creation-nature-note');
-  if (note) note.textContent = `${nature.name} — ${nature.label} 판정 +1 · 10레벨마다 ${nature.label} +1`;
+  if (note) note.textContent = `${nature.name} — ${nature.label} 재주 +1 · 10레벨마다 ${nature.label} +1`;
 }
 function raceIcon(race) {
   return race === 'elf' ? '🏹 ➶' : race === 'dwarf' ? '🪓 🛡️' : '⚔️ 🛡️';
@@ -1258,30 +1258,33 @@ function renderCalendar() {
 }
 function applyStoryTheme() {
   if (!game) return;
-  const raceKingdom = { human: 'river', elf: 'leaf', dwarf: 'stone' }[game.race] || 'river';
+  /* 0.5.28 — 막 체계를 WORLD_ACTS 1~4막 하나로 통일했다.
+   * (옛 applyStoryTheme의 제1~3막·최후막과 WORLD_ACTS 1~4막이 두 벌로 충돌하던 것을 정리) */
+  const raceProvince = { human: 'river', elf: 'leaf', dwarf: 'stone' }[game.race] || 'river';
   const campaign = game.campaign;
-  const kingdom = campaign?.kingdom || raceKingdom;
-  const name = { river: '세이룬 왕국', leaf: '은잎 왕국', stone: '돌숨 왕국' }[kingdom];
+  const province = campaign?.currentTown?.kingdom || campaign?.kingdom || raceProvince;
+  const W = window.CROWN_WORLD;
+  const kingdomName = W?.kingdom?.name || '세이룬 왕국';
   let phase = 'childhood';
-  let act = '제1막 · 사라진 별의 기억';
+  let actLabel = '유년기 · 고향의 기억';
   if (game.startedJourney) {
     phase = 'journey';
-    act = '제2막 · 세 왕국의 길';
+    const api = window.CROWN_CAMPAIGN?.api;
+    const lv = campaign?.currentTown && api?.storyLevel ? api.storyLevel(campaign) : Math.max(1, Math.min(30, game.level || 1));
+    const act = W?.actForLevel?.(lv);
+    actLabel = act ? `${act.short} · ${String(act.label).replace(/^제\d막\s*·\s*/, '')}` : '세 지방의 여정';
   }
-  if (campaign?.kingdom && Object.keys(campaign.completed || {}).length >= 2) {
-    phase = 'convergence';
-    act = '제3막 · 봉인의 조각과 잿빛 심장';
-  }
-  if (game.node === 'finale' || game.node?.startsWith('ending')) {
+  if (campaign?.currentTown && campaign.dungeon) phase = 'journey';
+  if (game.node === 'finale' || String(game.node || '').startsWith('ending')) {
     phase = 'finale';
-    act = '최후막 · 잿빛 심장의 문';
+    actLabel = '최후막 · 잿빛 심장의 문';
   }
-  document.body.dataset.kingdom = kingdom;
+  document.body.dataset.kingdom = province;
   document.body.dataset.race = game.race || '';
   document.body.dataset.act = phase;
-  document.body.dataset.actLabel = act;
-  $('#chapter-label').textContent = `${name} · ${act}`;
-  $('#location-kicker').textContent = game.location || name;
+  document.body.dataset.actLabel = actLabel;
+  const chapterEl = $('#chapter-label');
+  if (chapterEl) chapterEl.textContent = `${kingdomName} · ${actLabel}`;
 }
 function inventoryEffect(item) {
   return (item.gradeLabel ? '' : item.itemLevel ? `아이템 Lv.${item.itemLevel} · ` : '') + inventoryEffectCore(item);
@@ -1855,7 +1858,7 @@ function sceneImpl(id) {
       game.location = '신들의 무덤 · 잿빛 심장 앞';
       title.textContent = '에하드의 문, 잿빛 심장';
       log(
-        '세 길에서 모은 단서가 하나로 이어집니다. 태초의 산 정상 ‘신들의 무덤’ 아래 용암 속에서 드래곤의 알 ‘잿빛 심장’이 고동치고, 사슬에 묶인 새끼 용의 명령서와 동굴 벽의 흔적은 모두 같은 곳을 가리킵니다 — 사람의 필체를 흉내 낸 마족의 발톱 자국. 누군가 훔친 금지된 전승 술식의 파편이 가고일과 골렘에게 ‘깨어 있는 눈’을 심어 드워프의 ‘용화염 문’과 신들의 무덤을 노리고 있습니다.\n500년 전 ‘붉은 밤’, 세 왕국은 마안의 유물을 두고 서로가 먼저 손을 댔다고 오해해 등을 돌렸습니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 범인을 지목하지만, “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 대목만은 똑같이 적고 있습니다. 그날 밤 유물을 나누어 숨긴 것은 마지막 에하드였고, 그 균열을 파고든 것은 문 너머의 나르벨이었습니다. 500년 전의 ‘거울의 속삭임’도, 지금의 가고일과 골렘도 모두 그 하나의 술식에서 시작되었습니다.\n“평범한 마법으로는 드래곤도 잠재우지 못하지. 에하드가 끊어 버린 계승도, 잃어버린 이름도, 문을 열면 모든 것을 돌려주마.”'
+        '세 길에서 모은 단서가 하나로 이어집니다. 태초의 산 정상 ‘신들의 무덤’ 아래 용암 속에서 드래곤의 알 ‘잿빛 심장’이 고동치고, 사슬에 묶인 새끼 용의 명령서와 동굴 벽의 흔적은 모두 같은 곳을 가리킵니다 — 사람의 필체를 흉내 낸 마족의 발톱 자국. 누군가 훔친 금지된 전승 술식의 파편이 가고일과 골렘에게 ‘깨어 있는 눈’을 심어 드워프의 ‘용화염 문’과 신들의 무덤을 노리고 있습니다.\n500년 전 ‘붉은 밤’, 세 지방은 마안의 유물을 두고 서로가 먼저 손을 댔다고 오해해 등을 돌렸습니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 범인을 지목하지만, “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 대목만은 똑같이 적고 있습니다. 그날 밤 유물을 나누어 숨긴 것은 마지막 에하드였고, 그 균열을 파고든 것은 문 너머의 나르벨이었습니다. 500년 전의 ‘거울의 속삭임’도, 지금의 가고일과 골렘도 모두 그 하나의 술식에서 시작되었습니다.\n“평범한 마법으로는 드래곤도 잠재우지 못하지. 에하드가 끊어 버린 계승도, 잃어버린 이름도, 문을 열면 모든 것을 돌려주마.”'
       );
       add('봉인을 다시 묶는다', '결전 · 봉인 수호 · 문지기 마족과의 싸움', () => startFinaleFight('ending-seal'));
       add('나르벨의 제안을 듣는다', '지력 판정 · 진실을 묻고 세 갈래 결말 중 하나를 고른다', () => {
@@ -1863,15 +1866,12 @@ function sceneImpl(id) {
         resultLine(r, '마족의 거짓 간파');
         if (r.success) {
           log(
-            '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리 — 선대 에하드가 남긴 유산과 맞물린 징표임을 인정합니다. 500년 전 ‘붉은 밤’에 세 왕국이 서로를 배신했다고 믿은 것은 나르벨이 금지된 전승 술식의 첫 파편으로 건 ‘거울의 속삭임’ — 각자의 눈에 다른 두 왕국이 유물을 노리는 환영을 보여 준 술식이었고, 그 밤 유물을 세 조각으로 나누어 숨긴 것은 오해를 견디지 못한 마지막 에하드였습니다. 그가 후계자 없이 사라지면서 에하드의 계승은 끊겼고, 500년 뒤 당신의 손목에서 다시 깨어난 것입니다. 선택할 시간입니다.'
+            '나르벨은 봉인을 깨는 열쇠가 바로 당신의 손목에 새겨진 은빛 고리 — 선대 에하드가 남긴 유산과 맞물린 징표임을 인정합니다. 500년 전 ‘붉은 밤’에 세 지방이 서로를 배신했다고 믿은 것은 나르벨이 금지된 전승 술식의 첫 파편으로 건 ‘거울의 속삭임’ — 각자의 눈에 다른 두 왕국이 유물을 노리는 환영을 보여 준 술식이었고, 그 밤 유물을 세 조각으로 나누어 숨긴 것은 오해를 견디지 못한 마지막 에하드였습니다. 그가 후계자 없이 사라지면서 에하드의 계승은 끊겼고, 500년 뒤 당신의 손목에서 다시 깨어난 것입니다. 선택할 시간입니다.'
           );
-          log(`지금까지 모은 인연 — ${endingSummaryLine()}`, 'system');
+          log(`지금까지 모은 인연 — ${endingSummaryLine()}`);
           const stands = endingStandings();
           if (stands.length)
-            log(
-              `세 왕국의 우호도 — ${stands.map(s => `${s.name} ${s.score}`).join(' · ')} · 결말에 따라 이 인연이 다르게 쓰입니다.`,
-              'system'
-            );
+            log(`세 지방이 쌓은 신뢰 — ${stands.map(s => `${s.name} ${s.score}`).join(' · ')}. 결말에 따라 이 인연이 다르게 쓰입니다.`);
           addEndingChoice();
         } else {
           log('달콤한 약속 뒤로 마을의 불타는 환영이 스칩니다.');
@@ -1912,17 +1912,17 @@ function addEndingChoice() {
   const endings = [
     [
       '봉인 수호 · 고리를 잿빛 심장에 새긴다',
-      `봉인 결말 · 만물의 현자처럼 다시 잠재운다${hint('seal') ? ' · ' + hint('seal') : ''}`,
+      `봉인 결말 · 만물의 현자처럼 다시 잠재운다${hint('seal') ? ' — ' + hint('seal') : ''}`,
       () => ending(ENDING_TEXTS.seal, 'seal')
     ],
     [
       '500년 만의 서약 · 용화염 문을 연다',
-      `연합 결말 · 배신의 오해를 풀고 세 왕국이 손을 잡는다${hint('oath') ? ' · ' + hint('oath') : ''}`,
+      `연합 결말 · 배신의 오해를 풀고 세 지방이 손을 잡는다${hint('oath') ? ' — ' + hint('oath') : ''}`,
       () => ending(ENDING_TEXTS.oath, 'oath')
     ],
     [
       '에하드의 계승 · 선대의 유지를 이어받는다',
-      `계승 결말 · 다음 천 년의 감시자가 된다${hint('echad') ? ' · ' + hint('echad') : ''}`,
+      `계승 결말 · 다음 천 년의 감시자가 된다${hint('echad') ? ' — ' + hint('echad') : ''}`,
       () => ending(ENDING_TEXTS.echad, 'echad')
     ]
   ];
@@ -2711,8 +2711,7 @@ function combatStageSignature(enemies) {
 }
 function buildCombatStage(enemies) {
   const hero = heroStageProfile(),
-    /* 0.5.17(#2201) — 무리 전투에서도 전투 시작 때의 대표 개체(combat.pack[0])를 계속 몬스터 일러스트의 주인으로 쓴다.
-     * 이전에는 생존한 개체(enemies[0])를 쓴 탓에 앞 개체가 쓰러지면 다른 종의 그림으로 바뀌었다. */
+    /* 0.5.17(#2201) — 무리 전투에서도 전투 시작 때의 대표 개체(combat.pack[0])를 계속 몬스터 일러스트의 주인으로 쓴다. */
     main = combat?.pack?.length ? combat.pack[0] : enemies[0] || combat,
     prof = enemyStageProfile(main),
     art = prof.art,
@@ -2726,13 +2725,42 @@ function buildCombatStage(enemies) {
     heroChip = hero.weaponIcon
       ? `<span class="stage-weapon-chip"><img class="stage-weapon-art" src="${hero.weaponIcon}" alt="" aria-hidden="true" draggable="false" decoding="async" />${lightningCanvasHtml('weapon', hero.family, hero.lightningGrade)}</span>`
       : '',
-    /* 0.5.27 — 영웅 이상 무기: 주인공 일러스트의 무기 실루엣을 감싸는 번개 캔버스(무기 영역에 정확히 겹침). */
+    /* 0.5.27 — 영웅 이상 무기: 주인공 일러스트를 감싸는 번개 캔버스(무대 기준 --hero-* 좌표에 겹침). */
     heroLightning = lightningCanvasHtml('hero', hero.family, hero.lightningGrade),
-    enemyTag = `${enemyTitle} · ${prof.category}${enemies.length > 1 ? ` ×${enemies.length}` : ''}`,
-    gradeBadge = `<span class="grade-badge grade-${prof.gradeKey}" data-tier="${prof.tier}" data-grade="${combatEsc(prof.gradeLabel)}">${combatEsc(prof.gradeLabel)}</span>`,
-    alt = `[${prof.tier}티어 ${prof.gradeLabel}] ${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}(${prof.category})${isPack ? '와' : ' 적과'} 겨루는 장면. 배경: ${backdropLabel}.`,
+    enemyTag = isPack ? `${enemyTitle} · 무리 ${enemies.length}` : enemyTitle,
+    alt = `${art.scene}. ${hero.raceName} ${josa(heroName, '이/가')} ${enemyTitle}${isPack ? ' 무리' : ''}와 겨루는 장면. 배경: ${backdropLabel}.`,
     src = combatArtUrl(art.file),
-    html = `<div class="combat-stage-backdrop" style="background-image:url('${src}')" aria-hidden="true"></div><img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" /><img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" />${heroLightning}<div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div><div class="combat-stage-hits" aria-hidden="true"></div><div class="combat-stage-floaters" aria-hidden="true"></div><div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${heroChip}${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-vs" aria-hidden="true">⚔</span><span class="stage-tag stage-tag-enemy">${gradeBadge}<span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div><div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(prof.tier)}티어 ${combatEsc(prof.gradeLabel)} · ${combatEsc(backdropLabel)}</small></div>`;
+    backdropKey = (() => {
+      try {
+        return v43SceneForState();
+      } catch (error) {
+        return 'hero_ruins';
+      }
+    })(),
+    backdropSrc = `${V43_SCENES[backdropKey] || V43_SCENES.hero_ruins}?v=${V43_APP_VERSION}`,
+    /* 0.5.28 — 고대 서적·양피지 UI: 주인공 액자와 몬스터 액자는 바깥 크기가 정확히 같다(같은 4:3 상자).
+     * 안쪽은 object-fit: contain으로 원래 비율을 지키고, 남는 여백은 같은 그림을 블러 처리한 .fighter-bg로 채운다. */
+    html =
+      `<div class="combat-stage-backdrop" style="background-image:url('${backdropSrc}')" aria-hidden="true"></div>` +
+      `<div class="combat-arena">` +
+      `<div class="combat-fighter fighter-hero" data-side="hero">` +
+      `<div class="fighter-bg" style="background-image:url('${hero.weaponArt}')" aria-hidden="true"></div>` +
+      `<img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" />` +
+      `<span class="fighter-aura" aria-hidden="true"></span>` +
+      `</div>` +
+      `<div class="combat-center" aria-hidden="true"><span class="combat-center-crest">⚔</span></div>` +
+      `<div class="combat-fighter fighter-enemy" data-side="enemy">` +
+      `<div class="fighter-bg" style="background-image:url('${src}')" aria-hidden="true"></div>` +
+      `<img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" />` +
+      `<span class="fighter-aura" aria-hidden="true"></span>` +
+      `</div>` +
+      `</div>` +
+      heroLightning +
+      `<div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div>` +
+      `<div class="combat-stage-hits" aria-hidden="true"></div>` +
+      `<div class="combat-stage-floaters" aria-hidden="true"></div>` +
+      `<div class="combat-stage-tags"><span class="stage-tag stage-tag-hero">${heroChip}${combatEsc(heroTag)}</span><span class="stage-tag stage-tag-enemy"><span class="stage-tag-copy">${combatEsc(enemyTag)}</span></span></div>` +
+      `<div class="combat-stage-fallback" aria-hidden="true"><span class="fallback-crest">⚔</span><strong>${combatEsc(enemyTitle)}</strong><small>${combatEsc(prof.category)} · ${combatEsc(backdropLabel)}</small></div>`;
   return {
     html,
     file: art.file,
@@ -3131,8 +3159,24 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   panel.innerHTML = `<div id="combat-stage" class="combat-stage" role="group" aria-label="전투 장면"></div>`;
   const strip = $('#combat-strip');
   const bossCombat = monsterIsBossOf(combat);
-  if (strip)
-    strip.innerHTML = `<div class="combat-head"><strong>${bossCombat ? '👑 보스 전투 · ' : '⚔ '}${label}</strong><small id="combat-enemy-meta">${bossCombat ? '☠ 보스 몬스터 · ' : ''}${monsterGradeBadgeHtml(combat)} ${m.name} · Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}${scale > 1 ? ` · 적응형 강화 ×${scale.toFixed(2)} (보상도 ×${scale.toFixed(2)})` : ''}${combat.special ? ` · 특수 능력 ${combat.special}(${MONSTER_SPECIAL_TEXT[combat.special] || '특수 능력'})` : ''}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-player-stats" title="현재 레벨과 능력치·장비가 반영된 주인공의 공격력·방어력"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></div><div class="cgauge hp"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label"><span>${m.name}</span><b id="combat-enemy-text"></b></div><div class="enemy-hp"><i id="combat-enemy-hp" style="width:100%"></i></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+  if (strip) {
+    /* 0.5.28 — 무대 바로 아래: 왼쪽 주인공 생명력·마력(유리관), 오른쪽 몬스터 체력 — 같은 높이·톤의 대칭 박스.
+     * 등급 배지·적응형 강화·보스 전투 같은 메타 표기는 없앴다. 우두머리는 이름으로만 드러난다. */
+    const specialProse = {
+      광폭: '상처를 입으면 더 거세게 날뛴다',
+      맹독: '독기를 품어 이따금 더 아프게 물어뜯는다',
+      화염: '불꽃을 뿜어 이따금 더 뜨겁게 태운다',
+      냉기: '서리를 더해 이따금 더 차갑게 얼린다',
+      흡혈: '입힌 피해의 일부를 생명력으로 되찾는다'
+    };
+    const specialLine = combat.special
+        ? `${bossCombat ? '우두머리 — ' : ''}${specialProse[combat.special] || '알 수 없는 기세를 품고 있다'}`
+        : bossCombat
+          ? '우두머리 — 이 땅의 길목을 지키는 강적이다'
+          : '',
+      enemyMeta = `Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}`;
+    strip.innerHTML = `<div class="combat-head"><small id="combat-enemy-meta-text" class="combat-special-line">${combatEsc(specialLine)}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label hero-meter-label"><span class="meter-name">${combatEsc(game.name || '여행자')}</span><small class="meter-stats combat-player-stats"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></small></div><div class="cgauge hp" title="생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp" title="마력"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div></div><div class="combat-enemy-meter"><div class="combat-meter-label enemy-meter-label"><span class="meter-name">${combatEsc(m.name)}${bossCombat ? '<i class="meter-crown" aria-hidden="true">♛</i>' : ''}</span><small id="combat-enemy-meta" class="meter-stats">${combatEsc(enemyMeta)}</small></div><div class="enemy-hp" title="적의 생명력"><i id="combat-enemy-hp" style="width:100%"></i></div><div class="combat-enemy-foot"><span>생명력</span><b id="combat-enemy-text"></b></div></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+  }
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
   const repeatBtn = $('#repeat-action');
@@ -3183,7 +3227,7 @@ function effectiveSkillCooldown(skill, passive = equippedPassive()) {
 function passiveCardHtml(passive, className = 'inventory-passive') {
   const node = el('span', className);
   node.dataset.passive = passive.id || '';
-  node.innerHTML = `<span class="passive-badge"><span class="passive-badge-icon" aria-hidden="true">✦</span>패시브</span><strong class="passive-name">${combatEsc(passive.name)}</strong><small class="passive-short">${combatEsc(passive.short)}</small>`;
+  node.innerHTML = `<span class="passive-badge"><span class="passive-badge-icon" aria-hidden="true">✦</span>전용 재능</span><strong class="passive-name">${combatEsc(passive.name)}</strong><small class="passive-short">${combatEsc(passive.short)}</small>`;
   return node;
 }
 function combatCooldownOf(skillId) {
@@ -3220,7 +3264,7 @@ function combatSkillHint(skills = weaponSkillList()) {
   const spells = availableSpells(),
     total = skills.length + spells.length;
   const passive = equippedPassive(),
-    passiveHint = passive ? ` · 패시브 ${passive.name}` : '';
+    passiveHint = passive ? ` · 전용 재능 ${passive.name}` : '';
   const names = skills.length ? skills.map(s => s.name).join(' / ') : spells.map(s => s.name).join(' / ');
   const kind = skills.length ? '무기 스킬' : '마법 스킬';
   if (total === 1) return `${kind} 1개 — ${names}${passiveHint} · 누르면 바로 사용`;
@@ -3228,12 +3272,23 @@ function combatSkillHint(skills = weaponSkillList()) {
   if (spells.length) return `마법 스킬 ${spells.length}개 — ${names}${passiveHint}`;
   return combat.magicTier || equippedItem('weapon')?.magicTier ? '마법 스킬 선택' : '착용한 무기에 부여된 스킬이 없습니다';
 }
+/* 0.5.28 — 전투 선택지 2×2 배치: 삼나무·가죽 카드 + 붉은 봉랍 로마 숫자(I~IV) + 구리 엠블럼(검·방패·지팡이·날개 신발) */
+const COMBAT_EMBLEM_SVG = {
+  sword:
+    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M25.5 4.5 27.5 6.5 14 20l-2.6-2.6z"/><path d="M11.2 17.2 14.8 20.8"/><path d="M8.8 19.6 12.4 23.2"/><path d="M6.4 25.6 9 23"/><path d="M4.6 27.4 6.8 25.2"/></svg>',
+  shield:
+    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 4.5 26 8v8c0 6-4.4 9.6-10 11.5C10.4 25.6 6 22 6 16V8z"/><path d="M16 8v15"/><path d="M10.5 13.5h11"/></svg>',
+  staff:
+    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 27 21 9"/><circle cx="22.5" cy="7" r="3.4"/><path d="M25.4 4.2 27 2.6M27.2 8l2 .4M21 2.6 19.6 1.4"/><path d="M8.4 27.6 10.6 25.4"/></svg>',
+  boot:
+    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M11 6c.6 4 .4 7.4-.6 10.4l-2.4 4.2c-.8 1.4.3 3.4 2.2 3.4h8.4c3.6 0 6.4-2.6 6.4-6v-1.4l-3.6-1.2c-1.8-.6-3-2.4-3-4.4V6z"/><path d="M6.6 10.6h-3M5.2 15.6H2.6M6.4 20.6H3.6"/></svg>'
+};
 function renderCombatMainChoices() {
   const host = $('#combat-choices');
   if (!host || !combat) return;
   const preview = attackPreview(),
     skills = weaponSkillList();
-  host.innerHTML = `<button class="choice-button" id="attack"><span class="choice-number">Ⅰ</span><span class="choice-copy"><strong>공격</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage} · d9 겨룸 보정</small></span></button><button class="choice-button" id="defend"><span class="choice-number">Ⅱ</span><span class="choice-copy"><strong>방어</strong><small>틈을 노려 막는다 — 80% 확률로 피해의 20%만 받음 · 20% 완전 회피</small></span></button><button class="choice-button" id="skill"><span class="choice-number">Ⅲ</span><span class="choice-copy"><strong>스킬</strong><small>${combatSkillHint(skills)}</small></span></button><button class="choice-button" id="flee"><span class="choice-number">Ⅳ</span><span class="choice-copy"><strong>도망</strong><small>적의 레벨이 높을수록 성공 확률 감소</small></span></button>`;
+  host.innerHTML = `<button class="choice-button choice-attack" id="attack"><span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.sword}</span><span class="choice-copy"><strong>공격</strong><small id="attack-preview">명중률 ${preview.accuracy}% · 예상 피해 약 ${preview.damage}</small></span><span class="choice-number" aria-hidden="true">I</span></button><button class="choice-button choice-defend" id="defend"><span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.shield}</span><span class="choice-copy"><strong>방어</strong><small>틈을 노려 막는다 — 대부분 막아 내고, 이따금 완전히 흘려낸다</small></span><span class="choice-number" aria-hidden="true">II</span></button><button class="choice-button choice-skill" id="skill"><span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.staff}</span><span class="choice-copy"><strong>스킬</strong><small>${combatSkillHint(skills)}</small></span><span class="choice-number" aria-hidden="true">III</span></button><button class="choice-button choice-flee" id="flee"><span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.boot}</span><span class="choice-copy"><strong>도망</strong><small>적의 기세가 강할수록 발이 떨어지기 어렵다</small></span><span class="choice-number" aria-hidden="true">IV</span></button>`;
   host.querySelector('#attack').onclick = () => combatTurn('attack');
   host.querySelector('#defend').onclick = () => combatTurn('defend');
   host.querySelector('#skill').onclick = () => chooseCombatSkill();
@@ -3250,10 +3305,10 @@ function openCombatSkills() {
   host.innerHTML = '';
   const note = el('p', 'combat-skill-note', '');
   if (!skills.length && !spells.length) {
-    note.textContent = '착용한 무기에 부여된 스킬이 없습니다. 영웅(4등급) 무기에는 스킬 1개, 전설(5등급) 무기에는 스킬 1개와 전용 패시브가 붙습니다.';
+    note.textContent = '이 무기에는 아직 깃든 스킬이 없다.';
     host.append(note);
   } else if (skills.length) {
-    note.textContent = `무기 스킬 ${skills.length}개 — 하나를 골라 실행합니다.`;
+    note.textContent = `무기에 깃든 스킬 ${skills.length}개 — 하나를 골라 펼친다.`;
     host.append(note);
   }
   /* 0.5.25 — 전설 무기 패시브를 스킬 메뉴에도 이름·배지·효과로 보여 준다 */
@@ -3265,26 +3320,26 @@ function openCombatSkills() {
       b = el('button', 'choice-button');
     b.dataset.skill = sk.id;
     b.disabled = cd > 0 || noMp;
-    b.innerHTML = `<span class="choice-number">✦</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 마력 −${sk.mp} · 쿨다운 ${cdShown}턴 · 위력 ×${sk.power}${sk.status ? ` · ${statusNames[sk.status] || sk.status} ${sk.chance || 35}%` : ''}${cd > 0 ? ` · 재사용까지 ${cd}턴` : noMp ? ' · 마력 부족' : ''}</small></span>`;
+    b.innerHTML = `<span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.staff}</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 마력 ${sk.mp} 소모${cdShown ? ` · ${cdShown}턴 뒤 다시` : ''}${sk.status ? ` · ${statusNames[sk.status] || sk.status}을 남길 수 있다` : ''}${cd > 0 ? ` · 아직 ${cd}턴을 기다려야 한다` : noMp ? ' · 마력이 모자란다' : ''}</small></span><span class="choice-number" aria-hidden="true">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][host.querySelectorAll('.choice-button').length] || '·'}</span>`;
     b.onclick = () => combatTurn('skill:' + i);
     host.append(b);
   });
   if (spells.length) {
-    const spellNote = el('p', 'combat-skill-note', '마법 스킬 — 지팡이·완드의 마법 등급으로 쓸 수 있습니다.');
+    const spellNote = el('p', 'combat-skill-note', '주문 — 지팡이와 완드의 마법 등급만큼 펼칠 수 있다.');
     host.append(spellNote);
     for (const spell of spells) {
       const noMp = game.mp < spell.cost,
         b = el('button', 'choice-button');
       b.dataset.spell = spell.id;
       b.disabled = noMp;
-      b.innerHTML = `<span class="choice-number">✧</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(accuracyVs(enemyLevel, 'intelligence'))}% · 마력 −${spell.cost} · 마법 등급 ${spell.tier}${spell.scale > 1 ? ' · 위력 ×' + spell.scale : ''}${noMp ? ' · 마력 부족' : ''}</small></span>`;
+      b.innerHTML = `<span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.staff}</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(accuracyVs(enemyLevel, 'intelligence'))}% · 마력 ${spell.cost} 소모${spell.scale > 1 ? ' · 위력이 한층 크다' : ''}${noMp ? ' · 마력이 모자란다' : ''}</small></span><span class="choice-number" aria-hidden="true">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][host.querySelectorAll('.choice-button').length] || '·'}</span>`;
       b.onclick = () => combatTurn('spell:' + spell.id);
       host.append(b);
     }
   }
   const back = el('button', 'choice-button combat-skill-back');
   back.id = 'skill-back';
-  back.innerHTML = '<span class="choice-number">←</span><span class="choice-copy"><strong>뒤로</strong><small>전투 선택지로 돌아간다</small></span>';
+  back.innerHTML = '<span class="choice-emblem" aria-hidden="true">↩</span><span class="choice-copy"><strong>뒤로</strong><small>전투 선택지로 돌아간다</small></span>';
   back.onclick = () => renderCombatMainChoices();
   host.append(back);
 }
@@ -3292,15 +3347,11 @@ function renderCombatStatuses() {
   const host = $('#combat-statuses');
   if (!host || !combat) return;
   host.replaceChildren();
-  if (combat.gradeLabel) {
-    const badge = el('span', `status-chip grade-${MONSTER_GRADE_KEYS[combat.gradeLabel] || 'normal'}`, `${combat.gradeLabel} 등급`);
-    host.append(badge);
-  }
-  if (combat.special) host.append(el('span', 'status-chip special', `특수 능력 · ${combat.special}`));
+  if (combat.special) host.append(el('span', 'status-chip special', `${combat.special}`));
   /* 0.5.25 — 착용한 전설 무기의 패시브를 전투 상태 칩으로 표시 */
   const passiveNow = equippedPassive();
   if (passiveNow) {
-    const chip = el('span', 'status-chip passive-chip', `✦ 패시브 · ${passiveNow.name}`);
+    const chip = el('span', 'status-chip passive-chip', `✦ ${passiveNow.name}`);
     chip.title = passiveNow.short;
     chip.dataset.passive = passiveNow.id || '';
     host.append(chip);
@@ -3442,16 +3493,7 @@ function combatTurn(action) {
       luckBonus = Math.round(luckChanceBonus() * 100),
       chance = Math.min(100, baseChance + luckBonus);
     if (Math.random() * 100 < chance) {
-      log(
-        '전투에서 이탈했습니다. (기본 ' +
-          baseChance +
-          '% · 행운 +' +
-          luckBonus +
-          '% · 성공률 ' +
-          chance +
-          '%)',
-        'system'
-      );
+      log('전투에서 빠져나왔습니다.');
       resetCombatAnimState();
       combat = null;
       crownBgm(false); // 0.5.20 — 도망 성공: 전투 BGM 페이드 아웃
@@ -3471,10 +3513,7 @@ function combatTurn(action) {
       );
       return;
     }
-    log(
-      '도망치지 못했습니다. (기본 ' + baseChance + '% · 행운 +' + luckBonus + '% · 성공률 ' + chance + '%)',
-      'system'
-    );
+    log('도망치지 못했습니다! 발이 붙잡혀 방어 자세로 돌아섭니다.');
     action = 'defend';
   }
   const passive = equippedPassive(),
@@ -3566,8 +3605,8 @@ function combatTurn(action) {
     const reducedCd = effectiveSkillCooldown(weaponSkill, passive),
       instantReuse = passiveEffectOf(passive, 'instantReuseChance') > 0 && Math.random() < passiveEffectOf(passive, 'instantReuseChance');
     (c.cooldowns ||= {})[weaponSkill.id] = instantReuse ? 0 : reducedCd + 1;
-    log(`무기 스킬 ${weaponSkill.name} — 마력 ${weaponSkill.mp} 소모 · 쿨다운 ${reducedCd}턴`, 'system');
-    if (instantReuse) log(`${passive.name} 발동 — 다음 턴 ${weaponSkill.name}을 즉시 재사용할 수 있습니다.`, 'system');
+    log(`${josa(weaponSkill.name, '을/를')} 펼칩니다. 마력 ${weaponSkill.mp}을 쏟아 넣었습니다.`);
+    if (instantReuse) log(`${passive.name} — 다음 턴에도 ${weaponSkill.name}을 바로 펼칠 수 있습니다.`);
   }
   const playerDie = rollLuckyD9(totalStat('luck')),
     monsterDie = 1 + Math.floor(Math.random() * 9),
@@ -3588,17 +3627,9 @@ function combatTurn(action) {
   // 마지막으로 실제 실행된 전투 행동을 기억해 '이전 행동 다시' 버튼에 연결한다.
   lastCombatAction = action;
   syncRepeatActionButton();
-  log(
-    'd9 겨룸 — 플레이어 ' +
-      playerDie +
-      ' · ' +
-      combat.name +
-      ' ' +
-      monsterDie +
-      (gap ? ' · 높은 눈금 공격력 +' + Math.round(powerBonus * 100) + '%' : ' · 눈금이 같아 추가 보정 없음') +
-      ' · 행운 보정 적용',
-    'system'
-  );
+  /* 0.5.28 — 몰입 개편: 주사위 눈금·보정 수치를 늘어놓던 시스템 줄을 서사 한 줄로 바꿨다. */
+  if (action !== 'defend')
+    log(gap === 0 ? '운명의 눈금이 팽팽히 맞섰다.' : playerAdvantage ? '운명의 눈금이 앞서 그대의 손이 빨랐다.' : '운명의 눈금이 괴물 쪽으로 기울었다.', 'system');
   const armor = derived.defense;
   let didHit = false,
     didCrit = false,
@@ -3688,39 +3719,22 @@ function combatTurn(action) {
     didCrit = critical;
     dealtDamage = damage;
     applyCombatDamage(damage);
-    log(
-      combat.name +
-        '에게 ' +
-        damage +
-        ' 피해를 줍니다.' +
-        ' (명중률 ' +
-        Math.round(accuracy) +
-        '%' +
-        (weaponSkill ? ' · 무기 스킬 ' + weaponSkill.name + ' 위력 ×' + weaponSkill.power : '') +
-        (weapon?.armorPen ? ' · 무기 방어 무시 ' + Math.round(weapon.armorPen * 100) + '%' : '') +
-        (weaponSkill?.pierce ? ' · 스킬 방어 무시 ' + Math.round(weaponSkill.pierce * 100) + '%' : '') +
-        (critPierce ? ' · ' + passiveNow.name + ' 방어 무시 +' + Math.round(critPierce * 100) + '%' : '') +
-        (spell ? ' · 마법 스킬 ' + spell.name + (spell.scale > 1 ? ' 위력 ×' + spell.scale : '') : '') +
-        ' · 방어력 ' +
-        enemyDefenseAfter +
-        ' 차감' +
-        (defDownPct ? ` (${passiveNow.name} 방어 −${Math.round(defDownPct * 100)}%)` : '') +
-        ' · d9 보정 ' +
-        (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
-        (critical ? ' · 치명타 ×' + critMult.toFixed(1) + '!' : '') +
-        (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
-        (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
-        (passiveNotes.length ? ' · 패시브 ' + passiveNotes.join(' · ') : '') +
-        (raceNotes.length ? ' · 종족 기질 ' + raceNotes.join(' · ') : '') +
-        (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
-        ')',
-      'system'
-    );
+    /* 0.5.28 — 괄호 수식 꼬리표 전부 제거: 결과는 서사 문장으로만 남긴다. */
+    let dmgLine = critical
+      ? `${combat.name}의 급소를 꿰뚫어 ${damage}의 큰 피해를 입혔습니다!`
+      : `${combat.name}에게 ${damage} 피해를 줍니다.`;
+    if (weaponSkill) dmgLine += ` ${josa(weaponSkill.name, '이/가')} 파고들었습니다.`;
+    else if (spell) dmgLine += ` ${josa(spell.name, '이/가')} 터져 나왔습니다.`;
+    if (defDownPct) dmgLine += ` ${combat.name}의 방어가 흔들립니다.`;
+    if (goblinEdge > 1) dmgLine += ' 고블린 표식이 약점을 가리켰습니다.';
+    if (dragonEdge > 1) dmgLine += ' 용의 맹세가 힘을 보탰습니다.';
+    if (triggered) dmgLine += ` ${josa(weapon.specialSkill.name, '이/가')} 터져 나옵니다!`;
+    log(dmgLine);
     if (weaponSkill?.heal) {
       const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.ceil(damage * weaponSkill.heal)));
       if (heal > 0) {
         game.hp += heal;
-        log(`${weaponSkill.name} — 생명력 ${heal} 회복`, 'system');
+        log(`${weaponSkill.name} — 상처가 아물며 생명력 ${heal}을 되찾습니다.`);
       }
     }
     // 속성 상태이상 부여: 무기 속성 또는 스킬 속성
@@ -3730,7 +3744,7 @@ function combatTurn(action) {
       statusSource = weaponSkill?.status ? weaponSkill.name : weapon?.element?.name || '속성';
     if (statusKey && Math.random() * 100 < statusChance) {
       c.status = { key: statusKey, turns: 2, label: statusLabel };
-      log(`${statusSource}의 ${josa(statusLabel, '이/가')} ${combat.name}에게 스며듭니다. (${statusLabel} 2턴)`, 'system');
+      log(`${statusSource}의 ${josa(statusLabel, '이/가')} ${combat.name}에게 스며들어, 두 턴 동안 ${statusLabel}으로 신음하게 합니다.`);
     }
     /* ===== 0.5.25 — 전설 무기 패시브의 적중 후 효과 (모두 실제로 발동) ===== */
     if (passiveNow && combat.hp > 0) {
@@ -3740,20 +3754,20 @@ function combatTurn(action) {
         const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.round(damage * lifestealPct)));
         if (heal > 0) {
           game.hp += heal;
-          log(`${passiveNow.name} — 적중 피해의 ${Math.round(lifestealPct * 100)}%만큼 생명력 ${heal} 회복`, 'system');
+          log(`${passiveNow.name} — 흘린 피를 되돌려 받아 생명력 ${heal}을 되찾습니다.`);
         }
       }
       // 무거운 여파 — 명중 시 적 방어 15%↓ 1턴
       const defDown = passiveEffectOf(passiveNow, 'hitDefenseDown');
       if (defDown) {
         (c.debuffs ||= {}).defDown = { pct: defDown, turns: Math.max(1, passiveEffectOf(passiveNow, 'hitDefenseDownTurns', 1)), appliedTurn: turnNo };
-        log(`${passiveNow.name} — ${combat.name}의 방어력이 ${Math.round(defDown * 100)}% 낮아집니다. (1턴)`, 'system');
+        log(`${passiveNow.name} — ${combat.name}의 자세가 무너지며 방어가 낮아집니다.`);
       }
       // 철갑 진동 — 적 공격력 10%↓ 1턴
       const atkDown = passiveEffectOf(passiveNow, 'hitAttackDown');
       if (atkDown) {
         (c.debuffs ||= {}).atkDown = { pct: atkDown, turns: Math.max(1, passiveEffectOf(passiveNow, 'hitAttackDownTurns', 1)), appliedTurn: turnNo };
-        log(`${passiveNow.name} — ${combat.name}의 공격력이 ${Math.round(atkDown * 100)}% 낮아집니다. (1턴)`, 'system');
+        log(`${passiveNow.name} — 충격에 ${combat.name}의 공세가 꺾입니다.`);
       }
       // 피의 가속 — 20% 확률 추가 타격
       const extraHitChance = passiveEffectOf(passiveNow, 'extraHitChance');
@@ -3761,7 +3775,7 @@ function combatTurn(action) {
         const extra = Math.max(1, Math.floor(damage * passiveEffectOf(passiveNow, 'extraHitMult', 0.6)));
         applyCombatDamage(extra);
         dealtDamage += extra;
-        log(`${passiveNow.name} — 추가 타격! ${combat.name}에게 ${extra} 피해를 줍니다.`, 'system');
+        log(`${passiveNow.name} — 이어진 한 수가 더 파고들어 ${combat.name}에게 ${extra} 피해를 줍니다.`);
       }
       // 비전 잔영 — 스킬 사용 시 25% 확률로 1회 추가 발동(마력 추가 소모 없음)
       const extraCastChance = passiveEffectOf(passiveNow, 'extraCastChance');
@@ -3769,7 +3783,7 @@ function combatTurn(action) {
         const extra = Math.max(1, Math.floor(damage * passiveEffectOf(passiveNow, 'extraCastMult', 1)));
         applyCombatDamage(extra);
         dealtDamage += extra;
-        log(`${passiveNow.name} — 스킬이 한 번 더 발동! ${combat.name}에게 ${extra} 피해를 줍니다. (마력 추가 소모 없음)`, 'system');
+        log(`${passiveNow.name} — 스킬이 한 번 더 메아리쳐 ${combat.name}에게 ${extra} 피해를 줍니다.`);
       }
     }
     /* 0.5.26 — 5등급 전설(용맹한 성기사) 세트 흡혈: 적중 피해의 lifesteal%만큼 생명력 회복(최대 생명력 상한) */
@@ -3778,11 +3792,11 @@ function combatTurn(action) {
       const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.round((damage * armorLifesteal) / 100)));
       if (heal > 0) {
         game.hp += heal;
-        log(`흡혈 — ${armorLifesteal}%로 생명력 ${heal} 회복`, 'system');
+        log(`용맹한 성기사의 갑옷이 피를 되돌려 생명력 ${heal}을 되찾습니다.`);
       }
     }
   } else if (action !== 'defend')
-    log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
+    log('공격이 빗나갔습니다.');
   /* 0.5.25 — 이번 공격·턴으로 첫 공격 판정·기민한 반격 준비를 소모하고, 적 방어 감소(무거운 여파)를 1턴 마친다 */
   if (hadDefDownAtStart && c.debuffs?.defDown && c.debuffs.defDown.appliedTurn !== turnNo) consumeCombatDebuff(c, 'defDown');
   if (action !== 'defend') {
@@ -3791,14 +3805,14 @@ function combatTurn(action) {
     /* 0.5.26 — 인간 기질 방어 반격은 다음 공격·스킬 1회로 소모된다(빗나가도 소모). */
     if (c.raceGuardCounter) {
       c.raceGuardCounter = false;
-      log(`${racePassiveNow.name} — 방어 반격 준비를 소모했습니다.${didHit ? '' : ' (빗나감)'}`, 'system');
+      if (!didHit) log(`${racePassiveNow.name} — 노린 틈이 닫혀 버렸습니다.`);
     }
   }
   // 화상 틱 — 적의 반격 전에 피해를 줘 처치(승리) 판정에 포함한다.
   if (c.status?.key === 'burn' && combat.hp > 0) {
     const burnDmg = Math.max(1, Math.round(combat.maxHp * 0.04));
     applyCombatDamage(burnDmg);
-    log(`화상 — ${josa(combat.name, '이/가')} ${burnDmg} 피해를 입습니다.`, 'system');
+    log(`화상이 번져 ${josa(combat.name, '이/가')} ${burnDmg} 피해를 입습니다.`);
   }
   /* ---------- 0.4.6 전투 모션: 계산된 결과를 비트별로 나누어 연출한다 ----------
      플레이어 공격(약 520~620ms) → 적 피격 → 적 공격(약 500ms) → 플레이어 피격 → (승리/패배/해제)
@@ -3817,7 +3831,7 @@ function combatTurn(action) {
   if (!won) {
     if (combat.freeTurns > 0) {
       combat.freeTurns--;
-      log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 막혔습니다.', 'system');
+      log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 용의 날개에 가로막혔습니다.');
       noCounter = true;
     } else {
       const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat],
@@ -3833,29 +3847,29 @@ function combatTurn(action) {
           enemyHasAdvantage = enemyDie > playerDie,
           enemyBonus = gap * D9_CLASH_BONUS_PER_DIFF;
         let specialMult = 1,
-          specialNote = '';
+          specialProse = '';
         // 무리 전투에서는 각 구성원의 특수 능력을 쓴다(첫 개체만 보지 않도록).
         const special = enemy.special || combat.special,
           specialHp = combat.pack ? enemy.hp : combat.hp,
           specialMaxHp = combat.pack ? enemy.maxHp : combat.maxHp;
         if (special === '광폭' && specialHp < specialMaxHp * 0.5) {
           specialMult *= 1.3;
-          specialNote += ' · 특수 능력 광폭 ×1.3';
+          specialProse += ' 상처를 입은 괴물이 광폭해져 공세가 거세어집니다.';
         } else if (special === '맹독' && Math.random() < 0.3) {
           specialMult *= 1.2;
-          specialNote += ' · 특수 능력 맹독 +20%';
+          specialProse += ' 맹독이 핏줄을 타고 번집니다.';
         } else if (special === '화염' && Math.random() < 0.3) {
           specialMult *= 1.2;
-          specialNote += ' · 특수 능력 화염 +20%';
+          specialProse += ' 불꽃이 몸을 감싸 태웁니다.';
         } else if (special === '냉기' && Math.random() < 0.3) {
           specialMult *= 1.2;
-          specialNote += ' · 특수 능력 냉기 +20%';
+          specialProse += ' 서리가 뼈까지 파고듭니다.';
         }
         const statusMult = c.status?.key === 'shock' ? 0.75 : c.status?.key === 'slow' ? 0.85 : 1;
         if (statusMult < 1)
-          specialNote += c.status.key === 'shock' ? ' · 감전으로 공격 ×0.75' : ' · 둔화로 공격 ×0.85';
-        if (atkDownNow) specialNote += ` · ${passive?.name || '철갑 진동'} 적 공격력 −${Math.round(atkDownNow * 100)}%`;
-        /* 0.5.26 — 드워프 기질: 생명력 35% 이하일 때 방어 +15%(돌숨의 뚝심) */
+          specialProse += c.status.key === 'shock' ? ' 감전으로 괴물의 움직임이 굳어 있습니다.' : ' 둔화로 괴물의 몸이 무겁습니다.';
+        if (atkDownNow) specialProse += ` ${passive?.name || '철갑 진동'}의 충격으로 괴물의 공세가 꺾여 있습니다.`;
+        /* 0.5.26 — 드워프 기질: 생명력 35% 이하일 때 방어 +15%(산혈의 뚝심) */
         const gritDefActive = Boolean(raceFxNow.gritThreshold && game.maxHp > 0 && game.hp / game.maxHp <= raceFxNow.gritThreshold),
           armorNow = Math.round(armor * (gritDefActive ? 1 + (raceFxNow.gritBonus || 0) : 1)),
           incoming = enemy.attack * specialMult * statusMult * (1 - atkDownNow),
@@ -3887,38 +3901,23 @@ function combatTurn(action) {
               enemy.hp += drain;
               combat.hp = Math.min(combat.maxHp, combat.hp + drain);
             } else combat.hp += drain;
-            specialNote += ' · 특수 능력 흡혈 +' + drain;
+            specialProse += ` ${josa(enemy.name, '이/가')} 피를 빨아들여 생명력을 ${drain} 되찾습니다.`;
           }
         }
         enemyHits.push({ name: enemy.name, damage, guarded: action === 'defend' });
         if (damage) tookDamage = true;
         else if (action !== 'defend') didEvade = true;
         if (action === 'defend' && !damage)
-          log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다. (20%)', 'system');
-        else if (damage)
-          log(
-            enemy.name +
-              '의 공격에 ' +
-              damage +
-              ' 피해를 입었습니다. (방어력 ' +
-              armorNow +
-              '로 ' +
-              Math.round(armorMitigation(armorNow, eLevel) * 100) +
-              '% 감소' +
-              (gritDefActive ? ` · ${racePassiveNow.name} 방어 +${Math.round((raceFxNow.gritBonus || 0) * 100)}%` : '') +
-              (derived.damageReduction ? ' · 피해 감소 ' + derived.damageReduction + '%' : '') +
-              ' · d9 보정 ' +
-              (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
-              (action === 'defend' ? ' · 피해 20%만 받음' : '') +
-              specialNote +
-              ')',
-            'system'
-          );
-        else
-          log(
-            enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(evasionNow) + '%)' + specialNote,
-            'system'
-          );
+          log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다.');
+        else if (damage) {
+          let hitLine =
+            action === 'defend'
+              ? `${enemy.name}의 공격을 방어로 받아 내고 ${damage} 피해만 입었습니다.`
+              : `${enemy.name}의 공격에 ${damage} 피해를 입었습니다.`;
+          if (gritDefActive) hitLine += ` ${racePassiveNow.name} — 굳은 몸이 버텨 냈습니다.`;
+          hitLine += specialProse;
+          log(hitLine);
+        } else log(enemy.name + '의 공격을 날렵하게 피했습니다.' + specialProse);
         if (game.hp <= 0) break;
       }
       /* 0.5.25 — 철갑 진동(적 공격력 감소)은 이번 적 공격 1턴을 끝으로 소모된다 */
@@ -3935,24 +3934,19 @@ function combatTurn(action) {
   /* 0.5.25 — 기민한 반격: 방어하거나 적 공격을 회피한 턴 뒤 다음 공격 피해 +25% */
   if (!won && passiveEffectOf(passive, 'counterAfterGuard') > 0 && (action === 'defend' || didEvade)) {
     c.passiveCounter = true;
-    log(`${passive.name} — 방어·회피의 틈을 노립니다. 다음 공격 +${Math.round(passiveEffectOf(passive, 'counterAfterGuard') * 100)}%`, 'system');
+    log(`${passive.name} — 방어 자세의 틈이 보입니다. 다음 한 수가 더 무거워집니다.`);
   }
   /* 0.5.26 — 인간 기질: 방어를 고른 턴 뒤 다음 공격·스킬 1회 피해 +30% */
   if (!won && raceFxNow.guardCounter && action === 'defend') {
     c.raceGuardCounter = true;
-    log(`${racePassiveNow.name} — 방어 태세의 틈을 노립니다. 다음 공격·스킬 피해 +${Math.round(raceFxNow.guardCounter * 100)}%`, 'system');
+    log(`${racePassiveNow.name} — 방어 자세의 틈이 보입니다. 다음 한 수가 더 무거워집니다.`);
   }
   c.turn = turnNo + 1;
   const playerDied = !won && game.hp <= 0;
   if (playerDied) {
     game.hp = 1;
     const loss = Math.min(game.gold, Math.max(2, Math.ceil(game.gold * 0.1)));
-    log(
-      '의식이 흐려집니다. 마지막으로 머물렀던 마을 여관에서 생명력 1로 깨어납니다. (은화 ' +
-        loss +
-        '닢을 잃었습니다)',
-      'system'
-    );
+    log('의식이 흐려집니다. 마지막으로 머물렀던 마을 여관에서 생명력 1로 깨어났습니다. 은화 ' + loss + '닢을 잃었습니다.');
     game.gold -= loss;
   }
 
@@ -4028,16 +4022,10 @@ function combatTurn(action) {
         else if (won.after) scene(won.after);
         else render();
         log(
-          won.name +
-            ' 처치 보상 — 경험치 ' +
-            xpGain +
-            (xpFactor !== 1 ? ' (레벨 차 보정 ×' + xpFactor.toFixed(1) + ')' : '') +
-            (won.scale > 1 ? ' (적응형 강화 ×' + won.scale.toFixed(2) + ' 비례)' : '') +
-            ' 획득 · 전리품: ' +
-            (loot.length ? loot.join(' · ') : '없음') +
-            ' · ' +
-            (coins ? '은화 ' + coins + '닢' : '은화 없음') +
-            (rewardMult > 1 ? ` · ${racePassive().name} +${Math.round((rewardMult - 1) * 100)}%` : ''),
+          `${josa(won.name, '을/를')} 쓰러뜨렸습니다 — 경험 ${xpGain}` +
+            (loot.length ? ` · 전리품: ${loot.join(' · ')}` : '') +
+            (coins ? ` · 은화 ${coins}닢` : '') +
+            (rewardMult > 1 ? ' · 전투의 재치가 보상을 불려 주었습니다.' : ''),
           'system'
         );
       })
@@ -4106,7 +4094,7 @@ function combatTurn(action) {
 
 const ENDING_TEXTS = {
   seal: '당신은 은빛 고리를 봉인의 심장 — 잿빛 심장에 바칩니다. ‘만물의 현자’라 불리던 선대 에하드가 그러했듯, 드래곤의 알은 다시 깊은 잠에 듭니다. 별은 다시 빛나고 용화염 문은 굳게 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다. 500년 전 마지막 에하드가 그러했듯, 당신은 아무에게도 얼굴을 보이지 않은 채 다음 계승의 씨앗을 남깁니다.',
-  oath: '당신은 500년 전 ‘붉은 밤’의 오해를 풀고, 재비늘 용의 맹세와 펠쿠노스의 옛 불꽃으로 ‘용화염 문’을 엽니다. 드라고니아 — 페르소스 — 세이룬 왕도로 이어져 온 옛 왕도에 인간·요정·드워프 세 왕국의 사절이 다시 모입니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 대목이 지워지고 “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 한 줄로 다시 쓰입니다. 세 왕국은 에하드의 흔적을 나누어 품고, 잿빛 심장 앞에 어깨를 나란히 섭니다. 500년 만의 서약이 새로운 시대의 첫 장을 열었습니다.',
+  oath: '당신은 500년 전 ‘붉은 밤’의 오해를 풀고, 재비늘 용의 맹세와 펠쿠노스의 옛 불꽃으로 ‘용화염 문’을 엽니다. 드라고니아 — 페르소스 — 세이룬 왕도로 이어져 온 옛 왕도에 인간·요정·드워프 세 지방의 사절이 다시 모입니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 대목이 지워지고 “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 한 줄로 다시 쓰입니다. 세 지방은 에하드의 흔적을 나누어 품고, 잿빛 심장 앞에 어깨를 나란히 섭니다. 500년 만의 서약이 새로운 시대의 첫 장을 열었습니다.',
   echad: '당신은 은빛 고리를 통해 선대 에하드가 남긴 유산을 온전히 이어받습니다. 500년 전 ‘붉은 밤’에 끊겼던 계승이 다시 이어지고, 당신은 다음 천 년의 ‘에하드’로서 잿빛 심장과 신들의 무덤을 지켜보는 감시자가 됩니다. 만물의 꿰뚫는 마안은 선대 현자들만의 유산으로 남고, 아무도 당신의 얼굴을 실제로 본 적이 없다는 전설이 오늘 다시 시작됩니다.'
 };
 const ENDING_LABELS = {
@@ -4117,7 +4105,7 @@ const ENDING_LABELS = {
 };
 const ENDING_MEMORIES = {
   seal: '당신은 어딘가에서 잿빛 심장에 은빛 고리를 새기고 조용히 사라진 이의 꿈을 꾼 적이 있습니다.',
-  oath: '당신은 어딘가에서 세 왕국의 사절이 용화염 문 앞에 어깨를 나란히 선 노래를 들은 적이 있습니다.',
+  oath: '당신은 어딘가에서 세 지방의 사절이 용화염 문 앞에 어깨를 나란히 선 노래를 들은 적이 있습니다.',
   echad: '당신은 어딘가에서 은빛 고리를 손에 쥔 이가 오래 잠든 감시의 길을 잇는 꿈을 꾼 적이 있습니다.',
   dark: '당신은 어딘가에서 검은 문 앞에서 이를 악물고 버텨 낸 기억을 간직하고 있습니다.'
 };
@@ -4165,9 +4153,9 @@ function updateEndingMemoryUI() {
     return;
   }
   host.classList.remove('hidden');
-  const parts = memory.kinds.map(k => `${ENDING_LABELS[k]} ×${memory.data.seen[k].count}`);
+  const parts = memory.kinds.map(k => ENDING_LABELS[k]);
   const last = memory.data.lastKind ? ENDING_LABELS[memory.data.lastKind] : '';
-  host.innerHTML = `<span class="memory-mark" aria-hidden="true">✦</span> 이전 여정의 기억 — 본 결말 ${memory.kinds.length}/4 (${parts.join(' · ')})${last ? ` · 마지막 결말: ${last}` : ''}`;
+  host.innerHTML = `<span class="memory-mark" aria-hidden="true">✦</span> 이전 여정의 기억 — ${parts.join(' · ')}${last ? ` · 마지막 길은 ‘${last}’였다` : ''}`;
 }
 function endingStandings() {
   const W = window.CROWN_WORLD;
@@ -4184,16 +4172,17 @@ function endingStandings() {
 function endingSummaryLine() {
   const f = game.flags || {},
     ev = f.events || {},
-    mark = v => (v ? '○' : '×');
-  const parts = [
-    `신뢰 ${mark(f.trust)}`,
-    `구해 낸 사람들 ${mark(f.villagers)}`,
-    `봉인의 조각 ${mark(f.relic)}`,
-    `용의 맹세 ${mark(f.dragon)}`,
-    `수도 사건 ${['forest', 'forge', 'dragon'].filter(k => ev[k]).length}/3`,
-    `루트 ${V43_ROUTE_LABEL[game.route] || '미선택'}`
-  ];
-  return parts.join(' · ');
+    kept = [];
+  if (f.trust) kept.push('마을의 신뢰');
+  if (f.villagers) kept.push('구해 낸 사람들');
+  if (f.relic) kept.push('봉인의 조각');
+  if (f.dragon) kept.push('용의 맹세');
+  if (f.map) kept.push('별자리 지도');
+  if (f.goblins) kept.push('고블린 표식');
+  const evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
+  if (evDone) kept.push(`세 지방 성소의 사건 ${evDone}곳`);
+  kept.push(`걸어온 길 ${V43_ROUTE_LABEL[game.route] || '정하지 않음'}`);
+  return kept.join(' · ');
 }
 function endingChoiceHint(kind) {
   const f = game.flags || {},
@@ -4208,7 +4197,7 @@ function endingChoiceHint(kind) {
     return parts.length ? `${parts.join(' · ')}가 힘을 보탭니다` : '모은 인연 없이 홀로 심장을 잠재웁니다';
   }
   if (kind === 'oath') {
-    const parts = [`수도 사건 ${evDone}/3`];
+    const parts = [evDone ? `세 지방 성소의 사건 ${evDone}곳` : '성소의 사건은 아직 풀지 못함'];
     if (f.trust) parts.push('촌장의 신뢰');
     if (f.villagers) parts.push('구해 낸 사람들');
     if (f.relic) parts.push('봉인의 조각');
@@ -4256,7 +4245,7 @@ function ending(text, kind = '') {
   if (game.flags.villagers)
     echoes.push('남쪽 마을에서 구한 사람들은 왕국 사이의 소식을 전하는 길잡이가 되었습니다.');
   if (ev.forest === 'fought')
-    echoes.push('아르실라의 사원을 수호자와 함께 지켜 낸 일은 은잎 왕국의 새벽 노래가 되었습니다.');
+    echoes.push('아르실라의 사원을 수호자와 함께 지켜 낸 일은 은잎 숲지방의 새벽 노래가 되었습니다.');
   if (ev.forest === 'outwit')
     echoes.push('뿌리 틈으로 봉인 조각을 먼저 빼낸 영리함은 요정 수호자들의 오랜 이야깃거리가 되었습니다.');
   if (ev.forge === 'fought')
@@ -4272,9 +4261,9 @@ function ending(text, kind = '') {
   if (kind === 'oath' && game.flags.trust)
     echoes.push('고향에서 쌓은 신뢰의 평판은 500년 만의 서약에 첫 번째 인장을 찍었습니다.');
   if (kind === 'oath' && game.flags.villagers)
-    echoes.push('남쪽 농가에서 구한 사람들은 세 왕국의 사절을 잇는 첫 다리가 되었습니다.');
+    echoes.push('남쪽 농가에서 구한 사람들은 세 지방의 사절을 잇는 첫 다리가 되었습니다.');
   if (kind === 'oath' && ev.forest && ev.forge && ev.dragon)
-    echoes.push('세 수도의 주요 사건을 모두 겪은 순례자로서, 당신은 세 왕국의 서명을 직접 이끌어 냈습니다.');
+    echoes.push('세 지방 성소의 주요 사건을 모두 겪은 순례자로서, 당신은 세 지방의 서명을 직접 이끌어 냈습니다.');
   if (kind === 'seal' && game.flags.relic)
     echoes.push('모은 봉인의 조각은 잿빛 심장에 은빛 고리를 새기는 데 쓰였습니다.');
   if (kind === 'seal' && game.flags.dragon)
@@ -4287,7 +4276,7 @@ function ending(text, kind = '') {
     echoes.push('숲과 산의 봉인 조각은 은빛 고리와 맞물려 끊겼던 계승을 온전히 이었습니다.');
   if (kind === 'oath')
     echoes.push(
-      '500년 전 ‘붉은 밤’을 다르게 기억하던 세 왕국은 서로의 기록을 맞대어 마지막 한 줄 — “그 밤 유물은 어느 왕국의 손에도 남지 않았다” — 을 함께 확인했습니다. 그 한 줄이 500년의 오해를 닫는 첫 서명이 되었습니다.'
+      '500년 전 ‘붉은 밤’을 다르게 기억하던 세 지방은 서로의 기록을 맞대어 마지막 한 줄 — “그 밤 유물은 어느 왕국의 손에도 남지 않았다” — 을 함께 확인했습니다. 그 한 줄이 500년의 오해를 닫는 첫 서명이 되었습니다.'
     );
   if (kind === 'echad')
     echoes.push(
@@ -4302,8 +4291,8 @@ function ending(text, kind = '') {
       '‘만물의 현자’의 길을 따라, 당신은 잿빛 심장을 다시 잠재웠습니다. 천 년 전 에하드가 그러했듯, 세상은 당신의 이름을 모른 채 평화를 누립니다.'
     ],
     oath: [
-      '500년 전 에하드의 흔적을 둘러싸고 갈라섰던 세 왕국은 용화염 문 앞에서 다시 하나의 서약을 맺었습니다.',
-      '드라고니아 — 페르소스 — 세이룬 왕도로 이어진 옛 왕도에 울린 종소리는 세 왕국이 함께 부르는 새 노래가 되었습니다.'
+      '500년 전 에하드의 흔적을 둘러싸고 갈라섰던 세 지방은 용화염 문 앞에서 다시 하나의 서약을 맺었습니다.',
+      '드라고니아 — 페르소스 — 세이룬 왕도로 이어진 옛 왕도에 울린 종소리는 세 지방이 함께 부르는 새 노래가 되었습니다.'
     ],
     echad: [
       '은빛 고리가 선대의 유산과 완전히 맞물려, 500년 만에 감시의 계승이 다시 열렸습니다.',
@@ -4323,7 +4312,7 @@ function ending(text, kind = '') {
     if (game.flags.dragon)
       echoes.push('재비늘 용의 맹세가 마지막 반격을 가로막아 주었습니다.');
     if (ev.forest || ev.forge || ev.dragon)
-      echoes.push('세 수도에서 겪은 사건의 기억은 상처 입은 마을을 다시 일으키는 씨앗으로 남았습니다.');
+      echoes.push('세 지방 성소에서 겪은 사건의 기억은 상처 입은 마을을 다시 일으키는 씨앗으로 남았습니다.');
     if (game.flags.map && game.flags.goblins)
       echoes.push('어린 시절의 별자리 지도와 고블린 표식은 잿빛 심장의 위치를 가리키는 마지막 단서가 되었습니다.');
   }
@@ -4331,9 +4320,9 @@ function ending(text, kind = '') {
     if (game.flags.trust)
       echoes.push('마을 사람들과 쌓은 신뢰는 잊혀 가는 이름 대신 사람들이 서로를 돌보는 마을의 약속이 되었습니다.');
     if (game.flags.villagers)
-      echoes.push('남쪽에서 구해 낸 사람들은 세 왕국의 피란민을 맞아들인 첫 번째 마을을 세웠습니다.');
+      echoes.push('남쪽에서 구해 낸 사람들은 세 지방의 피란민을 맞아들인 첫 번째 마을을 세웠습니다.');
     if (ev.forest && ev.forge && ev.dragon)
-      echoes.push('세 수도에서 맺은 인연이 봉인의 조각과 용의 맹세를 하나로 이어, 잿빛 심장을 잠재우는 의식이 완성되었습니다.');
+      echoes.push('세 지방 성소에서 맺은 인연이 봉인의 조각과 용의 맹세를 하나로 이어, 잿빛 심장을 잠재우는 의식이 완성되었습니다.');
   }
   if (kind === 'oath') {
     if (game.flags.relic)
@@ -4349,7 +4338,7 @@ function ending(text, kind = '') {
     if (game.flags.villagers)
       echoes.push('남쪽에서 구해 낸 사람들은 다음 천 년 동안 감시자가 지켜볼 첫 번째 얼굴들이 되었습니다.');
     if (ev.forest && ev.forge && ev.dragon)
-      echoes.push('세 수도에서 본 봉인의 흔적이 계승자의 기록에 온전히 새겨져, 세 왕국의 오해를 꿰뚫는 단서가 되었습니다.');
+      echoes.push('세 지방 성소에서 본 봉인의 흔적이 계승자의 기록에 온전히 새겨져, 세 지방의 오해를 꿰뚫는 단서가 되었습니다.');
   }
   if (echoes.length) {
     log('당신의 선택이 남긴 흔적', 'system');
@@ -4357,27 +4346,16 @@ function ending(text, kind = '') {
   }
   const standings = endingStandings();
   if (standings.length) {
-    log('세 왕국의 우호도 — 여정의 인연', 'system');
-    for (const s of standings) log(`${s.name} 우호도 ${s.score} — ${s.basis}`);
+    log('세 지방의 신뢰 — 여정의 인연');
+    for (const s of standings) log(`${s.name}의 신뢰 ${s.score} — ${s.basis}`);
   }
-  log(`여정 요약 — ${endingSummaryLine()}`, 'system');
+  log(`여정을 돌아보며 — ${endingSummaryLine()}`);
   const memory = endingMemorySummary();
   if (memory)
-    log(
-      `연대기 보관함 — 지금까지 본 결말 ${memory.kinds.length}/4 (${memory.kinds
-        .map(k => `${ENDING_LABELS[k]} ×${memory.data.seen[k].count}`)
-        .join(' · ')})`,
-      'system'
-    );
-  log(
-    `레벨 ${game.level} · 경험 ${game.xp} · 은화 ${game.gold} · 모험에서 얻은 물건 ${game.inventory.length}개`,
-    'system'
-  );
+    log(`지난 여정의 기억 — ${memory.kinds.map(k => ENDING_LABELS[k]).join(' · ')}. 그 기억이 이번 이야기에도 깃들어 있습니다.`);
+  log(`지금까지의 여정 — 레벨 ${game.level} · 경험 ${game.xp} · 은화 ${game.gold}닢 · 지닌 물건 ${game.inventory.length}개`);
   $('#story-choices').replaceChildren();
-  const b = storyChoiceButton(
-    '새로운 인물로 다시 시작',
-    `다른 혈통과 선택으로 이야기를 다시 걷습니다${memory ? ` · 지금까지 본 결말 ${memory.kinds.length}/4` : ''}`
-  );
+  const b = storyChoiceButton('새로운 인물로 다시 시작', '다른 혈통과 선택으로 이야기를 다시 걷습니다');
   b.onclick = reset;
   $('#story-choices').append(b);
   updateEndingMemoryUI();
@@ -4722,7 +4700,10 @@ function newestSave() {
 function updateLoadButton() {
   const button = $('#load-saved');
   if (!button) return;
-  button.classList.toggle('hidden', !newestSave());
+  /* 0.5.28 — 이어하기는 늘 네 번째 자리에 보이되, 저장된 여정이 없으면 잠긴 모양으로 둔다. */
+  const has = Boolean(newestSave());
+  button.classList.toggle('is-disabled', !has);
+  button.setAttribute('aria-disabled', String(!has));
   updateEndingMemoryUI();
 }
 function writeSave(key) {
@@ -4896,7 +4877,13 @@ function toast(s) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
 }
-$('#load-saved').onclick = () => loadSavedGame();
+$('#load-saved').onclick = () => {
+  if (!newestSave()) {
+    toast('이어갈 여정이 아직 없습니다. 새 여정을 시작해 보세요.');
+    return;
+  }
+  loadSavedGame();
+};
 $('#import-save').onclick = () => $('#import-file').click();
 $('#import-file').onchange = event => {
   const file = event.target.files?.[0];
@@ -5073,7 +5060,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.27';
+const V43_APP_VERSION = '0.5.28';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5086,20 +5073,20 @@ const V43_KINGDOM_BY_RACE = { human: 'river', elf: 'leaf', dwarf: 'stone' };
 const V43_EVENT_BY_KINGDOM = { river: 'dragon', leaf: 'forest', stone: 'forge' };
 const V43_EVENT_TITLES = { forest: '잎새 아래의 문', forge: '산의 심장', dragon: '새끼 용의 둥지' };
 const V43_EVENT_PLACES = {
-  forest: '은잎 왕국 · 아르실라',
-  forge: '돌숨 왕국 · 돌심장 성도',
+  forest: '은잎 숲지방 · 아르실라',
+  forge: '돌숨 산지방 · 돌심장 성도',
   dragon: '세이룬 왕국 · 세이룬 왕도'
 };
-const V43_EVENT_RESULT = { outwit: '지략으로 해결', fought: '전투로 해결', failed: '불완전한 해결' };
+const V43_EVENT_RESULT = { outwit: '지혜로 풀었다', fought: '힘으로 막았다', failed: '끝내 풀지 못했다' };
 const V43_FLAGS = [
-  ['map', '별자리 지도', '어릴 적 여행자의 지도에서 봉인의 문양을 읽음 · 판정 +2'],
-  ['trust', '촌장의 신뢰', '마을 사람들과 쌓은 믿음 · 상점 우대 · 판정 +2'],
-  ['goblins', '고블린 표식', '발자국 추적 성공 · 고블린 약점 · 판정 +2'],
-  ['villagers', '구해 낸 사람들', '남쪽 농가 대피 성공 · 결전 회복 물약 · 판정 +2'],
-  ['relic', '봉인의 조각', '숲과 산의 봉인 조각 · 나르벨 생명력 −10%'],
-  ['dragon', '재비늘 용의 맹세', '용의 사슬 해방 · 결전 첫 반격 무효']
+  ['map', '별자리 지도', '어릴 적 여행자의 지도에서 봉인의 문양을 읽어 냈다'],
+  ['trust', '촌장의 신뢰', '마을 사람들과 쌓은 믿음 — 상인들의 호의가 따른다'],
+  ['goblins', '고블린 표식', '발자국을 추적해 고블린의 약점을 알게 되었다'],
+  ['villagers', '구해 낸 사람들', '남쪽 농가를 지켜 냈다 — 결전에 회복 물약이 도착한다'],
+  ['relic', '봉인의 조각', '숲과 산에서 모은 봉인 조각 — 나르벨의 힘을 갉아낸다'],
+  ['dragon', '재비늘 용의 맹세', '용의 사슬을 풀어 주었다 — 결전의 첫 반격을 막아 준다']
 ];
-const V43_ROUTE_LABEL = { explore: '탐험 루트 · 북쪽 돌문', guard: '수호 루트 · 남쪽 마을' };
+const V43_ROUTE_LABEL = { explore: '탐험의 길 · 북쪽 돌문', guard: '수호의 길 · 남쪽 마을' };
 let v43SceneKey = '';
 let v43ActiveLayer = 0;
 let v43Tab = 'status';
@@ -5259,7 +5246,7 @@ function v43SceneForState() {
   // 0.5.19(#2351) — 필드 이동 중 비전투 이벤트 2종
   if (/떠돌이 행상/.test(loc)) return 'field_wandering_merchant';
   if (/쓰러진 (?:상인의 )?수레/.test(loc)) return 'field_fallen_cart';
-  // 세 수도 주요 사건
+  // 세 지방 성소 주요 사건
   if (node.startsWith('story:')) {
     const key = node.split(':')[1];
     if (key === 'forest') return 'ruins_chapel';
@@ -5281,9 +5268,9 @@ function v43SceneForState() {
   }
   // 왕국 순례 완료 · 지도 · 국경
   if (/세이룬 왕국/.test(loc)) return 'capital_human';
-  if (/은잎 왕국/.test(loc)) return 'capital_elf';
-  if (/돌숨 왕국/.test(loc)) return 'kingdom_stone';
-  if (/세이룬 대륙도|세 왕국의 경계/.test(loc)) return 'hero_ruins';
+  if (/은잎 숲지방/.test(loc)) return 'capital_elf';
+  if (/돌숨 산지방/.test(loc)) return 'kingdom_stone';
+  if (/세이룬 대륙도|세 지방의 경계/.test(loc)) return 'hero_ruins';
   // 유년기 · 서막: 고향 마을
   if (!game.startedJourney) return v44TownScene(raceKingdom, false);
   // 초기 이야기 장소 · 고향 마을 이름
@@ -5328,7 +5315,7 @@ function v43RelicStates() {
     ringDesc = '은빛 고리를 잿빛 심장에 바쳐 드래곤의 알을 다시 깊은 잠에 들였습니다.';
   } else if (ending === 'oath') {
     ringTitle = '서약을 이은 고리';
-    ringDesc = '500년 전의 오해를 풀고 세 왕국의 서약을 잇는 열쇠가 되었습니다.';
+    ringDesc = '500년 전의 오해를 풀고 세 지방의 서약을 잇는 열쇠가 되었습니다.';
   } else if (flags.relic) {
     ringTitle = '봉인의 조각에 공명하는 고리';
     ringDesc = '숲과 산에서 모은 봉인의 조각이 가까이 오면 미지근하게 빛납니다.';
@@ -5342,7 +5329,7 @@ function v43RelicStates() {
   return { ringTitle, ringDesc };
 }
 
-/* ---------- 삼왕국 우호도 (실제 진행·사건·플래그에서 계산) ---------- */
+/* ---------- 세 지방의 신뢰 (실제 진행·사건·플래그에서 계산) ---------- */
 function v43StandingFor(id) {
   const c = game.campaign || {};
   const flags = game.flags || {};
@@ -5350,12 +5337,12 @@ function v43StandingFor(id) {
   const home = V43_KINGDOM_BY_RACE[game.race];
   let score = 0;
   const basis = [];
-  if (c.completed?.[id]) {
+  if (window.CROWN_CAMPAIGN?.api?.provinceCleared?.(id, c)) {
     score += 55;
-    basis.push('왕국 순례 완료');
+    basis.push('지방 여정을 끝까지 걸었다');
   } else if (c.kingdom === id) {
     score += 22;
-    basis.push('순례 진행 중');
+    basis.push('지금 걷는 지방');
   }
   const evv = ev[V43_EVENT_BY_KINGDOM[id]];
   if (evv === 'outwit') {
@@ -5387,7 +5374,7 @@ function v43StandingFor(id) {
     score += 8;
     basis.push('재비늘 용의 맹세');
   }
-  // 0.4.9 — 마을 전리품 납품 의뢰 해결은 그 왕국 우호도를 건당 +2(최대 +12) 올린다.
+  // 0.4.9 — 마을 전리품 납품 의뢰 해결은 그 지방의 신뢰를 건당 +2(최대 +12) 올린다.
   const deliveries = c.deliveries?.[id] || 0;
   if (deliveries > 0) {
     score += Math.min(12, deliveries * 2);
@@ -5401,10 +5388,9 @@ function v43Objective() {
   const c = game.campaign || {};
   const W = window.CROWN_WORLD;
   const ev = game.flags?.events || {};
-  const done = W ? W.kingdoms.filter(k => c.completed?.[k.id]).map(k => k.name) : [];
-  const remain = W ? W.kingdoms.filter(k => !c.completed?.[k.id]).map(k => k.name) : [];
   const lines = [];
   let title = '';
+  const dest = c.currentTown ? W?.villages?.[(c.currentTown.routeIndex ?? 0) + 1] : null;
   if (game.endingKind || String(game.node || '').startsWith('ending')) {
     title = `결말 · ${ENDING_LABELS[game.endingKind] || '연대기의 끝'}`;
     lines.push('새로운 인물로 다시 시작하면 다른 선택의 연대기를 쓸 수 있습니다.');
@@ -5413,46 +5399,26 @@ function v43Objective() {
     lines.push('태초의 산 정상 ‘신들의 무덤’ 아래에서 잿빛 심장이 고동칩니다.');
     lines.push('문지기 마족 나르벨과 맞서 봉인 수호 · 500년 만의 서약 · 에하드의 계승 중 하나를 고릅니다.');
   } else if (game.startedJourney && c.currentTown) {
-    const town = c.currentTown;
-    title = `제2막 · ${town.name} 순례`;
-    const left = Math.max(0, (c.fieldTarget || 10) - (c.fieldStep || 0));
-    if (c.dungeon) lines.push(`${c.dungeon.name} 지하 ${c.dungeon.floor}층 탐험 중 — 5층의 보스를 노릴 수 있습니다.`);
-    else if (c.currentField) lines.push(`『${c.currentField.name}』 탐색 중 · 다음 마을까지 필드 ${left}곳 남음`);
-    else lines.push(`『${town.name}』에서 여관 · 상점 · 광장을 이용하고, 다음 마을까지 필드 ${left}곳을 지나세요.`);
-    if (remain.length) lines.push(`남은 왕국: ${remain.join(', ')}`);
-    if (done.length) lines.push(`순례를 마친 왕국: ${done.join(', ')}`);
-    // 0.5.24 — 원정 막(권장 레벨 구간)과 보스 관문 돌파 배지
-    const actApi = window.CROWN_CAMPAIGN?.api;
-    if (actApi?.actProgress && W?.WORLD_ACTS) {
-      const acts = actApi.actProgress(c),
-        nowAct = actApi.actForStory(c),
-        clearedActs = acts.filter(a => a.cleared).length,
-        nextAct = acts.find(a => a.challengeAvailable);
-      lines.push(
-        `원정 막: ${nowAct.short} ${nowAct.label} (${nowAct.levelLabel}) · 보스 관문 돌파 ${clearedActs}/${acts.length}` +
-          (nextAct ? ` · 다음 관문 ${nextAct.short} ${nextAct.gate.name}(Lv ${nextAct.gateLevel})` : '')
-      );
-    }
+    const town = c.currentTown,
+      act = W?.actForLevel?.(town.level);
+    title = act ? `${act.short} · ${String(act.label).replace(/^제\d막\s*·\s*/, '')}` : '세 지방의 여정';
+    const left = Math.max(0, (c.fieldTarget || 5) - (c.fieldStep || 0));
+    if (c.dungeon) lines.push(`${c.dungeon.name} 지하 ${c.dungeon.floor}층을 살피는 중 — 깊은 층에는 우두머리가 깃들어 있습니다.`);
+    else if (c.currentField) lines.push(`『${c.currentField.name}』을 지나는 중 · ${dest ? dest.name + '까지 ' + left + '곳 남음' : '여정의 끝이 가까워졌습니다'}`);
+    else if (dest) lines.push(`『${town.name}』에서 여관 · 상점 · 광장을 이용하고, ${dest.name}까지 ${left}곳의 필드를 지나야 합니다.`);
+    else lines.push(`『${town.name}』 앞에서 마지막 문이 기다립니다. 신들의 무덤으로 향할 준비를 하십시오.`);
     const evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
-    lines.push(`세 수도 사건 ${evDone} / 3`);
+    lines.push(`세 지방 성소의 사건 ${evDone}곳을 풀었습니다.`);
     if (c.request) {
       const item = DATA.items[c.request.itemId],
         need = Math.max(1, c.request.count || 1),
-        owned = (game.inventory || [])
-          .filter(s => s.id === c.request.itemId)
-          .reduce((n, s) => n + s.count, 0);
-      lines.push(
-        `전리품 납품 의뢰: ${item?.name || c.request.itemId} ${owned}/${need}` +
-          (c.request.rewardGold || c.request.rewardXp
-            ? ` · 보상 은화 ${c.request.rewardGold || 0}닢 · 경험치 ${c.request.rewardXp || 0}`
-            : '')
-      );
+        owned = (game.inventory || []).filter(s => s.id === c.request.itemId).reduce((n, s) => n + s.count, 0);
+      lines.push(`납품 의뢰 — ${item?.name || c.request.itemId} ${owned}/${need} (보상: 은화 ${c.request.rewardGold || 0}닢 · 경험 ${c.request.rewardXp || 0})`);
     }
   } else if (game.startedJourney) {
-    title = '제2막 · 세 왕국의 길';
-    lines.push('성년의 첫 길을 지나 세 왕국의 국경으로 향합니다.');
-    lines.push(`걸어온 필드 ${c.visitedFields || 0}곳 · 순례를 마친 왕국 ${done.length}개`);
-    if (!c.kingdom) lines.push('세 왕국 중 첫 순례길을 고르세요.');
+    title = '세 지방의 여정';
+    lines.push('성년의 첫 길을 지나 세이룬 왕국 강 지방의 나루 마을 강물나루로 향합니다.');
+    lines.push(`지금까지 걸어온 필드 ${c.visitedFields || 0}곳`);
   } else {
     title =
       game.node === 'birth'
@@ -5465,8 +5431,8 @@ function v43Objective() {
     const goalByNode = {
       birth: '시간의 흐름을 받아들여 다섯 살이 됩니다.',
       child: '우물가의 여행자와 별자리 지도 — 지도 · 신뢰 중 한 갈래를 고릅니다.',
-      child2: '갈라진 발자국을 쫓아 첫 야생의 시험을 지납니다.',
-      childAfter: '성년이 되어 탐험 루트(북쪽 돌문) 또는 수호 루트(남쪽 마을)를 고릅니다.'
+      child2: '갈라진 발자국을 쫓아 첫 야생의 시험을 지냅니다.',
+      childAfter: '성년이 되어 탐험의 길(북쪽 돌문) 또는 수호의 길(남쪽 마을)을 고릅니다.'
     };
     lines.push(goalByNode[game.node] || '유년기의 기억을 따라 이야기를 이어 갑니다.');
     lines.push(`쌓인 경험 ${game.xp} / ${game.xpNext} · 은화 ${game.gold}`);
@@ -5496,7 +5462,6 @@ function v43RefreshStatus() {
   v43SetText('#status-act', document.body.dataset.actLabel || '');
   v43SetText('#status-nature', nature.name || '');
   v43SetText('#character-race', race.name || '여행자');
-  v43SetText('#hud-gold', String(game.gold));
   v43SetText('#hud-level', `Lv. ${game.level}`);
   v43SetText('#character-sub', `${race.name || '여행자'} · 모험가`);
   /* 0.5.26 — 상태 창에 종족 고유 기질 이름 · 한 줄 요약 표시 */
@@ -5505,7 +5470,7 @@ function v43RefreshStatus() {
   v43SetText('#status-race-passive-desc', racePassiveNow.short || '');
   const hxp = $('#hud-xp-bar');
   if (hxp) hxp.style.width = `${Math.max(0, Math.min(100, (game.xp / game.xpNext) * 100))}%`;
-  v43SetText('#hud-xp-text', `${game.xp} / ${game.xpNext} XP`);
+  v43SetText('#hud-xp-text', `${game.xp} / ${game.xpNext} 경험`);
   const xpBox = $('.hud-xp');
   if (xpBox) {
     xpBox.setAttribute('aria-valuemin', '0');
@@ -5607,8 +5572,8 @@ function v43RefreshQuest() {
         monster = window.CROWN_WORLD?.monsters?.[active.monsterId],
         reward = [];
       if (active.rewardGold) reward.push(`은화 ${active.rewardGold}닢`);
-      if (active.rewardXp) reward.push(`경험치 ${active.rewardXp}`);
-      reward.push('왕국 우호도 +2');
+      if (active.rewardXp) reward.push(`경험 ${active.rewardXp}`);
+      reward.push('세 지방의 신뢰');
       if (active.rewardId && DATA.items?.[active.rewardId]) reward.push('장비 ' + itemName(active.rewardId));
       const card = el('article', 'quest-card current-objective delivery-card' + (ready ? ' done' : ''));
       card.append(el('strong', 'quest-objective-title', `납품 의뢰 · ${itemName(active.itemId)} ${owned}/${need}`));
@@ -5623,7 +5588,7 @@ function v43RefreshQuest() {
       card.append(el('strong', 'quest-objective-title', `공고판 의뢰 (미수락) · ${itemName(offer.itemId)} ${offer.count}개`));
       card.append(el('p', '', `의뢰인 ${offer.requester || '주민'} · 출처 ${window.CROWN_WORLD?.monsters?.[offer.monsterId]?.name || '괴물'}`));
       card.append(
-        el('p', '', `보상: 은화 ${offer.rewardGold || 0}닢 · 경험치 ${offer.rewardXp || 0} · 왕국 우호도 +2 · 장비 ${itemName(offer.rewardId)}`)
+        el('p', '', `보상: 은화 ${offer.rewardGold || 0}닢 · 경험 ${offer.rewardXp || 0} · 세 지방의 신뢰 · 장비 ${itemName(offer.rewardId)}`)
       );
       card.append(el('small', '', '마을 광장의 공고판에서 수락할 수 있습니다.'));
       reqHost.append(card);
@@ -5642,14 +5607,14 @@ function v43RefreshQuest() {
     const routeChip = el('div', 'flag-chip' + (game.route ? ' on' : ''));
     routeChip.append(
       el('strong', '', `${game.route ? '◈' : '◇'} 루트: ${V43_ROUTE_LABEL[game.route] || '미선택'}`),
-      el('small', '', '성년의 첫 선택 — 판정 보너스와 결말 후일담에 반영됩니다')
+      el('small', '', '성년의 첫 선택 — 결말의 후일담에 남는다')
     );
     flagHost.append(routeChip);
     if (game.endingKind) {
       const eChip = el('div', 'flag-chip on');
       eChip.append(
         el('strong', '', `◈ 결말: ${ENDING_LABELS[game.endingKind] || game.endingKind}`),
-        el('small', '', '세 갈래 결말 기록')
+        el('small', '', '한 갈래 결말이 남았다')
       );
       flagHost.append(eChip);
     }
@@ -5657,7 +5622,7 @@ function v43RefreshQuest() {
       const rChip = el('div', 'flag-chip on');
       rChip.append(
         el('strong', '', `◈ 이전 회차의 기억: ${ENDING_LABELS[game.recollection.lastKind] || game.recollection.lastKind}`),
-        el('small', '', `지금까지 본 결말 ${game.recollection.kinds?.length || 1}/4 · 보너스 스탯 1점`)
+        el('small', '', '지난 여정의 기억이 새 이야기에 깃들어 있다')
       );
       flagHost.append(rChip);
     }
@@ -5766,7 +5731,7 @@ const V44_LORE = [
   },
   {
     title: '대파괴와 용화염 문',
-    body: '세이룬력 원년 무렵의 ‘대파괴’ 때 인간과 요정은 땅을 깊이 판 드워프를 땅속으로 몰아냈고, 드워프는 지하에 왕국을 세우고 오직 드래곤의 화염만이 녹일 수 있는 ‘용화염 문’을 걸어 잠갔습니다. 세이룬력은 그 폐허 위에 세 왕국이 다시 서고 강·숲·산의 세 봉인을 나눠 맡은 해를 원년으로 삼습니다.',
+    body: '세이룬력 원년 무렵의 ‘대파괴’ 때 인간과 요정은 땅을 깊이 판 드워프를 땅속으로 몰아냈고, 드워프는 지하에 왕국을 세우고 오직 드래곤의 화염만이 녹일 수 있는 ‘용화염 문’을 걸어 잠갔습니다. 세이룬력은 그 폐허 위에 세 지방이 다시 서고 강·숲·산의 세 봉인을 나눠 맡은 해를 원년으로 삼습니다.',
     unlocked: g =>
       Boolean(
         g.campaign?.kingdom === 'stone' ||
@@ -5777,14 +5742,14 @@ const V44_LORE = [
       )
   },
   {
-    title: '500년 전 붉은 밤 — 세 왕국의 엇갈린 기억',
-    body: '세이룬력 343년 ‘검은 조수’를 함께 막아 낸 세 왕국은 마안의 유물을 함께 봉인하기로 했습니다. 그러나 봉인 전야, 세 왕국은 서로가 먼저 유물을 노렸다고 믿고 등을 돌렸습니다. 세이룬의 <붉은 밤의 장>은 은잎과 돌숨이, 은잎의 <잃어버린 뿌리의 노래>는 인간과 돌숨이, 돌숨의 <닫힌 문의 맹세>는 인간과 요정이 먼저 손을 댔다고 각각 다르게 기억합니다. 세 기록 모두 “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 대목만은 같습니다.',
+    title: '500년 전 붉은 밤 — 세 지방의 엇갈린 기억',
+    body: '세이룬력 343년 ‘검은 조수’를 함께 막아 낸 세 지방은 마안의 유물을 함께 봉인하기로 했습니다. 그러나 봉인 전야, 세 지방은 서로가 먼저 유물을 노렸다고 믿고 등을 돌렸습니다. 세이룬의 <붉은 밤의 장>은 은잎과 돌숨이, 은잎의 <잃어버린 뿌리의 노래>는 인간과 돌숨이, 돌숨의 <닫힌 문의 맹세>는 인간과 요정이 먼저 손을 댔다고 각각 다르게 기억합니다. 세 기록 모두 “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 대목만은 같습니다.',
     unlocked: g =>
       Boolean(Object.keys(g.flags?.events || {}).length || Object.keys(g.campaign?.completed || {}).length || g.startedJourney)
   },
   {
     title: '금지된 전승 술식과 문지기 나르벨',
-    body: '에하드의 전승 술식 가운데 돌·흙·쇠로 빚은 구성체에 ‘깨어 있는 눈’을 심는 편은 금지되어 봉인되었습니다. 500년 전 나르벨이 이 술식의 첫 파편으로 ‘거울의 속삭임’을 걸어 세 왕국의 오해를 만들었고, 지금 그의 수하들이 나머지 파편을 훔쳐 가고일과 골렘을 깨워 용화염 문과 신들의 무덤을 노립니다. 그들의 명령서에는 사람의 필체를 흉내 낸 마족의 발톱 자국이 남아 있습니다.',
+    body: '에하드의 전승 술식 가운데 돌·흙·쇠로 빚은 구성체에 ‘깨어 있는 눈’을 심는 편은 금지되어 봉인되었습니다. 500년 전 나르벨이 이 술식의 첫 파편으로 ‘거울의 속삭임’을 걸어 세 지방의 오해를 만들었고, 지금 그의 수하들이 나머지 파편을 훔쳐 가고일과 골렘을 깨워 용화염 문과 신들의 무덤을 노립니다. 그들의 명령서에는 사람의 필체를 흉내 낸 마족의 발톱 자국이 남아 있습니다.',
     unlocked: g =>
       Boolean(
         g.flags?.events?.forge ||
@@ -5796,7 +5761,7 @@ const V44_LORE = [
   },
   {
     title: '세이룬력 통합 연대기',
-    body: '약 SR -1,400 드라고니아 건국(칼루소스) → 약 SR -1,190 페르소스 개명 → 약 SR -160 천 년 전 모데우스의 타락과 만물의 현자 → 약 SR -40~원년 대파괴·용화염 문·세 왕국과 세 봉인 → SR 343~346 붉은 밤(500년 전) → SR 843 재의 별과 은빛 고리, 게임 시작 → SR 860 성년 원정.',
+    body: '약 SR -1,400 드라고니아 건국(칼루소스) → 약 SR -1,190 페르소스 개명 → 약 SR -160 천 년 전 모데우스의 타락과 만물의 현자 → 약 SR -40~원년 대파괴·용화염 문·세 지방과 세 봉인 → SR 343~346 붉은 밤(500년 전) → SR 843 재의 별과 은빛 고리, 게임 시작 → SR 860 성년 원정.',
     unlocked: g => Boolean(g.startedJourney || g.age >= 17)
   },
   {
@@ -5833,19 +5798,12 @@ function v44RefreshCodex() {
       const grid = el('div', 'codex-beast-grid');
       for (const beast of beasts) {
         const tier = beast.tier >= 1 && beast.tier <= 4 ? beast.tier : monsterTierForLevel(beast.level || 1),
-          gradeLabel = beast.gradeLabel || (beast.boss ? '보스' : MONSTER_GRADE_LABELS[tier] || '일반'),
-          gradeKey = MONSTER_GRADE_KEYS[gradeLabel] || 'normal',
-          stageLabel = monsterTierInfo(tier).stageLabel,
           chip = el('div', 'codex-beast' + (beast.boss ? ' boss' : '') + ` tier-${tier}`),
-          head = el('div', 'codex-beast-head'),
-          badge = el('span', `grade-badge grade-${gradeKey}`, gradeLabel);
-        badge.dataset.tier = String(tier);
-        badge.dataset.grade = gradeLabel;
-        head.append(el('strong', '', (beast.boss ? '☠ ' : '') + beast.name), badge);
+          head = el('div', 'codex-beast-head');
+        head.append(el('strong', '', beast.name));
         chip.append(
           head,
-          el('small', '', `${beast.category || '기타'} · Lv ${beast.level || 1} · ${beast.seen || 1}회 조우`),
-          el('small', 'codex-beast-stage', `출현 구간 · ${tier}티어 ${gradeLabel} — ${stageLabel}`)
+          el('small', '', `${beast.category || '기타'} · Lv ${beast.level || 1} 무렵 · ${beast.seen || 1}번 마주침`)
         );
         grid.append(chip);
       }
@@ -5857,14 +5815,12 @@ function v44RefreshCodex() {
     kingdomHost.replaceChildren();
     const c = game.campaign || {};
     for (const k of window.CROWN_WORLD.kingdoms) {
-      const state = c.completed?.[k.id] ? '순례 완료' : c.kingdom === k.id ? '순례 중' : '미방문';
-      const card = el(
-        'article',
-        'codex-kingdom' + (c.completed?.[k.id] ? ' done' : c.kingdom === k.id ? ' current' : '')
-      );
+      const cleared = window.CROWN_CAMPAIGN?.api?.provinceCleared?.(k.id, c),
+        state = cleared ? '길을 다 걸었다' : c.kingdom === k.id ? '걷는 중' : '아직 먼 지방';
+      const card = el('article', 'codex-kingdom' + (cleared ? ' done' : c.kingdom === k.id ? ' current' : ''));
       const head = el('div', 'codex-kingdom-head');
       head.append(el('strong', '', k.name), el('b', '', state));
-      card.append(head, el('p', '', `통치자 ${k.ruler} · 수도 ${k.capital} · ${k.biome}`));
+      card.append(head, el('p', '', `이끄는 이 ${k.ruler} · ${k.capitalKind} ${k.capital} · ${k.biome}`));
       kingdomHost.append(card);
     }
   }
@@ -5874,10 +5830,10 @@ function v44RefreshCodex() {
     const c = game.campaign || {};
     const rows = [
       ['이름', `${game.name || '여행자'} · ${DATA.races[game.race]?.name || ''}`],
-      ['레벨 · 경험', `Lv. ${game.level} · ${game.xp} / ${game.xpNext} XP`],
-      ['은화', `${game.gold}`],
+      ['레벨 · 경험', `Lv. ${game.level} · 경험 ${game.xp} / ${game.xpNext}`],
+      ['은화', `${game.gold}닢`],
       ['걸어온 필드', `${c.visitedFields || 0}곳`],
-      ['순례를 마친 왕국', `${Object.keys(c.completed || {}).length} / 3`],
+      ['걸어온 마을', `${(c.visitedTowns || []).length} / ${window.CROWN_WORLD?.villages?.length || 16}`],
       ['도감에 남긴 괴물', `${v44Codex.beasts.length}종`],
       ['현재 위치', game.location || '—'],
       ['연대기', document.body.dataset.actLabel || '—']
@@ -5925,7 +5881,7 @@ function v43RenderOverlaySaves() {
       'osave-meta',
       slot.exists
         ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''}`
-        : '마을 · 갈림길에서 자동으로 저장되며, 이곳에 현재 여정을 직접 저장할 수도 있습니다'
+        : '마을에 닿으면 자동으로 기록되며, 이곳에 지금 여정을 직접 남길 수도 있습니다'
     );
     const actions = el('div', 'osave-actions');
     {
@@ -5936,7 +5892,7 @@ function v43RenderOverlaySaves() {
         toast(
           ok
             ? `${slot.label}에 여정을 저장했습니다.`
-            : '저장할 수 없습니다. 마을이나 갈림길에 선 뒤 다시 시도해 주세요.'
+            : '저장할 수 없습니다. 마을에 선 뒤 다시 시도해 주세요.'
         );
         v43RenderOverlaySaves();
       };
@@ -6003,10 +5959,7 @@ function v43RefreshAudioToggle() {
 function v43RefreshSettings() {
   v43RenderOverlaySaves();
   const soundLabel = window.CrownAudio && typeof window.CrownAudio.isMuted === 'function' && window.CrownAudio.isMuted() ? '음소거' : '켜짐';
-  v43SetText(
-    '#settings-version',
-    `크라운 오브 애쉬 ${V43_APP_VERSION} · 저장 형식 v${SCHEMA_VERSION} · 모션 ${v43ReduceMotion ? '줄임' : '기본'} · 소리 ${soundLabel}`
-  );
+  v43SetText('#settings-version', `크라운 오브 애쉬 ${V43_APP_VERSION}`);
   const toggle = $('#setting-reduce-motion');
   if (toggle) toggle.checked = v43ReduceMotion;
 }
@@ -6039,16 +5992,20 @@ function v43ApplyTab() {
 }
 function v43OpenOverlay(tab = 'status') {
   const overlay = $('#overlay');
-  if (!overlay || $('#game').classList.contains('hidden')) return;
+  if (!overlay) return;
+  if (!game) tab = 'settings'; // 첫 화면에서는 설정만 연다
   v43Tab = V43_TABS[tab] ? tab : 'status';
+  overlay.classList.toggle('overlay--title', !game);
   overlay.hidden = false;
   document.body.classList.add('overlay-open');
   requestAnimationFrame(() => overlay.classList.add('is-open'));
   v43ApplyTab();
-  v43RefreshStatus();
-  v43RefreshRelics();
-  v43RefreshStandings();
-  v43RefreshCharms();
+  if (game) {
+    v43RefreshStatus();
+    v43RefreshRelics();
+    v43RefreshStandings();
+    v43RefreshCharms();
+  }
   const closeBtn = $('#overlay-close');
   if (closeBtn) closeBtn.focus({ preventScroll: true });
 }
@@ -6087,11 +6044,39 @@ function v43InitChoices(root) {
 }
 
 /* ---------- 전체 갱신 ---------- */
+/* 0.5.28 — 무대 상단 헤더: 맵 이름 + 몬스터 설명(세계관 문구만, 메타 태그 없음) */
+function updateStageHeader() {
+  if (!game) return;
+  const titleEl = $('#stage-title'),
+    descEl = $('#stage-desc'),
+    W = window.CROWN_WORLD,
+    c = game.campaign || {},
+    town = c.currentTown;
+  if (titleEl) titleEl.textContent = game.location || W?.kingdom?.name || '세이룬 왕국';
+  let desc = '';
+  if (combat) {
+    desc = combat.description || '';
+    if (combat.pack?.length) desc = `${combat.packName || combat.name} — ${desc}`;
+  } else if (c.currentField && game.location === c.currentField.name) {
+    const o = c.currentField;
+    desc = `${o.region?.kingdomName || W?.kingdom?.name || '세이룬 왕국'} ${o.region?.name || ''} — ${o.terrain || '길'} 지형이 이어지는 길`;
+  } else if (town && game.location === town.name) {
+    const p = W?.kingdoms?.find(k => k.id === town.kingdom);
+    desc = `${p?.name || '세이룬 왕국'}의 ${town.kind} — ${town.description || ''}`;
+  } else {
+    desc = `${W?.kingdom?.name || '세이룬 왕국'} · 세 지방의 여정`;
+  }
+  if (descEl) {
+    descEl.textContent = desc;
+    descEl.classList.toggle('is-combat-lore', Boolean(combat));
+  }
+}
 function refreshV43UI() {
   if (!game) return;
   updateHudPortrait();
   v43SetScene(v43SceneForState());
   v43RefreshStatus();
+  updateStageHeader();
   v44RecordBeast();
   if (v43IsOverlayOpen()) {
     v43RefreshRelics();
@@ -6180,6 +6165,25 @@ log = function (text, kind = 'story') {
       toast(muted ? '소리를 껐습니다. (전투 BGM · 효과음)' : '소리를 켰습니다. (전투 BGM · 효과음)');
     });
   v43RefreshAudioToggle();
+  /* 0.5.28 — 첫 화면: 세계 설정(고서 안내) · 설정(오버레이) 열기 */
+  const guide = $('#world-guide');
+  const setGuide = open => {
+    if (!guide) return;
+    guide.hidden = !open;
+    document.body.classList.toggle('guide-open', Boolean(open));
+    requestAnimationFrame(() => guide.classList.toggle('is-open', Boolean(open)));
+  };
+  $('#world-guide-open')?.addEventListener('click', () => setGuide(true));
+  guide?.addEventListener('click', event => {
+    if (event.target.closest?.('[data-close-guide]')) setGuide(false);
+  });
+  $('#title-settings')?.addEventListener('click', () => v43OpenOverlay('settings'));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && guide && !guide.hidden) {
+      event.preventDefault();
+      setGuide(false);
+    }
+  });
 
   const savedMotion = localStorage.getItem('crown-of-ash-reduce-motion');
   if (savedMotion !== null) v43SetReduceMotion(savedMotion === '1', true);

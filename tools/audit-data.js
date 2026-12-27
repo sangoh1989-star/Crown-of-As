@@ -25,30 +25,54 @@ const G = h.exports;
 const W = h.window.CROWN_WORLD;
 const DATA = G.DATA;
 
-section('1) 왕국·마을');
-check(W.kingdoms.length === 3, '왕국 3개', String(W.kingdoms.length));
+section('1) 왕국·마을 — 0.5.28 단일 왕국(세이룬)과 세 지방 · 16마을 직선 노선');
+check(W.kingdom && W.kingdom.name === '세이룬 왕국' && W.kingdom.ruler === '엘데란 3세' && W.kingdom.capital === '세이룬 왕도', '단일 왕국 세이룬 왕국(엘데란 3세 · 세이룬 왕도)');
+check(W.kingdoms.length === 3 && ['river', 'leaf', 'stone'].every(id => W.kingdoms.some(k => k.id === id)), '세 지방 id river/leaf/stone 재사용');
 check(
-  ['river', 'leaf', 'stone'].every(id => W.kingdoms.some(k => k.id === id)),
-  '왕국 id river/leaf/stone'
+  W.kingdoms.find(k => k.id === 'river').name === '강 지방' &&
+    W.kingdoms.find(k => k.id === 'leaf').name === '은잎 숲지방' &&
+    W.kingdoms.find(k => k.id === 'stone').name === '돌숨 산지방',
+  '세 지방 이름(강 지방 · 은잎 숲지방 · 돌숨 산지방)'
 );
-let villageTotal = 0;
-for (const k of W.kingdoms) {
-  const towns = W.villages.filter(v => v.kingdom === k.id);
-  villageTotal += towns.length;
-  check(towns.length === k.townCount, `${k.name} 마을 수 = townCount`, `${towns.length}/${k.townCount}`);
-  check(towns.length >= 8 && towns.length <= 12, `${k.name} 마을 8~12개`, String(towns.length));
-  check(towns[0]?.frontier === true && towns.filter(t => t.frontier).length === 1, `${k.name} 변경 마을 1곳`);
-  check(towns.some(t => t.capital && t.name === k.capital), `${k.name} 수도 ${k.capital}`);
-  check(
-    towns.every((t, i) => t.mapIndex === i),
-    `${k.name} mapIndex 연속`
-  );
-  check(
-    towns.every(t => t.level >= 1 && t.level <= 30),
-    `${k.name} 마을 권장 레벨 1~30`
-  );
-}
-check(villageTotal === 32, '마을 총 32곳', String(villageTotal));
+check(
+  W.kingdoms.every(k => k.kingdomName === '세이룬 왕국') &&
+    W.kingdoms.find(k => k.id === 'leaf').ruler === '지방 대표 아엘리온' &&
+    W.kingdoms.find(k => k.id === 'stone').ruler === '지방 대표 브로간' &&
+    W.kingdoms.find(k => k.id === 'leaf').capitalKind === '지방 성소' &&
+    W.kingdoms.find(k => k.id === 'stone').capitalKind === '지방 성소' &&
+    W.kingdoms.find(k => k.id === 'river').capitalKind === '왕도',
+  '지방 대표·지방 성소 전환(아르실라 · 돌심장 성도)'
+);
+const ROUTE_EXPECT = [
+  ['강물나루', 1], ['초안여울', 3], ['메벤포구', 5], ['세이룬 왕도', 6],
+  ['은잎숲', 7], ['마로스잎터', 9], ['아르실라', 11], ['카칸뜰', 12],
+  ['데벤울', 13], ['옛 왕도 드라고니아', 16], ['돌심장 성도', 18], ['포탄굴뚝', 19],
+  ['부빈광산촌', 21], ['리온봉', 24], ['무로스재', 27], ['용화염 문·신들의 무덤 관문', 30]
+];
+check(W.villages.length === 16, '마을 총 16곳', String(W.villages.length));
+check(
+  W.villages.every((v, i) => v.name === ROUTE_EXPECT[i][0] && v.level === ROUTE_EXPECT[i][1] && v.routeIndex === i && v.mapIndex === i),
+  '16마을 순서·이름·레벨(노선 인덱스 하나로 계산) 일치'
+);
+check(
+  W.villages.every((v, i) => i === 0 || v.level > W.villages[i - 1].level),
+  '마을 레벨 단조 증가(난이도순 단일 직선)'
+);
+check(
+  W.villages.filter(v => v.frontier).length === 1 && W.villages[0].frontier === true,
+  '시작 변경 마을 1곳(강물나루)'
+);
+check(
+  W.villages.filter(v => v.sanctuary).length === 2 &&
+    W.villages.find(v => v.name === '아르실라').sanctuary &&
+    W.villages.find(v => v.name === '돌심장 성도').sanctuary,
+  '지방 성소 2곳(아르실라 · 돌심장 성도) + 왕도 세이룬 왕도'
+);
+check(W.villages.find(v => v.name === '세이룬 왕도').capital === true, '왕도 세이룬 왕도');
+check(
+  W.routeTownLevel(0) === 1 && W.routeTownLevel(15) === 30 && W.routeFieldLevel(0, 1, 4, 5) === 3,
+  '노선 레벨 표(routeTownLevel · routeFieldLevel — 도착 마을 레벨과 필드 레벨 일치)'
+);
 const villageNames = W.villages.map(v => v.name);
 check(new Set(villageNames).size === villageNames.length, '마을 이름 고유');
 
@@ -88,7 +112,7 @@ check(placeTotal === 1080, '필드 지명 총 1,080개', String(placeTotal));
 const uniquePlaces = new Set(allPlaceNames).size;
 check(uniquePlaces === allPlaceNames.length, '필드 지명 서로 겹치지 않음', `${uniquePlaces}/${allPlaceNames.length}`);
 const allNames = new Set([...villageNames, ...regionNames, ...allPlaceNames]).size;
-check(allNames === villageTotal + 80 + placeTotal, '마을·지역·필드 지명 전체 고유', `${allNames}`);
+check(allNames === W.villages.length + 80 + placeTotal, '마을·지역·필드 지명 전체 고유', `${allNames}`);
 
 section('3) 몬스터 — 고정 로스터 104종 · 4티어 · 4단계 등급(일반·강화·정예·보스)');
 const bestiaryIds = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
@@ -389,16 +413,16 @@ check(
   '지도 HTML 구성(양피지 지도·방문·다음 갈림길·상태)'
 );
 check(mapHtml.includes('pm-town') && mapHtml.includes('pm-capital'), '지도 마을·수도 마커');
-check(mapHtml.includes('방문한 마을 1/32'), '지도 방문 마을 집계');
-check(mapHtml.includes('수도 사건 3/3'), '지도 수도 사건 집계');
+check(mapHtml.includes(`방문한 마을 1/${W.villages.length}`), '지도 방문 마을 집계');
+check(mapHtml.includes('성소의 사건 3/3'), '지도 성소의 사건 집계');
 check(mapHtml.includes('map-event-mark'), '지도 수도 사건 완료 표시');
 /* 0.5.16(#2152) — 숫자 마커 → 아이콘, 지도 위 이름 라벨, 아래 목록 제거, 스크롤 캔버스 */
 const pmIcons = dbg.PM_ICON_SVG || {};
 const pmIconCount = (mapHtml.match(/class="pm-svg"/g) || []).length;
-const pmNameCount = (mapHtml.match(/class="pm-name"/g) || []).length;
-check(['village', 'frontier', 'capital', 'grave', 'ruin', 'gate'].every(k => pmIcons[k] && pmIcons[k].includes('<svg')) && pmIconCount === 35, '#2152 지도 아이콘 SVG 6종 · 마커 35개(마을 32 + 지형 3) 모두 아이콘', String(pmIconCount));
+const pmNameCount = (mapHtml.match(/class="pm-name/g) || []).length;
+check(['village', 'frontier', 'capital', 'sanctuary', 'grave', 'ruin', 'gate'].every(k => pmIcons[k] && pmIcons[k].includes('<svg')) && pmIconCount === W.villages.length + 1, '#2152 지도 아이콘 SVG · 마커 17개(마을 16 + 신들의 무덤) 모두 아이콘', String(pmIconCount));
 check(!/<span class="pm-dot">\s*(?:\d+|★)/.test(mapHtml), '#2152 지도 마커에 숫자·★ 글자 잔존 0');
-check(pmNameCount === 32 && W.villages.every(v => mapHtml.includes(`<span class="pm-name">${v.name}</span>`)), '#2152 마을 32곳 이름 전부 지도 위 라벨로 표시', String(pmNameCount));
+check(pmNameCount === 16 && W.villages.every(v => mapHtml.includes(`>${v.name}</span>`)), '#2152 마을 16곳 이름 전부 지도 위 라벨로 표시', String(pmNameCount));
 check(!mapHtml.includes('map-kingdom-lists') && !mapHtml.includes('map-kingdom-list'), '#2152 지도 아래 숫자↔이름 목록 제거');
 check(mapHtml.includes('parchment-map-canvas'), '#2152 확대 지도 캔버스(.parchment-map-canvas) 구조');
 check(G.SCHEMA_VERSION === 4, 'SCHEMA_VERSION 4 (0.5.0 등급 장비 마이그레이션)', String(G.SCHEMA_VERSION));
@@ -1390,10 +1414,10 @@ section('27) 0.5.24 — 후반 반복감 개선 4종(1~4막 보스 관문 · 후
   const prog = h24.window.CROWN_CAMPAIGN.api.actProgress(h24.exports.getGame().campaign);
   check(prog.map(a => a.state).join(',') === 'cleared,cleared,cleared,progress' && prog.slice(0, 3).every(a => a.legacy), '0.5.24 옛 세이브(Lv25 · actGates 없음) 이전 막 돌파로 호환 · 4막 열림', prog.map(a => a.state).join(','));
   const mapHtml24 = h24.window.CROWN_CAMPAIGN.mapHtml();
-  check(mapHtml24.includes('map-act-strip') && (mapHtml24.match(/map-act-chip /g) || []).length === 4 && mapHtml24.includes('보스 관문 돌파 3/4') && (mapHtml24.match(/pm-act-/g) || []).length === W.villages.length, '0.5.24 세계지도 1~4막 막대·배지 4칩·마을 막 표시·관문 집계');
-  check((mapHtml24.match(/✓ 돌파/g) || []).length >= 3 && mapHtml24.includes('Lv 28에 도전 가능'), '0.5.24 옛 세이브 지도에 ✓ 돌파 배지 3개와 4막 도전 가능 표시');
+  check(mapHtml24.includes('map-act-strip') && (mapHtml24.match(/map-act-chip /g) || []).length === 4 && mapHtml24.includes('여정의 네 구간') && (mapHtml24.match(/class="pm-town /g) || []).length === W.villages.length, '0.5.28 세계지도 여정의 네 구간 막대 · 4칩 · 마을 막 표시');
+  check(mapHtml24.includes('is-cleared') && mapHtml24.includes('지나온 구간'), '0.5.28 옛 세이브 지도에 지나온 구간 표시');
   const conquest = h24.window.CROWN_CAMPAIGN.conquestHtml();
-  check(conquest.includes('결전 관문') && conquest.includes('모데우스') && conquest.includes('나르벨') && conquest.includes('돌파 보상 은화') && conquest.includes('결전 준비 3 / 5'), '0.5.24 결전 관문 진행도 카드(모데우스·나르벨·돌파 보상)');
+  check(conquest.includes('잿빛 심장으로 가는 길') && conquest.includes('모데우스') && conquest.includes('나르벨') && conquest.includes('지나온 구간 3 / 4'), '0.5.28 서사형 목표 카드(모데우스·나르벨·지나온 구간)');
   check(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="quest-conquest"') && fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8').includes("const conquestHost = $('#quest-conquest');"), '0.5.24 퀘스트 창 결전 관문 컨테이너·렌더 연결');
 }
 
@@ -1476,7 +1500,7 @@ section('0.5.26) 방어구 1~5등급 개편 · 영웅 재생(+14) · 전설 흡�
     if (d.lifesteal !== 0 || d.gearRegenHp !== 0) raceProblems.push(`${race} 장비 없이 재생/흡혈 ${d.gearRegenHp}/${d.lifesteal}`);
   }
   check(raceProblems.length === 0, '0.5.26 종족 기질 3종 파생 능력치 정확 — 인간 치명 +10% / 요정 회피 +15%·명중 +8%·마법 +15%·마력 +2 / 드워프 피해 감소 +12%·방어 무시 +15%·회피 −8%(하한 0)', raceProblems.slice(0, 5).join(' / '));
-  check(G26.DATA.races.human.passive.name === '전투의 재치' && G26.DATA.races.elf.passive.name === '은잎의 몸놀림' && G26.DATA.races.dwarf.passive.name === '돌숨의 뚝심' && ['human', 'elf', 'dwarf'].every(r => (G26.DATA.races[r].passive.short || '').length >= 10 && (G26.DATA.races[r].passive.desc || '').length >= 20), '종족 기질 이름·한 줄 요약 정의(전투의 재치 · 은잎의 몸놀림 · 돌숨의 뚝심)');
+  check(G26.DATA.races.human.passive.name === '전투의 재치' && G26.DATA.races.elf.passive.name === '숲혈의 몸놀림' && G26.DATA.races.dwarf.passive.name === '산혈의 뚝심' && ['human', 'elf', 'dwarf'].every(r => (G26.DATA.races[r].passive.short || '').length >= 10 && (G26.DATA.races[r].passive.desc || '').length >= 20), '종족 기질 이름·한 줄 요약 정의(전투의 재치 · 숲혈의 몸놀림 · 산혈의 뚝심)');
   check(h26.run('JSON.stringify(RACE_PASSIVE.human)') === JSON.stringify({ critical: 10, guardCounter: 0.3, rewardMult: 0.15 }) && h26.run('JSON.stringify(RACE_PASSIVE.elf)') === JSON.stringify({ evasion: 15, accuracy: 8, magicPower: 0.15, regenMp: 2 }) && h26.run('JSON.stringify(RACE_PASSIVE.dwarf)') === JSON.stringify({ damageReduction: 12, armorPen: 15, physicalDamage: 0.12, gritThreshold: 0.35, gritBonus: 0.15, evasion: -8 }), 'RACE_PASSIVE 수치 표 그대로(인간 치명 10·방어 반격 0.30·보상 0.15 / 요정 15·8·0.15·2 / 드워프 12·15·0.12·0.35·0.15·−8)');
   check(h26.run("raceRewardAmount(100, 'human')") === 115 && h26.run("raceRewardAmount(100, 'elf')") === 100 && h26.run("raceRewardAmount(100, 'dwarf')") === 100 && h26.run("raceRewardAmount(13, 'human')") === 15, '인간 보상 +15%(반올림) — 요정·드워프는 100% 유지');
   /* 5등급 전설 세트 풀 착용 시 derivedStats 합 */
@@ -1503,13 +1527,13 @@ section('0.5.26) 방어구 1~5등급 개편 · 영웅 재생(+14) · 전설 흡�
     return out;
   };
   const raceOptionsHtml = dump26(doc26.querySelector('#race-options'));
-  check(['전투의 재치', '은잎의 몸놀림', '돌숨의 뚝심'].every(n => raceOptionsHtml.includes(n)) && raceOptionsHtml.includes('race-passive-badge') && raceOptionsHtml.includes('치명타 +10%') && raceOptionsHtml.includes('회피 +15%') && raceOptionsHtml.includes('피해 감소 +12%'), '생성 창 종족 선택 카드 3장에 기질 배지·이름·한 줄 요약 표시');
+  check(['전투의 재치', '숲혈의 몸놀림', '산혈의 뚝심'].every(n => raceOptionsHtml.includes(n)) && raceOptionsHtml.includes('race-passive-badge') && raceOptionsHtml.includes('치명타 +10%') && raceOptionsHtml.includes('회피 +15%') && raceOptionsHtml.includes('피해 감소 +12%'), '생성 창 종족 선택 카드 3장에 기질 배지·이름·한 줄 요약 표시');
   G26.setGame(mkGame('elf'));
   h26.run('v43RefreshStatus()');
-  check((doc26.querySelector('#status-race-passive-name').textContent || '').includes('은잎의 몸놀림') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('회피 +15%') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('마력 +2'), '상태 · 능력치 창에 종족 기질 이름·한 줄 요약 표시(요정)');
+  check((doc26.querySelector('#status-race-passive-name').textContent || '').includes('숲혈의 몸놀림') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('회피 +15%') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('마력 +2'), '상태 · 능력치 창에 종족 기질 이름·한 줄 요약 표시(요정)');
   G26.setGame(mkGame('dwarf'));
   h26.run('v43RefreshStatus()');
-  check((doc26.querySelector('#status-race-passive-name').textContent || '').includes('돌숨의 뚝심') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('생명력 35% 이하 시 공격·방어 +15%'), '상태 · 능력치 창 종족 기질 표시(드워프 — 생명력 35% 이하 조건 포함)');
+  check((doc26.querySelector('#status-race-passive-name').textContent || '').includes('산혈의 뚝심') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('생명력 35% 이하 시 공격·방어 +15%'), '상태 · 능력치 창 종족 기질 표시(드워프 — 생명력 35% 이하 조건 포함)');
   check(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="status-race-passive-name"') && fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('status-card race-passive-card'), 'index.html 상태 창 종족 기질 카드 존재');
 }
 

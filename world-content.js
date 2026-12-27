@@ -3,28 +3,41 @@
  * - 지명: 마을·지역·필드 이름은 서로 겹치지 않는다(생성기가 사용한 이름을 기록한다).
  * - 아이템: 아이템 레벨(1~50) 하나에서 이름의 소재 단계·능력치·요구 레벨·가격이 정해진다. */
 (() => {
+  // ===== 0.5.28 — 단일 왕국 '세이룬 왕국' 아래 세 지방(province) =====
+  //   하나의 왕관(엘데란 3세, 왕도 세이룬 왕도) 아래 세 지방: river(강 지방) · leaf(은잎 숲지방) · stone(돌숨 산지방).
+  //   기존 kingdom id 3개를 지방 id로 그대로 재사용해 옛 세이브·CSS(pm-river/leaf/stone)를 안전하게 잇는다.
+  const kingdom = { id: 'seirun', name: '세이룬 왕국', ruler: '엘데란 3세', capital: '세이룬 왕도' };
   const kingdoms = [
     {
       id: 'river',
-      name: '세이룬 왕국',
+      name: '강 지방',
+      kingdomId: 'seirun',
+      kingdomName: '세이룬 왕국',
       ruler: '엘데란 3세',
       capital: '세이룬 왕도',
+      capitalKind: '왕도',
       biome: '강·평원',
       root: '강물·왕도·갈대'
     },
     {
       id: 'leaf',
-      name: '은잎 왕국',
-      ruler: '아엘리온 여왕',
+      name: '은잎 숲지방',
+      kingdomId: 'seirun',
+      kingdomName: '세이룬 왕국',
+      ruler: '지방 대표 아엘리온',
       capital: '아르실라',
+      capitalKind: '지방 성소',
       biome: '숲·구릉',
       root: '은잎·달빛·이끼'
     },
     {
       id: 'stone',
-      name: '돌숨 왕국',
-      ruler: '브로간 2세',
+      name: '돌숨 산지방',
+      kingdomId: 'seirun',
+      kingdomName: '세이룬 왕국',
+      ruler: '지방 대표 브로간',
       capital: '돌심장 성도',
+      capitalKind: '지방 성소',
       biome: '산·화산',
       root: '돌숨·철맥·화덕'
     }
@@ -498,38 +511,63 @@
     }
     return list;
   }
-  const villages = [],
-    regions = [];
-  kingdoms.forEach((k, ki) => {
-    const townCount = 8 + ((ki * 7 + 4) % 5),
-      capitalIndex = Math.floor(townCount / 2),
-      suffixes = shuffle(townSuffix[k.id]);
-    let made = 0;
-    k.townCount = townCount;
-    for (let i = 0; i < townCount; i++) {
-      const fixed = i === 0 ? ['강물나루', '은잎숲', '돌숨산채'][ki] : i === capitalIndex ? k.capital : null,
-        n = fixed || `${takeStem()}${suffixes[made++ % suffixes.length]}`,
-        capital = i === capitalIndex;
-      unique(n);
-      villages.push({
-        id: `v-${ki}-${i}`,
-        name: n,
-        kingdom: k.id,
-        kingdomName: k.name,
-        ruler: k.ruler,
-        kind: capital ? '수도' : i === 0 ? '변경 마을' : '마을',
-        capital,
-        frontier: i === 0,
-        mapIndex: i,
-        level: 1 + Math.floor((i * 29) / Math.max(1, townCount - 1)),
-        description: capital
-          ? `${k.name}의 중심에 자리한 수도 ${n}. 세 왕국의 경계와 왕도가 만나는 오래된 맹약의 도시다.`
-          : i === 0
-            ? `${k.name} 국경의 작은 변경 마을 ${n}. 왕국 지도의 가장자리에서 길을 떠나는 여행자들이 마지막으로 보급을 갖춘다.`
-            : `${k.name}의 ${k.biome}에 자리한 ${n}. 오래된 별의 봉인과 왕실의 세금길을 함께 지키는 마을이다.`
-      });
-    }
+  // ===== 0.5.28 — 16마을 단일 직선 노선 (4막 × 4곳, 15구간, 구간당 4~6필드) =====
+  //   village.level 은 이 표 하나가 유일한 근거다. 지도 툴팁·도착 마을 레벨·필드 레벨(fieldLevel)이
+  //   모두 이 표에서 파생되어 서로 100% 일치한다(옛 왕국마다 1→30으로 리셋되던 모순 해소).
+  const ROUTE_TOWNS = [
+    { name: '강물나루', province: 'river', kind: '변경 마을', frontier: true, level: 1, description: '세이룬 왕국 강 지방의 나루. 낯선 순례자가 이 나루터에서 첫 발을 떼고, 뱃사공들이 강 너머 소문을 실어 나른다.' },
+    { name: '초안여울', province: 'river', kind: '마을', level: 3, description: '강 지방 초입의 여울가 마을. 물살이 잦아드는 자리에 집들이 모여 섰다.' },
+    { name: '메벤포구', province: 'river', kind: '마을', level: 5, description: '강 지방의 큰 포구. 왕도로 실려 가는 곡식과 소금이 이곳에 먼저 내린다.' },
+    { name: '세이룬 왕도', province: 'river', capital: true, kind: '왕도', level: 6, description: '엘데란 3세의 왕관이 자리한 세이룬 왕국의 수도. 세 지방의 길이 모두 이 왕도 앞에서 시작된다.' },
+    { name: '은잎숲', province: 'leaf', kind: '마을', level: 7, description: '은잎 숲지방의 첫 마을. 달빛이 스며든 나무들이 지붕처럼 길을 덮는다.' },
+    { name: '마로스잎터', province: 'leaf', kind: '마을', level: 9, description: '은잎 숲지방 깊은 곳의 잎터 마을. 사냥꾼과 약초지기가 오가는 작은 쉼터다.' },
+    { name: '아르실라', province: 'leaf', capital: true, kind: '지방 성소', level: 11, description: '은잎 숲지방의 지방 성소. 사원 아래 뿌리 깊은 곳에 옛 봉인의 흔적이 잠들어 있다.' },
+    { name: '카칸뜰', province: 'leaf', kind: '마을', level: 12, description: '은잎 숲지방이 끝나는 뜰 마을. 늪지의 안개가 숲의 끝자락에 걸려든다.' },
+    { name: '데벤울', province: 'leaf', kind: '마을', level: 13, description: '옛 유적을 등에 진 숲지방의 마을. 울타리 너머로 무너진 돌문이 보인다.' },
+    { name: '옛 왕도 드라고니아', province: 'river', kind: '폐허', level: 16, ruin: true, description: '칼루소스의 옛 왕도가 폐허로 남은 땅. 지방의 경계가 맞닿는 자리에 무너진 성벽이 길을 가른다.' },
+    { name: '돌심장 성도', province: 'stone', capital: true, kind: '지방 성소', level: 18, description: '돌숨 산지방의 지방 성소. 화덕의 불이 꺼지지 않는 성도이며, 지방 대표 브로간의 자리가 있다.' },
+    { name: '포탄굴뚝', province: 'stone', kind: '마을', level: 19, description: '돌숨 산지방의 굴뚝 마을. 화덕 연기가 골짜기마다 길잡이처럼 떠 있다.' },
+    { name: '부빈광산촌', province: 'stone', kind: '마을', level: 21, description: '산맥 깊은 곳의 광산촌. 광부들의 등불이 갱도 입구에서 깜박인다.' },
+    { name: '리온봉', province: 'stone', kind: '마을', level: 24, description: '바람이 거센 돌숨 산지방의 봉우리 마을. 용암의 열기가 바람에 섞여 불어온다.' },
+    { name: '무로스재', province: 'stone', kind: '마을', level: 27, description: '신들의 무덤으로 넘어가는 마지막 고개 마을. 재의 냄새가 옷깃에 배어 든다.' },
+    { name: '용화염 문·신들의 무덤 관문', province: 'stone', kind: '관문', level: 30, gate: true, description: '용화염 문과 신들의 무덤으로 이어지는 마지막 관문. 태초의 산 정상에서 잿빛 심장의 고동이 들려온다.' }
+  ];
+  const villages = ROUTE_TOWNS.map((t, i) => {
+    const p = kingdoms.find(k => k.id === t.province) || kingdoms[0];
+    unique(t.name);
+    return {
+      id: `v-${i}`,
+      name: t.name,
+      kingdom: p.id,
+      kingdomName: p.name,
+      kingdomFull: p.kingdomName,
+      ruler: p.ruler,
+      kind: t.kind,
+      capital: Boolean(t.capital),
+      capitalKind: t.capital ? p.capitalKind : null,
+      sanctuary: t.capital ? p.capitalKind === '지방 성소' : false,
+      frontier: Boolean(t.frontier),
+      ruin: Boolean(t.ruin),
+      gate: Boolean(t.gate),
+      routeIndex: i,
+      mapIndex: i,
+      level: t.level,
+      description: t.description
+    };
   });
+  const ROUTE_LEVELS = villages.map(v => v.level);
+  function routeTownLevel(i) {
+    const idx = Math.max(0, Math.min(ROUTE_LEVELS.length - 1, Math.round(Number(i) || 0)));
+    return ROUTE_LEVELS[idx];
+  }
+  // 노선의 두 마을 사이(구간)에서 필드 단계별 권장 레벨 — 마을 레벨 사이를 선형 보간한다(끝 필드 = 도착 마을 레벨).
+  function routeFieldLevel(fromIdx, toIdx, stage = 0, fieldTarget = 5) {
+    const a = routeTownLevel(fromIdx),
+      b = routeTownLevel(toIdx),
+      ratio = Math.max(0, Math.min(1, ((Number(stage) || 0) + 1) / Math.max(1, Number(fieldTarget) || 1)));
+    return Math.max(1, Math.min(30, Math.round(a + (b - a) * ratio)));
+  }
+  const regions = [];
   const caveKinds = [
     '동굴',
     '지하묘',
@@ -543,7 +581,8 @@
     '왕릉'
   ];
   for (let i = 0; i < 80; i++) {
-    const ki = i % 3,
+    // 0.5.28 — 지방별 권장 레벨 띠: 강 지방 1~7 · 은잎 숲지방 7~16 · 돌숨 산지방 16~30
+    const ki = i < 27 ? 0 : i < 54 ? 1 : 2,
       k = kingdoms[ki],
       isCave = i % 4 === 3,
       pool = features[k.id],
@@ -551,6 +590,8 @@
     let name;
     do name = `${takeStem()}의 ${kind}`;
     while (!unique(name));
+    const bandLevel =
+      ki === 0 ? 1 + Math.round(((i % 27) / 26) * 6) : ki === 1 ? 7 + Math.round(((i - 27) / 26) * 9) : 16 + Math.round(((i - 54) / 25) * 14);
     regions.push({
       id: `r-${i}`,
       name,
@@ -558,7 +599,7 @@
       kingdomName: k.name,
       kind: isCave ? '동굴·유적' : '필드',
       biome: k.biome,
-      level: 1 + Math.floor((i * 29) / 79),
+      level: bandLevel,
       description: `${josa(name, '은/는')} ${k.name}의 오래된 변경. 재의 별이 밝아진 뒤 괴물과 봉인의 기운이 번져 왔다.`
     });
   }
@@ -634,7 +675,7 @@
       minLevel: 1,
       maxLevel: 4,
       stage: 'early',
-      stageLabel: '초반 · 변경지와 첫 번째 왕국 초입'
+      stageLabel: '초반 · 변경지와 강 지방 초입'
     },
     2: {
       tier: 2,
@@ -650,7 +691,7 @@
       minLevel: 9,
       maxLevel: 12,
       stage: 'late',
-      stageLabel: '중후반 · 고대 유적·왕릉·수도 사건 주변'
+      stageLabel: '중후반 · 고대 유적·왕릉·지방 성소 주변'
     },
     4: {
       tier: 4,
@@ -926,10 +967,10 @@
     인간형: ['소지품', '문장 조각', '낡은 주머니']
   };
   const TIER_DESCRIPTIONS = {
-    1: '사냥감이나 여행자를 노리는 약한 괴물이다.',
-    2: '무리를 이루어 길목을 장악하는 정예 괴물이다.',
-    3: '고대 유적과 금지된 술식의 기운에 물든 위험한 괴물이다.',
-    4: '왕국의 군대도 감히 맞서지 못하는 재앙급 괴물이다.'
+    1: '사냥감이나 여행자를 노리는 영악한 괴물이다.',
+    2: '무리를 지어 길목을 장악하는 위험한 괴물이다.',
+    3: '고대 유적과 금지된 술식의 기운에 물든 강적이다.',
+    4: '왕국의 군대도 감히 맞서지 못하는 재앙의 괴물이다.'
   };
   const rosterByTier = {};
   for (const row of MONSTER_ROSTER) {
@@ -977,7 +1018,7 @@
       group: '전리품',
       value: lootValue,
       itemLevel: level,
-      description: `${josa(name, '을/를')} 쓰러뜨려 얻은 ${parts[i % parts.length]} · ${sp.grade} 등급 · 판매가 ${lootValue}닢`
+      description: `${josa(name, '을/를')} 쓰러뜨려 얻은 ${parts[i % parts.length]}`
     };
     monsters[`bestiary-${String(i + 1).padStart(3, '0')}`] = {
       name,
@@ -1004,7 +1045,7 @@
       biomeKey: sp.biomes[0] || null,
       species: name,
       regionId: region.id,
-      description: `${tierInfo.title}(${sp.grade}) · ${tierInfo.stageLabel}. ${region.kingdomName}의 ${region.biome} 변경지에서 목격되는 ${category} ${name} 계열의 괴물. ${TIER_DESCRIPTIONS[tier]}`
+      description: `${region.name} 부근 ${region.kingdomName}의 ${region.biome} 지대에 깃든 ${name}. ${TIER_DESCRIPTIONS[tier]}`
     };
   }
 
@@ -1443,7 +1484,12 @@
     BIOME_KEYS.map(b => [b, MONSTER_ROSTER.filter(row => (row[5] || []).includes(b)).map(row => row[0])])
   );
   window.CROWN_WORLD = {
+    kingdom,
     kingdoms,
+    provinces: kingdoms,
+    ROUTE_LEVELS,
+    routeTownLevel,
+    routeFieldLevel,
     villages,
     regions,
     monsters,

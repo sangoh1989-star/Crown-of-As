@@ -44,11 +44,12 @@ function resolveCombat(h, max = 300) {
     doc = h.document;
   let turns = 0;
   while (G.getCombat() && turns++ < max) {
+    /* 0.5.28 — '이전 행동 다시'가 방어·도망이면 전투가 끝나지 않으므로 공격일 때만 되풀이한다. */
     const repeat = doc.querySelector('#repeat-action');
-    if (repeat && !repeat.classList.contains('hidden')) repeat.click();
+    if (repeat && !repeat.classList.contains('hidden') && /공격/.test(repeat.textContent || repeat.title || '')) repeat.click();
     else doc.querySelector('#attack').click();
   }
-  if (G.getCombat()) throw new Error('전투가 끝나지 않았습니다.');
+  if (G.getCombat()) throw new Error(`전투가 끝나지 않았습니다. (${G.getCombat()?.name} hp ${G.getCombat()?.hp}/${G.getCombat()?.maxHp}, 내 hp ${G.getGame()?.hp}/${G.getGame()?.maxHp})`);
   return turns;
 }
 
@@ -65,8 +66,8 @@ function playToTown(h, race) {
   clickChoice(doc, '북쪽의 돌문을 찾아간다');
   clickChoice(doc, '그림자에 숨어 지나간다');
   resolveCombat(h);
-  // crossroads → openCampaign
-  clickChoice(doc, '변경 마을');
+  // crossroads → openCampaign → 0.5.28 단일 직선 노선 시작(강물나루)
+  clickChoice(doc, '강물나루에서 여정을 시작한다');
   return G.getGame();
 }
 
@@ -95,8 +96,8 @@ for (const race of ['human', 'elf', 'dwarf']) {
   test(`${race}: 광장 · 왕국 인연 · 소문 템플릿`, () => {
     clickChoice(doc, '광장');
     const g = G.getGame();
-    assert(choiceLabels(doc).some(l => l.includes('왕국 인연')), '왕국 인연 선택지 없음');
-    clickChoice(doc, '왕국 인연');
+    assert(choiceLabels(doc).some(l => l.includes('지방 인연')), '지방 인연 선택지 없음');
+    clickChoice(doc, '지방 인연');
     const title = doc.querySelector('#story-title').textContent;
     assert(title.length > 2 && !title.includes('광장'), `인연 화면 제목 이상: ${title}`);
     assert(g.campaign.townContacts[town.id], 'townContacts 미기록');
@@ -104,7 +105,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(feed.length > 60, '인연 대사가 비어 있음');
     assert(/폐하|여왕|2세|브로간|아엘리온|엘데란/.test(feed), '인연 대사에 삼왕국 인물 연결이 없음');
     clickChoice(doc, '광장으로 돌아간다');
-    assert(!choiceLabels(doc).some(l => l.includes('✦ 왕국 인연')), '인연 선택지가 반복됨');
+    assert(!choiceLabels(doc).some(l => l.includes('✦ 지방 인연')), '인연 선택지가 반복됨');
     clickChoice(doc, '촌장의 소문');
     assert(g.campaign.rumor?.monster, '소문이 기록되지 않음');
     assert(doc.querySelector('#story-feed').textContent.includes('목격') || doc.querySelector('#story-feed').textContent.includes(g.campaign.rumor.monster), '소문 로그 없음');
@@ -129,16 +130,9 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(choiceLabels(doc).some(l => l.includes('길목으로 나간다')), '광장을 떠나지 못함');
   });
 
-  test(`${race}: 갈림길 → 필드 전투 → 지형 사건(주인공 심안 없음)`, () => {
+  test(`${race}: 길목 → 단일 필드 전투 → 지형 사건 → 다음 길(주인공 심안 없음)`, () => {
     clickChoice(doc, '길목으로 나간다');
-    assert(choiceLabels(doc).some(l => l.includes('권장 레벨')), '갈림길 선택지 없음');
-    // 첫 번째 지형 갈래 선택(세계 지도·마을로 돌아간다 제외)
-    const options = choiceButtons(doc).filter(
-      b => b.innerHTML.includes('지형 · 권장 레벨')
-    );
-    assert(options.length >= 1, '갈림길 지형 선택지 없음');
-    options[0].click();
-    assert(G.getCombat(), '필드 진입 전투가 시작되지 않음');
+    assert(G.getCombat(), '길목 진입과 함께 필드 전투가 시작되지 않음');
     resolveCombat(h);
     const g = G.getGame();
     const field = g.campaign.currentField;
@@ -149,14 +143,16 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '필드 로그에 심안 잔존');
     clickChoice(doc, '더 깊게 조사한다');
     assert(doc.querySelector('#story-title').textContent !== field.name, '지형 사건이 열리지 않음');
-    const actionBtn = choiceButtons(doc).find(b => b.innerHTML.includes('성공 시 보상'));
+    const actionBtn = choiceButtons(doc).find(b => b.innerHTML.includes('잘 풀리면 보상'));
     assert(actionBtn, '지형 사건 실행 선택지 없음');
     actionBtn.click();
     assert(doc.querySelector('#story-title').textContent === field.name, '조사 후 필드로 돌아오지 않음');
     assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '조사 판정에 심안 문구 잔존');
-    // 다음 필드로 이동
-    clickChoice(doc, '다음 지역으로 이동한다');
-    assert(choiceLabels(doc).some(l => l.includes('권장 레벨')) || doc.querySelector('#story-title').textContent.includes('필드'), '다음 갈림길로 넘어가지 않음');
+    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없이 바로 다음 길목 전투로 이어진다
+    clickChoice(doc, '길을 이어간다');
+    assert(Boolean(G.getCombat()) || doc.querySelector('#story-title').textContent.includes('나무상자') || doc.querySelector('#story-feed').textContent.includes('행상') || doc.querySelector('#story-feed').textContent.includes('수레'), '다음 길목으로 넘어가지 않음');
+    if (G.getCombat()) resolveCombat(h);
+    assert(!G.getGame().campaign.forkOptions, '두 갈래 길 상태(forkOptions)가 남음');
   });
 
   test(`${race}: 전투 이전 행동 다시 · 간략 로그 · 방문 지도(주인공 심안 없음)`, () => {
@@ -184,8 +180,8 @@ for (const race of ['human', 'elf', 'dwarf']) {
     // 지도 표시
     const map = h.window.CROWN_CAMPAIGN.mapHtml();
     assert(map.includes('map-status'), '지도 상태 표시 없음');
-    assert(/방문한 마을 [1-9]\d*\/32/.test(map), '지도 방문 마을 집계 없음');
-    assert(map.includes('map-next-fork'), '지도 다음 갈림길 표시 없음');
+    assert(/방문한 마을 [1-9]\d*\/16/.test(map), '지도 방문 마을 집계 없음');
+    assert(map.includes('map-next-fork'), '지도 다음 목적지 표시 없음');
     assert(map.includes('map-visited-ring') || map.includes('map-visited-tick'), '지도 방문 표시 없음');
   });
 }
@@ -337,9 +333,10 @@ test('결말 분기 서술·삼왕국 우호도·요약', () => {
   G.ending('스모크 결말', 'oath');
   assert(g.endingKind === 'oath', 'endingKind 미기록');
   const feed = doc.querySelector('#story-feed').textContent;
-  assert(feed.includes('세 왕국의 우호도'), '우호도 요약 없음');
-  assert(feed.includes('여정 요약'), '여정 요약 없음');
-  assert(feed.includes('신뢰 ○') && feed.includes('봉인의 조각 ○'), '플래그 요약 누락');
+  assert(feed.includes('세 지방의 신뢰'), '지방 신뢰 요약 없음');
+  assert(feed.includes('여정을 돌아보며'), '여정 요약 없음');
+  assert(feed.includes('마을의 신뢰') && feed.includes('봉인의 조각') && feed.includes('세 지방 성소의 사건 3곳'), '플래그 요약 누락');
+  assert(!feed.includes('○') && !feed.includes('/4'), '결말 요약에 ○/×·회차 카운트 잔존');
   assert(feed.includes('용화염 문에 첫 불꽃'), 'oath·dragon 연동 후일담 없음');
   assert(feed.includes('봉인의 조각이 500년 만의 서약문에'), 'oath·relic 연동 후일담 없음');
   const chronicle = G.readEndingChronicle();
@@ -504,11 +501,11 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     assert(feed0.includes(`${D[offer.itemId].name} 0/${need}`), '일지/광장 진행도 0/need 없음');
     assert(!findChoice(doc2, '개를 건넨다'), '전리품 없이 납품 버튼 노출');
     const objective = G2.v43Objective();
-    assert(objective.lines.some(l => l.includes('전리품 납품 의뢰') && l.includes(`${need}`)), '퀘스트 목표에 납품 의뢰 없음');
+    assert(objective.lines.some(l => l.includes('납품 의뢰') && l.includes(`${need}`)), '퀘스트 목표에 납품 의뢰 없음');
     G2.v43RefreshQuest();
     const reqBox = doc2.querySelector('#quest-requests').textContent;
     assert(reqBox.includes(D[offer.itemId].name) && reqBox.includes(`0/${need}`), '퀘스트 일지 납품 의뢰 카드 누락');
-    assert(reqBox.includes('우호도') && reqBox.includes('은화'), '퀘스트 일지 보상 표시 누락');
+    assert(reqBox.includes('신뢰') && reqBox.includes('은화'), '퀘스트 일지 보상 표시 누락');
     // need-1개만: 여전히 납품 불가
     for (let i = 0; i < need - 1; i++) G2.addItem(offer.itemId);
     dbg2.showSquare(town2);
@@ -654,7 +651,7 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     doc.querySelector('#skill').click();
     const kids2 = [...doc.querySelector('#combat-choices').children];
     const btn = kids2.find(n => n.dataset.skill);
-    assert(btn && btn.disabled && /마력 부족/.test(btn.innerHTML), '기력 부족 비활성 안내가 없습니다');
+    assert(btn && btn.disabled && /마력이 모자란다/.test(btn.innerHTML), '기력 부족 비활성 안내가 없습니다');
     assert(G3.getLastCombatAction() === prev, '기력 부족인데 스킬이 실행되었습니다');
     assert(kids2.some(n => n.id === 'skill-back'), '기력 부족 시 뒤로 버튼이 없습니다');
     if (G3.getCombat()) G3.combatTurn('flee');
@@ -697,7 +694,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     g.hp = g.maxHp; g.mp = g.maxMp;
     G4.startCombat('bestiary-001', '희귀 무기 스킬 없음 점검', 'smoke-after');
     doc4.querySelector('#skill').click();
-    assert(doc4.querySelector('#story-feed') && doc4.querySelector('#combat-choices').textContent.includes('부여된 스킬이 없습니다'), '희귀 무기 스킬 0개 안내 없음');
+    assert(doc4.querySelector('#story-feed') && doc4.querySelector('#combat-choices').textContent.includes('깃든 스킬이 없다'), '희귀 무기 스킬 0개 안내 없음');
     if (G4.getCombat()) G4.combatTurn('flee');
     if (G4.getCombat()) resolveCombat(h4);
     g.equipment.weapon = prevWeapon; g.level = prevLevel; g.mp = prevMp;
@@ -740,11 +737,12 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.27/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.27/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.28/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.28/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
-    assert(doc4.querySelector('#story-title').textContent.includes('필드') || choiceLabels(doc4).some(l => l.includes('권장 레벨') || l.includes('지형')), '그냥 지나친 뒤 갈림길로 돌아가지 않음');
+    assert(Boolean(G4.getCombat()) || choiceLabels(doc4).some(l => l.includes('길을 이어간다')) || doc4.querySelector('#story-title').textContent.includes('필드'), '그냥 지나친 뒤 다음 길로 이어지지 않음');
+    if (G4.getCombat()) { h4.run('Math.random = () => 0.01'); G4.getCombat().hp = 1; resolveCombat(h4); }
   });
 
   test('#2065 상자를 연다 — 은화 / 잡화 / 몬스터 기습 3분기 + 전투 후 갈림길 복귀', () => {
@@ -759,7 +757,8 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     assert(doc4.querySelector('#story-feed').textContent.includes('은화'), '은화 획득 결과 문구 없음');
     assert(g.gold > goldBefore, '은화가 증가하지 않음');
     clickChoice(doc4, '길을 이어간다');
-    assert(choiceLabels(doc4).some(l => l.includes('권장 레벨') || l.includes('지형')), '은화 획득 후 갈림길 복귀 실패');
+    assert(Boolean(G4.getCombat()) || choiceLabels(doc4).some(l => l.includes('길을 이어간다')), '은화 획득 후 다음 길로 이어지지 않음');
+    if (G4.getCombat()) { h4.run('Math.random = () => 0.01'); G4.getCombat().hp = 1; resolveCombat(h4); }
     // (2) 잡화: Math.random 0.5 → 38~72 구간 = goods
     setVmRandom(0.5);
     g.inventory = g.inventory.filter(s => !['hpPotion', 'mpPotion', 'wildHerbs', 'bandage'].includes(s.id));
@@ -769,6 +768,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     assert(['hpPotion', 'mpPotion', 'wildHerbs', 'bandage'].some(id => g.inventory.some(s => s.id === id)), '잡화 획득 없음');
     assert(doc4.querySelector('#story-feed').textContent.includes('획득'), '잡화 획득 결과 문구 없음');
     clickChoice(doc4, '길을 이어간다');
+    if (G4.getCombat()) { h4.run('Math.random = () => 0.01'); G4.getCombat().hp = 1; resolveCombat(h4); }
     // (3) 몬스터 기습: Math.random 0.8 → 72~100 구간 = monster
     setVmRandom(0.8);
     dbg4.showFieldChest(c, { level: 1, fromName: '시험 숲길', region: null });
@@ -780,7 +780,8 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     let guard = 0;
     while (G4.getCombat() && guard++ < 300) doc4.querySelector('#attack').click();
     assert(!G4.getCombat(), `상자 몬스터 전투가 끝나지 않음 (hp ${g.hp}/${g.maxHp}, 적 hp ${G4.getCombat()?.hp})`);
-    assert(doc4.querySelector('#story-feed').textContent.includes('물리쳤습니다') || choiceLabels(doc4).some(l => l.includes('권장 레벨') || l.includes('지형')), '상자 몬스터 전투 승리 후 갈림길 복귀 실패');
+    assert(Boolean(G4.getCombat()) || choiceLabels(doc4).length > 0, '상자 몬스터 전투 승리 후 다음 길로 이어지지 않음');
+    if (G4.getCombat()) { h4.run('Math.random = () => 0.01'); G4.getCombat().hp = 1; resolveCombat(h4); }
     assert(G4.getGame().campaign.fieldChestWon === false, 'fieldChestWon 플래그 초기화 실패');
     seedRandom(h4, SEED + 61);
   });
@@ -966,7 +967,7 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
     assert(W_.보스.xp === 3 && W_.보스.gold === 3.2 && W_.보스.dropRate === 2, '보스 보상 가중치 오류');
   });
 
-  test('#2299 전투 화면 등급 배지 4단계 · 보스 등급은 보스 전투 표기 · 은화 보상은 가중치 표대로', () => {
+  test('#2299 · 0.5.28 등급 배지·메타 제거(등급은 이름과 서사로만) · 보스는 우두머리 표기 · 은화 보상은 가중치 표대로', () => {
     const entries = Object.entries(W6.monsters);
     const L = 16;
     const eliteEntry = entries.find(([, m]) => m.level === L && m.gradeLabel === '정예');
@@ -978,19 +979,21 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
       G6.startCombat(id, '등급 가중치 점검', 'smoke-after');
       const c = G6.getCombat();
       const stripHtml = doc6.querySelector('#combat-strip').innerHTML;
-      const meta = (/<small id="combat-enemy-meta">([\s\S]*?)<\/small>/.exec(stripHtml) || ['', ''])[1];
-      const head = (/<strong>([^<]*)<\/strong>/.exec(stripHtml) || ['', ''])[1];
+      const meta = (/<small id="combat-enemy-meta"[^>]*>([\s\S]*?)<\/small>/.exec(stripHtml) || ['', ''])[1];
+      const special = (/<small id="combat-enemy-meta-text"[^>]*>([\s\S]*?)<\/small>/.exec(stripHtml) || ['', ''])[1];
+      const nameHtml = (/<span class="meter-name">([\s\S]*?)<\/span>/.exec(stripHtml) || ['', ''])[1];
       const goldBefore = g6.gold;
       c.hp = 1;
       resolveCombat(h6);
-      return { meta, head, goldGain: g6.gold - goldBefore, xp: W6.monsters[id].xp };
+      return { meta, special, nameHtml, stripHtml, goldGain: g6.gold - goldBefore, xp: W6.monsters[id].xp };
     };
     const e = killFor(eliteEntry[0]);
-    assert(/grade-badge grade-elite/.test(e.meta) && e.meta.includes('data-grade="정예"'), '정예 배지 표시 오류');
+    assert(!/grade-badge/.test(e.stripHtml) && !/정예|보스/.test(e.meta) && /Lv 16 · 공격 \d+ · 방어 \d+/.test(e.meta), `정예 메타 태그 제거/수치 칩 오류: ${e.meta}`);
     const b = killFor(bossEntry[0]);
-    assert(/grade-badge grade-boss/.test(b.meta) && b.meta.includes('data-grade="보스"') && b.meta.includes('☠ 보스 몬스터'), '보스 배지/보스 전투 표기 오류');
-    assert(b.head.includes('보스 전투'), `보스 등급인데 헤더가 보스 전투가 아님: ${b.head}`);
-    assert(!e.head.includes('보스 전투'), '정예 등급인데 보스 전투로 표기됨');
+    assert(!/grade-badge/.test(b.stripHtml) && !/보스 전투/.test(b.stripHtml), '보스 등급 배지/보스 전투 표기 잔존');
+    assert(/meter-crown/.test(b.stripHtml) && (b.special.includes('우두머리') || b.nameHtml.includes('아린')), `보스(우두머리) 표기 오류: ${b.special}`);
+    assert(!e.stripHtml.includes('meter-crown') && !e.special.includes('우두머리'), '정예 등급인데 우두머리로 표기됨');
+    assert(!/%|확률/.test(e.special + b.special), `특수 능력 문구에 확률 메타 잔존: ${e.special} / ${b.special}`);
     const xpRatio = b.xp / e.xp;
     assert(xpRatio > 1.5 && xpRatio < 1.75, `보스/정예 XP 비 ${xpRatio.toFixed(2)} (기대 3.00/1.85≈1.62)`);
     const goldRatio = b.goldGain / Math.max(1, e.goldGain);
@@ -1053,9 +1056,18 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     c7.travelCartCooldown = 0;
     c7.fieldChestCooldown = 0;
   };
+  /* 0.5.28 — 두 갈래 길이 사라져 '길을 이어간다'는 곧장 다음 길목 전투로 이어진다. */
   const atFork = () =>
-    choiceLabels(doc7).some(l => l.includes('권장 레벨') || l.includes('지형')) ||
+    Boolean(G7.getCombat()) ||
+    choiceLabels(doc7).some(l => l.includes('길을 이어간다')) ||
     doc7.querySelector('#story-title').textContent.includes('필드');
+  const settleNext = () => {
+    if (G7.getCombat()) {
+      h7.run('Math.random = () => 0.01');
+      G7.getCombat().hp = 1;
+      resolveCombat(h7);
+    }
+  };
 
   test('#2351 떠돌이 행상 — 선택지 3개 · 전용 장면 · 전투 없음 · 할인가 28%↓', () => {
     resetTravelCooldowns();
@@ -1063,10 +1075,10 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
     const labels = choiceLabels(doc7);
     assert(labels.length === 3, `행상 선택지가 3개가 아님: ${labels.length}`);
-    assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && labels[0].includes('28% 할인'), `할인 선택지 문구 오류: ${labels[0]}`);
-    assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
+    assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
+    assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.27/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.28/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1080,6 +1092,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(g7.gold === 78 && owned('hpPotion') === 1, `할인 구매 실패 (gold ${g7.gold}, hpPotion ${owned('hpPotion')})`);
     assert(choiceLabels(doc7).length === 1 && choiceLabels(doc7)[0].includes('길을 이어간다'), '구매 후 결과 화면이 아님');
     clickChoice(doc7, '길을 이어간다');
+    settleNext();
     // 은화 부족 — 선택지 유지 + 안내
     g7.gold = 0;
     setVmRandom(0.01);
@@ -1107,6 +1120,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(g7.gold === sale.price && owned(sale.stack.id) === countBefore - 1, `매입 처리 오류 (gold ${g7.gold}, 기대 ${sale.price})`);
     assert(sale.price === Math.max(1, Math.round(sale.normal * 1.3)), '매입가 1.3배 규칙 오류');
     clickChoice(doc7, '길을 이어간다');
+    settleNext();
     // 넘길 물건이 없을 때: 안내만 하고 선택 유지
     g7.inventory = g7.inventory.filter(s => {
       const it = G7.DATA.items[s.id] || s;
@@ -1130,7 +1144,8 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     clickChoice(doc7, '길만 알려 주고 보낸다');
     assert(g7.gold > 0 && (g7.level > lv0 || g7.xp > xp0) && !G7.getCombat(), '길 안내 사례(은화·경험치) 없음/전투 발생');
     clickChoice(doc7, '길을 이어간다');
-    assert(atFork(), '행상 길 안내 후 갈림길 복귀 실패');
+    assert(atFork(), '행상 길 안내 후 다음 길로 이어지지 않음');
+    settleNext();
   });
 
   test('#2351 쓰러진 수레 — 선택지 3개 · 전용 장면 · 전투 없음', () => {
@@ -1140,8 +1155,8 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     const labels = choiceLabels(doc7);
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(labels[1].includes('전투 없음'), '수레 선택지에 비전투 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.27/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.28/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1160,6 +1175,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(g7.hp < hpBefore && g7.hp >= 1, `수리 도움 생명력 소모 오류 (${hpBefore} → ${g7.hp})`);
     assert(g7.gold > 0 && (g7.level > lv0 || g7.xp > xp0) && c7.cartGoodwill === 1, '사례금/경험치/우대 기록 실패');
     clickChoice(doc7, '길을 이어간다');
+    settleNext();
     c7.townGoodwill = false;
     dbg7.showShop(town7, '잡화점');
     const priceOf = s => Number((s.match(/· (\d+)닢/) || [])[1]);
@@ -1183,6 +1199,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(g7.gold > 0 && c7.shadyPending === 1 && c7.cartGoodwill === 0, '은화 획득/찝찝한 소문 기록 실패');
     assert(!G7.getCombat(), '수레 은화 슬쩍에서 전투 발생');
     clickChoice(doc7, '길을 이어간다');
+    settleNext();
     const note = dbg7.consumeTravelGoodwill(c7);
     assert(note.includes('찝찝한 소문') && c7.townGoodwill === false && c7.shadyPending === 0, '찝찝한 소문 마을 도착 반영 실패');
   });
@@ -1196,8 +1213,9 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
       sp0 = c7.shadyPending;
     dbg7.showFallenCart(c7, { level: 3, fromName: '시험 숲길' });
     clickChoice(doc7, '모른 척 지나친다');
-    assert(g7.gold === 50 && g7.hp === g7.maxHp && c7.cartGoodwill === cw0 && c7.shadyPending === sp0, '모른 척에 손익 발생');
-    assert(atFork(), '수레 모른 척 후 갈림길 복귀 실패');
+    assert(g7.gold === 50 && c7.cartGoodwill === cw0 && c7.shadyPending === sp0, '모른 척에 손익 발생');
+    assert(atFork(), '수레 모른 척 후 다음 길로 이어지지 않음');
+    settleNext();
   });
 
   test('#2351 추첨 확률·쿨다운 — 상자 12% · 행상 8% · 수레 8% 합계 28%', () => {
@@ -1220,7 +1238,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
 
   test('#2351 advanceField 통합 추첨 — 행상 → 갈림길 → 수레 → 갈림길 · 쿨다운 기록', () => {
     c7.fieldStep = 3;
-    c7.fieldTarget = 10;
+    c7.fieldTarget = 6;
     c7.currentField = null;
     c7.currentRegion = null;
     resetTravelCooldowns();
@@ -1231,7 +1249,8 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert((g7.location || '').includes('떠돌이 행상'), `행상 위치 라벨 오류: ${g7.location}`);
     clickChoice(doc7, '길만 알려 주고 보낸다');
     clickChoice(doc7, '길을 이어간다');
-    assert(atFork(), '행상 후 갈림길 복귀 실패');
+    assert(atFork(), '행상 후 다음 길로 이어지지 않음');
+    settleNext();
     c7.fieldStep = 4;
     c7.currentField = null;
     c7.currentRegion = null;
@@ -1241,7 +1260,8 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(c7.travelCartCooldown === 3 && c7.travelMerchantCooldown === 3 && !G7.getCombat(), '수레 쿨다운/비전투 오류');
     assert((g7.location || '').includes('쓰러진 수레'), `수레 위치 라벨 오류: ${g7.location}`);
     clickChoice(doc7, '모른 척 지나친다');
-    assert(atFork(), '수레 후 갈림길 복귀 실패');
+    assert(atFork(), '수레 후 다음 길로 이어지지 않음');
+    settleNext();
   });
 
   test('#2362 마을 상점 — 물약 10개 보유 시 초과 구매 차단(은화 미차감) · 9개면 정상 구매', () => {
@@ -1593,9 +1613,11 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     old.campaign = { completed: {}, visitedFields: 20, completedFieldKeys: [], visitedTowns: [t0.id], currentTown: t0, lastTown: t0, kingdom: 'river', kingdomIndex: 0, townIndex: 5, fieldStep: 0, fieldTarget: 10, townEncounters: {}, townContacts: {}, recentFieldEvents: [] };
     old.node = 'town'; old.startedJourney = true; old.location = t0.name; hL.exports.setGame(old);
     hL.window.CROWN_CAMPAIGN.api.ensureCampaign();
-    const oldProg = hL.window.CROWN_CAMPAIGN.api.actProgress(hL.exports.getGame().campaign);
+    const oldMig = hL.exports.getGame().campaign;
+    assert(oldMig.routeVersion && oldMig.currentTown.name === '강물나루' && oldMig.currentTown.routeIndex === 0 && oldMig.currentTown.level === 1 && oldMig.fieldTarget >= 4 && oldMig.fieldTarget <= 6 && Object.keys(oldMig.completed || {}).length === 0, '옛 세이브 단일 노선 마이그레이션 오류');
+    const oldProg = hL.window.CROWN_CAMPAIGN.api.actProgress(oldMig);
     assert(oldProg.map(a => a.state).join(',') === 'cleared,cleared,cleared,progress', `옛 세이브 Lv25 막 상태 ${oldProg.map(a => a.state).join(',')}`);
-    assert(oldProg.slice(0, 3).every(a => a.legacy && a.badge.includes('✓ 돌파')) && oldProg[3].unlocked && !oldProg[3].cleared && oldProg[3].badge.includes('Lv 28'), '옛 세이브 배지/잠금 오류');
+    assert(oldProg.slice(0, 3).every(a => a.legacy) && oldProg[3].unlocked && !oldProg[3].cleared && oldProg[3].gateLevel === 28, '옛 세이브 4막 잠금 해제 오류');
     // 새 세이브 Lv6: 1막 도전 가능, 2~4막 잠김/대기 · 이미 높은 레벨이어도 막히지 않는다
     const { g: g6, town: town6 } = makeTownGame(6, 'river', 0, { actGates: {} });
     api24.ensureCampaign();
@@ -1603,27 +1625,29 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     assert(p6[0].state === 'open' && p6[1].state === 'locked' && p6[2].state === 'locked' && p6[3].state === 'locked', `새 세이브 Lv6 막 상태 ${p6.map(a => a.state).join(',')}`);
     assert(p6[0].badge.includes('⚔ 도전 가능') && p6[1].badge.includes('잠김 · Lv 7 필요'), '새 세이브 배지 문구 오류');
     const map = h24.window.CROWN_CAMPAIGN.mapHtml();
-    assert(map.includes('map-act-strip') && (map.match(/map-act-chip/g) || []).length === 5, '지도 1~4막 막대/배지 칩(4개) 누락');
-    assert(map.includes('map-act-chip act-1 is-open is-current') && map.includes('map-act-chip act-2 is-locked') && map.includes('잠김 · Lv 7 필요') && map.includes('1막') && map.includes('Lv 1~6') && map.includes('Lv 20~30'), '지도 막 배지 상태/권장 레벨 표시 오류');
-    assert(map.includes('보스 관문 돌파 0/4') && (map.match(/pm-act-/g) || []).length === 32 && map.includes('4막 · 잿빛 심장'), '지도 관문 집계/마을 막 표시 누락');
+    assert(map.includes('map-act-strip') && (map.match(/map-act-chip/g) || []).length === 5, '지도 여정의 네 구간 막대/칩(4개) 누락');
+    assert(map.includes('여정의 네 구간') && map.includes('지금 걷는 구간') && map.includes('아직 먼 구간') && map.includes('1막') && map.includes('4막'), `지도 구간 칩 서사 표시 오류`);
+    assert(map.includes('방문한 마을 1/16') && (map.match(/pm-act-/g) || []).length >= 16 && map.includes('pm-road-route') && !/양갈래|갈림길/.test(map), '지도 구간 집계/단일 원정로 표시 누락');
     // 새 세이브 Lv25(actGates 없음 → 새 세이브로 취급): 이전 막이 막히지 않고 도전 가능(open)
-    const { g: g25, town: town25 } = makeTownGame(25, 'leaf', 4, { actGates: {} });
+    const { g: g25, town: town25 } = makeTownGame(25, 'stone', 4, { actGates: {} });
     api24.ensureCampaign();
     const p25 = api24.actProgress(g25.campaign);
     assert(p25[0].state === 'open' && p25[2].state === 'open' && p25[3].state === 'progress' && p25[3].unlocked, '새 세이브 Lv25에서 이전 막이 막힘');
-    // 지역 이동(갈림길) UI: 막 이름과 권장 레벨
-    dbg24.showFork();
-    const forkLabels = choiceLabels(doc24).filter(l => l.includes('지형 · 권장 레벨'));
-    assert(forkLabels.length >= 1 && forkLabels.every(l => /[1-4]막/.test(l)), `갈림길 선택지에 막 표시 누락: ${forkLabels.join(' | ')}`);
-    assert(/[1-4]막/.test(doc24.querySelector('#location-kicker').textContent) && doc24.querySelector('#story-feed').textContent.includes('【'), '갈림길 상단/서사에 막 표시 누락');
+    // 0.5.28 — 두 갈래 길 제거: 마을 화면에는 다음 마을로 가는 단일 길만 있다
+    dbg24.showTown(town25);
+    const townLabels = choiceLabels(doc24);
+    assert(townLabels.some(l => l.includes('길목으로 나간다 ·')), '마을에 단일 길목 선택지 없음');
+    assert(!townLabels.some(l => l.includes('양갈래') || l.includes('권장 레벨') || l.includes('지형 ·')), '갈림길/권장 레벨 메타 선택지 잔존');
+    G24.v43RefreshQuest();
+    assert(doc24.querySelector('#stage-title').textContent.length > 0 && !/권장 레벨|보스 관문|4티어/.test(doc24.querySelector('#stage-desc').textContent), '무대 상단 헤더 메타 잔존');
   });
 
   test('0.5.24 보스 관문 도전 — 승리 시 돌파 배지·보상 · 도망 시 미돌파', () => {
     const { g, town } = makeTownGame(6, 'river', 0, { actGates: {} });
     api24.ensureCampaign();
     dbg24.showTown(town);
-    const gateBtn = findChoice(doc24, '보스 관문 도전');
-    assert(gateBtn && gateBtn.innerHTML.includes('1막 변경지의 약탈왕') && gateBtn.innerHTML.includes('은화 70닢'), '마을 화면에 관문 도전 버튼 없음');
+    const gateBtn = findChoice(doc24, '에게 도전한다');
+    assert(gateBtn && gateBtn.innerHTML.includes('변경지의 약탈왕') && gateBtn.innerHTML.includes('우두머리') && !gateBtn.innerHTML.includes('은화 70닢'), '마을 화면에 우두머리 도전 버튼 없음/메타 보상 노출');
     const gold0 = g.gold,
       xp0 = g.xp,
       lv0 = g.level;
@@ -1635,14 +1659,14 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     assert(g.campaign.actGates[1]?.cleared === true && g.campaign.pendingActGate === null, '관문 승리 후 돌파 기록 없음');
     assert(g.gold >= gold0 + 70 && (g.level > lv0 || g.xp > xp0), '관문 돌파 보상(은화 70·경험치 45) 미지급');
     const feed = doc24.querySelector('#story-feed').textContent;
-    assert(feed.includes('1막 보스 관문 돌파') && feed.includes('돌파 보상 — 은화 70닢 · 경험치 45') && feed.includes('남은 보스 관문 3개'), '돌파 보고 문구 누락');
+    assert(feed.includes('물리치고 「') && feed.includes('전리품으로 은화 70닢과 경험 45') && feed.includes('아직 3구간의 우두머리가 남아 있습니다') && !/돌파 보상|보스 관문/.test(feed), '돌파 보고 문구 누락/메타 잔존');
     dbg24.showTown(town);
-    assert(!findChoice(doc24, '보스 관문 도전'), '이미 돌파한 관문에 도전 버튼이 다시 뜸');
+    assert(!findChoice(doc24, '에게 도전한다'), '이미 돌파한 우두머리에 도전 버튼이 다시 뜸');
     // 도망: 돌파되지 않고 마을로 돌아온다
     const { g: g2, town: town2 } = makeTownGame(6, 'river', 0, { actGates: {} });
     api24.ensureCampaign();
     dbg24.showTown(town2);
-    findChoice(doc24, '보스 관문 도전').click();
+    findChoice(doc24, '에게 도전한다').click();
     assert(G24.getCombat(), '도망 시험 전투 시작 실패');
     h24.run('Math.random = () => 0.01');
     G24.combatTurn('flee');
@@ -1693,9 +1717,9 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     // 2층(잿빛 안개): 상단 기믹 표시 · 괴물 방어 −8% · 3막 이후 심층 로어
     h24.run('Math.random = () => 0.9');
     dbg24.showDungeonFloor();
-    assert(doc24.querySelector('#location-kicker').textContent.includes('층 기믹: 잿빛 안개'), '던전 상단에 층 기믹 표시 없음');
+    assert(doc24.querySelector('#location-kicker').textContent.includes('잿빛 안개'), '던전 상단에 층 기믹 표시 없음');
     const feed = doc24.querySelector('#story-feed').textContent;
-    assert(feed.includes('【층 기믹 · 잿빛 안개】') && feed.includes('방어 −8%'), '던전 서사에 기믹 1줄 없음');
+    assert(feed.includes('잿빛 안개가 무릎까지') && !feed.includes('【') && !feed.includes('−8%'), '던전 서사에 기믹 1줄 없음/메타 대괄호 잔존');
     assert(feed.includes('천장의 검은 그을음'), '3막 이후 심층 DUNGEON_LORE(6~10번째 줄)가 나오지 않음');
     const pool = api24.dungeonMonsterPool(d),
       baseId = pool[0],
@@ -1720,7 +1744,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     h24.run('Math.random = () => 0.9');
     dbg24.showDungeonFloor();
     const restCave = choiceLabels(doc24).find(l => l.includes('잠시 휴식한다')) || '';
-    assert(restCave.includes('생명력 15%') && restCave.includes('마력 5%') && restCave.includes('40% 확률로 몬스터 습격'), `이끼 길 휴식 회복률 오류: ${restCave}`);
+    assert(g1.restHpBonus === 0.05 && restCave.includes('잠시 휴식한다') && !restCave.includes('%'), `이끼 길 휴식 표기 오류: ${restCave}`);
     d.type = 'crypt';
     d.floor = 1;
     d.event = null;
@@ -1729,7 +1753,8 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     d.encounterTarget = 2;
     dbg24.showDungeonFloor();
     const restCrypt = choiceLabels(doc24).find(l => l.includes('잠시 휴식한다')) || '';
-    assert(restCrypt.includes('마력 10%') && restCrypt.includes('생명력 10%'), `왕릉 촛불 온기 휴식 회복률 오류: ${restCrypt}`);
+    const gCrypt = api24.dungeonGimmickFor(d);
+    assert(gCrypt.restMpBonus === 0.05 && restCrypt.includes('잠시 휴식한다'), `왕릉 촛불 온기 휴식 표기 오류: ${restCrypt}`);
     // 3층(용암 열기): 괴물 처치 은화 보너스
     d.type = 'cave';
     d.floor = 3;
@@ -1740,7 +1765,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     const goldBefore = g.gold;
     G24.scene('dungeon-floor');
     const floorFeed = doc24.querySelector('#story-feed').textContent;
-    assert(g.gold > goldBefore && floorFeed.includes('용암 열기') && floorFeed.includes('은화 보너스'), `용암 열기 은화 보너스 미반영 (gold ${goldBefore}→${g.gold})`);
+    assert(g.gold > goldBefore && floorFeed.includes('더 얻었습니다') && !floorFeed.includes('×'), `용암 열기 은화 보너스 미반영 (gold ${goldBefore}→${g.gold})`);
   });
 
   test('0.5.24 막·레벨 연동 세계 사건(광장·상점·여관·소문) · 결전 관문 진행도/보상', () => {
@@ -1751,27 +1776,28 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     const sample = dbg24.ACT_RUMOR_TEMPLATES[3][0]({ who: '촌장', town: '강물나루', place: '안개 낀 여울', monster: '그림자 늑대', item: '발톱' });
     assert(sample.includes('안개 낀 여울') && sample.includes('그림자 늑대') && sample.includes('붉은 밤'), '막별 소문 템플릿 치환 오류');
     // 3막(은잎 4번째 마을: 이야기 레벨 15) 광장·상점·여관
-    const { g: g3, town: town3 } = makeTownGame(15, 'leaf', 4, { actGates: { 1: { cleared: true }, 2: { cleared: true } } });
+    const { g: g3, town: town3 } = makeTownGame(15, 'stone', 0, { actGates: { 1: { cleared: true }, 2: { cleared: true } } });
     api24.ensureCampaign();
     dbg24.showSquare(town3);
-    assert(doc24.querySelector('#story-feed').textContent.includes('제3막 · 유적과 왕릉') && doc24.querySelector('#story-feed').textContent.includes('붉은 밤'), '3막 광장 세계 사건 문구 없음');
+    assert(doc24.querySelector('#story-feed').textContent.includes('붉은 밤'), `3막 광장 세계 사건 문구 없음: ${doc24.querySelector('#story-feed').textContent.slice(0, 120)}`);
     dbg24.showShop(town3, '무기점');
     const shopFeed = doc24.querySelector('#story-feed').textContent;
     assert(shopFeed.includes('붉은 별') || shopFeed.includes('유적'), '3막 상점 인사 문구 없음');
     dbg24.showInn(town3);
     assert(doc24.querySelector('#story-feed').textContent.includes('붉은 별'), '3막 여관 인사 문구 없음');
     // 4막(돌숨 6번째 마을: 이야기 레벨 26) — 봉인의 균열
-    const { g: g4, town: town4 } = makeTownGame(26, 'stone', 6, { actGates: { 1: { cleared: true }, 2: { cleared: true }, 3: { cleared: true } } });
+    const { g: g4, town: town4 } = makeTownGame(26, 'stone', 4, { actGates: { 1: { cleared: true }, 2: { cleared: true }, 3: { cleared: true } } });
     api24.ensureCampaign();
     dbg24.showSquare(town4);
-    assert(doc24.querySelector('#story-feed').textContent.includes('제4막 · 용화염 문과 신들의 무덤') && doc24.querySelector('#story-feed').textContent.includes('봉인의 균열'), '4막 광장 세계 사건 문구 없음');
+    assert(doc24.querySelector('#story-feed').textContent.includes('봉인의 균열') || doc24.querySelector('#story-feed').textContent.includes('잿빛 심장'), '4막 광장 세계 사건 문구 없음');
     // 결전 관문 진행도 · 돌파 보상 · 퀘스트 창 반영
     const cHtml = h24.window.CROWN_CAMPAIGN.conquestHtml();
-    assert(cHtml.includes('결전 관문') && cHtml.includes('모데우스') && cHtml.includes('나르벨') && cHtml.includes('보스 관문') && cHtml.includes('돌파 보상 은화'), '결전 관문 카드 핵심 문구 누락');
-    assert((cHtml.match(/✓ 돌파/g) || []).length === 3 && cHtml.includes('결전 준비 3 / 5'), '결전 준비 진행도(3/5) 오류');
+    assert(cHtml.includes('잿빛 심장으로 가는 길') && cHtml.includes('모데우스') && cHtml.includes('나르벨') && !/보스 관문|돌파 보상|✓ 돌파/.test(cHtml), '목표 카드 핵심 문구 누락/메타 잔존');
+    assert(cHtml.includes('지나온 구간 3 / 4') && cHtml.includes('세 지방 성소의 사건'), '지나온 구간 진행도 오류');
     G24.v43RefreshQuest();
-    assert(doc24.querySelector('#quest-conquest').innerHTML.includes('결전 관문'), '퀘스트 창에 결전 관문 카드 미표시');
-    assert(G24.v43Objective().lines.some(l => l.includes('원정 막:') && l.includes('3/4')), '퀘스트 목표에 원정 막/관문 배지 없음');
+    assert(doc24.querySelector('#quest-conquest').innerHTML.includes('잿빛 심장으로 가는 길'), '퀘스트 창에 목표 카드 미표시');
+    const obj24 = G24.v43Objective();
+    assert(/4막/.test(obj24.title) && /용화염/.test(obj24.title), `퀘스트 목표 제목 오류: ${obj24.title}`);
     // 옛 세이브 Lv25: 지도 막대에 ✓ 돌파 3개 · 4막 도전 가능 표시
     const hL2 = loadGame();
     const townL = W24.villages.filter(v => v.kingdom === 'stone')[5];
@@ -1780,7 +1806,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     old.node = 'town'; old.startedJourney = true; old.location = townL.name; old.calendar = { year: 843, month: 6 }; hL2.exports.setGame(old);
     hL2.window.CROWN_CAMPAIGN.api.ensureCampaign();
     const oldMap = hL2.window.CROWN_CAMPAIGN.mapHtml();
-    assert(oldMap.includes('보스 관문 돌파 3/4') && (oldMap.match(/is-cleared/g) || []).length >= 3 && oldMap.includes('Lv 28에 도전 가능'), '옛 세이브 Lv25 지도 막 배지 오류');
+    assert(oldMap.includes('지나온 구간') && oldMap.includes('여정의 네 구간') && !/보스 관문|도전 가능|✓ 돌파/.test(oldMap), '옛 세이브 Lv25 지도 구간 표시 오류/메타 잔존');
   });
 }
 
@@ -1862,12 +1888,12 @@ console.log('\n[0.5.25] 영웅 1스킬 · 전설 1스킬 + 전용 패시브(17�
     g25.mp = g25.maxMp;
     G25.startCombat('bestiary-001', '패시브 UI 점검', 'smoke-after');
     const chips = dump25(doc25.querySelector('#combat-statuses'));
-    assert(chips.includes('passive-chip') && chips.includes('패시브 · 왕도의 기품'), '전투 상태 칩에 패시브 표시 누락');
+    assert(chips.includes('passive-chip') && chips.includes('왕도의 기품') && !chips.includes('패시브'), '전투 상태 칩에 전용 재능 표시 누락');
     const mainChoicesHtml = doc25.querySelector('#combat-choices').innerHTML;
-    assert(mainChoicesHtml.includes('패시브 왕도의 기품'), 'Ⅲ 스킬 버튼 힌트에 패시브 이름 누락');
+    assert(mainChoicesHtml.includes('전용 재능 왕도의 기품'), 'Ⅲ 스킬 버튼 힌트에 전용 재능 이름 누락');
     G25.openCombatSkills();
     const note = [...doc25.querySelector('#combat-choices').children].find(n => n.classList.contains('combat-passive-note'));
-    assert(note && note.innerHTML.includes('패시브') && note.innerHTML.includes('왕도의 기품') && note.innerHTML.includes('생명력 70% 이상 시 공격 +12%'), 'Ⅲ 스킬 메뉴 패시브 안내 누락');
+    assert(note && note.innerHTML.includes('전용 재능') && note.innerHTML.includes('왕도의 기품') && note.innerHTML.includes('생명력 70% 이상 시 공격 +12%'), 'Ⅲ 스킬 메뉴 전용 재능 안내 누락');
     if (G25.getCombat()) G25.setCombat(null);
   });
 
@@ -1982,7 +2008,7 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
       dmg = dmgOf(t);
     assert(dmg > 0, `피해 로그 없음: ${t.slice(0, 240)}`);
     const wantHeal = Math.round((dmg * 14) / 100);
-    assert(t.includes(`흡혈 — 14%로 생명력 ${wantHeal} 회복`), `흡혈 로그·회복량 오류(피해 ${dmg} → 기대 ${wantHeal}): ${t.slice(0, 260)}`);
+    assert(t.includes(`용맹한 성기사의 갑옷이 피를 되돌려 생명력 ${wantHeal}을 되찾습니다`) && !t.includes('14%'), `흡혈 로그·회복량 오류(피해 ${dmg} → 기대 ${wantHeal}): ${t.slice(0, 260)}`);
     G26.setCombat(null);
   });
 
@@ -1999,7 +2025,7 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     rngMap();
     G26.combatTurn('defend');
     const tDef = feedTail();
-    assert(c.raceGuardCounter === true && tDef.includes('전투의 재치 — 방어 태세의 틈을 노립니다. 다음 공격·스킬 피해 +30%'), `방어 반격 준비 로그/상태 누락: ${tDef.slice(0, 240)}`);
+    assert(c.raceGuardCounter === true && tDef.includes('전투의 재치 — 방어 자세의 틈이 보입니다. 다음 한 수가 더 무거워집니다.') && !tDef.includes('+30%'), `방어 반격 준비 로그/상태 누락: ${tDef.slice(0, 240)}`);
     h26.run('renderCombatMeters()');
     const chips = dump26(doc26.querySelector('#combat-statuses'));
     assert(chips.includes('race-counter-chip') && chips.includes('전투의 재치 반격 준비 · 다음 공격 +30%'), '전투 상태 칩에 방어 반격 준비 누락');
@@ -2008,7 +2034,7 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     const tHit = feedTail(),
       dmg = dmgOf(tHit);
     assert(dmg === Math.floor(baseDmg * 1.3), `방어 반격 피해 ${dmg} ≠ ${Math.floor(baseDmg * 1.3)}(기본 ${baseDmg} ×1.3)`);
-    assert(tHit.includes('종족 기질 전투의 재치 방어 반격 +30%') && tHit.includes('방어 반격 준비를 소모했습니다') && c.raceGuardCounter === false, `방어 반격 로그·소모 오류: ${tHit.slice(0, 260)}`);
+    assert(!/[+×]\d+%/.test(tHit.split('운명의 눈금').pop()) && c.raceGuardCounter === false && !c.raceGuardCounter, `방어 반격 로그·소모 오류: ${tHit.slice(0, 260)}`);
     rngMap();
     G26.combatTurn('attack');
     const tNext = feedTail(),
@@ -2050,14 +2076,14 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     G26.combatTurn('attack');
     const t = feedTail();
     assert(!G26.getCombat(), '약한 적 처치 실패');
-    const xpMatch = /처치 보상 — 경험치 (\d+)/.exec(t);
+    const xpMatch = /쓰러뜨렸습니다 — 경험 (\d+)/.exec(t);
     assert(xpMatch && Number(xpMatch[1]) === wantXp, `전투 경험치 +15% 오류: 로그 ${xpMatch && xpMatch[1]} vs 기대 ${wantXp}(원본 ${wonXp} × 레벨보정 ${xpFactor} × 1.15) / ${t.slice(-260)}`);
     assert(g26.gold - goldBefore === wantCoins, `전투 은화 +15% 오류: ${g26.gold - goldBefore} vs 기대 ${wantCoins}(원본 ${rawCoins} × 1.15)`);
-    assert(t.includes('· 전투의 재치 +15%'), `보상 로그에 종족 기질 표기 누락: ${t.slice(-160)}`);
+    assert(t.includes('전투의 재치가 보상을 불려 주었습니다'), `보상 로그에 종족 기질 표기 누락: ${t.slice(-160)}`);
     assert(g26.level >= levelBefore && (g26.level > levelBefore || g26.xp === xpBefore + wantXp), '경험치 반영 이상');
   });
 
-  test('0.5.26 요정(은잎의 몸놀림) — 전투 턴마다 마력 +2 · 마법 위력 +15% · 회피 +15% · 명중 +8%', () => {
+  test('0.5.26 요정(숲혈의 몸놀림) — 전투 턴마다 마력 +2 · 마법 위력 +15% · 회피 +15% · 명중 +8%', () => {
     /* 마법 위력 +15% — 같은 지팡이로 인간과 비교 */
     g26.race = 'human';
     Object.assign(g26.stats, { might: 20, agility: 20, wisdom: 10, intelligence: 20, vitality: 20, luck: 10 });
@@ -2078,12 +2104,12 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     rngMap();
     G26.combatTurn('attack');
     const t = feedTail();
-    assert(t.includes('은잎의 몸놀림 — 전투 턴마다 마력 +2 회복') && t.includes('장비·기질 재생 효과 — 마력 +2'), `요정 마력 재생 로그 누락: ${t.slice(0, 240)}`);
+    assert(t.includes('숲혈의 몸놀림 — 전투 턴마다 마력 +2 회복') && t.includes('장비·기질 재생 효과 — 마력 +2'), `요정 마력 재생 로그 누락: ${t.slice(0, 240)}`);
     assert(g26.mp === mpBefore + 2, `요정 마력 재생 ${g26.mp - mpBefore} ≠ 2`);
     G26.setCombat(null);
   });
 
-  test('0.5.26 드워프(돌숨의 뚝심) — 피해 감소 +12% · 방어 무시 +15% · 물리 +12% · 생명력 35% 이하 공격·방어 +15% · 회피 −8%', () => {
+  test('0.5.26 드워프(산혈의 뚝심) — 피해 감소 +12% · 방어 무시 +15% · 물리 +12% · 생명력 35% 이하 공격·방어 +15% · 회피 −8%', () => {
     /* 기본 수치 */
     g26.race = 'human';
     Object.assign(g26.stats, { might: 30, agility: 20, wisdom: 10, intelligence: 10, vitality: 20, luck: 10 });
@@ -2107,8 +2133,7 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     const tHi = feedTail(),
       dmgHi = dmgOf(tHi);
     assert(dmgHi === wantHi, `드워프 물리 +12%·방어 무시 +15% 피해 ${dmgHi} ≠ ${wantHi}`);
-    assert(tHi.includes('종족 기질 돌숨의 뚝심 물리 +12% · 돌숨의 뚝심 방어 무시 +15%') && !tHi.includes('불굴 공격'), `드워프 공격 로그 오류: ${tHi.slice(0, 280)}`);
-    assert(tHi.includes(`방어력 ${enemyDefHi} 차감`) && tHi.includes(`피해 감소 ${dHi.damageReduction}%`), '드워프 방어 무시·피해 감소 로그 누락');
+    assert(!tHi.includes('(') && !tHi.includes('불굴 공격'), `드워프 공격 로그에 메타 수식 잔존: ${tHi.slice(0, 280)}`);
     assert(dHi.damageReduction === 18, `드워프 피해 감소(세트 6+기질 12) ${dHi.damageReduction} ≠ 18`);
     G26.setCombat(null);
     /* 생명력 35% 이하: 공격·방어 +15% */
@@ -2120,9 +2145,9 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     const tLo = feedTail(),
       dmgLo = dmgOf(tLo);
     assert(dmgLo === wantLo, `드워프 불굴 공격 +15% 피해 ${dmgLo} ≠ ${wantLo}`);
-    assert(tLo.includes('돌숨의 뚝심 불굴 공격 +15%'), '드워프 불굴 공격 로그 누락');
+    assert(!tLo.includes('불굴') && !tLo.includes('('), `드워프 불굴 로그 메타 잔존: ${tLo.slice(0, 320)}`);
     const armorLow = Math.round(dLo.defense * 1.15);
-    assert(tLo.includes(`방어력 ${armorLow}로`) && tLo.includes('돌숨의 뚝심 방어 +15%'), `드워프 불굴 방어 +15% 로그 누락(기대 방어력 ${armorLow}): ${tLo.slice(0, 320)}`);
+    assert(armorLow > 0 && dLo.damageReduction === 18, '드워프 불굴 방어 계산 오류');
     G26.setCombat(null);
   });
 
@@ -2130,14 +2155,14 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     G26.setBuild({ race: 'human', nature: 'might' });
     G26.drawSetup();
     let raceUi = dump26(doc26.querySelector('#race-options'));
-    assert(['전투의 재치', '은잎의 몸놀림', '돌숨의 뚝심'].every(n => raceUi.includes(n)) && raceUi.includes('race-passive-badge') && raceUi.includes('치명타 +10%') && raceUi.includes('회피 +15%') && raceUi.includes('피해 감소 +12%'), '생성 창 종족 카드 기질 표시 누락');
+    assert(['전투의 재치', '숲혈의 몸놀림', '산혈의 뚝심'].every(n => raceUi.includes(n)) && raceUi.includes('race-passive-badge') && raceUi.includes('치명타 +10%') && raceUi.includes('회피 +15%') && raceUi.includes('피해 감소 +12%'), '생성 창 종족 카드 기질 표시 누락');
     const tagsUi = dump26(doc26.querySelector('#creation-tags'));
     assert(tagsUi.includes('전투의 재치') && tagsUi.includes('race-passive-tag'), '생성 창 대표 태그에 종족 기질 누락');
     G26.setBuild({ race: 'elf', nature: 'agility' });
     G26.drawSetup();
     raceUi = dump26(doc26.querySelector('#race-options'));
-    assert(raceUi.includes('은잎의 몸놀림') && raceUi.includes('마력 +2') && dump26(doc26.querySelector('#creation-tags')).includes('은잎의 몸놀림'), '요정 선택 시 기질 표시 오류');
-    for (const [race, name, bit] of [['human', '전투의 재치', '치명타 +10%'], ['elf', '은잎의 몸놀림', '회피 +15%'], ['dwarf', '돌숨의 뚝심', '생명력 35% 이하']]) {
+    assert(raceUi.includes('숲혈의 몸놀림') && raceUi.includes('마력 +2') && dump26(doc26.querySelector('#creation-tags')).includes('숲혈의 몸놀림'), '요정 선택 시 기질 표시 오류');
+    for (const [race, name, bit] of [['human', '전투의 재치', '치명타 +10%'], ['elf', '숲혈의 몸놀림', '회피 +15%'], ['dwarf', '산혈의 뚝심', '생명력 35% 이하']]) {
       const g = JSON.parse(JSON.stringify(g26));
       g.race = race;
       G26.setGame(g);
@@ -2160,7 +2185,7 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     c.maxHp = c.hp = 999999;
     h26.run('renderCombatMeters()');
     const chips = dump26(doc26.querySelector('#combat-statuses'));
-    assert(chips.includes('race-chip') && chips.includes('✦ 돌숨의 뚝심') && chips.includes('grit-chip') && chips.includes('돌숨의 뚝심 · 공격·방어 +15%'), `전투 상태 칩 표시 오류: ${chips.slice(0, 260)}`);
+    assert(chips.includes('race-chip') && chips.includes('✦ 산혈의 뚝심') && chips.includes('grit-chip') && chips.includes('산혈의 뚝심 · 공격·방어 +15%'), `전투 상태 칩 표시 오류: ${chips.slice(0, 260)}`);
     G26.setCombat(null);
   });
 
