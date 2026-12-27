@@ -4495,11 +4495,14 @@
           magicPower: Math.round((base.magicPower || 0) * 1.3),
           element: base.element,
           skills: (base.skills || []).map(s => ({ ...s })),
+          /* 0.5.25 — 전설(5등급) 원본의 전용 패시브도 그대로 물려받는다 */
+          passive: base.passive ? { ...base.passive, effects: { ...(base.passive.effects || {}) } } : null,
           levelReq: base.levelReq,
           specialSkill: { name: '재의 파동', chance: 20, bonus: 0.3 },
           description:
             `${base.gradeLabel || '영웅'} 등급 · 일반 무기보다 능력치가 30% 높습니다. 성공 공격 시 20% 확률로 재의 파동이 발동해 추가 피해를 줍니다.` +
-            (base.skills?.length ? ` · 스킬 ${base.skills.map(s => s.name).join(' / ')}` : '')
+            (base.skills?.length ? ` · 스킬 ${base.skills.map(s => s.name).join(' / ')}` : '') +
+            (base.passive ? ` · 패시브 ${base.passive.name} — ${base.passive.short}` : '')
         };
       registerCustomItem(id, item);
       addItem(id);

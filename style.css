@@ -15203,3 +15203,66 @@ body.is-playing {
 /* 0.5.24 — 1280px 안팎 화면에서도 통합 오버레이가 화면 중앙에 들어오도록 그리드 열 폭을 가용 폭으로 제한한다.
    (전에는 오버레이 그리드의 자동 열이 내용 max-content(약 1652px)로 늘어나 1280px에서 오른쪽이 잘렸다) */
 .overlay { grid-template-columns: minmax(0, 1fr); }
+
+/* ==========================================================================
+   0.5.25 — 전설(5등급) 무기 전용 패시브 표시
+   - 인벤토리 카드(.inventory-passive) · 스킬 메뉴(.combat-passive-note) · 전투 상태 칩(.status-chip.passive-chip)
+   - 배지(✦ 패시브) + 이름 + 짧은 효과 설명. 콜드 애쉬 팔레트(잿빛 강철 · 딥 크림슨)만 쓴다.
+   ========================================================================== */
+.passive-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  padding: 1px 6px;
+  border: 1px solid rgba(176, 58, 58, 0.85);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(74, 28, 32, 0.95), rgba(30, 16, 18, 0.95));
+  color: #f3dfe0;
+  font: 600 11.5px var(--sans);
+  letter-spacing: 0.03em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.passive-badge-icon { color: #e6a7ac; font-size: 11.5px; }
+.inventory-passive,
+.combat-passive-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  min-width: 0;
+}
+.inventory-passive { margin-top: 2px; }
+.inventory-passive .passive-name,
+.combat-passive-note .passive-name {
+  font: 600 12px var(--sans);
+  color: #f1e2e3;
+  letter-spacing: 0.01em;
+}
+.inventory-passive .passive-short,
+.combat-passive-note .passive-short {
+  font: 500 11.5px var(--sans);
+  color: #b9c2cf;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.combat-passive-note {
+  margin: 0 0 6px;
+  padding: 5px 8px;
+  border: 1px solid rgba(176, 58, 58, 0.45);
+  border-radius: 2px;
+  background: rgba(22, 17, 19, 0.78);
+}
+.game-layout #combat-panel .status-chip.passive-chip {
+  border-color: #a8424b;
+  color: #f3dfe0;
+}
+.game-layout #combat-panel .status-chip.debuff-chip {
+  border-color: #7c93b0;
+  color: #cfdcee;
+}
+.game-layout #combat-panel .status-chip.counter-chip {
+  border-color: #a8424b;
+  color: #f0d6d8;
+}

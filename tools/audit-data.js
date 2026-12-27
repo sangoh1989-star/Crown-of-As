@@ -188,26 +188,78 @@ check(armorCount === 25 && armorProblems.length === 0, '방어구 5세트 × 5�
 check(!allItemArr.some(i => /불멸의 정복자|심연의 군주|용의 지배자|신화의 수호자|창세의 절대자/.test(i.name || '')), '삭제 대상 6~10등급 세트 없음');
 check(!allItemArr.some(i => /신화 등급|고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '6~10등급 아이템 없음');
 check(W.ARMOR_SETS.every(s => s.bonuses[2] && s.bonuses[3] && s.bonuses[5]), '모든 세트 2/3/5세트 효과 정의');
-/* 0.5.16(#2099) — 영웅(4등급) 이상 무기는 무기 스킬 ≥1개, 영웅 미만(1~3등급) 무기는 0개(전수 검증). */
+/* 0.5.25 — 등급별 무기 스킬·패시브 규칙(전수 검증)
+ *   1~3등급(일반·고급·희귀) = 액티브 0 · 패시브 0 / 4등급 영웅 = 액티브 1 · 패시브 없음 /
+ *   5등급 전설 = 액티브 1 + 그 계열 전용 패시브 1. */
 const weaponItems = allItemArr.filter(i => i.slot === 'weapon' && !i.quality && i.grade >= 1 && i.grade <= 5);
 const legacyWeapons = allItemArr.filter(i => i.slot === 'weapon' && !i.grade);
-const lowSkillWeapons = weaponItems.filter(i => i.grade <= 3 && (i.skills || []).length > 0);
-const noSkillHeroWeapons = weaponItems.filter(i => i.grade >= 4 && (i.skills || []).length < 1);
-const badSkillCount = weaponItems.filter(i => i.grade === 5 && (i.skills || []).length !== 2);
-check(
-  weaponItems.length === 85 && lowSkillWeapons.length === 0 && noSkillHeroWeapons.length === 0 && badSkillCount.length === 0,
-  '#2099 영웅 미만 무기 스킬 0개 · 영웅(4등급) 이상 무기 스킬 ≥1개(5등급 2개) 전수(등급 무기 85종)',
-  `무기 ${weaponItems.length} · 미만 스킬 ${lowSkillWeapons.length} · 영웅+ 누락 ${noSkillHeroWeapons.length} · 5등급 2개 아님 ${badSkillCount.length}`
-);
-check(legacyWeapons.every(i => !(i.skills || []).length), `구형 고정 무기 ${legacyWeapons.length}종은 등급 무기 스킬 규칙 제외(무기 스킬 없음)`);
-check(
-  DATA.items['longsword-g3'].skills.length === 0 && DATA.items['longsword-g4'].skills.length >= 1 && DATA.items['longsword-g5'].skills.length === 2,
-  '등급별 스킬(희귀 0 · 영웅 ≥1 · 전설 2)'
+const badSkillCount = weaponItems.filter(i => (i.grade <= 3 && (i.skills || []).length !== 0) || (i.grade >= 4 && (i.skills || []).length !== 1));
+const badPassiveCount = weaponItems.filter(
+  i => (i.grade < 5 && i.passive) || (i.grade === 5 && !(i.passive && i.passive.name && i.passive.short && i.passive.effects))
 );
 check(
-  DATA.items['staff-g4'].skills.length >= 1 && DATA.items['wand-g5'].skills.length === 2 && DATA.items['staff-g3'].skills.length === 0,
-  '마법 무기(지팡이·완드)도 영웅 이상만 무기 스킬 보유'
+  weaponItems.length === 85 && badSkillCount.length === 0 && badPassiveCount.length === 0,
+  '0.5.25 등급별 무기 스킬·패시브 전수: 1~3등급 액티브 0·패시브 0 · 4등급 영웅 액티브 1·패시브 없음 · 5등급 전설 액티브 1 + 패시브 1',
+  `무기 ${weaponItems.length} · 스킬 수 위반 ${badSkillCount.length} · 패시브 위반 ${badPassiveCount.length}`
 );
+check(
+  legacyWeapons.every(i => !(i.skills || []).length && !i.passive),
+  `구형 고정 무기 ${legacyWeapons.length}종은 등급 무기 스킬·패시브 규칙 제외(0개)`
+);
+check(
+  DATA.items['longsword-g3'].skills.length === 0 && !DATA.items['longsword-g3'].passive &&
+    DATA.items['longsword-g4'].skills.length === 1 && !DATA.items['longsword-g4'].passive &&
+    DATA.items['longsword-g5'].skills.length === 1 && DATA.items['longsword-g5'].passive?.name === '왕도의 기품',
+  '등급별 스킬·패시브(희귀 0·0 · 영웅 액티브 1·패시브 없음 · 전설 액티브 1 + 패시브 1)'
+);
+check(
+  DATA.items['staff-g4'].skills.length === 1 && !DATA.items['staff-g4'].passive && DATA.items['wand-g5'].skills.length === 1 &&
+    DATA.items['wand-g5'].passive?.name === '비전 잔영' && DATA.items['staff-g3'].skills.length === 0 && DATA.items['staff-g5'].passive?.name === '마력 순환',
+  '마법 무기(지팡이·완드)도 영웅 액티브 1 · 전설 액티브 1 + 패시브 1(마력 순환·비전 잔영)'
+);
+{
+  const EXPECTED_ACTIVE = {
+    dagger: '단검 급소 찌르기', shortsword: '속검 연격', longsword: '단죄의 장검격', greatsword: '대검 분쇄격', spear: '장창 관통 찌르기',
+    mace: '성철퇴 강타', battlemace: '전투철퇴 갑옷 파쇄', scythe: '사신낫 영혼 베기', dualsword: '쌍검 핏빛 교차', bow: '단궁 관통 사격',
+    warhammer: '전투망치 분쇄타', axe: '전투도끼 광폭 베기', poleaxe: '장도끼 처형 베기', longbow: '장궁 폭풍 사격', crossbow: '석궁 강철 볼트',
+    staff: '지팡이 마력 폭발', wand: '마법봉 주문 연사'
+  };
+  const EXPECTED_PASSIVE = {
+    dagger: '그림자 보법', shortsword: '기민한 반격', longsword: '왕도의 기품', greatsword: '무거운 여파', spear: '긴 사거리',
+    mace: '성스러운 가호', battlemace: '파갑의 잔향', scythe: '영혼 수확', dualsword: '피의 가속', bow: '매의 눈',
+    warhammer: '철갑 진동', axe: '피의 갈증', poleaxe: '처형인의 숨결', longbow: '저격의 집중', crossbow: '연속 장전',
+    staff: '마력 순환', wand: '비전 잔영'
+  };
+  const fams = Object.keys(EXPECTED_ACTIVE);
+  const nameProblems = [];
+  const activeNames = [], passiveNames = [], skillIds = [], passiveIds = [];
+  for (const fam of fams) {
+    const g4 = DATA.items[`${fam}-g4`], g5 = DATA.items[`${fam}-g5`];
+    const a4 = g4?.skills?.[0], a5 = g5?.skills?.[0], p5 = g5?.passive;
+    if (!a4 || a4.name !== EXPECTED_ACTIVE[fam]) nameProblems.push(`${fam}-g4 액티브 ${a4?.name}`);
+    if (!a5 || a5.name !== EXPECTED_ACTIVE[fam]) nameProblems.push(`${fam}-g5 액티브 ${a5?.name}`);
+    if (!p5 || p5.name !== EXPECTED_PASSIVE[fam]) nameProblems.push(`${fam}-g5 패시브 ${p5?.name}`);
+    if (a4 && a5 && a4.id !== a5.id) nameProblems.push(`${fam} 영웅/전설 액티브 id 불일치`);
+    if (g5?.description && p5 && (!g5.description.includes(`패시브 ${p5.name}`) || !g5.description.includes(p5.short))) nameProblems.push(`${fam}-g5 설명에 패시브 문구 누락`);
+    if (g4?.description?.includes('패시브')) nameProblems.push(`${fam}-g4 설명에 패시브 문구`);
+    if (a4) { activeNames.push(a4.name); skillIds.push(a4.id); }
+    if (p5) { passiveNames.push(p5.name); passiveIds.push(p5.id); }
+    if (p5 && p5.family && p5.family !== fam) nameProblems.push(`${fam} 패시브 family ${p5.family}`);
+  }
+  const dup = list => list.filter((v, i) => list.indexOf(v) !== i);
+  const dups = [
+    ...dup(activeNames).map(v => `액티브 중복 ${v}`),
+    ...dup(passiveNames).map(v => `패시브 중복 ${v}`),
+    ...dup(skillIds).map(v => `액티브 id 중복 ${v}`),
+    ...dup(passiveIds).map(v => `패시브 id 중복 ${v}`),
+    ...activeNames.filter(v => passiveNames.includes(v)).map(v => `액티브↔패시브 이름 충돌 ${v}`)
+  ];
+  check(
+    fams.length === 17 && nameProblems.length === 0 && dups.length === 0,
+    '0.5.25 17계열 액티브 17종 · 전설 패시브 17종 이름·id 고유(중복 0) · 설명 문구 일치',
+    nameProblems.concat(dups).slice(0, 5).join(' / ') || `액티브 ${activeNames.length}종 · 패시브 ${passiveNames.length}종 · 중복 0`
+  );
+}
 /* 0.5.16(#2121) — 하급/상급(-low/-high) 품질 변종 폐기 확인. */
 const qualityIds = Object.keys(DATA.items).filter(id => /-(low|high)$/.test(id));
 const qualityItems = allItemArr.filter(i => i.quality || /^하급 /.test(i.name || '') || /^상급 /.test(i.name || ''));
@@ -1128,8 +1180,9 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
       }
       const sk = (it.skills || []).length;
       if (g <= 3 && sk !== 0) nerfProblems.push(`${id} 스킬 ${sk}(0이어야 함)`);
-      if (g === 4 && sk < 1) nerfProblems.push(`${id} 스킬 ${sk}(≥1이어야 함)`);
-      if (g === 5 && sk !== 2) nerfProblems.push(`${id} 스킬 ${sk}(2이어야 함)`);
+      if (g >= 4 && sk !== 1) nerfProblems.push(`${id} 스킬 ${sk}(1이어야 함)`);
+      if (g < 5 && it.passive) nerfProblems.push(`${id} 4등급 이하인데 패시브 있음`);
+      if (g === 5 && !it.passive?.name) nerfProblems.push(`${id} 전설 패시브 없음`);
     }
   for (const set of W.ARMOR_SETS)
     for (const piece of W.ARMOR_PIECES) {

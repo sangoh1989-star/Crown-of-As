@@ -587,7 +587,7 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     /* 0.5.18(#2319) — 요구레벨 15 이상 세트(set-4: levelReq 18)은 세트 효과도 ×0.90: 10→9 · 8→7 · 8→7 */
     assert(d.set.bonuses.defense === 9 && d.set.bonuses.attack === 7 && d.set.bonuses.damageReduction === 7, '5세트 효과 오류');
   });
-  test('무기 15종 × 5등급 = 75종 · 스킬 0~2개 확률', () => {
+  test('무기 15종 × 5등급 = 75종 · 등급별 스킬·패시브(0.5.25: 1~3등급 0 · 영웅 액티브 1 · 전설 액티브 1 + 패시브 1)', () => {
     const fams = ['단검', '숏소드', '롱소드', '대검', '창', '메이스', '배틀메이스', '사이드', '쌍검', '활', '워해머', '도끼', '폴엑스', '장궁', '석궁'];
     let count = 0;
     for (const grp of fams) {
@@ -597,23 +597,27 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     }
     assert(count === 75, `무기 75종 아님: ${count}`);
     assert(!Object.values(D3).some(i => /신화 등급|고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '6~10등급 흔적');
-    const g5 = D3['longsword-g5'], g1 = D3['longsword-g1'];
-    assert(g1.skills.length === 0, '1등급 무기에 스킬이 붙음');
-    assert(g5.skills.length === 2, '5등급 무기 스킬 2개 아님');
+    const g5 = D3['longsword-g5'], g4 = D3['longsword-g4'], g1 = D3['longsword-g1'];
+    assert(g1.skills.length === 0 && !g1.passive, '1등급 무기에 스킬/패시브가 붙음');
+    assert(g4.skills.length === 1 && !g4.passive, '영웅(4등급) 무기가 액티브 1·패시브 없음이 아님');
+    assert(g5.skills.length === 1 && g5.passive?.name === '왕도의 기품', '전설(5등급) 무기 액티브 1 + 패시브 1 아님');
     assert(D3['spear-g5'].element?.status === 'burn', '속성 무기 화상 누락');
   });
   test('전투 선택지 4개(공격/방어/스킬/도망) · 스킬 선택 화면', () => {
     const g = G3.getGame();
     g.level = Math.max(24, g.level);
-    g.equipment.weapon = 'longsword-g5';
+    g.equipment.weapon = 'staff-g5'; // 마법 무기: 무기 스킬 1개 + 주문이 함께 떠 선택 메뉴가 열린다
     g.hp = g.maxHp;
+    g.mp = g.maxMp;
     G3.startCombat('bestiary-001', '스킬 점검', 'smoke-after');
     const main = doc.querySelector('#combat-choices');
     const ids = [...main.children].map(n => n.id).filter(Boolean);
     assert(ids.length === 4 && ['attack', 'defend', 'skill', 'flee'].every(id => ids.includes(id)), `메인 선택지 4개 아님: ${ids}`);
     doc.querySelector('#skill').click();
-    const skillBtns = [...doc.querySelector('#combat-choices').children].filter(n => n.dataset.skill);
-    assert(skillBtns.length === 2, `스킬 선택지 2개 아님: ${skillBtns.length}`);
+    const skillBtns = [...doc.querySelector('#combat-choices').children].filter(n => n.dataset && n.dataset.skill);
+    assert(skillBtns.length === 1, `스킬 선택지 1개 아님: ${skillBtns.length}`);
+    assert(skillBtns[0].innerHTML.includes('지팡이 마력 폭발'), 'Ⅲ 스킬 메뉴에 계열 액티브 스킬 이름 누락');
+    assert(doc.querySelector('#combat-choices').children.some(n => n.classList.contains('combat-passive-note')), 'Ⅲ 스킬 메뉴에 패시브 안내 누락');
     assert(doc.querySelector('#skill-back'), '뒤로 버튼 없음');
     skillBtns[0].click();
     assert(G3.getLastCombatAction() === 'skill:0', '스킬 실행 기록 없음');
@@ -665,13 +669,13 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
   const dbg4 = h4.window.CROWN_CAMPAIGN.debug,
     town4 = G4.getGame().campaign.currentTown;
 
-  test('#2099 영웅 미만 무기 스킬 0개 · 영웅(4등급) 이상 스킬 ≥1개 · 5등급 2개(전수)', () => {
+  test('#2099 · 0.5.25 영웅 미만 무기 스킬 0개 · 영웅(4등급) 액티브 1개 · 전설(5등급) 액티브 1개 + 패시브 1개(전수)', () => {
     const weapons = Object.entries(G4.DATA.items).filter(([id, i]) => i.slot === 'weapon' && i.grade >= 1);
     assert(weapons.length === 85, `등급 무기 85종 아님: ${weapons.length}`);
-    assert(weapons.filter(([, i]) => i.grade <= 3).every(([, i]) => !i.skills.length), '희귀 이하 무기에 스킬이 남음');
-    assert(weapons.filter(([, i]) => i.grade === 4).every(([, i]) => i.skills.length >= 1), '영웅 무기에 스킬 없는 항목 있음');
-    assert(weapons.filter(([, i]) => i.grade === 5).every(([, i]) => i.skills.length === 2), '전설 무기 스킬 2개 아님');
-    assert(G4.DATA.items['staff-g4'].skills.length >= 1 && G4.DATA.items['wand-g5'].skills.length === 2 && G4.DATA.items['staff-g3'].skills.length === 0, '지팡이·완드 등급별 스킬 규칙');
+    assert(weapons.filter(([, i]) => i.grade <= 3).every(([, i]) => !i.skills.length && !i.passive), '희귀 이하 무기에 스킬/패시브가 남음');
+    assert(weapons.filter(([, i]) => i.grade === 4).every(([, i]) => i.skills.length === 1 && !i.passive), '영웅 무기가 액티브 1·패시브 없음이 아님');
+    assert(weapons.filter(([, i]) => i.grade === 5).every(([, i]) => i.skills.length === 1 && i.passive?.name && i.passive?.effects && i.passive?.short), '전설 무기가 액티브 1 + 패시브 1 아님');
+    assert(G4.DATA.items['staff-g4'].skills.length === 1 && !G4.DATA.items['staff-g4'].passive && G4.DATA.items['wand-g5'].skills.length === 1 && G4.DATA.items['wand-g5'].passive?.name === '비전 잔영' && G4.DATA.items['staff-g3'].skills.length === 0, '지팡이·완드 등급별 스킬·패시브 규칙');
   });
 
   test('#2099 · #2041 호환 — 영웅 무기 1개 스킬은 스킬 버튼 즉시 발동 · 0개(희귀)는 안내', () => {
@@ -733,7 +737,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.24/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.24/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.25/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.25/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1000,7 +1004,7 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
     assert(D6['longsword-g3'].attack === 41 && D6['longsword-g4'].attack === 59 && D6['longsword-g5'].attack === 83, `롱소드 공격력 ${D6['longsword-g3'].attack}/${D6['longsword-g4'].attack}/${D6['longsword-g5'].attack}`);
     assert(D6['longsword-g4'].levelReq === 18 && D6['longsword-g5'].levelReq === 24 && D6['longsword-g4'].gradeLabel === '영웅' && D6['longsword-g5'].gradeLabel === '전설', '요구레벨/등급 이름이 바뀜');
     assert(D6['longsword-g4'].value === Math.round(3 * 32 * 0.98), '가격(value)이 바뀜');
-    assert(D6['longsword-g4'].skills.length >= 1 && D6['longsword-g5'].skills.length === 2 && D6['longsword-g3'].skills.length === 0, '영웅+ 스킬 조건이 바뀜');
+    assert(D6['longsword-g4'].skills.length === 1 && !D6['longsword-g4'].passive && D6['longsword-g5'].skills.length === 1 && D6['longsword-g5'].passive?.name === '왕도의 기품' && D6['longsword-g3'].skills.length === 0, '영웅·전설 스킬/패시브 조건이 바뀜');
     assert(D6['staff-g5'].magicPower === 86 && D6['staff-g4'].magicPower === 61, `지팡이 마법 위력 ${D6['staff-g4'].magicPower}/${D6['staff-g5'].magicPower}`);
     assert(D6['armor-g3'].defense === 55 && D6['armor-g4'].defense === 77 && D6['armor-g5'].defense === 111, `갑옷 방어력 ${D6['armor-g3'].defense}/${D6['armor-g4'].defense}/${D6['armor-g5'].defense}`);
     assert(D6['armor-g4'].hpBonus === 26 && D6['armor-g5'].hpBonus === 36, `갑옷 생명력 ${D6['armor-g4'].hpBonus}/${D6['armor-g5'].hpBonus}`);
@@ -1055,7 +1059,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && labels[0].includes('28% 할인'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.24/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.25/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1130,7 +1134,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('전투 없음'), '수레 선택지에 비전투 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.24/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.25/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1770,6 +1774,126 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     hL2.window.CROWN_CAMPAIGN.api.ensureCampaign();
     const oldMap = hL2.window.CROWN_CAMPAIGN.mapHtml();
     assert(oldMap.includes('보스 관문 돌파 3/4') && (oldMap.match(/is-cleared/g) || []).length >= 3 && oldMap.includes('Lv 28에 도전 가능'), '옛 세이브 Lv25 지도 막 배지 오류');
+  });
+}
+
+console.log('\n[0.5.25] 영웅 1스킬 · 전설 1스킬 + 전용 패시브(17계열)');
+{
+  const h25 = loadGame();
+  seedRandom(h25, SEED + 250);
+  const G25 = h25.exports,
+    D25 = G25.DATA,
+    W25 = h25.window.CROWN_WORLD,
+    doc25 = h25.document;
+  const g25 = playToTown(h25, 'human');
+  h25.run('v43SetReduceMotion(true)');
+  const dump25 = node => {
+    if (!node) return '';
+    let out = `${node.className || ''} ${node._html || ''} ${node._text || ''}`;
+    for (const c of node.children || []) out += ' ' + dump25(c);
+    return out;
+  };
+
+  test('0.5.25 등급 규칙 전수 — 1~3등급 0/0 · 4등급 액티브 1·패시브 0 · 5등급 액티브 1 + 패시브 1 · 17계열 이름 고유', () => {
+    const weapons = Object.entries(D25.items).filter(([id, i]) => i.slot === 'weapon' && i.grade >= 1 && i.grade <= 5);
+    assert(weapons.length === 85, `등급 무기 85종 아님: ${weapons.length}`);
+    const bad = weapons.filter(
+      ([, i]) =>
+        (i.grade <= 3 && (i.skills.length !== 0 || i.passive)) ||
+        (i.grade === 4 && (i.skills.length !== 1 || i.passive)) ||
+        (i.grade === 5 && (i.skills.length !== 1 || !i.passive?.name || !i.passive?.short || !i.passive?.effects))
+    );
+    assert(bad.length === 0, `등급 규칙 위반 ${bad.length}: ${bad.slice(0, 3).map(([id]) => id).join(',')}`);
+    const actives = [], passives = [], ids = [];
+    for (const id of Object.keys(W25.SKILL_LIBRARY)) {
+      assert(W25.SKILL_LIBRARY[id].length === 1, `${id} 액티브가 1개가 아님`);
+      actives.push(W25.SKILL_LIBRARY[id][0].name);
+      ids.push(W25.SKILL_LIBRARY[id][0].id);
+      passives.push(W25.PASSIVE_LIBRARY[id].name);
+    }
+    assert(
+      new Set(Object.keys(W25.SKILL_LIBRARY)).size === 17 && new Set(passives).size === 17 && new Set(actives).size === 17 && new Set(ids).size === 17,
+      '17계열 액티브·패시브 이름/id 고유 아님'
+    );
+    assert(actives.every(n => !passives.includes(n)), '액티브·패시브 이름 충돌');
+    const pairs = [
+      ['dagger', '단검 급소 찌르기', '그림자 보법'], ['shortsword', '속검 연격', '기민한 반격'], ['longsword', '단죄의 장검격', '왕도의 기품'],
+      ['greatsword', '대검 분쇄격', '무거운 여파'], ['spear', '장창 관통 찌르기', '긴 사거리'], ['mace', '성철퇴 강타', '성스러운 가호'],
+      ['battlemace', '전투철퇴 갑옷 파쇄', '파갑의 잔향'], ['scythe', '사신낫 영혼 베기', '영혼 수확'], ['dualsword', '쌍검 핏빛 교차', '피의 가속'],
+      ['bow', '단궁 관통 사격', '매의 눈'], ['warhammer', '전투망치 분쇄타', '철갑 진동'], ['axe', '전투도끼 광폭 베기', '피의 갈증'],
+      ['poleaxe', '장도끼 처형 베기', '처형인의 숨결'], ['longbow', '장궁 폭풍 사격', '저격의 집중'], ['crossbow', '석궁 강철 볼트', '연속 장전'],
+      ['staff', '지팡이 마력 폭발', '마력 순환'], ['wand', '마법봉 주문 연사', '비전 잔영']
+    ];
+    for (const [fam, a, p] of pairs) {
+      const g4 = D25.items[`${fam}-g4`], g5 = D25.items[`${fam}-g5`];
+      assert(g4.skills[0].name === a, `${fam}-g4 액티브 ${g4.skills[0].name} ≠ ${a}`);
+      assert(g5.skills[0].name === a && g5.passive?.name === p, `${fam}-g5 액티브·패시브 불일치`);
+      assert(g5.description.includes(`패시브 ${p}`) && g5.description.includes(g5.passive.short), `${fam}-g5 설명에 패시브 문구 누락`);
+      assert(!g4.description.includes('패시브'), `${fam}-g4 설명에 패시브 문구`);
+    }
+  });
+
+  test('0.5.25 패시브 UI — 인벤토리 카드·장비 슬롯·상점/대장간 미리보기·Ⅲ 스킬 메뉴·전투 상태 칩', () => {
+    g25.level = 30;
+    g25.equipment.weapon = 'longsword-g5';
+    g25.inventory = [{ id: 'longsword-g5', count: 1 }, { id: 'longsword-g4', count: 1 }];
+    G25.syncEquipmentVitals();
+    G25.renderEquipment();
+    G25.renderInventory();
+    const slot = dump25((doc25.querySelector('#gear-slots').children || []).find(c => c.classList.contains('gear-slot-weapon')));
+    assert(slot.includes('패시브') && slot.includes('왕도의 기품') && slot.includes('생명력 70% 이상 시 공격 +12%'), `장비 슬롯 패시브 표시 누락: ${slot.slice(0, 160)}`);
+    const invRows = (doc25.querySelector('#inventory').children || []).map(dump25);
+    const g5Row = invRows.find(r => r.includes('성검 롱소드')) || '';
+    const g4Row = invRows.find(r => r.includes('기사왕의 롱소드')) || '';
+    assert(g5Row.includes('passive-badge') && g5Row.includes('패시브') && g5Row.includes('왕도의 기품') && g5Row.includes('생명력 70% 이상 시 공격 +12%'), '인벤토리 카드에 패시브 배지·이름·효과 누락');
+    assert(!g4Row.includes('passive-badge') && !g4Row.includes('패시브'), '4등급 인벤토리 카드에 패시브가 표시됨');
+    const eff5 = h25.run('inventoryEffect(DATA.items["longsword-g5"])'),
+      eff4 = h25.run('inventoryEffect(DATA.items["longsword-g4"])');
+    assert(eff5.includes('패시브 왕도의 기품 — 생명력 70% 이상 시 공격 +12%') && !eff4.includes('패시브'), '상점·대장간 미리보기 효과 줄 패시브 문구 오류');
+    h25.run('Math.random = () => 0.5');
+    g25.hp = g25.maxHp;
+    g25.mp = g25.maxMp;
+    G25.startCombat('bestiary-001', '패시브 UI 점검', 'smoke-after');
+    const chips = dump25(doc25.querySelector('#combat-statuses'));
+    assert(chips.includes('passive-chip') && chips.includes('패시브 · 왕도의 기품'), '전투 상태 칩에 패시브 표시 누락');
+    const mainChoicesHtml = doc25.querySelector('#combat-choices').innerHTML;
+    assert(mainChoicesHtml.includes('패시브 왕도의 기품'), 'Ⅲ 스킬 버튼 힌트에 패시브 이름 누락');
+    G25.openCombatSkills();
+    const note = [...doc25.querySelector('#combat-choices').children].find(n => n.classList.contains('combat-passive-note'));
+    assert(note && note.innerHTML.includes('패시브') && note.innerHTML.includes('왕도의 기품') && note.innerHTML.includes('생명력 70% 이상 시 공격 +12%'), 'Ⅲ 스킬 메뉴 패시브 안내 누락');
+    if (G25.getCombat()) G25.setCombat(null);
+  });
+
+  test('0.5.25 옛 세이브 백필 — 0.5.24 이전 별의 유물(옛 스킬 2개)·4/5등급 무기 복사본을 새 스킬+패시브로 정리(공격력·id 보존)', () => {
+    const base = D25.items['longsword-g5'];
+    const oldRelic = {
+      name: `${base.name} · 별의 유물`, group: base.group, slot: 'weapon', tier: 5, grade: 5, gradeLabel: '전설', itemLevel: 5,
+      attack: 137, family: 'longsword', weaponStat: 'might', accuracyBonus: 5, critBonus: 5, armorPen: 0, evasionBonus: 0,
+      skills: [
+        { id: 'long-doom', name: '단죄의 일격', mp: 4, cooldown: 2, power: 1.65, acc: 92, critBonus: 10, desc: '옛' },
+        { id: 'long-royal', name: '왕도 베기', mp: 5, cooldown: 2, power: 1.5, acc: 95, critBonus: 6, desc: '옛' }
+      ],
+      specialSkill: { name: '재의 파동', chance: 20, bonus: 0.3 },
+      description: '전설 등급 · 일반 무기보다 능력치가 30% 높습니다. 성공 공격 시 20% 확률로 재의 파동이 발동해 추가 피해를 줍니다. · 스킬 단죄의 일격 / 왕도 베기'
+    };
+    const snap = JSON.parse(JSON.stringify(g25));
+    snap.schemaVersion = 5;
+    snap.customItems = { 'boss-relic-smoke25': oldRelic };
+    snap.equipment.weapon = 'boss-relic-smoke25';
+    snap.inventory = [
+      { id: 'boss-relic-smoke25', count: 1 },
+      { id: 'longsword-g4', count: 1, skills: [{ id: 'long-doom', name: '단죄의 일격' }], description: '옛 설명' },
+      { id: 'longsword-g5', count: 1, skills: [{ id: 'long-doom', name: '단죄의 일격' }, { id: 'long-royal', name: '왕도 베기' }], description: '옛 설명' }
+    ];
+    const up = G25.upgradeSavedCharacter(snap);
+    const relic = up.customItems['boss-relic-smoke25'];
+    assert(relic.attack === 137 && relic.name === oldRelic.name && up.equipment.weapon === 'boss-relic-smoke25', '유물 공격력·이름·장착 id 훼손');
+    assert(relic.skills.length === 1 && relic.skills[0].name === '단죄의 장검격' && relic.passive?.name === '왕도의 기품', `유물 스킬·패시브 백필 오류(${relic.skills.map(s => s.name)} / ${relic.passive?.name})`);
+    assert(relic.specialSkill?.name === '재의 파동' && !relic.description.includes('왕도 베기') && relic.description.includes('단죄의 장검격') && relic.description.includes('패시브 왕도의 기품'), '유물 설명·재의 파동 백필 오류');
+    const inv4 = up.inventory.find(s => s.id === 'longsword-g4'), inv5 = up.inventory.find(s => s.id === 'longsword-g5');
+    assert(inv4.skills.length === 1 && inv4.skills[0].name === '단죄의 장검격' && !inv4.passive && inv4.description.includes('단죄의 장검격'), '4등급 인벤토리 복사본 백필 오류');
+    assert(inv5.skills.length === 1 && inv5.passive?.name === '왕도의 기품' && inv5.description.includes('패시브 왕도의 기품'), '5등급 인벤토리 복사본 백필 오류');
+    assert(D25.items['boss-relic-smoke25'] === relic, '백필 유물이 DATA.items에 등록되지 않음');
   });
 }
 

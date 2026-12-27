@@ -837,10 +837,14 @@ function accuracyLevelDiff(enemyLevel) {
 }
 function accuracyVs(enemyLevel, stat = 'agility') {
   const weapon = equippedItem('weapon') || {};
+  /* 0.5.25 — 전설 무기 패시브 매의 눈(명중 +10%) · 긴 사거리(첫 턴 명중 +10%) */
+  const pe = weaponPassiveOf(weapon)?.effects || {},
+    passiveAcc = (pe.accuracy || 0) + ((combat && (combat.turn || 1) === 1) ? pe.firstTurnAccuracy || 0 : 0);
   const raw =
     70 +
     totalStat(stat) * 0.9 +
-    (weapon.accuracyBonus || 0) -
+    (weapon.accuracyBonus || 0) +
+    passiveAcc -
     evasionForLevel(enemyLevel) +
     accuracyLevelBonus(accuracyLevelDiff(enemyLevel));
   return Math.min(ACCURACY_MAX, Math.max(ACCURACY_MIN, raw));
@@ -874,6 +878,8 @@ function derivedStats() {
       (setBonus.defense || 0),
     defense = armor + Math.floor(stat('vitality') / 5),
     weapon = equippedItem('weapon') || {},
+    /* 0.5.25 — 전설 무기 패시브: 그림자 보법(회피 +8%) · 매의 눈(명중 +10%)을 파생 능력치에 반영 */
+    weaponPassiveFx = weaponPassiveOf(weapon)?.effects || {},
     /* 0.5.20 — 무기 설명의 "관련 능력치"(weaponStat: 힘·민첩·지력)를 공격력 계산에도 실제로 반영한다.
      * (0.5.19까지는 설명에만 적히고 공격력은 늘 힘을 썼다.) */
     weaponStatKey = STAT_KEYS.includes(weapon.weaponStat) ? weapon.weaponStat : 'might';
@@ -886,12 +892,12 @@ function derivedStats() {
       ACCURACY_MAX,
       Math.max(
         ACCURACY_MIN,
-        70 + stat('agility') * 0.9 + (weapon.accuracyBonus || 0) - evasionForLevel(game.level)
+        70 + stat('agility') * 0.9 + (weapon.accuracyBonus || 0) + (weaponPassiveFx.accuracy || 0) - evasionForLevel(game.level)
       )
     ),
     evasion: Math.min(
       75,
-      Math.max(0, 5 + stat('agility') * 0.35 + (weapon.evasionBonus || 0) + (setBonus.evasion || 0))
+      Math.max(0, 5 + stat('agility') * 0.35 + (weapon.evasionBonus || 0) + (setBonus.evasion || 0) + (weaponPassiveFx.evasion || 0))
     ),
     critical: Math.min(
       75,
@@ -1222,9 +1228,10 @@ function inventoryEffectCore(item) {
   }
   const gradePrefix = `${item.quality ? item.quality + ' · ' : ''}${item.gradeLabel ? item.gradeLabel + ' 등급 · ' : ''}`,
     elementSuffix = item.element ? ` · ${item.element.name} 속성 — ${item.element.statusName} ${item.element.chance}%` : '',
-    skillSuffix = item.skills?.length ? ` · 스킬 ${item.skills.map(s => s.name).join(' / ')}` : '';
+    skillSuffix = item.skills?.length ? ` · 스킬 ${item.skills.map(s => s.name).join(' / ')}` : '',
+    passiveSuffix = item.passive ? ` · 패시브 ${item.passive.name} — ${item.passive.short}` : '';
   if (item.slot === 'weapon')
-    return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}${item.weaponTrait ? item.weaponTrait + ' · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''}${item.critBonus ? ` · 치명 +${item.critBonus}%` : ''}${item.armorPen ? ` · 방어 무시 ${Math.round(item.armorPen * 100)}%` : ''}${item.evasionBonus ? ` · 회피 +${item.evasionBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+    return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}${item.weaponTrait ? item.weaponTrait + ' · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''}${item.critBonus ? ` · 치명 +${item.critBonus}%` : ''}${item.armorPen ? ` · 방어 무시 ${Math.round(item.armorPen * 100)}%` : ''}${item.evasionBonus ? ` · 회피 +${item.evasionBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${passiveSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   if (['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot))
     return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 마력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 마력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   return item.description || '특별한 능력치 효과 없음';
@@ -1307,6 +1314,8 @@ function renderInventory() {
       el('small', 'inventory-count', '수량 ' + stack.count),
       el('small', 'inventory-effect', inventoryEffect(item))
     );
+    /* 0.5.25 — 전설(5등급) 무기 전용 패시브를 카드에 이름 · 배지 · 짧은 효과로 보여 준다 */
+    if (item.passive) detail.append(passiveCardHtml(item.passive, 'inventory-passive'));
     if (item.slot) {
       const cmp = el('small', 'inventory-compare-wrap');
       cmp.innerHTML = equipmentComparisonHtml({ ...item, id: stack.id });
@@ -1389,6 +1398,7 @@ function renderEquipment() {
             effects.push(`마법 등급 ${item.magicTier} · 마법 위력 +${item.magicPower || 0}`);
           if (item.element) effects.push(`${item.element.name}(${item.element.statusName})`);
           if (item.skills?.length) effects.push(`스킬 ${item.skills.map(s => s.name).join(' / ')}`);
+          if (item.passive) effects.push(`✦ 패시브 ${item.passive.name} — ${item.passive.short}`);
         }
         if (item.defense) effects.push(`방어력 +${item.defense}`);
         if (item.hpBonus) effects.push(`생명력 +${item.hpBonus}`);
@@ -2992,6 +3002,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
     label,
     after
   };
+  combat.turn = 1; // 0.5.25 — 패시브 '첫 턴·첫 공격' 판정 기준
   if (opening?.damage) {
     const openingDamage = Math.max(1, Math.round(combat.hp * opening.damage));
     combat.hp = Math.max(1, combat.hp - openingDamage);
@@ -3042,8 +3053,41 @@ function weaponSkillList() {
   const weapon = equippedItem('weapon');
   return Array.isArray(weapon?.skills) ? weapon.skills : [];
 }
+/* ===== 0.5.25 — 전설(5등급) 무기 전용 패시브 ===== */
+function weaponPassiveOf(weapon) {
+  const p = weapon?.passive;
+  return p && typeof p === 'object' && p.name ? p : null;
+}
+function equippedPassive() {
+  return weaponPassiveOf(equippedItem('weapon'));
+}
+function passiveEffectOf(passive, key, fallback = 0) {
+  const v = passive?.effects?.[key];
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+function passiveShortText(passive) {
+  return passive ? `${passive.name} — ${passive.short}` : '';
+}
+/* 전설 패시브의 쿨다운 감소를 반영한 실제 쿨다운(연속 장전 −1턴) */
+function effectiveSkillCooldown(skill, passive = equippedPassive()) {
+  return Math.max(0, (skill?.cooldown || 0) - passiveEffectOf(passive, 'cooldownReduce'));
+}
+/* 인벤토리 카드·스킬 메뉴·전투 상태 칩에 쓰는 패시브 표시(배지 + 이름 + 짧은 효과) */
+function passiveCardHtml(passive, className = 'inventory-passive') {
+  const node = el('span', className);
+  node.dataset.passive = passive.id || '';
+  node.innerHTML = `<span class="passive-badge"><span class="passive-badge-icon" aria-hidden="true">✦</span>패시브</span><strong class="passive-name">${combatEsc(passive.name)}</strong><small class="passive-short">${combatEsc(passive.short)}</small>`;
+  return node;
+}
 function combatCooldownOf(skillId) {
   return (combat?.cooldowns && combat.cooldowns[skillId]) || 0;
+}
+/* 0.5.25 — 적 디버프(무거운 여파: 방어 ↓ · 철갑 진동: 공격 ↓) 1턴 소모 */
+function consumeCombatDebuff(c, key) {
+  const d = c?.debuffs?.[key];
+  if (!d) return;
+  d.turns = (d.turns || 1) - 1;
+  if (d.turns <= 0) delete c.debuffs[key];
 }
 /* 0.5.15 — 사용할 수 있는 스킬(무기 스킬 + 마법 스킬)이 딱 1개면 선택 목록을 건너뛰고 그 스킬을 바로 사용한다.
  * 그 스킬이 지금 쓸 수 없으면(마력 부족·재사용 대기) 기존처럼 선택 목록을 열어 비활성 버튼과 이유를 보여 준다.
@@ -3068,11 +3112,13 @@ function chooseCombatSkill() {
 function combatSkillHint(skills = weaponSkillList()) {
   const spells = availableSpells(),
     total = skills.length + spells.length;
+  const passive = equippedPassive(),
+    passiveHint = passive ? ` · 패시브 ${passive.name}` : '';
   const names = skills.length ? skills.map(s => s.name).join(' / ') : spells.map(s => s.name).join(' / ');
   const kind = skills.length ? '무기 스킬' : '마법 스킬';
-  if (total === 1) return `${kind} 1개 — ${names} · 누르면 바로 사용`;
-  if (skills.length) return `무기 스킬 ${skills.length}개 — ${names}`;
-  if (spells.length) return `마법 스킬 ${spells.length}개 — ${names}`;
+  if (total === 1) return `${kind} 1개 — ${names}${passiveHint} · 누르면 바로 사용`;
+  if (skills.length) return `무기 스킬 ${skills.length}개 — ${names}${passiveHint}`;
+  if (spells.length) return `마법 스킬 ${spells.length}개 — ${names}${passiveHint}`;
   return combat.magicTier || equippedItem('weapon')?.magicTier ? '마법 스킬 선택' : '착용한 무기에 부여된 스킬이 없습니다';
 }
 function renderCombatMainChoices() {
@@ -3091,24 +3137,28 @@ function openCombatSkills() {
   if (!host || !combat) return;
   const skills = weaponSkillList(),
     spells = availableSpells(),
+    passive = equippedPassive(),
     enemyLevel = combat.level || game.level,
     statusNames = { burn: '화상', shock: '감전', slow: '둔화' };
   host.innerHTML = '';
   const note = el('p', 'combat-skill-note', '');
   if (!skills.length && !spells.length) {
-    note.textContent = '착용한 무기에 부여된 스킬이 없습니다. 등급이 높은 무기에는 스킬이 최대 2개까지 붙습니다.';
+    note.textContent = '착용한 무기에 부여된 스킬이 없습니다. 영웅(4등급) 무기에는 스킬 1개, 전설(5등급) 무기에는 스킬 1개와 전용 패시브가 붙습니다.';
     host.append(note);
   } else if (skills.length) {
     note.textContent = `무기 스킬 ${skills.length}개 — 하나를 골라 실행합니다.`;
     host.append(note);
   }
+  /* 0.5.25 — 전설 무기 패시브를 스킬 메뉴에도 이름·배지·효과로 보여 준다 */
+  if (passive) host.append(passiveCardHtml(passive, 'combat-skill-note combat-passive-note'));
   skills.forEach((sk, i) => {
     const cd = combatCooldownOf(sk.id),
       noMp = game.mp < sk.mp,
+      cdShown = effectiveSkillCooldown(sk, passive),
       b = el('button', 'choice-button');
     b.dataset.skill = sk.id;
     b.disabled = cd > 0 || noMp;
-    b.innerHTML = `<span class="choice-number">✦</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 마력 −${sk.mp} · 쿨다운 ${sk.cooldown}턴 · 위력 ×${sk.power}${sk.status ? ` · ${statusNames[sk.status] || sk.status} ${sk.chance || 35}%` : ''}${cd > 0 ? ` · 재사용까지 ${cd}턴` : noMp ? ' · 마력 부족' : ''}</small></span>`;
+    b.innerHTML = `<span class="choice-number">✦</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 마력 −${sk.mp} · 쿨다운 ${cdShown}턴 · 위력 ×${sk.power}${sk.status ? ` · ${statusNames[sk.status] || sk.status} ${sk.chance || 35}%` : ''}${cd > 0 ? ` · 재사용까지 ${cd}턴` : noMp ? ' · 마력 부족' : ''}</small></span>`;
     b.onclick = () => combatTurn('skill:' + i);
     host.append(b);
   });
@@ -3140,6 +3190,18 @@ function renderCombatStatuses() {
     host.append(badge);
   }
   if (combat.special) host.append(el('span', 'status-chip special', `특수 능력 · ${combat.special}`));
+  /* 0.5.25 — 착용한 전설 무기의 패시브를 전투 상태 칩으로 표시 */
+  const passiveNow = equippedPassive();
+  if (passiveNow) {
+    const chip = el('span', 'status-chip passive-chip', `✦ 패시브 · ${passiveNow.name}`);
+    chip.title = passiveNow.short;
+    chip.dataset.passive = passiveNow.id || '';
+    host.append(chip);
+  }
+  /* 0.5.25 — 적 디버프(무거운 여파 · 철갑 진동) 남은 턴 표시 */
+  if (combat.debuffs?.defDown?.turns > 0) host.append(el('span', 'status-chip debuff-chip defdown-chip', `방어 −${Math.round(combat.debuffs.defDown.pct * 100)}% · ${combat.debuffs.defDown.turns}턴`));
+  if (combat.debuffs?.atkDown?.turns > 0) host.append(el('span', 'status-chip debuff-chip atkdown-chip', `공격 −${Math.round(combat.debuffs.atkDown.pct * 100)}% · ${combat.debuffs.atkDown.turns}턴`));
+  if (combat.passiveCounter) host.append(el('span', 'status-chip counter-chip', `기민한 반격 준비 · 다음 공격 +${Math.round(passiveEffectOf(passiveNow, 'counterAfterGuard', 0.25) * 100)}%`));
   if (combat.status) {
     const label = { burn: '화상', shock: '감전', slow: '둔화' }[combat.status.key] || combat.status.key;
     host.append(el('span', `status-chip status-${combat.status.key}`, `${label} ${combat.status.turns}턴`));
@@ -3295,6 +3357,15 @@ function combatTurn(action) {
     );
     action = 'defend';
   }
+  const passive = equippedPassive(),
+    pe = passive?.effects || {},
+    turnNo = Math.max(1, c.turn || 1),
+    isFirstTurn = turnNo === 1,
+    isFirstAttack = !c.firstAttackDone,
+    firstAttackBonus = isFirstAttack ? passiveEffectOf(passive, 'firstAttackBonus') : 0,
+    firstCritBonus = isFirstAttack ? passiveEffectOf(passive, 'firstCrit') : 0,
+    hadDefDownAtStart = Boolean(c.debuffs?.defDown && c.debuffs.defDown.turns > 0),
+    passiveAccuracy = passiveEffectOf(passive, 'accuracy') + (isFirstTurn ? passiveEffectOf(passive, 'firstTurnAccuracy') : 0);
   const regenArmor = equippedItem('armor'),
     regenHp = Math.min(regenArmor?.regenHp || 0, game.maxHp - game.hp),
     regenMp = Math.min(regenArmor?.regenMp || 0, game.maxMp - game.mp);
@@ -3302,6 +3373,33 @@ function combatTurn(action) {
     game.hp += regenHp;
     game.mp += regenMp;
     log('유물 갑옷 효과 — 생명력 +' + regenHp + ' · 마력 +' + regenMp, 'system');
+  }
+  /* 0.5.25 — 전설 패시브의 턴 시작 회복: 성스러운 가호(매 턴 생명력 4%) · 마력 순환(매 턴 생명력 3% + 마력 1~2) */
+  let passiveRegenHp = 0,
+    passiveRegenMp = 0;
+  if (pe.regenHpPct || pe.regenMpMin) {
+    if (pe.regenHpPct) {
+      const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.ceil(game.maxHp * pe.regenHpPct)));
+      if (heal > 0) {
+        game.hp += heal;
+        passiveRegenHp = heal;
+      }
+    }
+    if (pe.regenMpMin && game.mp < game.maxMp) {
+      const lo = pe.regenMpMin,
+        hi = Math.max(lo, pe.regenMpMax || lo),
+        restore = Math.min(game.maxMp - game.mp, lo + Math.floor(Math.random() * (hi - lo + 1)));
+      if (restore > 0) {
+        game.mp += restore;
+        passiveRegenMp = restore;
+      }
+    }
+    if (passiveRegenHp || passiveRegenMp) {
+      const parts = [];
+      if (passiveRegenHp) parts.push(`생명력 ${passiveRegenHp}`);
+      if (passiveRegenMp) parts.push(`마력 ${passiveRegenMp}`);
+      log(`${passive.name} — ${parts.join(' · ')} 회복`, 'system');
+    }
   }
   // 스킬 쿨다운은 턴마다 1씩 줄어든다.
   if (c.cooldowns) for (const k of Object.keys(c.cooldowns)) c.cooldowns[k] = Math.max(0, c.cooldowns[k] - 1);
@@ -3334,8 +3432,11 @@ function combatTurn(action) {
       return;
     }
     game.mp -= weaponSkill.mp;
-    (c.cooldowns ||= {})[weaponSkill.id] = weaponSkill.cooldown + 1;
-    log(`무기 스킬 ${weaponSkill.name} — 마력 ${weaponSkill.mp} 소모 · 쿨다운 ${weaponSkill.cooldown}턴`, 'system');
+    const reducedCd = effectiveSkillCooldown(weaponSkill, passive),
+      instantReuse = passiveEffectOf(passive, 'instantReuseChance') > 0 && Math.random() < passiveEffectOf(passive, 'instantReuseChance');
+    (c.cooldowns ||= {})[weaponSkill.id] = instantReuse ? 0 : reducedCd + 1;
+    log(`무기 스킬 ${weaponSkill.name} — 마력 ${weaponSkill.mp} 소모 · 쿨다운 ${reducedCd}턴`, 'system');
+    if (instantReuse) log(`${passive.name} 발동 — 다음 턴 ${weaponSkill.name}을 즉시 재사용할 수 있습니다.`, 'system');
   }
   const playerDie = rollLuckyD9(totalStat('luck')),
     monsterDie = 1 + Math.floor(Math.random() * 9),
@@ -3347,7 +3448,7 @@ function combatTurn(action) {
     accuracy = weaponSkill
       ? Math.min(
           ACCURACY_MAX,
-          Math.max(ACCURACY_MIN, (weaponSkill.acc || 90) + (equippedItem('weapon')?.accuracyBonus || 0) + accuracyLevelBonus(accuracyLevelDiff(enemyLevel)))
+          Math.max(ACCURACY_MIN, (weaponSkill.acc || 90) + (equippedItem('weapon')?.accuracyBonus || 0) + passiveAccuracy + accuracyLevelBonus(accuracyLevelDiff(enemyLevel)))
         )
       : spell
         ? accuracyVs(enemyLevel, 'intelligence')
@@ -3376,7 +3477,9 @@ function combatTurn(action) {
     dealtDamage = 0;
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
-      critical = Math.random() * 100 < derived.critical + (weaponSkill?.critBonus || 0),
+      passiveNow = weaponPassiveOf(weapon),
+      critMult = 1.5 + passiveEffectOf(passiveNow, 'critDamage'),
+      critical = Math.random() * 100 < derived.critical + (weaponSkill?.critBonus || 0) + firstCritBonus,
       base = spell
         ? Math.floor((derived.magicAttack + spell.power) * (spell.scale || 1)) +
           Math.floor(Math.random() * 4)
@@ -3385,20 +3488,55 @@ function combatTurn(action) {
       // 어린 시절·순례에서 남긴 선택이 전투에도 되돌아온다
       goblinEdge = game.flags.goblins && c.category === '고블린형' ? 1.1 : 1,
       dragonEdge = game.flags.dragon && (c.category === '용족' || c.name.includes('용')) ? 1.15 : 1,
-      rawDamage = Math.floor(
+      /* 0.5.25 — 전설 패시브 피해 보정: 왕도의 기품 · 피의 갈증 · 처형인의 숨결 · 저격의 집중 · 기민한 반격 */
+      hpRatioNow = game.maxHp > 0 ? game.hp / game.maxHp : 1,
+      enemyRatioNow = combat.maxHp > 0 ? combat.hp / combat.maxHp : 1,
+      highHpAt = passiveEffectOf(passiveNow, 'highHpThreshold'),
+      lowHpAt = passiveEffectOf(passiveNow, 'lowHpThreshold'),
+      execAt = passiveEffectOf(passiveNow, 'executeThreshold'),
+      counterAt = c.passiveCounter ? passiveEffectOf(passiveNow, 'counterAfterGuard') : 0,
+      passiveNotes = [];
+    let passiveMult = 1;
+    if (highHpAt && hpRatioNow >= highHpAt) {
+      const b = passiveEffectOf(passiveNow, 'highHpBonus');
+      passiveMult *= 1 + b;
+      passiveNotes.push(`${passiveNow.name} 공격 +${Math.round(b * 100)}%`);
+    }
+    if (lowHpAt && hpRatioNow <= lowHpAt) {
+      const b = passiveEffectOf(passiveNow, 'lowHpBonus');
+      passiveMult *= 1 + b;
+      passiveNotes.push(`${passiveNow.name} 공격 +${Math.round(b * 100)}%`);
+    }
+    if (execAt && enemyRatioNow <= execAt) {
+      const b = passiveEffectOf(passiveNow, 'executeBonus');
+      passiveMult *= 1 + b;
+      passiveNotes.push(`${passiveNow.name} 피해 +${Math.round(b * 100)}%`);
+    }
+    if (firstAttackBonus) {
+      passiveMult *= 1 + firstAttackBonus;
+      passiveNotes.push(`${passiveNow.name} 첫 공격 +${Math.round(firstAttackBonus * 100)}%`);
+    }
+    if (counterAt) {
+      passiveMult *= 1 + counterAt;
+      passiveNotes.push(`${passiveNow.name} +${Math.round(counterAt * 100)}%`);
+    }
+    const rawDamage = Math.floor(
         base *
-          (critical ? 1.5 : 1) *
+          (critical ? critMult : 1) *
           (triggered ? 1 + weapon.specialSkill.bonus : 1) *
           goblinEdge *
           dragonEdge
       ),
-      pierce = Math.min(0.85, Math.max(weaponSkill?.pierce || 0, weapon?.armorPen || 0)),
-      afterDefense = Math.max(1, rawDamage - Math.floor((combat.defense || 0) * (1 - pierce))),
+      critPierce = critical ? passiveEffectOf(passiveNow, 'critPierce') : 0,
+      pierce = Math.min(0.85, Math.max(weaponSkill?.pierce || 0, weapon?.armorPen || 0) + critPierce),
+      defDownPct = c.debuffs?.defDown?.turns > 0 ? c.debuffs.defDown.pct : 0,
+      enemyDefenseAfter = Math.floor((combat.defense || 0) * (1 - defDownPct) * (1 - pierce)),
+      afterDefense = Math.max(1, rawDamage - enemyDefenseAfter),
       diceMultiplier = playerAdvantage ? 1 + powerBonus : 1,
       skillMult = weaponSkill ? weaponSkill.power : 1,
       // 0.5.9 — 방어력 차감 시점 통일: 플레이어·몬스터 모두 방어력을 반영한 최종 피해에
       // d9 보정을 곱한다(플레이어는 기존 순서 유지, 몬스터를 같은 순서로 맞췄다).
-      damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult));
+      damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult * passiveMult));
     didHit = true;
     didCrit = critical;
     dealtDamage = damage;
@@ -3414,14 +3552,18 @@ function combatTurn(action) {
         (weaponSkill ? ' · 무기 스킬 ' + weaponSkill.name + ' 위력 ×' + weaponSkill.power : '') +
         (weapon?.armorPen ? ' · 무기 방어 무시 ' + Math.round(weapon.armorPen * 100) + '%' : '') +
         (weaponSkill?.pierce ? ' · 스킬 방어 무시 ' + Math.round(weaponSkill.pierce * 100) + '%' : '') +
+        (critPierce ? ' · ' + passiveNow.name + ' 방어 무시 +' + Math.round(critPierce * 100) + '%' : '') +
         (spell ? ' · 마법 스킬 ' + spell.name + (spell.scale > 1 ? ' 위력 ×' + spell.scale : '') : '') +
         ' · 방어력 ' +
-        Math.floor((combat.defense || 0) * (1 - pierce)) +
-        ' 차감 · d9 보정 ' +
+        enemyDefenseAfter +
+        ' 차감' +
+        (defDownPct ? ` (${passiveNow.name} 방어 −${Math.round(defDownPct * 100)}%)` : '') +
+        ' · d9 보정 ' +
         (playerAdvantage ? '+' + Math.round(powerBonus * 100) + '%' : '없음') +
-        (critical ? ' · 치명타 ×1.5!' : '') +
+        (critical ? ' · 치명타 ×' + critMult.toFixed(1) + '!' : '') +
         (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
         (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
+        (passiveNotes.length ? ' · 패시브 ' + passiveNotes.join(' · ') : '') +
         (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
         ')',
       'system'
@@ -3442,8 +3584,54 @@ function combatTurn(action) {
       c.status = { key: statusKey, turns: 2, label: statusLabel };
       log(`${statusSource}의 ${josa(statusLabel, '이/가')} ${combat.name}에게 스며듭니다. (${statusLabel} 2턴)`, 'system');
     }
+    /* ===== 0.5.25 — 전설 무기 패시브의 적중 후 효과 (모두 실제로 발동) ===== */
+    if (passiveNow && combat.hp > 0) {
+      // 영혼 수확 — 적중 피해 8% 흡혈
+      const lifestealPct = passiveEffectOf(passiveNow, 'lifestealPct');
+      if (lifestealPct) {
+        const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.round(damage * lifestealPct)));
+        if (heal > 0) {
+          game.hp += heal;
+          log(`${passiveNow.name} — 적중 피해의 ${Math.round(lifestealPct * 100)}%만큼 생명력 ${heal} 회복`, 'system');
+        }
+      }
+      // 무거운 여파 — 명중 시 적 방어 15%↓ 1턴
+      const defDown = passiveEffectOf(passiveNow, 'hitDefenseDown');
+      if (defDown) {
+        (c.debuffs ||= {}).defDown = { pct: defDown, turns: Math.max(1, passiveEffectOf(passiveNow, 'hitDefenseDownTurns', 1)), appliedTurn: turnNo };
+        log(`${passiveNow.name} — ${combat.name}의 방어력이 ${Math.round(defDown * 100)}% 낮아집니다. (1턴)`, 'system');
+      }
+      // 철갑 진동 — 적 공격력 10%↓ 1턴
+      const atkDown = passiveEffectOf(passiveNow, 'hitAttackDown');
+      if (atkDown) {
+        (c.debuffs ||= {}).atkDown = { pct: atkDown, turns: Math.max(1, passiveEffectOf(passiveNow, 'hitAttackDownTurns', 1)), appliedTurn: turnNo };
+        log(`${passiveNow.name} — ${combat.name}의 공격력이 ${Math.round(atkDown * 100)}% 낮아집니다. (1턴)`, 'system');
+      }
+      // 피의 가속 — 20% 확률 추가 타격
+      const extraHitChance = passiveEffectOf(passiveNow, 'extraHitChance');
+      if (extraHitChance && combat.hp > 0 && Math.random() < extraHitChance) {
+        const extra = Math.max(1, Math.floor(damage * passiveEffectOf(passiveNow, 'extraHitMult', 0.6)));
+        applyCombatDamage(extra);
+        dealtDamage += extra;
+        log(`${passiveNow.name} — 추가 타격! ${combat.name}에게 ${extra} 피해를 줍니다.`, 'system');
+      }
+      // 비전 잔영 — 스킬 사용 시 25% 확률로 1회 추가 발동(마력 추가 소모 없음)
+      const extraCastChance = passiveEffectOf(passiveNow, 'extraCastChance');
+      if (extraCastChance && (weaponSkill || spell) && combat.hp > 0 && Math.random() < extraCastChance) {
+        const extra = Math.max(1, Math.floor(damage * passiveEffectOf(passiveNow, 'extraCastMult', 1)));
+        applyCombatDamage(extra);
+        dealtDamage += extra;
+        log(`${passiveNow.name} — 스킬이 한 번 더 발동! ${combat.name}에게 ${extra} 피해를 줍니다. (마력 추가 소모 없음)`, 'system');
+      }
+    }
   } else if (action !== 'defend')
     log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
+  /* 0.5.25 — 이번 공격·턴으로 첫 공격 판정·기민한 반격 준비를 소모하고, 적 방어 감소(무거운 여파)를 1턴 마친다 */
+  if (hadDefDownAtStart && c.debuffs?.defDown && c.debuffs.defDown.appliedTurn !== turnNo) consumeCombatDebuff(c, 'defDown');
+  if (action !== 'defend') {
+    c.firstAttackDone = true;
+    c.passiveCounter = false;
+  }
   // 화상 틱 — 적의 반격 전에 피해를 줘 처치(승리) 판정에 포함한다.
   if (c.status?.key === 'burn' && combat.hp > 0) {
     const burnDmg = Math.max(1, Math.round(combat.maxHp * 0.04));
@@ -3470,7 +3658,10 @@ function combatTurn(action) {
       log('용의 맹세 — 이번 턴 ' + combat.name + '의 반격이 막혔습니다.', 'system');
       noCounter = true;
     } else {
-      const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat];
+      const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat],
+        atkDownNow = c.debuffs?.atkDown?.turns > 0 ? c.debuffs.atkDown.pct : 0,
+        /* 0.5.25 — 전설 패시브: 긴 사거리(첫 턴 회피 +15%)를 이번 턴 회피율에 반영 */
+        evasionNow = Math.min(75, derived.evasion + (isFirstTurn ? passiveEffectOf(passive, 'firstTurnEvasion') : 0));
       for (let i = 0; i < attackers.length; i++) {
         const enemy = attackers[i],
           eLevel = enemy.level || enemyLevel,
@@ -3501,7 +3692,8 @@ function combatTurn(action) {
         const statusMult = c.status?.key === 'shock' ? 0.75 : c.status?.key === 'slow' ? 0.85 : 1;
         if (statusMult < 1)
           specialNote += c.status.key === 'shock' ? ' · 감전으로 공격 ×0.75' : ' · 둔화로 공격 ×0.85';
-        const incoming = enemy.attack * specialMult * statusMult,
+        if (atkDownNow) specialNote += ` · ${passive?.name || '철갑 진동'} 적 공격력 −${Math.round(atkDownNow * 100)}%`;
+        const incoming = enemy.attack * specialMult * statusMult * (1 - atkDownNow),
           enemyDiceMultiplier = enemyHasAdvantage ? 1 + enemyBonus : 1,
           reducedDamage = Math.max(
             1,
@@ -3516,7 +3708,7 @@ function combatTurn(action) {
               ? Math.random() < 0.2
                 ? 0
                 : Math.max(1, Math.ceil(reducedDamage * 0.2))
-              : Math.random() * 100 < derived.evasion
+              : Math.random() * 100 < evasionNow
                 ? 0
                 : reducedDamage;
         game.hp -= damage;
@@ -3558,11 +3750,13 @@ function combatTurn(action) {
           );
         else
           log(
-            enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(derived.evasion) + '%)' + specialNote,
+            enemy.name + '의 공격을 민첩으로 피했습니다. (회피율 ' + Math.round(evasionNow) + '%)' + specialNote,
             'system'
           );
         if (game.hp <= 0) break;
       }
+      /* 0.5.25 — 철갑 진동(적 공격력 감소)은 이번 적 공격 1턴을 끝으로 소모된다 */
+      if (atkDownNow) consumeCombatDebuff(c, 'atkDown');
       if (c.status) {
         c.status.turns--;
         if (c.status.turns <= 0) {
@@ -3572,6 +3766,12 @@ function combatTurn(action) {
       }
     }
   }
+  /* 0.5.25 — 기민한 반격: 방어하거나 적 공격을 회피한 턴 뒤 다음 공격 피해 +25% */
+  if (!won && passiveEffectOf(passive, 'counterAfterGuard') > 0 && (action === 'defend' || didEvade)) {
+    c.passiveCounter = true;
+    log(`${passive.name} — 방어·회피의 틈을 노립니다. 다음 공격 +${Math.round(passiveEffectOf(passive, 'counterAfterGuard') * 100)}%`, 'system');
+  }
+  c.turn = turnNo + 1;
   const playerDied = !won && game.hp <= 0;
   if (playerDied) {
     game.hp = 1;
@@ -3587,21 +3787,21 @@ function combatTurn(action) {
 
   const seq = startCombatSequence();
   /* 내 생명력 막대는 적 공격이 적중하는 순간에 줄어들도록, 그 전까지는 턴 시작 시점(회복분 포함)의 값을 보여 준다. */
-  combatHpHold = Math.min(game.maxHp, hpBeforeTurn + (regenHp || 0));
+  combatHpHold = Math.min(game.maxHp, hpBeforeTurn + (regenHp || 0) + (passiveRegenHp || 0));
   const playerActionClass = {
     attack: 'is-attack',
     skill: 'is-skill',
     spell: 'is-cast',
     guard: 'is-guard'
   }[kind];
-  const hasRegen = regenHp > 0 || regenMp > 0;
+  const hasRegen = regenHp > 0 || regenMp > 0 || passiveRegenHp > 0 || passiveRegenMp > 0;
 
   /* 비트 1 — 플레이어 행동 */
   seq.at(0, () => {
     if (hasRegen) {
       renderCombatMeters();
       render();
-      spawnCombatFloater(`+${regenHp || regenMp}`, { side: 'player', kind: 'heal' });
+      spawnCombatFloater(`+${regenHp + passiveRegenHp || regenMp + passiveRegenMp}`, { side: 'player', kind: 'heal' });
     }
     setStageAnimClass(playerActionClass, playerBeatEnd + 40);
   });
@@ -4072,9 +4272,18 @@ function backfillRelicItem(item) {
     changed = true;
   };
   if (weaponRelic) {
-    /* 무기 스킬: 없거나 비어 있는데 원본 등급에 스킬이 있으면(영웅 4등급 이상) 승계한다 */
-    if (!Array.isArray(item.skills) || (item.skills.length === 0 && (base.skills || []).length > 0)) {
-      item.skills = (base.skills || []).map(s => ({ ...s }));
+    /* 0.5.25 — 유물 무기의 액티브 스킬·전설 패시브를 원본 등급 규칙(4등급 액티브 1 · 5등급 액티브 1 + 패시브 1)으로 맞춘다.
+     * 0.5.20 이전 유물은 스킬이 아예 없고, 0.5.24 이전 유물은 옛 스킬 2개를 들고 있으므로 둘 다 새 스킬·패시브로 교체한다.
+     * 공격력·id·이름·재의 파동·강화 수치는 건드리지 않는다(아래 fill()은 비어 있는 필드만 채운다). */
+    const wantSkills = (base.skills || []).map(s => ({ ...s })),
+      wantPassive = base.passive ? { ...base.passive, effects: { ...(base.passive.effects || {}) } } : null,
+      curSkillKey = (item.skills || []).map(s => `${s.id}:${s.name}`).join(','),
+      wantSkillKey = wantSkills.map(s => `${s.id}:${s.name}`).join(','),
+      curPassiveKey = item.passive ? `${item.passive.id}:${item.passive.name}:${JSON.stringify(item.passive.effects || {})}` : '',
+      wantPassiveKey = wantPassive ? `${wantPassive.id}:${wantPassive.name}:${JSON.stringify(wantPassive.effects)}` : '';
+    if (curSkillKey !== wantSkillKey || curPassiveKey !== wantPassiveKey) {
+      item.skills = wantSkills;
+      item.passive = wantPassive;
       changed = true;
     }
     fill('family', base.family);
@@ -4099,9 +4308,17 @@ function backfillRelicItem(item) {
       item.specialSkill = { name: '재의 파동', chance: 20, bonus: 0.3 };
       changed = true;
     }
-    if (item.skills.length && typeof item.description === 'string' && !item.description.includes('스킬 ')) {
-      item.description += ` · 스킬 ${item.skills.map(s => s.name).join(' / ')}`;
-      changed = true;
+    /* 0.5.25 — 설명 끝의 옛 "스킬 …" 문구를 새 스킬·패시브 문구로 교체한다 */
+    if (typeof item.description === 'string') {
+      const head = item.description.split(' · 스킬 ')[0].split(' · 패시브 ')[0],
+        tail =
+          (wantSkills.length ? ` · 스킬 ${wantSkills.map(s => s.name).join(' / ')}` : '') +
+          (wantPassive ? ` · 패시브 ${wantPassive.name} — ${wantPassive.short}` : ''),
+        nextDescription = head + tail;
+      if (item.description !== nextDescription) {
+        item.description = nextDescription;
+        changed = true;
+      }
     }
   } else {
     fill('grade', base.grade);
@@ -4181,6 +4398,17 @@ function upgradeSavedCharacter(saved) {
     saved.bonusStatPoints = saved.bonusStatPoints ?? Math.max(0, (saved.level || 1) - 1);
   }
   registerCustomItems(saved);
+  /* 0.5.25 — 옛 세이브의 4·5등급 무기(영웅 액티브 1 / 전설 액티브 1 + 패시브 1)를 새 스킬·패시브로 맞춘다.
+   * 장비 슬롯은 ID만 저장되어 DATA.items에서 새 값을 읽으므로, 인벤토리 복사본의 skills·passive·description을 여기서 갱신한다. */
+  if (Array.isArray(saved.inventory)) {
+    for (const stack of saved.inventory) {
+      const base = stack?.id && DATA.items[stack.id];
+      if (!base || base.slot !== 'weapon' || !(base.grade >= 4)) continue;
+      stack.skills = (base.skills || []).map(s => ({ ...s }));
+      stack.passive = base.passive ? { ...base.passive, effects: { ...(base.passive.effects || {}) } } : null;
+      if (base.description) stack.description = base.description;
+    }
+  }
   if (version < 3) {
     // 장비는 이름 대신 아이템 ID로 저장한다. 이름으로도 찾지 못하는 장비는 비운다.
     for (const [slot, ref] of Object.entries(saved.equipment || {})) {
@@ -4652,7 +4880,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.24';
+const V43_APP_VERSION = '0.5.25';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

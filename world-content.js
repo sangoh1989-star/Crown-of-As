@@ -1056,78 +1056,84 @@
     'scythe-g5': ELEMENT_FROST,
     'dagger-g5': ELEMENT_FROST
   };
-  // 0.5.0 — 무기 옵션 스킬(무기군별 2종). 0.5.16(#2099)부터 영웅(4등급) 이상에만 1~2개 붙는다.
+  /* ===== 0.5.25 — 영웅(4등급) 액티브 스킬 1개 · 전설(5등급) 액티브 1개 + 전용 패시브 1개 (17계열) =====
+   * 규칙: 1~3등급(일반·고급·희귀) = 스킬 0 · 패시브 0 / 영웅(4등급) = 액티브 1개 확정 · 패시브 없음 /
+   *       전설(5등급) = 액티브 1개 + 그 계열 전용 전투 패시브 1개 확정.
+   * 0.5.0~0.5.24의 계열별 2번째 스킬(예: 그림자 연격·왕도 베기)은 폐지했다. 무기군마다 액티브 1개씩, 총 17개. */
   const SKILL_STATUS = { burn: '화상', shock: '감전', slow: '둔화' };
   const SKILL_LIBRARY = {
     dagger: [
-      { id: 'dagger-vitals', name: '급소 찌르기', mp: 3, cooldown: 1, power: 1.55, acc: 95, pierce: 0.5, desc: '방어력 절반만 적용하는 급소 일격' },
-      { id: 'dagger-shadow', name: '그림자 연격', mp: 5, cooldown: 2, power: 1.85, acc: 90, status: 'slow', chance: 35, desc: '그림자처럼 파고들어 둔화를 남기는 연격' }
+      { id: 'dagger-vitals', name: '단검 급소 찌르기', mp: 3, cooldown: 1, power: 1.55, acc: 95, pierce: 0.5, desc: '방어력 절반만 적용하는 급소 일격' }
     ],
     shortsword: [
-      { id: 'short-flurry', name: '연속 베기', mp: 3, cooldown: 1, power: 1.45, acc: 95, desc: '빠르게 두 번 그어 내는 연속 베기' },
-      { id: 'short-break', name: '방패 부수기', mp: 2, cooldown: 1, power: 1.65, acc: 90, pierce: 0.3, desc: '방패째 밀어붙여 방어를 부수는 일격' }
+      { id: 'short-flurry', name: '속검 연격', mp: 3, cooldown: 1, power: 1.45, acc: 95, desc: '빠르게 두 번 그어 내는 속검 연격' }
     ],
     longsword: [
-      { id: 'long-doom', name: '단죄의 일격', mp: 4, cooldown: 2, power: 1.65, acc: 92, critBonus: 10, desc: '죄를 묻듯 내리치는 단죄의 베기' },
-      { id: 'long-royal', name: '왕도 베기', mp: 5, cooldown: 2, power: 1.5, acc: 95, critBonus: 6, desc: '왕도의 검식 — 정확하고 단단한 베기' }
+      { id: 'long-doom', name: '단죄의 장검격', mp: 4, cooldown: 2, power: 1.65, acc: 92, critBonus: 10, desc: '죄를 묻듯 내리치는 단죄의 장검격' }
     ],
     greatsword: [
-      { id: 'great-crush', name: '분쇄 강타', mp: 5, cooldown: 2, power: 1.95, acc: 85, desc: '무게를 실어 내리치는 분쇄의 강타' },
-      { id: 'great-earth', name: '대지 가르기', mp: 6, cooldown: 3, power: 1.75, acc: 88, status: 'slow', chance: 25, desc: '대지를 갈라 충격을 남기는 일격' }
+      { id: 'great-crush', name: '대검 분쇄격', mp: 5, cooldown: 2, power: 1.95, acc: 85, desc: '무게를 실어 내리치는 대검 분쇄격' }
     ],
     spear: [
-      { id: 'spear-pierce', name: '관통 찌르기', mp: 3, cooldown: 1, power: 1.6, acc: 92, pierce: 0.4, desc: '방어를 뚫고 곧게 찌르는 창' },
-      { id: 'spear-dragon', name: '용살창 돌격', mp: 5, cooldown: 2, power: 1.8, acc: 90, desc: '용을 겨루듯 몸을 실어 내지르는 돌격' }
+      { id: 'spear-pierce', name: '장창 관통 찌르기', mp: 3, cooldown: 1, power: 1.6, acc: 92, pierce: 0.4, desc: '방어를 뚫고 곧게 찌르는 장창 관통' }
     ],
     mace: [
-      { id: 'mace-holy', name: '성스러운 강타', mp: 4, cooldown: 2, power: 1.55, acc: 92, status: 'shock', chance: 30, desc: '성스러운 빛을 실어 감전을 남기는 강타' },
-      { id: 'mace-bell', name: '신벌의 종소리', mp: 5, cooldown: 2, power: 1.7, acc: 90, status: 'shock', chance: 45, desc: '메이스의 종소리가 번쩍여 감전시킨다' }
+      { id: 'mace-holy', name: '성철퇴 강타', mp: 4, cooldown: 2, power: 1.55, acc: 92, status: 'shock', chance: 30, desc: '성스러운 빛을 실어 감전을 남기는 강타' }
     ],
     battlemace: [
-      { id: 'battle-crush', name: '갑옷 부수기', mp: 3, cooldown: 1, power: 1.65, acc: 90, pierce: 0.35, desc: '강철 갑옷째 부수는 내려치기' },
-      { id: 'battle-smash', name: '파쇄의 일격', mp: 5, cooldown: 2, power: 1.85, acc: 88, desc: '뼈와 철을 함께 부러뜨리는 파쇄 일격' }
+      { id: 'battle-crush', name: '전투철퇴 갑옷 파쇄', mp: 3, cooldown: 1, power: 1.65, acc: 90, pierce: 0.35, desc: '강철 갑옷째 부수는 갑옷 파쇄' }
     ],
     scythe: [
-      { id: 'scythe-ghost', name: '혼령 베기', mp: 4, cooldown: 2, power: 1.65, acc: 92, heal: 0.2, desc: '혼령을 베어 생명력을 20% 되찾는다' },
-      { id: 'scythe-reap', name: '사신의 수확', mp: 6, cooldown: 3, power: 1.9, acc: 88, status: 'slow', chance: 35, desc: '사신의 낫이 영혼을 스쳐 둔화시킨다' }
+      { id: 'scythe-ghost', name: '사신낫 영혼 베기', mp: 4, cooldown: 2, power: 1.65, acc: 92, heal: 0.2, desc: '혼령을 베어 생명력을 20% 되찾는다' }
     ],
     dualsword: [
-      { id: 'dual-blood', name: '핏빛 연격', mp: 4, cooldown: 1, power: 1.85, acc: 92, desc: '두 자루가 엇갈려 피어나는 핏빛 연격' },
-      { id: 'dual-fury', name: '광전의 난무', mp: 5, cooldown: 2, power: 1.7, acc: 93, critBonus: 8, desc: '광전사처럼 쉼 없이 쏟아내는 난무' }
+      { id: 'dual-blood', name: '쌍검 핏빛 교차', mp: 4, cooldown: 1, power: 1.85, acc: 92, desc: '두 자루가 엇갈려 피어나는 핏빛 교차' }
     ],
     bow: [
-      { id: 'bow-pierce', name: '관통 사격', mp: 3, cooldown: 1, power: 1.5, acc: 95, pierce: 0.3, desc: '화살이 갑옷을 꿰뚫는 관통 사격' },
-      { id: 'bow-volley', name: '연속 화살', mp: 5, cooldown: 2, power: 1.8, acc: 90, desc: '잇달아 날아가는 연속 화살' }
+      { id: 'bow-pierce', name: '단궁 관통 사격', mp: 3, cooldown: 1, power: 1.5, acc: 95, pierce: 0.3, desc: '화살이 갑옷을 꿰뚫는 관통 사격' }
     ],
     warhammer: [
-      { id: 'hammer-crush', name: '분쇄 강타', mp: 5, cooldown: 2, power: 1.95, acc: 85, desc: '워해머를 전신으로 내리찍는 강타' },
-      { id: 'hammer-thunder', name: '천벌의 망치', mp: 6, cooldown: 3, power: 1.7, acc: 90, status: 'shock', chance: 50, desc: '천벌을 부르는 번개 망치' }
+      { id: 'hammer-crush', name: '전투망치 분쇄타', mp: 5, cooldown: 2, power: 1.95, acc: 85, desc: '워해머를 전신으로 내리찍는 분쇄타' }
     ],
     axe: [
-      { id: 'axe-fury', name: '광폭 베기', mp: 3, cooldown: 1, power: 1.75, acc: 90, desc: '힘껏 가로지르는 광폭한 베기' },
-      { id: 'axe-cleave', name: '절단의 일격', mp: 5, cooldown: 2, power: 1.85, acc: 88, desc: '갈비를 노리는 절단의 도끼질' }
+      { id: 'axe-fury', name: '전투도끼 광폭 베기', mp: 3, cooldown: 1, power: 1.75, acc: 90, desc: '힘껏 가로지르는 광폭한 베기' }
     ],
     poleaxe: [
-      { id: 'pole-execute', name: '처형 베기', mp: 4, cooldown: 2, power: 1.75, acc: 90, critBonus: 8, desc: '처형대의 도끼처럼 내려찍는 일격' },
-      { id: 'pole-charge', name: '참살 돌격', mp: 5, cooldown: 2, power: 1.85, acc: 88, desc: '폴엑스를 기울여 돌진하는 참살' }
+      { id: 'pole-execute', name: '장도끼 처형 베기', mp: 4, cooldown: 2, power: 1.75, acc: 90, critBonus: 8, desc: '처형대의 도끼처럼 내려찍는 처형 베기' }
     ],
     longbow: [
-      { id: 'longbow-storm', name: '폭풍 화살', mp: 5, cooldown: 2, power: 1.7, acc: 92, desc: '폭풍을 실어 먼 곳을 꿰뚫는 화살' },
-      { id: 'longbow-pierce', name: '관통 장전', mp: 4, cooldown: 2, power: 1.6, acc: 95, pierce: 0.4, desc: '강장궁에 관통 화살을 물린다' }
+      { id: 'longbow-storm', name: '장궁 폭풍 사격', mp: 5, cooldown: 2, power: 1.7, acc: 92, desc: '폭풍을 실어 먼 곳을 꿰뚫는 폭풍 사격' }
     ],
     crossbow: [
-      { id: 'cross-steel', name: '강철 볼트', mp: 4, cooldown: 1, power: 1.8, acc: 92, desc: '강철 볼트를 기계음과 함께 내지른다' },
-      { id: 'cross-judge', name: '심판의 볼트', mp: 6, cooldown: 3, power: 1.7, acc: 90, status: 'shock', chance: 40, desc: '심판의 번개를 물린 볼트' }
+      { id: 'cross-steel', name: '석궁 강철 볼트', mp: 4, cooldown: 2, power: 1.8, acc: 92, desc: '강철 볼트를 기계음과 함께 내지른다' }
     ],
-    /* 0.5.16(#2099) — 마법 무기(지팡이·완드)도 영웅·전설 등급에는 무기 스킬이 붙는다. */
+    /* 마법 무기(지팡이·완드)도 영웅·전설 등급에는 무기 스킬이 붙는다(0.5.16 #2099). */
     staff: [
-      { id: 'staff-burst', name: '마력 폭발', mp: 5, cooldown: 2, power: 1.75, acc: 90, desc: '지팡이 끝에 모은 마력을 터뜨리는 일격' },
-      { id: 'staff-star', name: '별의 파동', mp: 6, cooldown: 3, power: 1.85, acc: 88, status: 'slow', chance: 35, desc: '별빛이 퍼지며 적을 둔화시키는 파동' }
+      { id: 'staff-burst', name: '지팡이 마력 폭발', mp: 5, cooldown: 2, power: 1.75, acc: 90, desc: '지팡이 끝에 모은 마력을 터뜨리는 일격' }
     ],
     wand: [
-      { id: 'wand-flurry', name: '주문 연사', mp: 4, cooldown: 1, power: 1.6, acc: 93, desc: '완드를 휘둘러 짧은 주문을 잇달아 터뜨린다' },
-      { id: 'wand-seal', name: '봉인의 빛', mp: 5, cooldown: 2, power: 1.75, acc: 90, status: 'shock', chance: 40, desc: '봉인의 빛을 쏘아 감전시킨다' }
+      { id: 'wand-flurry', name: '마법봉 주문 연사', mp: 4, cooldown: 1, power: 1.6, acc: 93, desc: '완드를 휘둘러 짧은 주문을 잇달아 터뜨린다' }
     ]
+  };
+  /* 0.5.25 — 전설(5등급) 무기 전용 패시브 17종. effects의 수치를 game.js 전투 훅이 그대로 읽어 실제로 발동한다. */
+  const PASSIVE_LIBRARY = {
+    dagger: { id: 'passive-dagger', name: '그림자 보법', short: '회피 +8% · 첫 공격 치명 +15%', effects: { evasion: 8, firstCrit: 15 } },
+    shortsword: { id: 'passive-shortsword', name: '기민한 반격', short: '방어·회피 후 다음 공격 +25%', effects: { counterAfterGuard: 0.25 } },
+    longsword: { id: 'passive-longsword', name: '왕도의 기품', short: '생명력 70% 이상 시 공격 +12%', effects: { highHpThreshold: 0.7, highHpBonus: 0.12 } },
+    greatsword: { id: 'passive-greatsword', name: '무거운 여파', short: '명중 시 적 방어 15% 감소 · 1턴', effects: { hitDefenseDown: 0.15, hitDefenseDownTurns: 1 } },
+    spear: { id: 'passive-spear', name: '긴 사거리', short: '첫 턴 회피 +15% · 명중 +10%', effects: { firstTurnEvasion: 15, firstTurnAccuracy: 10 } },
+    mace: { id: 'passive-mace', name: '성스러운 가호', short: '매 턴 생명력 4% 회복', effects: { regenHpPct: 0.04 } },
+    battlemace: { id: 'passive-battlemace', name: '파갑의 잔향', short: '치명 시 방어 무시 +25%', effects: { critPierce: 0.25 } },
+    scythe: { id: 'passive-scythe', name: '영혼 수확', short: '적중 피해 8% 흡혈', effects: { lifestealPct: 0.08 } },
+    dualsword: { id: 'passive-dualsword', name: '피의 가속', short: '20% 확률 추가 타격', effects: { extraHitChance: 0.2, extraHitMult: 0.6 } },
+    bow: { id: 'passive-bow', name: '매의 눈', short: '명중 +10% · 치명 피해 +20%', effects: { accuracy: 10, critDamage: 0.2 } },
+    warhammer: { id: 'passive-warhammer', name: '철갑 진동', short: '적 공격력 10% 감소 · 1턴', effects: { hitAttackDown: 0.1, hitAttackDownTurns: 1 } },
+    axe: { id: 'passive-axe', name: '피의 갈증', short: '생명력 50% 이하 시 공격 +18%', effects: { lowHpThreshold: 0.5, lowHpBonus: 0.18 } },
+    poleaxe: { id: 'passive-poleaxe', name: '처형인의 숨결', short: '적 생명력 25% 이하 시 피해 +20%', effects: { executeThreshold: 0.25, executeBonus: 0.2 } },
+    longbow: { id: 'passive-longbow', name: '저격의 집중', short: '첫 공격 피해 +35%', effects: { firstAttackBonus: 0.35 } },
+    crossbow: { id: 'passive-crossbow', name: '연속 장전', short: '스킬 재사용 -1턴 · 25% 확률로 다음 턴 즉시 재사용', effects: { cooldownReduce: 1, instantReuseChance: 0.25 } },
+    staff: { id: 'passive-staff', name: '마력 순환', short: '매 턴 생명력 3% · 마력 1~2 회복', effects: { regenHpPct: 0.03, regenMpMin: 1, regenMpMax: 2 } },
+    wand: { id: 'passive-wand', name: '비전 잔영', short: '스킬 사용 시 25% 확률로 1회 추가 발동 (마력 추가 소모 없음)', effects: { extraCastChance: 0.25, extraCastMult: 1 } }
   };
   function hash01(str) {
     let h = 2166136261 >>> 0;
@@ -1137,14 +1143,17 @@
     }
     return (h >>> 0) / 4294967296;
   }
-  // 0.5.16(#2099) — 영웅(4등급) 이상 무기는 무기 스킬이 반드시 붙고, 영웅 미만(1~3등급: 일반·고급·희귀)에는 붙지 않는다.
-  //   4등급 영웅: 1개 확정 + 50% 2개 · 5등급 전설: 2개 확정 · 1~3등급: 0개
-  function rollWeaponSkills(familyId, grade, id) {
+  /* 0.5.25 — 등급별 무기 스킬/패시브 규칙 (전수 확정, 확률 없음)
+   *   1~3등급: 액티브 0 · 패시브 0 / 4등급 영웅: 해당 계열 액티브 1개 / 5등급 전설: 액티브 1개 + 해당 계열 전용 패시브 1개 */
+  function rollWeaponSkills(familyId, grade) {
     const lib = SKILL_LIBRARY[familyId];
-    if (!lib || grade <= 3) return [];
-    const r2 = hash01(id + '#2');
-    if (grade === 4) return r2 < 0.5 ? [lib[0], lib[1]] : [lib[0]];
-    return [lib[0], lib[1]];
+    if (!lib || !lib.length || grade <= 3) return [];
+    return [{ ...lib[0] }];
+  }
+  function rollWeaponPassive(familyId, grade) {
+    const p = PASSIVE_LIBRARY[familyId];
+    if (!p || grade < 5) return null;
+    return { ...p, effects: { ...p.effects } };
   }
   /* 0.5.18(#2319) — 요구 레벨 15 이상 장비(실제로는 g4 levelReq 18 · g5 levelReq 24)의 전투 능력치를 일부 10% 하향한다.
    * 사용자 요청 "요구레벨 10중반 20초반 정도부터 … 능력치들을 하단 10% 하향조정". 경계는 levelReq >= 15로 두었고,
@@ -1190,7 +1199,8 @@
       magicPower = def.magic ? Math.round(Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2)) * nerfScale) : undefined,
       element = WEAPON_ELEMENTS[id] || undefined,
       value = Math.max(3, Math.round(3 * ilvl * def.scale)),
-      skills = rollWeaponSkills(def.id, g, id);
+      skills = rollWeaponSkills(def.id, g),
+      passive = rollWeaponPassive(def.id, g);
     DATA.items[id] = {
       name,
       group: def.group,
@@ -1213,9 +1223,10 @@
       magicPower,
       element,
       skills,
+      passive,
       artFamily: def.art,
       value,
-      description: `${ITEM_GRADE_LABELS[g]} 등급 · ${def.trait ? def.trait + ' · ' : ''}공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${def.crit ? ` · 치명 +${def.crit}%` : ''}${def.pen ? ` · 방어 무시 ${Math.round(def.pen * 100)}%` : ''}${def.eva ? ` · 회피 +${def.eva}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''} · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
+      description: `${ITEM_GRADE_LABELS[g]} 등급 · ${def.trait ? def.trait + ' · ' : ''}공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${def.crit ? ` · 치명 +${def.crit}%` : ''}${def.pen ? ` · 방어 무시 ${Math.round(def.pen * 100)}%` : ''}${def.eva ? ` · 회피 +${def.eva}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''} · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'}${passive ? ` · 패시브 ${passive.name} — ${passive.short}` : ''} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
     };
     generatedBases.push(id);
   }
@@ -1450,7 +1461,10 @@
     ARMOR_SETS,
     ARMOR_PIECES,
     SKILL_LIBRARY,
-    SKILL_STATUS
+    PASSIVE_LIBRARY,
+    SKILL_STATUS,
+    rollWeaponSkills,
+    rollWeaponPassive
   };
   Object.assign(DATA.monsters, monsters);
   for (const [id, item] of Object.entries(DATA.items)) ITEM_BY_NAME[item.name] = Object.assign({ id }, item);

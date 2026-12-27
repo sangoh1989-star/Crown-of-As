@@ -71,14 +71,25 @@ check(SKILL_WEAPONS.length === 34, '무기 스킬 보유 = 영웅(4등급) 17계
       if (descSkill && descSkill[1].trim() !== '없음') textProblems.push(`${id}: 설명에 스킬(${descSkill[1].trim()})이 있는데 skills 데이터가 없음`);
       if (effSkill) textProblems.push(`${id}: 효과 줄에 스킬(${effSkill[1].trim()})이 있는데 skills 데이터가 없음`);
     }
+    /* 0.5.25 — 전설(5등급)만 패시브를 갖고, 설명·효과 줄에 이름과 효과가 그대로 실린다 */
+    if (it.grade === 5) {
+      if (!it.passive?.name || !it.passive?.short || !it.passive?.effects) textProblems.push(`${id}: 전설 패시브 데이터 없음`);
+      else {
+        if (!desc.includes(`패시브 ${it.passive.name}`) || !desc.includes(it.passive.short)) textProblems.push(`${id}: 설명에 패시브(${it.passive.name}) 문구 누락`);
+        if (!eff.includes(`패시브 ${it.passive.name}`) || !eff.includes(it.passive.short)) textProblems.push(`${id}: 효과 줄에 패시브(${it.passive.name}) 문구 누락`);
+      }
+    } else if ((it.skills || []).length || it.passive) {
+      if (it.passive) textProblems.push(`${id}: 4등급 이하인데 passive 데이터가 있음`);
+      if (desc.includes('패시브') || eff.includes('패시브')) textProblems.push(`${id}: 4등급 이하인데 설명에 패시브 문구`);
+    }
     if (it.grade) {
       const n = names.length;
       if (it.grade <= 3 && n !== 0) textProblems.push(`${id}: ${it.grade}등급인데 스킬 ${n}개`);
-      if (it.grade === 4 && (n < 1 || n > 2)) textProblems.push(`${id}: 4등급 스킬 ${n}개`);
-      if (it.grade === 5 && n !== 2) textProblems.push(`${id}: 5등급 스킬 ${n}개`);
+      if (it.grade === 4 && n !== 1) textProblems.push(`${id}: 4등급 스킬 ${n}개(1개여야 함)`);
+      if (it.grade === 5 && n !== 1) textProblems.push(`${id}: 5등급 스킬 ${n}개(1개여야 함)`);
     }
   }
-  check(textProblems.length === 0, '설명·효과 문구의 "스킬 …" ↔ skills 데이터 전수 일치(설명만 있고 스킬이 반영 안 되는 무기 0건 · 스킬 있는데 설명 누락 0건)', textProblems.slice(0, 5).join(' | '));
+  check(textProblems.length === 0, '설명·효과 문구의 "스킬 … · 패시브 …" ↔ skills·passive 데이터 전수 일치(4등급 이하 패시브 0 · 5등급 패시브 누락 0)', textProblems.slice(0, 5).join(' | '));
 }
 {
   const badSkills = [];
@@ -99,7 +110,9 @@ check(SKILL_WEAPONS.length === 34, '무기 스킬 보유 = 영웅(4등급) 17계
   const uniqueSkills = new Map();
   for (const [, it] of SKILL_WEAPONS) for (const sk of it.skills) uniqueSkills.set(sk.id, sk);
   const allIds = SKILL_WEAPONS.flatMap(([, it]) => it.skills.map(s => s.id));
-  check(badSkills.length === 0 && uniqueSkills.size === 34 && allIds.length >= 51 && allIds.length <= 68, '무기 스킬 정의(마력·쿨다운·위력·명중·상태·방어 무시·회복·치명 보너스) 유효 · 17계열×2 = 34종 스킬 id', badSkills.slice(0, 4).join(' | ') || `${uniqueSkills.size}종 · 무기 34종에 붙음`);
+  const uniquePassives = new Map();
+  for (const [, it] of WEAPONS) if (it.passive) uniquePassives.set(it.passive.id, it.passive);
+  check(badSkills.length === 0 && uniqueSkills.size === 17 && allIds.length === 34 && uniquePassives.size === 17, '무기 스킬 정의(마력·쿨다운·위력·명중·상태·방어 무시·회복·치명 보너스) 유효 · 17계열 액티브 17종(4·5등급 34종 무기에 1개씩) + 전설 패시브 17종', badSkills.slice(0, 4).join(' | ') || `${uniqueSkills.size}종 액티브 · ${uniquePassives.size}종 패시브 · 무기 34종에 붙음`);
 }
 
 console.log('\n[2] 무기 17계열 판별 · 종류별 일러스트 매핑');
@@ -153,12 +166,14 @@ console.log('\n[3] 무기 능력치 → derivedStats() 반영 (전수 95종)');
     if (d.attack !== wantAttack) statProblems.push(`${id}: 공격 ${d.attack}≠${wantAttack}(${wStat})`);
     if (d.attack === base.attack && (it.attack || 2) !== 2) statProblems.push(`${id}: 공격력이 비무장과 같음`);
     const evLevel = run('evasionForLevel(game.level)');
-    const wantAcc = clamp(70 + stat('agility') * 0.9 + (it.accuracyBonus || 0) - evLevel, 55, 98);
+    /* 0.5.25 — 전설 패시브의 고정 보정: 그림자 보법(회피 +8%) · 매의 눈(명중 +10%) */
+    const pe = it.passive?.effects || {};
+    const wantAcc = clamp(70 + stat('agility') * 0.9 + (it.accuracyBonus || 0) + (pe.accuracy || 0) - evLevel, 55, 98);
     if (Math.abs(d.accuracy - wantAcc) > 1e-6) statProblems.push(`${id}: 명중 ${d.accuracy}≠${wantAcc}`);
-    if (d.accuracy !== base.accuracy && !(it.accuracyBonus || 0)) statProblems.push(`${id}: 명중 보너스 없는데 명중 변동`);
+    if (d.accuracy !== base.accuracy && !(it.accuracyBonus || 0) && !(pe.accuracy || 0)) statProblems.push(`${id}: 명중 보너스 없는데 명중 변동`);
     const wantCrit = clamp(5 + stat('agility') * 0.25 + stat('luck') * 0.25 + (it.critBonus || 0) + (setB.critical || 0), 1, 75);
     if (Math.abs(d.critical - wantCrit) > 1e-6) statProblems.push(`${id}: 치명 ${d.critical}≠${wantCrit}`);
-    const wantEva = clamp(5 + stat('agility') * 0.35 + (it.evasionBonus || 0) + (setB.evasion || 0), 0, 75);
+    const wantEva = clamp(5 + stat('agility') * 0.35 + (it.evasionBonus || 0) + (setB.evasion || 0) + (pe.evasion || 0), 0, 75);
     if (Math.abs(d.evasion - wantEva) > 1e-6) statProblems.push(`${id}: 회피 ${d.evasion}≠${wantEva}`);
     const wantPen = clamp(Math.round((it.armorPen || 0) * 100), 0, 85);
     if (d.armorPen !== wantPen) statProblems.push(`${id}: 방어 무시 ${d.armorPen}≠${wantPen}`);
@@ -243,7 +258,10 @@ console.log('\n[4] 무기 스킬 → Ⅲ 스킬 목록 등록 · 발동 효과 (
       const tail = doc.querySelector('#story-feed').textContent.slice(feedLen0).replace(/\s+/g, ' ');
       if (!tail.includes(`무기 스킬 ${sk.name} 위력 ×${sk.power}`)) effectProblems.push(`${id}#${i} ${sk.name}: 위력 ×${sk.power} 로그 없음`);
       if (g.mp !== Math.max(0, mp0 - sk.mp)) effectProblems.push(`${id}#${i} ${sk.name}: 마력 ${mp0}→${g.mp} (소모 ${sk.mp})`);
-      if ((c.cooldowns?.[sk.id] || 0) !== sk.cooldown + 1) effectProblems.push(`${id}#${i} ${sk.name}: 쿨다운 ${c.cooldowns?.[sk.id]} ≠ ${sk.cooldown + 1}`);
+      /* 0.5.25 — 전설 패시브 '연속 장전'은 쿨다운 −1턴, 25% 확률(고정 난수 0.01 → 발동)이면 쿨다운 0(다음 턴 즉시 재사용) */
+      const peNow = it.passive?.effects || {},
+        wantCd = peNow.instantReuseChance && 0.01 < peNow.instantReuseChance ? 0 : Math.max(0, sk.cooldown - (peNow.cooldownReduce || 0)) + 1;
+      if ((c.cooldowns?.[sk.id] || 0) !== wantCd) effectProblems.push(`${id}#${i} ${sk.name}: 쿨다운 ${c.cooldowns?.[sk.id]} ≠ ${wantCd}`);
       if (sk.pierce && !tail.includes(`스킬 방어 무시 ${Math.round(sk.pierce * 100)}%`)) effectProblems.push(`${id}#${i} ${sk.name}: 방어 무시 ${Math.round(sk.pierce * 100)}% 로그 없음`);
       if (sk.status && c.status?.key !== sk.status) effectProblems.push(`${id}#${i} ${sk.name}: 상태 ${sk.status} 미적용(${c.status?.key})`);
       if (sk.heal && !(g.hp > hp0 && tail.includes('회복'))) effectProblems.push(`${id}#${i} ${sk.name}: 회복 ${hp0}→${g.hp}`);
@@ -269,9 +287,9 @@ console.log('\n[4] 무기 스킬 → Ⅲ 스킬 목록 등록 · 발동 효과 (
     }
     if (G.getCombat()) G.setCombat(null);
   }
-  check(listProblems.length === 0, '스킬 보유 34종: weaponSkillList() = 무기 skills · Ⅲ 스킬 메뉴에 모든 무기 스킬 등록(마법 무기는 주문과 함께)', listProblems.slice(0, 5).join(' | ') || `34종 · ${skillCount}스킬`);
+  check(listProblems.length === 0, '스킬 보유 34종: weaponSkillList() = 무기 skills(계열당 1개) · Ⅲ 스킬 메뉴에 모든 무기 스킬 등록(마법 무기는 주문과 함께)', listProblems.slice(0, 5).join(' | ') || `34종 · ${skillCount}스킬`);
   check(effectProblems.length === 0, `무기 스킬 ${skillCount}개 전수 발동: 위력 배율 · 마력 소모 · 쿨다운 · 방어 무시 · 상태이상 · 생명력 회복 로그/수치 일치`, effectProblems.slice(0, 6).join(' | ') || `${skillCount}개 통과`);
-  check(critProblems.length === 0, '치명 보너스 스킬(단죄의 일격·왕도 베기·광전의 난무·처형 베기): 치명타 확률에 보너스가 실제로 더해짐', critProblems.join(' | ') || '4개 통과');
+  check(critProblems.length === 0, '치명 보너스 스킬(단죄의 장검격·장도끼 처형 베기): 치명타 확률에 보너스가 실제로 더해짐', critProblems.join(' | ') || '4개 통과');
   // 쿨다운 중에는 다시 쓸 수 없다
   const cCd = startDummy('longsword-g5');
   fixedRng(0.01);
@@ -320,14 +338,17 @@ console.log('\n[5] 속성 무기 상태이상 · 별의 유물(보스 유물) �
     const base = D.items[`${baseFam}-g5`];
     if (!base) { relicBad.push(`${name}: 원본 ${baseFam}-g5 없음`); continue; }
     if ((relic.skills || []).map(s => s.id).join() !== (base.skills || []).map(s => s.id).join()) relicBad.push(`${name}: 스킬 미승계`);
+    /* 0.5.25 — 전설(5등급) 유물 무기는 원본의 전용 패시브도 그대로 승계한다 */
+    if (JSON.stringify(relic.passive || null) !== JSON.stringify(base.passive || null)) relicBad.push(`${name}: 패시브 미승계(${relic.passive?.name})`);
     for (const k of ['weaponTrait', 'critBonus', 'armorPen', 'evasionBonus', 'accuracyBonus', 'weaponStat', 'gradeLabel', 'grade'])
       if (JSON.stringify(relic[k]) !== JSON.stringify(base[k])) relicBad.push(`${name}: ${k} ${JSON.stringify(relic[k])}≠${JSON.stringify(base[k])}`);
     if (Boolean(relic.element) !== Boolean(base.element)) relicBad.push(`${name}: 속성 미승계`);
     if (!relic.specialSkill || relic.specialSkill.name !== '재의 파동') relicBad.push(`${name}: 재의 파동 없음`);
     const eff = run(`inventoryEffect(DATA.items[${JSON.stringify(addedId)}])`);
     if (!eff.includes('재의 파동') || (base.skills || []).some(s => !eff.includes(s.name))) relicBad.push(`${name}: 효과 줄 누락 (${eff})`);
+    if (base.passive && (!eff.includes(`패시브 ${base.passive.name}`) || !eff.includes(base.passive.short))) relicBad.push(`${name}: 패시브 효과 줄 누락 (${eff})`);
   }
-  check(relics === 9 && relicBad.length === 0, '별의 유물 무기 9계열: 원본의 등급·계열·특성·치명·방어 무시·회피·속성·무기 스킬을 승계 + 재의 파동', relicBad.slice(0, 6).join(' | ') || '9계열 통과');
+  check(relics === 9 && relicBad.length === 0, '별의 유물 무기 9계열: 원본의 등급·계열·특성·치명·방어 무시·회피·속성·무기 스킬·전설 패시브를 승계 + 재의 파동', relicBad.slice(0, 6).join(' | ') || '9계열 통과');
   // 유물 무기로 전투 → 무기 스킬 등록 + 재의 파동 발동(20%)
   const relicIds = Object.keys(g.customItems || {}).filter(k => /^boss-relic-/.test(k) && g.customItems[k].slot === 'weapon');
   const rid = relicIds.find(k => (g.customItems[k].skills || []).length > 0);
@@ -377,10 +398,14 @@ console.log('\n[5b] 0.5.22 — 별의 유물 무기 스킬 전수 발동(9계열
     G.renderCombatMainChoices();
     const mainSkill = doc.querySelector('#skill');
     if (!mainSkill) { menuProblems.push(`${id}: Ⅲ 스킬 버튼 없음`); continue; }
-    mainSkill.click(); // Ⅲ 스킬 메뉴 열기(스킬 2개 이상 → 선택 목록)
+    /* 0.5.25 — 계열 액티브 1개 → Ⅲ 스킬 메뉴를 직접 열어 스킬 1개와 전설 패시브를 확인한다 */
+    G.openCombatSkills();
     const menuButtons = [...doc.querySelector('#combat-choices').children].filter(n => n.dataset && n.dataset.skill);
     if (menuButtons.length !== skills.length) menuProblems.push(`${id}: Ⅲ 스킬 메뉴 버튼 ${menuButtons.length} ≠ ${skills.length}`);
     if (!skills.every(sk => menuButtons.some(b => b.dataset.skill === sk.id && b.innerHTML.includes(sk.name)))) menuProblems.push(`${id}: Ⅲ 스킬 메뉴에 스킬 이름 누락`);
+    /* 노드의 innerHTML과 자식 innerHTML을 이어 붙여 화면에 그려질 마크업을 만든다 */
+    const noteEl = [...doc.querySelector('#combat-choices').children].find(n => n.classList.contains('combat-passive-note'));
+    if (it.passive && (!noteEl || !noteEl.innerHTML.includes('패시브') || !noteEl.innerHTML.includes(it.passive.name) || !noteEl.innerHTML.includes(it.passive.short))) menuProblems.push(`${id}: Ⅲ 스킬 메뉴에 패시브(${it.passive?.name}) 표시 누락`);
     if (G.getCombat()) G.setCombat(null);
     for (let i = 0; i < skills.length; i++) {
       const sk = skills[i];
@@ -389,17 +414,18 @@ console.log('\n[5b] 0.5.22 — 별의 유물 무기 스킬 전수 발동(9계열
       if (!c) { useProblems.push(`${id}#${i}: 전투 시작 실패`); continue; }
       const mp0 = g.mp, hp0 = (g.hp = g.maxHp - 80);
       G.renderCombatMainChoices();
-      doc.querySelector('#skill').click();
-      const btn = [...doc.querySelector('#combat-choices').children].find(n => n.dataset && n.dataset.skill === sk.id);
-      if (!btn) { useProblems.push(`${id}#${i} ${sk.name}: 버튼 없음`); continue; }
       const feedLen0 = doc.querySelector('#story-feed').textContent.length;
       fixedRng(0.01);
-      btn.click(); // Ⅲ 스킬 메뉴의 스킬 버튼을 실제 클릭
+      doc.querySelector('#skill').click(); // 스킬 1개 → 바로 발동, 마법 무기(주문 있음)는 메뉴가 열림
+      const btn = [...doc.querySelector('#combat-choices').children].find(n => n.dataset && n.dataset.skill === sk.id);
+      if (btn) btn.click();
       const tail = doc.querySelector('#story-feed').textContent.slice(feedLen0).replace(/\s+/g, ' ');
       if (!tail.includes(`무기 스킬 ${sk.name} 위력 ×${sk.power}`)) useProblems.push(`${id}#${i} ${sk.name}: 위력 ×${sk.power} 로그 없음`);
       if (!tail.includes('피해를 줍니다')) useProblems.push(`${id}#${i} ${sk.name}: 피해 로그 없음`);
       if (g.mp !== Math.max(0, mp0 - sk.mp)) useProblems.push(`${id}#${i} ${sk.name}: 마력 ${mp0}→${g.mp} (소모 ${sk.mp})`);
-      if ((c.cooldowns?.[sk.id] || 0) !== sk.cooldown + 1) useProblems.push(`${id}#${i} ${sk.name}: 쿨다운 ${c.cooldowns?.[sk.id]} ≠ ${sk.cooldown + 1}`);
+      const peRelic = it.passive?.effects || {};
+      const wantCdRelic = peRelic.instantReuseChance && 0.01 < peRelic.instantReuseChance ? 0 : Math.max(0, sk.cooldown - (peRelic.cooldownReduce || 0)) + 1;
+      if ((c.cooldowns?.[sk.id] || 0) !== wantCdRelic) useProblems.push(`${id}#${i} ${sk.name}: 쿨다운 ${c.cooldowns?.[sk.id]} ≠ ${wantCdRelic}`);
       if (sk.pierce && !tail.includes(`스킬 방어 무시 ${Math.round(sk.pierce * 100)}%`)) useProblems.push(`${id}#${i} ${sk.name}: 방어 무시 로그 없음`);
       const wantStatus = sk.status || it.element?.status;
       if (wantStatus && c.status?.key !== wantStatus) useProblems.push(`${id}#${i} ${sk.name}: 상태 ${wantStatus} 미적용(${c.status?.key})`);
@@ -407,8 +433,8 @@ console.log('\n[5b] 0.5.22 — 별의 유물 무기 스킬 전수 발동(9계열
       if (G.getCombat()) G.setCombat(null);
     }
   }
-  check(newRelicIds.length === 9 && menuProblems.length === 0, '새 별의 유물 무기 9계열: Ⅲ 스킬 메뉴에 원본 무기 스킬이 모두 표시(계열별 2스킬)', menuProblems.slice(0, 5).join(' | ') || `${newRelicIds.length}계열`);
-  check(relicSkillCount === 18 && useProblems.length === 0, '새 별의 유물 무기 9계열 스킬 18개 전수: Ⅲ 메뉴 버튼 클릭 발동 → 피해·마력 소모·쿨다운·방어 무시·상태이상·회복 적용', useProblems.slice(0, 6).join(' | ') || `${relicSkillCount}스킬 통과`);
+  check(newRelicIds.length === 9 && menuProblems.length === 0, '새 별의 유물 무기 9계열: Ⅲ 스킬 메뉴에 원본 무기 스킬(계열별 1개) + 전설 패시브 표시', menuProblems.slice(0, 5).join(' | ') || `${newRelicIds.length}계열`);
+  check(relicSkillCount === 9 && useProblems.length === 0, '새 별의 유물 무기 9계열 스킬 9개 전수: Ⅲ 메뉴 버튼 클릭 발동 → 피해·마력 소모·쿨다운·방어 무시·상태이상·회복 적용', useProblems.slice(0, 6).join(' | ') || `${relicSkillCount}스킬 통과`);
 
   /* ② 구버전 세이브(0.5.20 이전)에서 저장된 별의 유물: skills·특성·등급 등이 비어 있어도 불러올 때 자동 복구 */
   const baseW = D.items['longsword-g5'],
@@ -441,6 +467,8 @@ console.log('\n[5b] 0.5.22 — 별의 유물 무기 스킬 전수 발동(9계열
   if (upgraded.customItems[ridLegacy] !== upW) recoverProblems.push('customItems↔DATA.items 연결 이상');
   const wantSkillIds = (baseW.skills || []).map(s => s.id).join(',');
   if ((upW.skills || []).map(s => s.id).join(',') !== wantSkillIds) recoverProblems.push(`skills ${JSON.stringify(upW.skills)}`);
+  /* 0.5.25 — 구버전 유물도 전설 패시브를 원본에서 그대로 채운다 */
+  if (upW.passive?.name !== baseW.passive?.name || JSON.stringify(upW.passive?.effects) !== JSON.stringify(baseW.passive?.effects)) recoverProblems.push(`passive ${upW.passive?.name}`);
   for (const k of ['grade', 'gradeLabel', 'family', 'weaponTrait', 'critBonus', 'armorPen', 'evasionBonus', 'itemLevel'])
     if (JSON.stringify(upW[k]) !== JSON.stringify(baseW[k])) recoverProblems.push(`${k} ${JSON.stringify(upW[k])}≠${JSON.stringify(baseW[k])}`);
   if (JSON.stringify(upW.element) !== JSON.stringify(baseW.element)) recoverProblems.push('element 미복구');
@@ -449,13 +477,15 @@ console.log('\n[5b] 0.5.22 — 별의 유물 무기 스킬 전수 발동(9계열
   if (upW.description.includes('스킬 ') === false) recoverProblems.push('설명에 스킬 문구 누락');
   const wantOldIds = (D.items['longsword-g4'].skills || []).map(s => s.id).join(',');
   if (upOld.family !== 'longsword' || upOld.grade !== 4 || (upOld.skills || []).map(s => s.id).join(',') !== wantOldIds) recoverProblems.push(`0.4.x 옛 이름 유물 복구 실패(${upOld.family}/${upOld.grade}/${JSON.stringify((upOld.skills || []).map(s => s.id))})`);
+  if (upOld.passive) recoverProblems.push('4등급 옛 유물에 패시브가 붙음');
   if (upOld.attack !== 99) recoverProblems.push('옛 유물 공격력 훼손');
   if (upArmor.grade !== 4 || upArmor.gradeLabel !== '영웅' || upArmor.setName !== '은빛 수호자 세트' || upArmor.armorClass !== '중갑' || upArmor.defense !== 40 || upArmor.regenHp !== 6)
     recoverProblems.push(`유물 갑옷 복구/보존 실패(${upArmor.grade}/${upArmor.setName}/${upArmor.defense}/${upArmor.regenHp})`);
   const invStack = (upgraded.inventory || []).find(s => s.id === ridLegacy) || {};
-  if ((invStack.skills || []).map(s => s.id).join(',') !== wantSkillIds) recoverProblems.push('인벤토리 복사본 skills 미갱신');
+  if ((invStack.skills || []).map(s => s.id).join(',') !== wantSkillIds || invStack.passive?.name !== baseW.passive?.name) recoverProblems.push('인벤토리 복사본 skills·passive 미갱신');
   const effLegacy = run(`inventoryEffect(DATA.items[${JSON.stringify(ridLegacy)}])`);
-  if (!effLegacy.includes('전설 등급') || !effLegacy.includes(baseW.skills[0].name) || !effLegacy.includes('재의 파동')) recoverProblems.push(`효과 줄 누락(${effLegacy})`);
+  if (!effLegacy.includes('전설 등급') || !effLegacy.includes(baseW.skills[0].name) || !effLegacy.includes(baseW.passive.name) || !effLegacy.includes('재의 파동')) recoverProblems.push(`효과 줄 누락(${effLegacy})`);
+  if (upW.description.includes('단죄의 일격') || upW.description.includes('왕도 베기')) recoverProblems.push('옛 스킬 문구가 설명에 남음');
   check(recoverProblems.length === 0, '구버전 세이브(0.5.20 이전) 유물 무기 자동 복구: skills·등급·계열·특성·치명·방어 무시·회피·속성 승계 + 기존 공격력(137)·id·이름 보존', recoverProblems.slice(0, 6).join(' | ') || `0.4.x 옛 이름·유물 갑옷까지 복구 (${wantSkillIds})`);
 
   /* 복구된 유물을 실제로 장착한 채 불러왔을 때: Ⅲ 스킬 메뉴 → 클릭 발동·재의 파동까지 */
@@ -476,16 +506,18 @@ console.log('\n[5b] 0.5.22 — 별의 유물 무기 스킬 전수 발동(9계열
       G.renderCombatMainChoices();
       const mainSkill2 = doc.querySelector('#skill');
       if (!mainSkill2) { legacyCombatProblems.push('Ⅲ 스킬 버튼 없음'); break g_eq; }
-      mainSkill2.click();
-      const btn = [...doc.querySelector('#combat-choices').children].find(n => n.dataset && n.dataset.skill === upW.skills[0].id);
-      if (!btn) { legacyCombatProblems.push('Ⅲ 메뉴에 복구 스킬 없음'); break g_eq; }
       const mp0 = gg.mp, feedLen0 = doc.querySelector('#story-feed').textContent.length;
-      fixedRng(0.01);
-      btn.click();
+      mainSkill2.click(); // 0.5.25 — 스킬 1개 → 바로 발동(메뉴가 열리면 버튼 클릭)
+      const btn = [...doc.querySelector('#combat-choices').children].find(n => n.dataset && n.dataset.skill === upW.skills[0].id);
+      if (btn) {
+        fixedRng(0.01);
+        btn.click();
+      }
       const tail = doc.querySelector('#story-feed').textContent.slice(feedLen0).replace(/\s+/g, ' ');
       if (!tail.includes(`무기 스킬 ${upW.skills[0].name} 위력 ×${upW.skills[0].power}`)) legacyCombatProblems.push('복구 스킬 발동 로그 없음');
       if (gg.mp !== Math.max(0, mp0 - upW.skills[0].mp)) legacyCombatProblems.push('마력 소모 불일치');
       if ((c.cooldowns?.[upW.skills[0].id] || 0) !== upW.skills[0].cooldown + 1) legacyCombatProblems.push('쿨다운 미기록');
+      if (!tail.includes('왕도의 기품')) legacyCombatProblems.push('복구된 전설 패시브(왕도의 기품) 미발동');
       if (G.getCombat()) G.setCombat(null);
       /* 기본 공격에는 기존 재의 파동이 그대로 발동 */
       fixedRng(0.01);
@@ -576,6 +608,272 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   const buyWeaponRows = buyArtRows.filter(x => x.includes('assets/weapons/'));
   const buyOtherRows = buyArtRows.filter(x => !x.includes('assets/weapons/'));
   check(buyWeaponRows.length >= 4 && buyArtRows.every(x => x.includes('assets/') && !x.includes('is-heroic')) && buyOtherRows.length >= 1 && buyOtherRows.every(x => /assets\/(armor|potions|loot|items)\//.test(x)), '상점 구매 줄: 진열 무기(1~2등급)는 assets/weapons, 방어구·회복제·재료 줄도 자기 일러스트(붉은 전기 아크 없음)', `무기 ${buyWeaponRows.length} · 기타 ${buyOtherRows.length}개`);
+}
+
+console.log('\n[7] 0.5.25 전설(5등급) 무기 전용 패시브 17종 — 전투 발동 전수 시험');
+{
+  const dummyP = Object.keys(D.monsters).find(k => (D.monsters[k].level || 1) <= 2 && !G.monsterIsBossOf(D.monsters[k]));
+  const fullFeed = () => doc.querySelector('#story-feed').textContent.replace(/\s+/g, ' ');
+  let feedMark = fullFeed().length;
+  const feedTail = () => {
+    const t = fullFeed(),
+      r = t.slice(feedMark);
+    feedMark = t.length;
+    return r;
+  };
+  /* 0.5.25 — Math.random 대역: 지정하지 않은 호출은 0.5(플레이어 d9=5 · 몬스터 d9=5 → 눈금 무보정 · 명중 · 치명 없음) */
+  const rngMap = (ov = {}) =>
+    h.run(`(() => { const ov = ${JSON.stringify(ov)}; let i = 0; Math.random = () => { const v = ov[i] !== undefined ? ov[i] : 0.5; i++; return v; }; })()`);
+  const makeFight = weaponId => {
+    g.level = 30;
+    g.equipment.weapon = weaponId;
+    for (const s of ['armor', 'helmet', 'gloves', 'boots', 'shield']) g.equipment[s] = '비어 있음';
+    Object.assign(g.stats, { might: 60, agility: 40, wisdom: 10, intelligence: 40, vitality: 30, luck: 0 });
+    G.syncEquipmentVitals();
+    g.hp = g.maxHp;
+    g.mp = g.maxMp;
+    rngMap();
+    G.startCombat(dummyP, '패시브 감사', 'smoke-after');
+    const c = G.getCombat();
+    if (!c) return null;
+    c.maxHp = c.hp = 999999;
+    c.cooldowns = {};
+    g.hp = g.maxHp;
+    g.mp = g.maxMp;
+    feedTail();
+    return c;
+  };
+  const dmgOf = t => {
+    const m = /에게 (\d+) 피해를 줍니다/.exec(t);
+    return m ? Number(m[1]) : null;
+  };
+  const fired = [];
+  const problems = [];
+  const want = (name, cond, detail) => {
+    if (cond) fired.push(name);
+    else problems.push(`${name}: ${detail}`);
+  };
+
+  /* 1) 단검 — 그림자 보법: 회피 +8% · 첫 공격 치명 +15%p */
+  {
+    const c = makeFight('dagger-g5');
+    const d = G.derivedStats(),
+      wantEva = 5 + G.totalStat('agility') * 0.35 + 8,
+      crit = d.critical;
+    rngMap({ 4: (crit + 10) / 100 }); G.combatTurn('attack');
+    const t1 = feedTail();
+    rngMap({ 4: (crit + 10) / 100 }); G.combatTurn('attack');
+    const t2 = feedTail();
+    want('그림자 보법', Math.abs(d.evasion - wantEva) < 1e-6 && t1.includes('치명타') && !t2.includes('치명타'), `회피 ${d.evasion}≠${wantEva} · 첫 치명=${t1.includes('치명타')} · 둘째 치명=${t2.includes('치명타')}`);
+    G.setCombat(null);
+  }
+  /* 2) 소검 — 기민한 반격: 방어·회피 후 다음 공격 +25% */
+  {
+    const c = makeFight('shortsword-g5');
+    rngMap(); G.combatTurn('defend');
+    const t1 = feedTail();
+    const ready = c.passiveCounter === true && t1.includes('기민한 반격');
+    rngMap(); G.combatTurn('attack');
+    const t2 = feedTail();
+    want('기민한 반격', ready && t2.includes('기민한 반격 +25%'), `준비=${ready} · 다음 공격 로그=${t2.includes('기민한 반격 +25%')}`);
+    G.setCombat(null);
+  }
+  /* 3) 장검 — 왕도의 기품: 생명력 70% 이상 시 공격 +12% */
+  {
+    makeFight('longsword-g5');
+    g.hp = g.maxHp;
+    rngMap(); G.combatTurn('attack');
+    const tHi = feedTail(), hi = dmgOf(tHi);
+    makeFight('longsword-g5');
+    g.hp = Math.floor(g.maxHp * 0.5);
+    rngMap(); G.combatTurn('attack');
+    const lo = dmgOf(feedTail());
+    want('왕도의 기품', hi > lo && tHi.includes('왕도의 기품 공격 +12%'), `full ${hi} vs low ${lo}`);
+    G.setCombat(null);
+  }
+  /* 4) 대검 — 무거운 여파: 명중 시 적 방어 15%↓ 1턴 */
+  {
+    const c = makeFight('greatsword-g5');
+    rngMap(); G.combatTurn('attack');
+    const t1 = feedTail();
+    const dd = c.debuffs?.defDown?.pct;
+    rngMap(); G.combatTurn('attack');
+    const t2 = feedTail();
+    rngMap(); G.combatTurn('defend');
+    feedTail();
+    const expired = !c.debuffs?.defDown;
+    want('무거운 여파', dd === 0.15 && t1.includes('무거운 여파') && t2.includes('무거운 여파 방어 −15%') && t2.includes('방어력') && expired, `pct=${dd} · 다음 공격 −15%=${t2.includes('무거운 여파 방어 −15%')} · 만료=${expired}`);
+    G.setCombat(null);
+  }
+  /* 5) 창 — 긴 사거리: 첫 턴 회피 +15%p · 명중 +10%p */
+  {
+    const c = makeFight('spear-g5');
+    g.stats.agility = 10;
+    G.syncEquipmentVitals();
+    const acc1 = run('accuracyVs(30)');
+    const ev1 = G.derivedStats().evasion;
+    rngMap({ 7: 0.01 }); G.combatTurn('attack');
+    const t1 = feedTail();
+    const acc2 = run('accuracyVs(30)');
+    rngMap({ 7: 0.01 }); G.combatTurn('attack');
+    const t2 = feedTail();
+    const m1 = /회피율 (\d+)%/.exec(t1), m2 = /회피율 (\d+)%/.exec(t2);
+    want('긴 사거리', acc1 - acc2 === 10 && m1 && m2 && Number(m1[1]) - Number(m2[1]) === 15 && Number(m1[1]) === Math.round(ev1 + 15), `명중 ${acc1}→${acc2} · 회피 ${m1?.[1]}→${m2?.[1]} (기본 ${ev1})`);
+    g.stats.agility = 40;
+    G.syncEquipmentVitals();
+    G.setCombat(null);
+  }
+  /* 6) 메이스 — 성스러운 가호: 매 턴 생명력 4% 회복 */
+  {
+    const c = makeFight('mace-g5');
+    g.hp = 100;
+    const wantHeal = Math.ceil(g.maxHp * 0.04);
+    rngMap(); G.combatTurn('defend');
+    const t = feedTail();
+    want('성스러운 가호', t.includes(`성스러운 가호 — 생명력 ${wantHeal} 회복`) && g.hp > 100, `heal=${wantHeal} hp=${g.hp} log=${t.includes('성스러운 가호')}`);
+    G.setCombat(null);
+  }
+  /* 7) 배틀메이스 — 파갑의 잔향: 치명 시 방어 무시 +25%p */
+  {
+    const c = makeFight('battlemace-g5');
+    rngMap({ 4: 0.01 }); G.combatTurn('attack');
+    const t = feedTail();
+    want('파갑의 잔향', t.includes('치명타') && t.includes('파갑의 잔향 방어 무시 +25%'), `치명=${t.includes('치명타')} · 로그=${t.includes('파갑의 잔향 방어 무시 +25%')}`);
+    G.setCombat(null);
+  }
+  /* 8) 사이드 — 영혼 수확: 적중 피해 8% 흡혈 */
+  {
+    const c = makeFight('scythe-g5');
+    g.hp = Math.floor(g.maxHp * 0.5);
+    rngMap(); G.combatTurn('attack');
+    const t = feedTail();
+    const m = /영혼 수확 — 적중 피해의 8%만큼 생명력 (\d+) 회복/.exec(t), dmg = dmgOf(t);
+    want('영혼 수확', Boolean(m) && Number(m[1]) === Math.max(1, Math.round(dmg * 0.08)), `피해 ${dmg} · 회복 ${m?.[1]}`);
+    G.setCombat(null);
+  }
+  /* 9) 쌍검 — 피의 가속: 20% 확률 추가 타격 */
+  {
+    const c = makeFight('dualsword-g5');
+    rngMap({ 6: 0.01 }); G.combatTurn('attack');
+    const t = feedTail();
+    rngMap({ 6: 0.99 }); G.combatTurn('attack');
+    const t2 = feedTail();
+    want('피의 가속', t.includes('피의 가속 — 추가 타격!') && !t2.includes('피의 가속 — 추가 타격!'), `발동=${t.includes('추가 타격')} · 미발동=${!t2.includes('추가 타격')}`);
+    G.setCombat(null);
+  }
+  /* 10) 활 — 매의 눈: 명중 +10%p · 치명 피해 +20%(×1.5→×1.7) */
+  {
+    const c = makeFight('bow-g5');
+    g.stats.agility = 10;
+    G.syncEquipmentVitals();
+    const acc5 = run('accuracyVs(30)');
+    /* 같은 활(bow-g5)에서 패시브만 잠시 떼어 명중 보정이 정확히 +10%p인지 확인 */
+    const savedBowPassive = D.items['bow-g5'].passive;
+    D.items['bow-g5'].passive = null;
+    G.syncEquipmentVitals();
+    const accNoPassive = run('accuracyVs(30)');
+    D.items['bow-g5'].passive = savedBowPassive;
+    G.syncEquipmentVitals();
+    rngMap({ 4: 0.01 }); G.combatTurn('attack');
+    const t = feedTail();
+    want('매의 눈', Math.abs(acc5 - accNoPassive - 10) < 1e-6 && t.includes('치명타 ×1.7!'), `명중 ${acc5} vs 패시브 없음 ${accNoPassive} · ${t.includes('치명타 ×1.7!')}`);
+    g.stats.agility = 40;
+    G.syncEquipmentVitals();
+    G.setCombat(null);
+  }
+  /* 11) 워해머 — 철갑 진동: 적 공격력 10%↓ 1턴 */
+  {
+    const c = makeFight('warhammer-g5');
+    rngMap(); G.combatTurn('attack');
+    const t = feedTail();
+    const consumed = !c.debuffs?.atkDown;
+    want('철갑 진동', t.includes('철갑 진동 —') && t.includes('적 공격력 −10%') && consumed, `로그=${t.includes('적 공격력 −10%')} · 소모=${consumed}`);
+    G.setCombat(null);
+  }
+  /* 12) 도끼 — 피의 갈증: 생명력 50% 이하 시 공격 +18% */
+  {
+    makeFight('axe-g5');
+    g.hp = Math.floor(g.maxHp * 0.8);
+    rngMap(); G.combatTurn('attack');
+    const hi = dmgOf(feedTail());
+    makeFight('axe-g5');
+    g.hp = Math.floor(g.maxHp * 0.4);
+    rngMap(); G.combatTurn('attack');
+    const tLo = feedTail(), lo = dmgOf(tLo);
+    want('피의 갈증', lo > hi && tLo.includes('피의 갈증 공격 +18%'), `80% ${hi} vs 40% ${lo}`);
+    G.setCombat(null);
+  }
+  /* 13) 폴엑스 — 처형인의 숨결: 적 생명력 25% 이하 시 피해 +20% */
+  {
+    const c = makeFight('poleaxe-g5');
+    c.hp = Math.floor(c.maxHp * 0.2);
+    rngMap(); G.combatTurn('attack');
+    const t = feedTail();
+    want('처형인의 숨결', t.includes('처형인의 숨결 피해 +20%'), t.slice(0, 120));
+    G.setCombat(null);
+  }
+  /* 14) 장궁 — 저격의 집중: 첫 공격 피해 +35% */
+  {
+    const c = makeFight('longbow-g5');
+    rngMap(); G.combatTurn('attack');
+    const t1 = feedTail(), d1 = dmgOf(t1);
+    rngMap(); G.combatTurn('attack');
+    const t2 = feedTail(), d2 = dmgOf(t2);
+    want('저격의 집중', t1.includes('저격의 집중 첫 공격 +35%') && !t2.includes('저격의 집중') && d1 > d2, `첫 ${d1} vs 다음 ${d2}`);
+    G.setCombat(null);
+  }
+  /* 15) 석궁 — 연속 장전: 스킬 재사용 -1턴 + 25% 확률로 다음 턴 즉시 재사용 */
+  {
+    const c = makeFight('crossbow-g5');
+    const effCd = run('effectiveSkillCooldown(weaponSkillList()[0])');
+    rngMap({ 0: 0.5 }); G.combatTurn('skill:0');
+    feedTail();
+    const cdNormal = c.cooldowns?.['cross-steel'];
+    const c2 = makeFight('crossbow-g5');
+    rngMap({ 0: 0.01 }); G.combatTurn('skill:0');
+    const t2 = feedTail();
+    const cdInstant = c2.cooldowns?.['cross-steel'];
+    want('연속 장전', effCd === 1 && cdNormal === 2 && cdInstant === 0 && t2.includes('연속 장전 발동'), `표시 쿨다운 ${effCd} · 보통 ${cdNormal} · 즉시 ${cdInstant} · 로그=${t2.includes('연속 장전 발동')}`);
+    G.setCombat(null);
+  }
+  /* 16) 지팡이 — 마력 순환: 매 턴 생명력 3% + 마력 1~2 회복 */
+  {
+    const c = makeFight('staff-g5');
+    g.hp = 100;
+    g.mp = 10;
+    const wantHeal = Math.ceil(g.maxHp * 0.03);
+    rngMap({ 0: 0.9 }); G.combatTurn('defend');
+    const t = feedTail();
+    want('마력 순환', t.includes(`마력 순환 — 생명력 ${wantHeal} · 마력 2 회복`) && g.hp > 100 && g.mp === 12, `log=${t.slice(0, 80)} hp=${g.hp} mp=${g.mp}`);
+    G.setCombat(null);
+  }
+  /* 17) 완드 — 비전 잔영: 스킬 사용 시 25% 확률로 1회 추가 발동(마력 추가 소모 없음) */
+  {
+    const c = makeFight('wand-g5');
+    const mp0 = g.mp;
+    rngMap({ 6: 0.01 }); G.combatTurn('skill:0');
+    const t = feedTail();
+    const sk = D.items['wand-g5'].skills[0];
+    want('비전 잔영', t.includes('비전 잔영 — 스킬이 한 번 더 발동!') && g.mp === mp0 - sk.mp, `로그=${t.includes('비전 잔영 — 스킬이 한 번 더 발동!')} · 마력 ${mp0}→${g.mp}`);
+    G.setCombat(null);
+  }
+  /* 4등급(영웅) 이하 무기에는 패시브가 없음을 대조 확인 */
+  {
+    const c = makeFight('dualsword-g4');
+    rngMap({ 6: 0.01 }); G.combatTurn('attack');
+    const t = feedTail();
+    const c2 = makeFight('wand-g4');
+    rngMap({ 6: 0.01 }); G.combatTurn('skill:0');
+    const t2 = feedTail();
+    const noPassive = !t.includes('피의 가속') && !t2.includes('비전 잔영') && run('equippedPassive()') === null;
+    want('4등급 패시브 없음 대조', noPassive, `dualsword-g4=${t.includes('피의 가속')} wand-g4=${t2.includes('비전 잔영')}`);
+    G.setCombat(null);
+  }
+  check(
+    fired.length === 18 && problems.length === 0,
+    '0.5.25 전설 패시브 17종 전투 발동 전수: 그림자 보법 · 기민한 반격 · 왕도의 기품 · 무거운 여파 · 긴 사거리 · 성스러운 가호 · 파갑의 잔향 · 영혼 수확 · 피의 가속 · 매의 눈 · 철갑 진동 · 피의 갈증 · 처형인의 숨결 · 저격의 집중 · 연속 장전 · 마력 순환 · 비전 잔영 (+4등급 대조)',
+    problems.join(' | ') || `${fired.length}종 발동 확인`
+  );
 }
 
 console.log(`\n무기 전수 감사: 통과 ${passed} · 실패 ${failures.length}`);
