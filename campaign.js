@@ -932,7 +932,7 @@
             `${result.name}(으)로 세공했습니다. ${status.map(n => `${n.name} ${n.count}개`).join(', ')}와 은화 ${recipe.fee}닢을 썼습니다.`
           );
         },
-        { disabled: !ready }
+        { disabled: !ready, art: itemArtUrl(o.item, o.stack.id) }
       );
     }
     button('무기점으로 돌아간다', '진열대를 다시 본다', () => showShop(town, '무기점'));
@@ -1007,7 +1007,7 @@
             `${item.name} 1개를 조제했습니다. ${status.map(n => `${n.name} ${n.count}개`).join(', ')}와 은화 ${recipe.fee}닢을 썼습니다.`
           );
         },
-        { disabled: !ready }
+        { disabled: !ready, art: itemArtUrl(item, resultId) }
       );
     }
     button('진열대로 돌아간다', '회복제와 재료를 다시 본다', () => showShop(town, '잡화점'));
@@ -1016,8 +1016,10 @@
   /* 0.5.20 — 상점 판매 목록 한 페이지 크기(2열 × 5행 = 10종). 페이지 바 한 줄이 더 늘어도 1280×720에서
    * 선택지 영역이 내부 스크롤·하단 독 겹침 없이 들어오도록 예전 12줄(6행) 대신 5행으로 잡았다. */
   const SHOP_SELL_PAGE_SIZE = 10;
-  function shopArtOpts(item) {
-    return item && item.slot === 'weapon' ? { art: weaponArtUrl(item) } : {};
+  function shopArtOpts(item, id) {
+    /* 0.5.23 — 상점 구매·판매 줄에도 모든 아이템(무기·방어구·회복제·전리품·잡화) 일러스트를 붙인다. */
+    const art = itemArtUrl(item, id);
+    return art ? { art } : {};
   }
   function showShop(town, shop, mode = 'buy', note = '', page = 1) {
     game.location = `${town.name} · ${shop}`;
@@ -1052,7 +1054,7 @@
           addItem(id);
           render();
           showShop(town, shop, 'buy', `${josa(item.name, '을/를')} ${cost}닢에 샀습니다.`);
-        }, shopArtOpts(item));
+        }, shopArtOpts(item, id));
       }
       if (shop === '무기점')
         button('대장장이 세공 · 등급 승급', '부위에 맞는 특정 전리품과 은화로 장비를 한 등급씩 올린다(일반→고급→희귀→영웅→전설)', () =>
@@ -1085,7 +1087,7 @@
           render();
           /* 판매 뒤 같은 페이지를 다시 그린다. 이 페이지가 비면 안쪽으로 맞춰져 이전 페이지로 자동 이동한다. */
           showShop(town, shop, 'sell', `${item.name} 한 개를 ${cost}닢에 팔았습니다.`, sellPage);
-        }, shopArtOpts(item));
+        }, shopArtOpts(item, stack.id));
       }
       if (sellPageCount > 1) {
         const pager = el('div', 'shop-pager');

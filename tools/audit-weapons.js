@@ -538,8 +538,8 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   const normal = renderSlot('scythe-g3');
   check(hero.slot.includes('gear-icon gear-icon-art') && !hero.slot.includes('is-heroic') && hero.slot.includes('assets/weapons/scythe.jpg') && !hero.slot.includes('heroic-arcs'), '장비 무기 슬롯: 영웅 등급 사이드 일러스트만(붉은 전기 아크 없음)', 'gear-slot-weapon');
   check(normal.slot.includes('gear-icon gear-icon-art') && normal.slot.includes('assets/weapons/scythe.jpg') && !normal.slot.includes('heroic-arcs') && !normal.slot.includes('is-heroic'), '장비 무기 슬롯: 희귀(3등급) 사이드도 일러스트만');
-  check(hero.inv.includes('inventory-weapon-art') && !hero.inv.includes('is-heroic') && hero.inv.includes('assets/weapons/scythe.jpg') && !hero.inv.includes('heroic-arcs'), '인벤토리 카드: 영웅 이상 사이드도 종류별 일러스트만(붉은 전기 아크 없음)');
-  check(normal.inv.includes('inventory-weapon-art') && normal.inv.includes('assets/weapons/scythe.jpg') && !normal.inv.includes('inventory-weapon-art is-heroic'), '인벤토리 카드: 희귀 무기는 일러스트만');
+  check(hero.inv.includes('inventory-item-art') && !hero.inv.includes('is-heroic') && hero.inv.includes('assets/weapons/scythe.jpg') && !hero.inv.includes('heroic-arcs'), '인벤토리 카드: 영웅 이상 사이드도 종류별 일러스트만(붉은 전기 아크 없음)');
+  check(normal.inv.includes('inventory-item-art') && normal.inv.includes('assets/weapons/scythe.jpg') && !normal.inv.includes('inventory-item-art is-heroic'), '인벤토리 카드: 희귀 무기는 일러스트만');
   // 다른 계열도 제각기 자기 일러스트가 붙는다
   const picks = [['dagger-g5', 'dagger.jpg'], ['greatsword-g5', 'greatsword.jpg'], ['warhammer-g5', 'warhammer.jpg'], ['staff-g5', 'staff.jpg'], ['crossbow-g5', 'crossbow.jpg'], ['dualsword-g5', 'dualsword.jpg']];
   const badPick = picks.filter(([id, file]) => !renderSlot(id).slot.includes(`assets/weapons/${file}`)).map(p => p[0]);
@@ -567,12 +567,15 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   run(`CROWN_CAMPAIGN.debug.showShop(${JSON.stringify(town)}, '무기점', 'sell')`);
   const shopSellRows = (doc.querySelector('#story-choices').children || []).map(dump);
   const sellWeaponRow = shopSellRows.find(x => x.includes('사이드')) || '';
-  const sellPotionRow = shopSellRows.find(x => x.includes('마력 회복제')) || '';
-  check(sellWeaponRow.includes('sc-art') && !sellWeaponRow.includes('is-heroic') && sellWeaponRow.includes('assets/weapons/scythe.jpg') && !sellPotionRow.includes('sc-art'), '상점 판매 줄: 무기(사이드) 줄에 일러스트만(붉은 전기 아크 없음), 잡화 줄에는 없음', `${sellWeaponRow.includes('sc-art')} / ${sellPotionRow.includes('sc-art')}`);
+  const sellPotionRow = shopSellRows.find(x => x.includes('생명력 회복제')) || '';
+  /* 0.5.23 — 판매·구매 줄 모두 무기뿐 아니라 회복제·방어구·전리품·잡화에도 자기 일러스트가 붙는다. */
+  check(sellWeaponRow.includes('sc-art') && !sellWeaponRow.includes('is-heroic') && sellWeaponRow.includes('assets/weapons/scythe.jpg') && sellPotionRow.includes('sc-art') && sellPotionRow.includes('assets/potions/hpPotion.jpg') && !sellPotionRow.includes('is-heroic'), '상점 판매 줄: 무기(사이드)·회복제(hpPotion) 줄 모두 자기 일러스트(붉은 전기 아크 없음)', `${sellWeaponRow.includes('sc-art')} / ${sellPotionRow.includes('sc-art')}`);
   run(`CROWN_CAMPAIGN.debug.showShop(${JSON.stringify(town)}, '무기점', 'buy')`);
   const shopBuyRows = (doc.querySelector('#story-choices').children || []).map(dump);
-  const buyWeaponRows = shopBuyRows.filter(x => x.includes('sc-art'));
-  check(buyWeaponRows.length >= 4 && buyWeaponRows.every(x => x.includes('assets/weapons/') && !x.includes('is-heroic')), '상점 구매 줄: 진열 무기(1~2등급)마다 일러스트(붉은 전기 아크 없음)', `${buyWeaponRows.length}개`);
+  const buyArtRows = shopBuyRows.filter(x => x.includes('sc-art'));
+  const buyWeaponRows = buyArtRows.filter(x => x.includes('assets/weapons/'));
+  const buyOtherRows = buyArtRows.filter(x => !x.includes('assets/weapons/'));
+  check(buyWeaponRows.length >= 4 && buyArtRows.every(x => x.includes('assets/') && !x.includes('is-heroic')) && buyOtherRows.length >= 1 && buyOtherRows.every(x => /assets\/(armor|potions|loot|items)\//.test(x)), '상점 구매 줄: 진열 무기(1~2등급)는 assets/weapons, 방어구·회복제·재료 줄도 자기 일러스트(붉은 전기 아크 없음)', `무기 ${buyWeaponRows.length} · 기타 ${buyOtherRows.length}개`);
 }
 
 console.log(`\n무기 전수 감사: 통과 ${passed} · 실패 ${failures.length}`);
