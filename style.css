@@ -14196,13 +14196,51 @@ body.is-playing {
   min-width: 34px;
 }
 /* 0.5.12 — 데스크톱에서는 적 정보 헤드(전투 제목·등급 배지·적 이름·수치·버튼)도 몬스터 일러스트 블록에 맞춤.
-   모바일은 일러스트 폭이 좁아 헤드는 전체 폭을 그대로 쓴다. */
-@media (min-width: 900px) {
+   모바일은 일러스트 폭이 좁아 헤드는 전체 폭을 그대로 쓴다.
+   0.5.26 — 높은 화면(높이 > 900px)에서만 몬스터 일러스트 폭에 맞춘다. 짧은 데스크톱(높이 ≤ 900px: 1280×720,
+   1366×768, 1440×900 등)에서는 헤드를 전투 스트립 전체 폭 한 줄로 둔다.
+   원인: 헤드 폭이 몬스터 일러스트 폭(--enemy-hp-w)에 묶여 있으면 특수 능력 설명이 긴 적에서 헤드가 3~4줄로
+   늘고 → 스트립이 세로로 커져 무대(.combat-stage)의 flex 높이가 줄고 → 몬스터 일러스트(16:9)가 좁아져
+   --enemy-hp-w가 더 작아지며 헤드가 다시 늘어나는 되먹임으로, 무대가 최소 높이 150px까지 무너졌다.
+   (0.5.11 그리드 rows·150px 하한 + 0.5.12 헤드 폭 결속 이후 잠복, 0.5.24 던전 층 라벨·정예 특수 능력에서 크게 드러남) */
+@media (min-width: 900px) and (min-height: 901px) {
   .game-layout .combat-strip .combat-head {
     margin-left: var(--enemy-hp-x, 0px);
     width: var(--enemy-hp-w, 100%);
     max-width: 100%;
     box-sizing: border-box;
+  }
+}
+@media (min-width: 900px) and (max-height: 900px) {
+  .game-layout .combat-strip .combat-head {
+    margin-left: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 2px 10px;
+  }
+  .game-layout .combat-strip .combat-head strong {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .game-layout .combat-strip .combat-head small {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .game-layout .combat-strip .combat-head-tools {
+    flex: none;
+    align-self: center;
+  }
+  /* 0.5.26 — 무대 아래 몬스터 설명(.monster-lore, 0.5.24 심층 로어)이 차지하는 세로 여백을 줄여 일러스트에 돌려준다. */
+  .game-layout.combat-active #combat-panel .monster-lore {
+    margin: 4px 12px 5px;
+    font-size: 11.5px;
+    line-height: 1.45;
   }
 }
 
