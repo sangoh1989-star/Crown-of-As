@@ -1242,6 +1242,8 @@ else fail('assets/armor 방어구 일러스트 장수 이상', `${armorDir523.le
 const auditItemArt523 = fs.existsSync(path.join(ROOT, 'tools/audit-item-art.js'));
 if (auditItemArt523) ok('tools/audit-item-art.js(아이템 583종 일러스트 전수 감사) 존재');
 else fail('tools/audit-item-art.js 누락');
+if (auditItemArt523 && runAllSrc.includes("['아이템 일러스트 감사', ['tools/audit-item-art.js']]")) ok('run-all.js에 아이템 일러스트 감사 단계 연결');
+else fail('run-all.js 아이템 일러스트 감사 단계 누락');
 if (worldJs.includes('0.5.23') === false && storyJs.includes('0.5.23') === false) ok('월드 데이터·스토리 이벤트 변경 없음(0.5.23 범위 밖 유지)');
 else fail('0.5.23 범위 밖 파일 변경');
 const v0523Docs = [

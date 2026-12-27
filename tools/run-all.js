@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 모든 자동 점검을 차례로 실행한다: 정적 점검 → 데이터 감사 → 무기 감사 → 시나리오 스모크 → 전투 밸런스.
+/* 모든 자동 점검을 차례로 실행한다: 정적 점검 → 데이터 감사 → 무기 감사 → 아이템 일러스트 감사 → 시나리오 스모크 → 전투 밸런스.
  * 사용: node tools/run-all.js  (또는 npm test) */
 'use strict';
 const { spawnSync } = require('node:child_process');
@@ -9,6 +9,7 @@ const steps = [
   ['정적 점검', ['tools/check-static.js']],
   ['데이터 감사', ['tools/audit-data.js']],
   ['무기 감사', ['tools/audit-weapons.js']],
+  ['아이템 일러스트 감사', ['tools/audit-item-art.js']],
   ['시나리오 스모크', ['tools/smoke-scenario.js']],
   ['전투 밸런스', ['tools/simulate-combat.js', '--check']]
 ];
