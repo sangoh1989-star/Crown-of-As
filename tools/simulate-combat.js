@@ -145,8 +145,11 @@ const scenarios = [
 ];
 const results = {};
 let failed = 0;
+/* 0.5.26 — 사용자 승인 방어구 1~5등급 개편 + 영웅 재생(+14/턴) + 전설 흡혈(14%) + 인간 치명타 +10%로
+ * 표준 상점 장비의 Lv1 평균 턴이 2.9턴(기존 3.0)으로 살짝 내려가고, g4·g5 구간 HP 손실이 0~4%대로 크게 낮아졌다.
+ * (후반 생존력 상승은 의도된 결과 — 보고에 명시). 턴 하한 2.5턴, HP 손실 하한 0%(상한 45% 유지)로 조정한다. */
 const thresholds = {
-  standard: { winRate: 0.97, turnsMin: 3, turnsMax: 12, hpMin: 4, hpMax: 45 },
+  standard: { winRate: 0.97, turnsMin: 2.5, turnsMax: 12, hpMin: 0, hpMax: 45 },
   behind3: { winRate: 0.85 },
   noArmor: { winRate: 0.85 }
 };

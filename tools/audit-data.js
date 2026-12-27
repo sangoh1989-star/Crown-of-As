@@ -1162,7 +1162,7 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   const reqSet = [...new Set(equipItems.map(([, it]) => it.levelReq))].sort((a, b) => a - b);
   check(reqSet.join(',') === '1,6,12,18,24', '장비 요구 레벨 분포 1·6·12·18·24(g1~g5) — levelReq >= 15 경계는 g4(18)·g5(24)와 정확히 일치', reqSet.join(','));
   check(keptItems.length === 66 && keptItems.every(([, it]) => it.grade <= 3), '#2319 하향 제외(g1~g3 · levelReq 1/6/12) 66종 — 등급 g1~g3', `${keptItems.length}종`);
-  check(nerfedItems.length === 44 && nerfedItems.every(([, it]) => it.grade >= 4), '#2319 하향 대상(g4·g5 · levelReq 18/24) 44종 — 무기 34(17계열×2등급) + 방어구 10(5부위×2세트)', `${nerfedItems.length}종`);
+  check(nerfedItems.length === 44 && nerfedItems.every(([, it]) => it.grade >= 4), 'levelReq >= 15 장비(g4·g5) 44종 — 무기 34(17계열×2등급 ×0.90 하향 유지) + 방어구 10(0.5.26 개편 수치)', `${nerfedItems.length}종`);
   const nerfProblems = [];
   const weaponDefs = new Map([...W.WEAPON_TYPES, ...W.CASTER_WEAPONS].map(d => [d.id, d]));
   for (const [defId, def] of weaponDefs)
@@ -1186,27 +1186,34 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
     }
   for (const set of W.ARMOR_SETS)
     for (const piece of W.ARMOR_PIECES) {
-      const id = `${piece.id}-g${set.grade}`, it = DATA.items[id], ilvl = set.ilvl, nf = set.levelReq >= MIN_REQ ? NERF : 1;
+      const id = `${piece.id}-g${set.grade}`, it = DATA.items[id];
       if (!it) { nerfProblems.push(`${id} 없음`); continue; }
-      const raw = 1 + Math.floor(ilvl * 1.5);
-      const wantDef = Math.max(1, Math.round(Math.max(1, Math.round(raw * piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9))) * nf));
+      /* 0.5.26 — 방어구는 0.5.18의 ×0.90 하향을 거두고 새 개편 공식(갑옷 고정값 + 부위 무게·분류 비율)으로 검증한다. */
+      const anchor = W.ARMOR_CHEST_ANCHOR[set.grade],
+        defRatio = (piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9)) / (1.6 * 1.1),
+        hpRatio = (piece.weight / 1.6) * (piece.armorClass === '중갑' ? 1 : 0.7),
+        wantDef = Math.max(1, Math.round(anchor.defense * defRatio + 1e-9)),
+        wantHp = Math.max(1, Math.round(anchor.hp * hpRatio + 1e-9));
       if (it.defense !== wantDef) nerfProblems.push(`${id} 방어 ${it.defense}≠${wantDef}`);
-      if (piece.armorClass === '중갑') {
-        const wantHp = Math.max(1, Math.round(Math.max(1, Math.round(piece.weight * (2 + 0.5 * ilvl))) * nf));
-        if (it.hpBonus !== wantHp) nerfProblems.push(`${id} HP ${it.hpBonus}≠${wantHp}`);
-      } else {
-        const wantAgi = Math.max(1, Math.round(Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) * nf));
+      if (it.hpBonus !== wantHp) nerfProblems.push(`${id} HP ${it.hpBonus}≠${wantHp}`);
+      if (piece.armorClass === '중갑' && it.statBonus?.agility) nerfProblems.push(`${id} 중갑 민첩 ${it.statBonus.agility}`);
+      if (piece.armorClass === '경갑') {
+        const wantAgi = Math.max(1, Math.round(piece.weight * (0.5 + set.ilvl / 20)));
         if (it.statBonus?.agility !== wantAgi) nerfProblems.push(`${id} 민첩 ${it.statBonus?.agility}≠${wantAgi}`);
       }
+      const wantRegen = set.grade === 4 ? W.ARMOR_HERO_REGEN[piece.id] || 0 : 0,
+        wantLife = set.grade === 5 ? W.ARMOR_LEGEND_LIFESTEAL[piece.id] || 0 : 0;
+      if ((it.regenHp || 0) !== wantRegen) nerfProblems.push(`${id} regenHp ${it.regenHp || 0}≠${wantRegen}`);
+      if ((it.lifesteal || 0) !== wantLife) nerfProblems.push(`${id} lifesteal ${it.lifesteal || 0}≠${wantLife}`);
       if (it.levelReq !== set.levelReq) nerfProblems.push(`${id} 요구레벨 ${it.levelReq}≠${set.levelReq}`);
     }
-  check(nerfProblems.length === 0, '#2319 장비 110종 공격·방어·마법 위력·HP·능력치 보너스가 기준 공식 × (levelReq>=15 ? 0.90 : 1.00)와 일치 · 요구레벨 유지 · 영웅+ 스킬 조건 유지', nerfProblems.slice(0, 4).join(' / '));
+  check(nerfProblems.length === 0, '0.5.18/0.5.26 장비 110종 — 무기는 기준 공식 × (levelReq>=15 ? 0.90 : 1.00) 유지 · 방어구는 0.5.26 개편 공식(갑옷 고정값 + 부위 비율 + 영웅 재생 · 전설 흡혈)과 일치 · 요구레벨 유지 · 영웅+ 스킬 조건 유지', nerfProblems.slice(0, 4).join(' / '));
   // 대표 수치 전/후(감사 로그)
   const rep = ['longsword-g3', 'longsword-g4', 'longsword-g5', 'greatsword-g4', 'staff-g4', 'staff-g5', 'armor-g3', 'armor-g4', 'armor-g5', 'shield-g5'];
   console.log('  · 대표 장비 수치(하향 후): ' + rep.map(id => { const it = DATA.items[id]; return `${it.name}(요구 ${it.levelReq}) 공/방 ${it.attack ?? it.defense}${it.magicPower ? ` 마력 ${it.magicPower}` : ''}${it.hpBonus ? ` HP ${it.hpBonus}` : ''}${it.statBonus?.agility ? ` 민첩 ${it.statBonus.agility}` : ''}`; }).join(' · '));
   // 세트 효과도 g4·g5만 0.90
   const setBon = Object.fromEntries(W.ARMOR_SETS.map(s => [s.id, s.bonuses]));
-  check(JSON.stringify(setBon['set-4']) === JSON.stringify({ 2: { defense: 9 }, 3: { hp: 45, mp: 14 }, 5: { attack: 7, critical: 5, damageReduction: 7 } }) && JSON.stringify(setBon['set-5']) === JSON.stringify({ 2: { defense: 14, hp: 54 }, 3: { attack: 9, critical: 5 }, 5: { attack: 16, defense: 9, damageReduction: 11, hp: 108, mp: 27 } }) && JSON.stringify(setBon['set-3']) === JSON.stringify({ 2: { defense: 6 }, 3: { hp: 30 }, 5: { attack: 5, damageReduction: 5 } }), '세트 효과: set-4·set-5(levelReq 18/24)만 ×0.90 · set-1~3 그대로');
+  check(JSON.stringify(setBon['set-1']) === JSON.stringify({ 2: { hp: 12 }, 3: { defense: 4 }, 5: { hp: 20, damageReduction: 3 } }) && JSON.stringify(setBon['set-2']) === JSON.stringify({ 2: { defense: 6 }, 3: { hp: 28 }, 5: { attack: 4, hp: 40 } }) && JSON.stringify(setBon['set-3']) === JSON.stringify({ 2: { defense: 12 }, 3: { hp: 50 }, 5: { attack: 6, damageReduction: 6 } }) && JSON.stringify(setBon['set-4']) === JSON.stringify({ 2: { defense: 20 }, 3: { hp: 85, mp: 18 }, 5: { attack: 10, critical: 6, damageReduction: 10 } }) && JSON.stringify(setBon['set-5']) === JSON.stringify({ 2: { defense: 30, hp: 100 }, 3: { attack: 14, critical: 8 }, 5: { attack: 24, defense: 20, damageReduction: 16, hp: 220, mp: 40 } }), '0.5.26 세트 효과: set-1~5 2/3/5세트 방어·생명력 포함 일괄 상향(g4·g5 ×0.90 하향 해제) · 정확한 수치 일치');
   // 가격·요구레벨·등급 이름·dropGradeCap 유지
   check(DATA.items['longsword-g4'].value === Math.max(3, Math.round(3 * 32 * 0.98)) && DATA.items['longsword-g4'].gradeLabel === '영웅' && DATA.items['longsword-g5'].gradeLabel === '전설' && h.run('dropGradeCap(30)') === 5, '#2319 가격·등급 이름·dropGradeCap 유지');
   // game.js 은화 보상이 가중치 표를 쓰는지(소스 단일 출처)
@@ -1388,6 +1395,122 @@ section('27) 0.5.24 — 후반 반복감 개선 4종(1~4막 보스 관문 · 후
   const conquest = h24.window.CROWN_CAMPAIGN.conquestHtml();
   check(conquest.includes('결전 관문') && conquest.includes('모데우스') && conquest.includes('나르벨') && conquest.includes('돌파 보상 은화') && conquest.includes('결전 준비 3 / 5'), '0.5.24 결전 관문 진행도 카드(모데우스·나르벨·돌파 보상)');
   check(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="quest-conquest"') && fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8').includes("const conquestHost = $('#quest-conquest');"), '0.5.24 퀘스트 창 결전 관문 컨테이너·렌더 연결');
+}
+
+section('0.5.26) 방어구 1~5등급 개편 · 영웅 재생(+14) · 전설 흡혈(14%) · 종족 기질 3종');
+{
+  const h26 = loadGame();
+  const G26 = h26.exports,
+    W26 = h26.window.CROWN_WORLD,
+    D26 = G26.DATA.items,
+    doc26 = h26.document;
+  /* 25종 방어구 기대표: [방어력, 생명력, 민첩(없으면 null), regenHp, lifesteal%] */
+  const EXPECT_ARMOR = {
+    1: { armor: [6, 8, null, 0, 0], helmet: [3, 5, null, 0, 0], shield: [5, 6, null, 0, 0], gloves: [2, 2, 1, 0, 0], boots: [2, 2, 1, 0, 0] },
+    2: { armor: [32, 18, null, 0, 0], helmet: [18, 10, null, 0, 0], shield: [24, 14, null, 0, 0], gloves: [11, 5, 1, 0, 0], boots: [11, 5, 1, 0, 0] },
+    3: { armor: [68, 32, null, 0, 0], helmet: [38, 18, null, 0, 0], shield: [51, 24, null, 0, 0], gloves: [23, 9, 1, 0, 0], boots: [23, 9, 1, 0, 0] },
+    4: { armor: [105, 55, null, 4, 0], helmet: [59, 31, null, 3, 0], shield: [79, 41, null, 3, 0], gloves: [35, 16, 1, 2, 0], boots: [35, 16, 1, 2, 0] },
+    5: { armor: [155, 85, null, 0, 4], helmet: [87, 48, null, 0, 3], shield: [116, 64, null, 0, 3], gloves: [52, 24, 2, 0, 2], boots: [52, 24, 2, 0, 2] }
+  };
+  const armorProblems = [];
+  let armorChecked = 0;
+  for (const [g, row] of Object.entries(EXPECT_ARMOR))
+    for (const piece of ['armor', 'helmet', 'shield', 'gloves', 'boots']) {
+      const it = D26[`${piece}-g${g}`], want = row[piece];
+      armorChecked++;
+      if (!it) { armorProblems.push(`${piece}-g${g} 없음`); continue; }
+      if (it.defense !== want[0]) armorProblems.push(`${piece}-g${g} 방어 ${it.defense}≠${want[0]}`);
+      if ((it.hpBonus || 0) !== want[1]) armorProblems.push(`${piece}-g${g} 생명력 ${it.hpBonus || 0}≠${want[1]}`);
+      if (want[2] === null ? it.statBonus?.agility : it.statBonus?.agility !== want[2]) armorProblems.push(`${piece}-g${g} 민첩 ${it.statBonus?.agility}≠${want[2]}`);
+      if ((it.regenHp || 0) !== want[3]) armorProblems.push(`${piece}-g${g} regenHp ${it.regenHp || 0}≠${want[3]}`);
+      if ((it.lifesteal || 0) !== want[4]) armorProblems.push(`${piece}-g${g} lifesteal ${it.lifesteal || 0}≠${want[4]}`);
+      const desc = it.description || '';
+      if (!desc.includes(`방어력 +${want[0]}`)) armorProblems.push(`${piece}-g${g} 설명 방어력 누락`);
+      if (!desc.includes(`생명력 +${want[1]}`)) armorProblems.push(`${piece}-g${g} 설명 생명력 누락`);
+      if (want[2] !== null && !desc.includes(`민첩 +${want[2]}`)) armorProblems.push(`${piece}-g${g} 설명 민첩 누락`);
+      if (want[3] && !desc.includes(`전투 턴마다 생명력 +${want[3]}`)) armorProblems.push(`${piece}-g${g} 설명 재생 누락`);
+      if (want[4] && !desc.includes(`흡혈 ${want[4]}%`)) armorProblems.push(`${piece}-g${g} 설명 흡혈 누락`);
+    }
+  check(armorChecked === 25 && armorProblems.length === 0, '0.5.26 방어구 25종(5세트×5부위) — 방어력·생명력·민첩·regenHp·lifesteal·설명 문구가 개편 기대표와 정확히 일치', armorProblems.slice(0, 5).join(' / '));
+  check(D26['armor-g1'].defense === 6 && D26['armor-g1'].hpBonus === 8 && D26['armor-g2'].defense === 32 && D26['armor-g2'].hpBonus === 18 && D26['armor-g3'].defense === 68 && D26['armor-g3'].hpBonus === 32 && D26['armor-g4'].defense === 105 && D26['armor-g4'].hpBonus === 55 && D26['armor-g5'].defense === 155 && D26['armor-g5'].hpBonus === 85, '갑옷(1.6) 기준 값 g1 6/8 · g2 32/18 · g3 68/32 · g4 105/55 · g5 155/85 (승인안 그대로)');
+  check(['armor', 'helmet', 'gloves', 'boots', 'shield'].every(p => D26[`${p}-g4`].regenHp > 0 && !D26[`${p}-g3`].regenHp && !D26[`${p}-g5`].regenHp), '4등급 영웅(은빛 수호자) 5부위에만 regenHp 부여');
+  check(['armor', 'helmet', 'gloves', 'boots', 'shield'].every(p => D26[`${p}-g5`].lifesteal > 0 && !D26[`${p}-g4`].lifesteal && !D26[`${p}-g3`].lifesteal), '5등급 전설(용맹한 성기사) 5부위에만 lifesteal 부여');
+  const g4RegenSum = ['armor', 'helmet', 'gloves', 'boots', 'shield'].reduce((n, p) => n + (D26[`${p}-g4`].regenHp || 0), 0),
+    g5LifeSum = ['armor', 'helmet', 'gloves', 'boots', 'shield'].reduce((n, p) => n + (D26[`${p}-g5`].lifesteal || 0), 0);
+  check(g4RegenSum === 14 && g5LifeSum === 14, '4등급 영웅 5부위 재생 합 +14 HP/턴 · 5등급 전설 5부위 흡혈 합 14%', `regen ${g4RegenSum} · lifesteal ${g5LifeSum}%`);
+  check(W26.ARMOR_HERO_REGEN.armor === 4 && W26.ARMOR_HERO_REGEN.shield === 3 && W26.ARMOR_HERO_REGEN.helmet === 3 && W26.ARMOR_HERO_REGEN.gloves === 2 && W26.ARMOR_HERO_REGEN.boots === 2 && W26.ARMOR_LEGEND_LIFESTEAL.armor === 4 && W26.ARMOR_LEGEND_LIFESTEAL.shield === 3 && W26.ARMOR_LEGEND_LIFESTEAL.helmet === 3 && W26.ARMOR_LEGEND_LIFESTEAL.gloves === 2 && W26.ARMOR_LEGEND_LIFESTEAL.boots === 2, '부위별 재생·흡혈 상수: 갑옷 4 · 방패/투구 3 · 장갑/신발 2');
+  check(D26['armor-g4'].setId === 'set-4' && D26['armor-g5'].setId === 'set-5' && D26['gloves-g4'].armorClass === '경갑' && D26['gloves-g4'].statBonus.agility === 1 && D26['gloves-g5'].statBonus.agility === 2, '세트 식별자·경갑 민첩 보너스 유지');
+
+  /* 종족 기질 — 고정 능력치(상점 장비 없는 상태로 기질 차이만 분리) */
+  const mkGame = race => ({
+    name: '시험', race, level: 10, nature: 'might', flags: {},
+    stats: { might: 12, agility: 20, wisdom: 8, intelligence: 20, vitality: 20, luck: 10 },
+    equipment: { weapon: 'longsword-g2', armor: '비어 있음', helmet: '비어 있음', gloves: '비어 있음', boots: '비어 있음', shield: '비어 있음' },
+    baseMaxHp: 200, baseMaxMp: 60, hp: 200, mp: 60, gold: 0, xp: 0, xpNext: 100,
+    inventory: [], bonusStatPoints: 0, campaign: { completed: {}, visitedFields: 0, completedFieldKeys: [] }, schemaVersion: 5
+  });
+  const w2 = D26['longsword-g2'];
+  const evBase = 5 + 20 * 0.35 + (w2.evasionBonus || 0);
+  const critBase = 5 + 20 * 0.25 + 10 * 0.25 + (w2.critBonus || 0);
+  const accBase = 70 + 20 * 0.9 + (w2.accuracyBonus || 0) - h26.run('evasionForLevel(10)');
+  const magBase = 20 + Math.floor(w2.magicPower || 0);
+  const penBase = Math.round((w2.armorPen || 0) * 100);
+  const raceExpect = {
+    human: { crit: critBase + 10, evasion: evBase, accuracy: accBase, magic: magBase, pen: penBase, dr: 0, regenMp: 0 },
+    elf: { crit: critBase, evasion: evBase + 15, accuracy: accBase + 8, magic: Math.round(magBase * 1.15), pen: penBase, dr: 0, regenMp: 2 },
+    dwarf: { crit: critBase, evasion: Math.max(0, evBase - 8), accuracy: accBase, magic: magBase, pen: penBase + 15, dr: 12, regenMp: 0 }
+  };
+  const raceProblems = [];
+  for (const [race, want] of Object.entries(raceExpect)) {
+    const g = mkGame(race);
+    G26.setGame(g);
+    G26.syncEquipmentVitals();
+    const d = G26.derivedStats();
+    if (Math.abs(d.critical - want.crit) > 1e-6) raceProblems.push(`${race} 치명 ${d.critical}≠${want.crit}`);
+    if (Math.abs(d.evasion - want.evasion) > 1e-6) raceProblems.push(`${race} 회피 ${d.evasion}≠${want.evasion}`);
+    if (Math.abs(d.accuracy - want.accuracy) > 1e-6) raceProblems.push(`${race} 명중 ${d.accuracy}≠${want.accuracy}`);
+    if (d.magicAttack !== want.magic) raceProblems.push(`${race} 마법 ${d.magicAttack}≠${want.magic}`);
+    if (d.armorPen !== want.pen) raceProblems.push(`${race} 방어 무시 ${d.armorPen}≠${want.pen}`);
+    if (d.damageReduction !== want.dr) raceProblems.push(`${race} 피해 감소 ${d.damageReduction}≠${want.dr}`);
+    if (d.regenMp !== want.regenMp) raceProblems.push(`${race} 턴당 마력 ${d.regenMp}≠${want.regenMp}`);
+    if (d.lifesteal !== 0 || d.gearRegenHp !== 0) raceProblems.push(`${race} 장비 없이 재생/흡혈 ${d.gearRegenHp}/${d.lifesteal}`);
+  }
+  check(raceProblems.length === 0, '0.5.26 종족 기질 3종 파생 능력치 정확 — 인간 치명 +10% / 요정 회피 +15%·명중 +8%·마법 +15%·마력 +2 / 드워프 피해 감소 +12%·방어 무시 +15%·회피 −8%(하한 0)', raceProblems.slice(0, 5).join(' / '));
+  check(G26.DATA.races.human.passive.name === '전투의 재치' && G26.DATA.races.elf.passive.name === '은잎의 몸놀림' && G26.DATA.races.dwarf.passive.name === '돌숨의 뚝심' && ['human', 'elf', 'dwarf'].every(r => (G26.DATA.races[r].passive.short || '').length >= 10 && (G26.DATA.races[r].passive.desc || '').length >= 20), '종족 기질 이름·한 줄 요약 정의(전투의 재치 · 은잎의 몸놀림 · 돌숨의 뚝심)');
+  check(h26.run('JSON.stringify(RACE_PASSIVE.human)') === JSON.stringify({ critical: 10, guardCounter: 0.3, rewardMult: 0.15 }) && h26.run('JSON.stringify(RACE_PASSIVE.elf)') === JSON.stringify({ evasion: 15, accuracy: 8, magicPower: 0.15, regenMp: 2 }) && h26.run('JSON.stringify(RACE_PASSIVE.dwarf)') === JSON.stringify({ damageReduction: 12, armorPen: 15, physicalDamage: 0.12, gritThreshold: 0.35, gritBonus: 0.15, evasion: -8 }), 'RACE_PASSIVE 수치 표 그대로(인간 치명 10·방어 반격 0.30·보상 0.15 / 요정 15·8·0.15·2 / 드워프 12·15·0.12·0.35·0.15·−8)');
+  check(h26.run("raceRewardAmount(100, 'human')") === 115 && h26.run("raceRewardAmount(100, 'elf')") === 100 && h26.run("raceRewardAmount(100, 'dwarf')") === 100 && h26.run("raceRewardAmount(13, 'human')") === 15, '인간 보상 +15%(반올림) — 요정·드워프는 100% 유지');
+  /* 5등급 전설 세트 풀 착용 시 derivedStats 합 */
+  const gFull = mkGame('human');
+  gFull.level = 26;
+  Object.assign(gFull.equipment, { weapon: 'longsword-g5', armor: 'armor-g5', helmet: 'helmet-g5', shield: 'shield-g5', gloves: 'gloves-g5', boots: 'boots-g5' });
+  G26.setGame(gFull);
+  G26.syncEquipmentVitals();
+  const d5 = G26.derivedStats();
+  check(d5.lifesteal === 14 && d5.set.def.name === '용맹한 성기사 세트' && d5.set.count === 5, '5등급 전설 5부위 착용 derivedStats.lifesteal = 14% · 5세트 발동', `lifesteal ${d5.lifesteal}`);
+  Object.assign(gFull.equipment, { armor: 'armor-g4', helmet: 'helmet-g4', shield: 'shield-g4', gloves: 'gloves-g4', boots: 'boots-g4', weapon: 'longsword-g4' });
+  gFull.level = 20;
+  G26.syncEquipmentVitals();
+  const d4 = G26.derivedStats();
+  check(d4.regenHp === 14 && d4.gearRegenHp === 14 && d4.set.def.name === '은빛 수호자 세트' && d4.set.bonuses.damageReduction === 10, '4등급 영웅 5부위 착용 derivedStats.regenHp = 14 · 5세트 피해 감소 10%', `regen ${d4.regenHp}`);
+
+  /* UI — 생성 카드 · 상태 창 표시 */
+  G26.setBuild({ race: 'human', nature: 'might' });
+  G26.drawSetup();
+  const dump26 = node => {
+    if (!node) return '';
+    let out = `${node.className || ''} ${node._html || ''} ${node._text || ''}`;
+    for (const c of node.children || []) out += ' ' + dump26(c);
+    return out;
+  };
+  const raceOptionsHtml = dump26(doc26.querySelector('#race-options'));
+  check(['전투의 재치', '은잎의 몸놀림', '돌숨의 뚝심'].every(n => raceOptionsHtml.includes(n)) && raceOptionsHtml.includes('race-passive-badge') && raceOptionsHtml.includes('치명타 +10%') && raceOptionsHtml.includes('회피 +15%') && raceOptionsHtml.includes('피해 감소 +12%'), '생성 창 종족 선택 카드 3장에 기질 배지·이름·한 줄 요약 표시');
+  G26.setGame(mkGame('elf'));
+  h26.run('v43RefreshStatus()');
+  check((doc26.querySelector('#status-race-passive-name').textContent || '').includes('은잎의 몸놀림') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('회피 +15%') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('마력 +2'), '상태 · 능력치 창에 종족 기질 이름·한 줄 요약 표시(요정)');
+  G26.setGame(mkGame('dwarf'));
+  h26.run('v43RefreshStatus()');
+  check((doc26.querySelector('#status-race-passive-name').textContent || '').includes('돌숨의 뚝심') && (doc26.querySelector('#status-race-passive-desc').textContent || '').includes('생명력 35% 이하 시 공격·방어 +15%'), '상태 · 능력치 창 종족 기질 표시(드워프 — 생명력 35% 이하 조건 포함)');
+  check(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="status-race-passive-name"') && fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('status-card race-passive-card'), 'index.html 상태 창 종족 기질 카드 존재');
 }
 
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);

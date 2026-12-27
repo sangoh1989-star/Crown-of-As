@@ -1162,19 +1162,28 @@
   const ITEM_STAT_NERF_MULT = 0.9;
   const nerfItemStat = v => (typeof v === 'number' && v > 0 ? Math.max(1, Math.round(v * ITEM_STAT_NERF_MULT)) : v);
   const itemNerfScaleForReq = req => ((Number(req) || 1) >= ITEM_STAT_NERF_MIN_REQ ? ITEM_STAT_NERF_MULT : 1);
+  /* 0.5.26 — 방어구 1~5등급 개편. 0.5.18의 g4·g5 ×0.90 하향을 방어구에서는 거두고(무기 하향은 유지),
+   * 갑옷(무게 1.6 · 중갑) 기준 등급별 목표 방어력·생명력을 고정한 뒤 다른 부위는 무게·분류 비율로 파생한다.
+   *   갑옷 기준: g1 6/8 · g2 32/18 · g3 68/32 · g4 105/55 · g5 155/85
+   * 4등급 영웅(은빛 수호자)은 부위별 전투 턴 생명력 재생(regenHp): 갑옷 4 · 방패/투구 3 · 장갑/신발 2 (합 14).
+   * 5등급 전설(용맹한 성기사)은 부위별 흡혈(lifesteal %): 갑옷 4 · 방패/투구 3 · 장갑/신발 2 (합 14%).
+   * 경갑(장갑·신발)에도 등급별 생명력 보너스를 더하되(갑옷 대비 0.7배), 민첩 보너스는 유지한다. */
+  const ARMOR_CHEST_ANCHOR = {
+    1: { defense: 6, hp: 8 },
+    2: { defense: 32, hp: 18 },
+    3: { defense: 68, hp: 32 },
+    4: { defense: 105, hp: 55 },
+    5: { defense: 155, hp: 85 }
+  };
+  const ARMOR_HERO_REGEN = { armor: 4, shield: 3, helmet: 3, gloves: 2, boots: 2 };
+  const ARMOR_LEGEND_LIFESTEAL = { armor: 4, shield: 3, helmet: 3, gloves: 2, boots: 2 };
   const ARMOR_SETS = [
-    { id: 'set-1', grade: 1, name: '낡은 모험가 세트', levelReq: 1, ilvl: 1, bonuses: { 2: { hp: 8 }, 3: { defense: 2 }, 5: { hp: 15, damageReduction: 3 } } },
-    { id: 'set-2', grade: 2, name: '견습 기사의 세트', levelReq: 6, ilvl: 9, bonuses: { 2: { defense: 3 }, 3: { hp: 15 }, 5: { attack: 3, hp: 25 } } },
-    { id: 'set-3', grade: 3, name: '강철의 기사 세트', levelReq: 12, ilvl: 20, bonuses: { 2: { defense: 6 }, 3: { hp: 30 }, 5: { attack: 5, damageReduction: 5 } } },
-    { id: 'set-4', grade: 4, name: '은빛 수호자 세트', levelReq: 18, ilvl: 32, bonuses: { 2: { defense: 10 }, 3: { hp: 50, mp: 15 }, 5: { attack: 8, critical: 5, damageReduction: 8 } } },
-    { id: 'set-5', grade: 5, name: '용맹한 성기사 세트', levelReq: 24, ilvl: 46, bonuses: { 2: { defense: 16, hp: 60 }, 3: { attack: 10, critical: 6 }, 5: { attack: 18, defense: 10, damageReduction: 12, hp: 120, mp: 30 } } }
+    { id: 'set-1', grade: 1, name: '낡은 모험가 세트', levelReq: 1, ilvl: 1, bonuses: { 2: { hp: 12 }, 3: { defense: 4 }, 5: { hp: 20, damageReduction: 3 } } },
+    { id: 'set-2', grade: 2, name: '견습 기사의 세트', levelReq: 6, ilvl: 9, bonuses: { 2: { defense: 6 }, 3: { hp: 28 }, 5: { attack: 4, hp: 40 } } },
+    { id: 'set-3', grade: 3, name: '강철의 기사 세트', levelReq: 12, ilvl: 20, bonuses: { 2: { defense: 12 }, 3: { hp: 50 }, 5: { attack: 6, damageReduction: 6 } } },
+    { id: 'set-4', grade: 4, name: '은빛 수호자 세트', levelReq: 18, ilvl: 32, bonuses: { 2: { defense: 20 }, 3: { hp: 85, mp: 18 }, 5: { attack: 10, critical: 6, damageReduction: 10 } } },
+    { id: 'set-5', grade: 5, name: '용맹한 성기사 세트', levelReq: 24, ilvl: 46, bonuses: { 2: { defense: 30, hp: 100 }, 3: { attack: 14, critical: 8 }, 5: { attack: 24, defense: 20, damageReduction: 16, hp: 220, mp: 40 } } }
   ];
-  // 0.5.18(#2319) — 요구 레벨 15 이상 세트(set-4·set-5)의 세트 효과 수치에도 같은 ×0.90을 적용한다.
-  for (const set of ARMOR_SETS) {
-    if (set.levelReq < ITEM_STAT_NERF_MIN_REQ) continue;
-    for (const stage of Object.keys(set.bonuses))
-      for (const [k, v] of Object.entries(set.bonuses[stage])) set.bonuses[stage][k] = nerfItemStat(v);
-  }
   const ARMOR_PIECES = [
     { id: 'armor', group: '갑옷', noun: '갑옷', weight: 1.6, armorClass: '중갑' },
     { id: 'helmet', group: '투구', noun: '투구', weight: 0.9, armorClass: '중갑' },
@@ -1237,16 +1246,22 @@
       id = `${piece.id}-g${g}`,
       setPrefix = set.name.replace(/ 세트$/, ''),
       name = `${setPrefix} ${piece.noun}`,
-      raw = 1 + Math.floor(ilvl * 1.5),
-      /* 0.5.18(#2319) — 요구 레벨 15 이상(g4·g5) 방어구는 방어력·생명력·능력치 보너스를 ×0.90 한다(가격·요구 레벨은 그대로). */
-      nerfScale = itemNerfScaleForReq(set.levelReq),
-      power = Math.max(1, Math.round(Math.round(raw * piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9)) * nerfScale)),
-      hpBonus = piece.armorClass === '중갑' ? Math.max(1, Math.round(Math.round(piece.weight * (2 + 0.5 * ilvl)) * nerfScale)) : 0,
+      anchor = ARMOR_CHEST_ANCHOR[g],
+      /* 갑옷(중갑 · 무게 1.6) 기준 비율: 방어력은 무게 × 분류 배율(중갑 1.1 / 경갑 0.9),
+       * 생명력은 중갑은 무게 비율, 경갑은 그 0.7배로 완만하게 오른다. */
+      defRatio = (piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9)) / (1.6 * 1.1),
+      hpRatio = (piece.weight / 1.6) * (piece.armorClass === '중갑' ? 1 : 0.7),
+      /* 부동소수점 오차로 4.5가 4.4999…가 되지 않도록 +1e-9 후 반올림(반올림 규칙 고정) */
+      power = Math.max(1, Math.round(anchor.defense * defRatio + 1e-9)),
+      hpBonus = Math.max(1, Math.round(anchor.hp * hpRatio + 1e-9)),
       statBonus =
         piece.armorClass === '중갑'
           ? {}
-          : { agility: Math.max(1, Math.round(Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) * nerfScale)) },
-      value = Math.max(3, Math.round(3 * ilvl * piece.weight));
+          : { agility: Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) },
+      regenHp = g === 4 ? ARMOR_HERO_REGEN[piece.id] || 0 : 0,
+      lifesteal = g === 5 ? ARMOR_LEGEND_LIFESTEAL[piece.id] || 0 : 0,
+      value = Math.max(3, Math.round(3 * ilvl * piece.weight)),
+      extraText = `${regenHp ? ` · 전투 턴마다 생명력 +${regenHp}` : ''}${lifesteal ? ` · 흡혈 ${lifesteal}%` : ''}`;
     DATA.items[id] = {
       name,
       group: piece.group,
@@ -1258,6 +1273,8 @@
       levelReq: set.levelReq,
       defense: power,
       ...(hpBonus ? { hpBonus } : {}),
+      ...(regenHp ? { regenHp } : {}),
+      ...(lifesteal ? { lifesteal } : {}),
       statBonus,
       family: piece.id,
       armorClass: piece.armorClass,
@@ -1265,7 +1282,7 @@
       setName: set.name,
       setPiece: piece.id,
       value,
-      description: `${set.name} · ${ITEM_GRADE_LABELS[g]} 등급 · ${piece.armorClass} · 방어력 +${power}${statBonus.agility ? ` · 민첩 +${statBonus.agility}` : ''}${hpBonus ? ` · 생명력 +${hpBonus}` : ''} · 요구 레벨 ${set.levelReq}`
+      description: `${set.name} · ${ITEM_GRADE_LABELS[g]} 등급 · ${piece.armorClass} · 방어력 +${power}${statBonus.agility ? ` · 민첩 +${statBonus.agility}` : ''}${hpBonus ? ` · 생명력 +${hpBonus}` : ''}${extraText} · 요구 레벨 ${set.levelReq}`
     };
     generatedBases.push(id);
   }
@@ -1455,6 +1472,9 @@
     ITEM_GRADE_REQ,
     ITEM_STAT_NERF_MIN_REQ,
     ITEM_STAT_NERF_MULT,
+    ARMOR_CHEST_ANCHOR,
+    ARMOR_HERO_REGEN,
+    ARMOR_LEGEND_LIFESTEAL,
     WEAPON_TYPES,
     CASTER_WEAPONS,
     WEAPON_ELEMENTS,

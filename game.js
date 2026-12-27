@@ -10,7 +10,14 @@ const DATA = {
       stats: { might: 1, agility: 2, intelligence: 0, vitality: 0 },
       weapon: 'ironSword',
       item: '낡은 나침반',
-      age: '열일곱 해'
+      age: '열일곱 해',
+      /* 0.5.26 — 종족 고유 기질(패시브) */
+      passive: {
+        id: 'human-wit',
+        name: '전투의 재치',
+        short: '치명타 +10% · 방어 후 다음 공격 +30% · 전투·의뢰 경험치·은화 +15%',
+        desc: '싸움의 흐름을 읽는 재치 — 치명타 확률 +10%, 방어 후 다음 공격·스킬 피해 +30%, 전투·의뢰 경험치와 은화 +15%.'
+      }
     },
     elf: {
       name: '요정',
@@ -21,7 +28,13 @@ const DATA = {
       mpGrowth: 4,
       weapon: 'elfBow',
       item: '은잎 활',
-      age: '열일곱 해'
+      age: '열일곱 해',
+      passive: {
+        id: 'elf-grace',
+        name: '은잎의 몸놀림',
+        short: '회피 +15% · 명중 +8% · 마법 위력 +15% · 전투 턴마다 마력 +2',
+        desc: '숲의 감각이 몸을 인도한다 — 회피 +15%, 명중 +8%, 마법 위력 +15%, 전투 턴마다 마력 +2.'
+      }
     },
     dwarf: {
       name: '드워프',
@@ -32,7 +45,13 @@ const DATA = {
       mpGrowth: 2,
       weapon: 'runeHammer',
       item: '룬 망치',
-      age: '열일곱 해'
+      age: '열일곱 해',
+      passive: {
+        id: 'dwarf-grit',
+        name: '돌숨의 뚝심',
+        short: '피해 감소 +12% · 방어 무시 +15% · 물리 공격 +12% · 생명력 35% 이하 시 공격·방어 +15% · 회피 −8%',
+        desc: '산의 사람은 쓰러지지 않는다 — 피해 감소 +12%, 방어 무시 +15%, 물리 공격 +12%, 생명력 35% 이하일 때 공격·방어 +15%, 회피 −8%.'
+      }
     }
   },
   natures: {
@@ -721,7 +740,13 @@ function drawSetup() {
       const b = el('button', 'choice-card' + (chosen ? ' selected' : ''));
       b.type = 'button';
       b.setAttribute('aria-pressed', String(chosen));
-      b.innerHTML = `<strong>${r.name}</strong><small>${r.village} · ${r.desc}</small>`;
+      const passive = r.passive || {};
+      /* 0.5.26 — 종족 선택 카드에 고유 기질 이름 · 한 줄 요약을 표시 */
+      b.innerHTML = `<strong>${r.name}</strong><small>${r.village} · ${r.desc}</small>${
+        passive.name
+          ? `<em class="race-passive-badge">✦ ${passive.name}</em><small class="race-passive-short">${passive.short}</small>`
+          : ''
+      }`;
       b.onclick = () => {
         if (build.race === id) return;
         build.race = id;
@@ -774,7 +799,7 @@ function updateCreationShowcase() {
   const village = $('#creation-village');
   if (village) village.textContent = `${race.village} · ${weapon.name || '여행자의 무기'}`;
   const desc = $('#creation-desc');
-  if (desc) desc.textContent = `${race.desc}. ${nature.desc}`;
+  if (desc) desc.textContent = `${race.desc}. ${race.passive ? race.passive.desc + ' ' : ''}${nature.desc}`;
   const tags = $('#creation-tags');
   if (tags) {
     tags.replaceChildren();
@@ -783,9 +808,10 @@ function updateCreationShowcase() {
     for (const text of [
       `시작 마을 ${race.village}`,
       `시작 무기 ${weapon.name || '낡은 철검'}`,
-      `생명력 ${hp} · 마력 ${mp}`
+      `생명력 ${hp} · 마력 ${mp}`,
+      ...(race.passive ? [`✦ ${race.passive.name} — ${race.passive.short}`] : [])
     ]) {
-      tags.append(el('span', 'creation-tag', text));
+      tags.append(el('span', 'creation-tag' + (text.startsWith('✦') ? ' race-passive-tag' : ''), text));
     }
   }
   const statsHost = $('#creation-stats');
@@ -805,6 +831,31 @@ function updateCreationShowcase() {
 }
 function raceIcon(race) {
   return race === 'elf' ? '🏹 ➶' : race === 'dwarf' ? '🪓 🛡️' : '⚔️ 🛡️';
+}
+/* 0.5.26 — 종족 고유 기질(패시브) 수치. game.race만 보고 자동으로 적용되므로 기존 세이브에도 즉시 반영된다.
+ *   인간: 치명타 +10% · 방어 후 다음 공격 +30% · 전투 승리/의뢰 보상 경험치·은화 +15%
+ *   요정: 회피 +15% · 명중 +8% · 마법 위력 +15% · 전투 턴마다 마력 +2
+ *   드워프: 피해 감소 +12% · 방어 무시 +15% · 물리 공격 피해 +12% · 생명력 35% 이하 시 공격·방어 +15% · 회피 −8% */
+const RACE_PASSIVE = {
+  human: { critical: 10, guardCounter: 0.3, rewardMult: 0.15 },
+  elf: { evasion: 15, accuracy: 8, magicPower: 0.15, regenMp: 2 },
+  dwarf: { damageReduction: 12, armorPen: 15, physicalDamage: 0.12, gritThreshold: 0.35, gritBonus: 0.15, evasion: -8 }
+};
+function raceIdOf(race = game?.race) {
+  return DATA.races[race] ? race : 'human';
+}
+function racePassive(race = game?.race) {
+  const id = raceIdOf(race);
+  return { id, ...(DATA.races[id]?.passive || {}), effects: RACE_PASSIVE[id] || {} };
+}
+function racePassiveEffects(race = game?.race) {
+  return RACE_PASSIVE[raceIdOf(race)] || {};
+}
+function raceRewardMult(race = game?.race) {
+  return 1 + (racePassiveEffects(race).rewardMult || 0);
+}
+function raceRewardAmount(amount, race = game?.race) {
+  return Math.max(0, Math.round((Number(amount) || 0) * raceRewardMult(race)));
 }
 const STAT_KEYS = ['might', 'agility', 'wisdom', 'intelligence', 'vitality', 'luck'];
 function resolveItem(ref) {
@@ -839,12 +890,15 @@ function accuracyVs(enemyLevel, stat = 'agility') {
   const weapon = equippedItem('weapon') || {};
   /* 0.5.25 — 전설 무기 패시브 매의 눈(명중 +10%) · 긴 사거리(첫 턴 명중 +10%) */
   const pe = weaponPassiveOf(weapon)?.effects || {},
-    passiveAcc = (pe.accuracy || 0) + ((combat && (combat.turn || 1) === 1) ? pe.firstTurnAccuracy || 0 : 0);
+    passiveAcc = (pe.accuracy || 0) + ((combat && (combat.turn || 1) === 1) ? pe.firstTurnAccuracy || 0 : 0),
+    /* 0.5.26 — 요정 기질(명중 +8%) */
+    raceAcc = racePassiveEffects().accuracy || 0;
   const raw =
     70 +
     totalStat(stat) * 0.9 +
     (weapon.accuracyBonus || 0) +
-    passiveAcc -
+    passiveAcc +
+    raceAcc -
     evasionForLevel(enemyLevel) +
     accuracyLevelBonus(accuracyLevelDiff(enemyLevel));
   return Math.min(ACCURACY_MAX, Math.max(ACCURACY_MIN, raw));
@@ -880,34 +934,49 @@ function derivedStats() {
     weapon = equippedItem('weapon') || {},
     /* 0.5.25 — 전설 무기 패시브: 그림자 보법(회피 +8%) · 매의 눈(명중 +10%)을 파생 능력치에 반영 */
     weaponPassiveFx = weaponPassiveOf(weapon)?.effects || {},
+    /* 0.5.26 — 종족 기질 수치와 방어구 재생·흡혈 합계(0.5.26: 4등급 영웅 세트 regenHp 합 14 · 5등급 전설 세트 lifesteal 합 14%) */
+    raceFx = racePassiveEffects(),
+    equippedArmors = ['armor', 'helmet', 'gloves', 'boots', 'shield'].map(equippedItem).filter(Boolean),
+    gearRegenHp = equippedArmors.reduce((n, it) => n + (it.regenHp || 0), 0),
+    gearRegenMp = equippedArmors.reduce((n, it) => n + (it.regenMp || 0), 0),
+    gearLifesteal = equippedArmors.reduce((n, it) => n + (it.lifesteal || 0), 0),
     /* 0.5.20 — 무기 설명의 "관련 능력치"(weaponStat: 힘·민첩·지력)를 공격력 계산에도 실제로 반영한다.
      * (0.5.19까지는 설명에만 적히고 공격력은 늘 힘을 썼다.) */
     weaponStatKey = STAT_KEYS.includes(weapon.weaponStat) ? weapon.weaponStat : 'might';
   return {
     attack: Math.max(1, Math.floor(stat(weaponStatKey) / 3) + (weapon.attack || 2) + (setBonus.attack || 0)),
     defense,
-    magicAttack: Math.max(0, stat('intelligence') + Math.floor(weapon.magicPower || 0)),
+    magicAttack: Math.max(0, Math.round((stat('intelligence') + Math.floor(weapon.magicPower || 0)) * (1 + (raceFx.magicPower || 0)))),
     /* 동레벨 기준 명중률 — 전투 중 실제 명중률은 accuracyVs(적 레벨)에 레벨 차이 보정이 더해진다. */
     accuracy: Math.min(
       ACCURACY_MAX,
       Math.max(
         ACCURACY_MIN,
-        70 + stat('agility') * 0.9 + (weapon.accuracyBonus || 0) + (weaponPassiveFx.accuracy || 0) - evasionForLevel(game.level)
+        70 + stat('agility') * 0.9 + (weapon.accuracyBonus || 0) + (weaponPassiveFx.accuracy || 0) + (raceFx.accuracy || 0) - evasionForLevel(game.level)
       )
     ),
     evasion: Math.min(
       75,
-      Math.max(0, 5 + stat('agility') * 0.35 + (weapon.evasionBonus || 0) + (setBonus.evasion || 0) + (weaponPassiveFx.evasion || 0))
+      Math.max(
+        0,
+        5 + stat('agility') * 0.35 + (weapon.evasionBonus || 0) + (setBonus.evasion || 0) + (weaponPassiveFx.evasion || 0) + (raceFx.evasion || 0)
+      )
     ),
     critical: Math.min(
       75,
       Math.max(
         1,
-        5 + stat('agility') * 0.25 + stat('luck') * 0.25 + (weapon.critBonus || 0) + (setBonus.critical || 0)
+        5 + stat('agility') * 0.25 + stat('luck') * 0.25 + (weapon.critBonus || 0) + (setBonus.critical || 0) + (raceFx.critical || 0)
       )
     ),
-    armorPen: Math.min(85, Math.max(0, Math.round((weapon.armorPen || 0) * 100))),
-    damageReduction: Math.min(60, setBonus.damageReduction || 0),
+    armorPen: Math.min(85, Math.max(0, Math.round((weapon.armorPen || 0) * 100) + (raceFx.armorPen || 0))),
+    damageReduction: Math.min(60, (setBonus.damageReduction || 0) + (raceFx.damageReduction || 0)),
+    regenHp: gearRegenHp,
+    regenMp: gearRegenMp + (raceFx.regenMp || 0),
+    gearRegenHp,
+    gearRegenMp,
+    lifesteal: Math.min(100, gearLifesteal),
+    race: raceFx,
     set,
     gear
   };
@@ -930,6 +999,8 @@ function equipmentDerivedSnapshot(equipment) {
       evasion: Math.round(d.evasion),
       critical: Math.round(d.critical),
       armorPen: d.armorPen || 0,
+      regenHp: d.gearRegenHp || 0,
+      lifesteal: d.lifesteal || 0,
       maxHp: temp.maxHp,
       maxMp: temp.maxMp,
       stats
@@ -951,6 +1022,8 @@ function equipmentComparison(item) {
   add('회피율', before.evasion, after.evasion, '%p');
   add('치명타', before.critical, after.critical, '%p');
   add('방어 무시', before.armorPen, after.armorPen, '%p');
+  add('전투 턴당 생명력 회복', before.regenHp, after.regenHp);
+  add('흡혈', before.lifesteal, after.lifesteal, '%');
   add('최대 생명력', before.maxHp, after.maxHp);
   add('최대 마력', before.maxMp, after.maxMp);
   for (const key of STAT_KEYS) add(DATA.stats[key], before.stats[key], after.stats[key]);
@@ -1233,7 +1306,7 @@ function inventoryEffectCore(item) {
   if (item.slot === 'weapon')
     return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}${item.weaponTrait ? item.weaponTrait + ' · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''}${item.critBonus ? ` · 치명 +${item.critBonus}%` : ''}${item.armorPen ? ` · 방어 무시 ${Math.round(item.armorPen * 100)}%` : ''}${item.evasionBonus ? ` · 회피 +${item.evasionBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${passiveSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   if (['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot))
-    return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 마력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 마력 +${item.regenMp}` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+    return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 마력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 마력 +${item.regenMp}` : ''}${item.lifesteal ? ` · 흡혈 ${item.lifesteal}%` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   return item.description || '특별한 능력치 효과 없음';
 }
 function inventoryCategory(item) {
@@ -1406,8 +1479,9 @@ function renderEquipment() {
         for (const [stat, value] of Object.entries(item.statBonus || {}))
           if (value) effects.push(`${DATA.stats[stat] || stat} ${value > 0 ? '+' : ''}${value}`);
         if (item.armorClass) effects.push(item.armorClass);
-        if (item.regenHp) effects.push(`턴당 생명력 +${item.regenHp}`);
-        if (item.regenMp) effects.push(`턴당 마력 +${item.regenMp}`);
+        if (item.regenHp) effects.push(`전투 턴마다 생명력 +${item.regenHp}`);
+        if (item.regenMp) effects.push(`전투 턴마다 마력 +${item.regenMp}`);
+        if (item.lifesteal) effects.push(`흡혈 ${item.lifesteal}%`);
         if (item.specialSkill) effects.push(`특수 기술 ${item.specialSkill.name}`);
       }
       card.append(
@@ -1478,7 +1552,10 @@ function render() {
       ['생명력', `${game.hp}/${game.maxHp}`],
       ['체력', totalStat('vitality')],
       ['치명타 확률', `${Math.round(derived.critical)}%`],
-      ['피해 감소', `${derived.damageReduction || 0}%`]
+      ['피해 감소', `${derived.damageReduction || 0}%`],
+      ...(derived.gearRegenHp ? [['전투 턴당 생명력 회복', `+${derived.gearRegenHp}`]] : []),
+      ...(derived.gearRegenMp || derived.race.regenMp ? [['전투 턴당 마력 회복', `+${derived.regenMp}`]] : []),
+      ...(derived.lifesteal ? [['흡혈', `${derived.lifesteal}%`]] : [])
     ];
     for (const [name, value] of rows) {
       const row = el('div', 'status-value');
@@ -3202,6 +3279,19 @@ function renderCombatStatuses() {
   if (combat.debuffs?.defDown?.turns > 0) host.append(el('span', 'status-chip debuff-chip defdown-chip', `방어 −${Math.round(combat.debuffs.defDown.pct * 100)}% · ${combat.debuffs.defDown.turns}턴`));
   if (combat.debuffs?.atkDown?.turns > 0) host.append(el('span', 'status-chip debuff-chip atkdown-chip', `공격 −${Math.round(combat.debuffs.atkDown.pct * 100)}% · ${combat.debuffs.atkDown.turns}턴`));
   if (combat.passiveCounter) host.append(el('span', 'status-chip counter-chip', `기민한 반격 준비 · 다음 공격 +${Math.round(passiveEffectOf(passiveNow, 'counterAfterGuard', 0.25) * 100)}%`));
+  /* 0.5.26 — 종족 기질 칩과 동적 상태(인간 방어 반격 준비 · 드워프 생명력 35% 이하 불굴) */
+  const racePassiveNow = racePassive(),
+    raceFxNow = racePassiveEffects();
+  if (racePassiveNow.name) {
+    const chip = el('span', 'status-chip race-chip', `✦ ${racePassiveNow.name}`);
+    chip.title = racePassiveNow.short || '';
+    chip.dataset.race = racePassiveNow.id || '';
+    host.append(chip);
+  }
+  if (combat.raceGuardCounter && raceFxNow.guardCounter)
+    host.append(el('span', 'status-chip counter-chip race-counter-chip', `${racePassiveNow.name} 반격 준비 · 다음 공격 +${Math.round(raceFxNow.guardCounter * 100)}%`));
+  if (raceFxNow.gritThreshold && game && game.maxHp > 0 && game.hp / game.maxHp <= raceFxNow.gritThreshold)
+    host.append(el('span', 'status-chip grit-chip', `${racePassiveNow.name} · 공격·방어 +${Math.round((raceFxNow.gritBonus || 0) * 100)}%`));
   if (combat.status) {
     const label = { burn: '화상', shock: '감전', slow: '둔화' }[combat.status.key] || combat.status.key;
     host.append(el('span', `status-chip status-${combat.status.key}`, `${label} ${combat.status.turns}턴`));
@@ -3359,6 +3449,8 @@ function combatTurn(action) {
   }
   const passive = equippedPassive(),
     pe = passive?.effects || {},
+    raceFxNow = racePassiveEffects(),
+    racePassiveNow = racePassive(),
     turnNo = Math.max(1, c.turn || 1),
     isFirstTurn = turnNo === 1,
     isFirstAttack = !c.firstAttackDone,
@@ -3366,14 +3458,23 @@ function combatTurn(action) {
     firstCritBonus = isFirstAttack ? passiveEffectOf(passive, 'firstCrit') : 0,
     hadDefDownAtStart = Boolean(c.debuffs?.defDown && c.debuffs.defDown.turns > 0),
     passiveAccuracy = passiveEffectOf(passive, 'accuracy') + (isFirstTurn ? passiveEffectOf(passive, 'firstTurnAccuracy') : 0);
-  const regenArmor = equippedItem('armor'),
-    regenHp = Math.min(regenArmor?.regenHp || 0, game.maxHp - game.hp),
-    regenMp = Math.min(regenArmor?.regenMp || 0, game.maxMp - game.mp);
+  /* 0.5.26 — 재생: 착용한 방어구 전 부위의 regenHp/regenMp 합(4등급 영웅 세트 합 14) + 종족 기질(요정 마력 +2).
+   * 0.5.26 이전에는 갑옷 한 부위만 읽어 유물 갑옷 재생만 적용됐다. */
+  const regenStats = derivedStats(),
+    gearRegenHp = Math.min(regenStats.gearRegenHp || 0, game.maxHp - game.hp),
+    gearRegenMp = Math.min(regenStats.gearRegenMp || 0, game.maxMp - game.mp),
+    raceRegenMp = Math.min(raceFxNow.regenMp || 0, Math.max(0, game.maxMp - game.mp - gearRegenMp)),
+    regenHp = Math.max(0, gearRegenHp),
+    regenMp = Math.max(0, gearRegenMp + raceRegenMp);
   if (regenHp || regenMp) {
     game.hp += regenHp;
     game.mp += regenMp;
-    log('유물 갑옷 효과 — 생명력 +' + regenHp + ' · 마력 +' + regenMp, 'system');
+    const regenParts = [];
+    if (regenHp) regenParts.push('생명력 +' + regenHp);
+    if (regenMp) regenParts.push('마력 +' + regenMp);
+    log('장비·기질 재생 효과 — ' + regenParts.join(' · '), 'system');
   }
+  if (raceRegenMp > 0) log(`${racePassiveNow.name} — 전투 턴마다 마력 +${raceRegenMp} 회복`, 'system');
   /* 0.5.25 — 전설 패시브의 턴 시작 회복: 성스러운 가호(매 턴 생명력 4%) · 마력 순환(매 턴 생명력 3% + 마력 1~2) */
   let passiveRegenHp = 0,
     passiveRegenMp = 0;
@@ -3448,7 +3549,7 @@ function combatTurn(action) {
     accuracy = weaponSkill
       ? Math.min(
           ACCURACY_MAX,
-          Math.max(ACCURACY_MIN, (weaponSkill.acc || 90) + (equippedItem('weapon')?.accuracyBonus || 0) + passiveAccuracy + accuracyLevelBonus(accuracyLevelDiff(enemyLevel)))
+          Math.max(ACCURACY_MIN, (weaponSkill.acc || 90) + (equippedItem('weapon')?.accuracyBonus || 0) + passiveAccuracy + (raceFxNow.accuracy || 0) + accuracyLevelBonus(accuracyLevelDiff(enemyLevel)))
         )
       : spell
         ? accuracyVs(enemyLevel, 'intelligence')
@@ -3495,8 +3596,10 @@ function combatTurn(action) {
       lowHpAt = passiveEffectOf(passiveNow, 'lowHpThreshold'),
       execAt = passiveEffectOf(passiveNow, 'executeThreshold'),
       counterAt = c.passiveCounter ? passiveEffectOf(passiveNow, 'counterAfterGuard') : 0,
-      passiveNotes = [];
-    let passiveMult = 1;
+      passiveNotes = [],
+      raceNotes = [];
+    let passiveMult = 1,
+      raceMult = 1;
     if (highHpAt && hpRatioNow >= highHpAt) {
       const b = passiveEffectOf(passiveNow, 'highHpBonus');
       passiveMult *= 1 + b;
@@ -3520,6 +3623,20 @@ function combatTurn(action) {
       passiveMult *= 1 + counterAt;
       passiveNotes.push(`${passiveNow.name} +${Math.round(counterAt * 100)}%`);
     }
+    /* 0.5.26 — 종족 기질 피해 보정(인간: 방어 후 반격 +30% · 드워프: 물리 +12% · 생명력 35% 이하 시 +15% · 방어 무시 +15%) */
+    if (raceFxNow.guardCounter && c.raceGuardCounter) {
+      raceMult *= 1 + raceFxNow.guardCounter;
+      raceNotes.push(`${racePassiveNow.name} 방어 반격 +${Math.round(raceFxNow.guardCounter * 100)}%`);
+    }
+    if (raceFxNow.gritThreshold && hpRatioNow <= raceFxNow.gritThreshold) {
+      raceMult *= 1 + raceFxNow.gritBonus;
+      raceNotes.push(`${racePassiveNow.name} 불굴 공격 +${Math.round(raceFxNow.gritBonus * 100)}%`);
+    }
+    if (raceFxNow.physicalDamage && !spell) {
+      raceMult *= 1 + raceFxNow.physicalDamage;
+      raceNotes.push(`${racePassiveNow.name} 물리 +${Math.round(raceFxNow.physicalDamage * 100)}%`);
+    }
+    if (raceFxNow.armorPen) raceNotes.push(`${racePassiveNow.name} 방어 무시 +${raceFxNow.armorPen}%`);
     const rawDamage = Math.floor(
         base *
           (critical ? critMult : 1) *
@@ -3528,7 +3645,7 @@ function combatTurn(action) {
           dragonEdge
       ),
       critPierce = critical ? passiveEffectOf(passiveNow, 'critPierce') : 0,
-      pierce = Math.min(0.85, Math.max(weaponSkill?.pierce || 0, weapon?.armorPen || 0) + critPierce),
+      pierce = Math.min(0.85, Math.max(weaponSkill?.pierce || 0, weapon?.armorPen || 0) + (raceFxNow.armorPen || 0) / 100 + critPierce),
       defDownPct = c.debuffs?.defDown?.turns > 0 ? c.debuffs.defDown.pct : 0,
       enemyDefenseAfter = Math.floor((combat.defense || 0) * (1 - defDownPct) * (1 - pierce)),
       afterDefense = Math.max(1, rawDamage - enemyDefenseAfter),
@@ -3536,7 +3653,7 @@ function combatTurn(action) {
       skillMult = weaponSkill ? weaponSkill.power : 1,
       // 0.5.9 — 방어력 차감 시점 통일: 플레이어·몬스터 모두 방어력을 반영한 최종 피해에
       // d9 보정을 곱한다(플레이어는 기존 순서 유지, 몬스터를 같은 순서로 맞췄다).
-      damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult * passiveMult));
+      damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult * passiveMult * raceMult));
     didHit = true;
     didCrit = critical;
     dealtDamage = damage;
@@ -3564,6 +3681,7 @@ function combatTurn(action) {
         (goblinEdge > 1 ? ' · 고블린 표식의 약점 +10%' : '') +
         (dragonEdge > 1 ? ' · 용의 맹세 +15%' : '') +
         (passiveNotes.length ? ' · 패시브 ' + passiveNotes.join(' · ') : '') +
+        (raceNotes.length ? ' · 종족 기질 ' + raceNotes.join(' · ') : '') +
         (triggered ? ' · ' + weapon.specialSkill.name + ' 발동!' : '') +
         ')',
       'system'
@@ -3624,6 +3742,15 @@ function combatTurn(action) {
         log(`${passiveNow.name} — 스킬이 한 번 더 발동! ${combat.name}에게 ${extra} 피해를 줍니다. (마력 추가 소모 없음)`, 'system');
       }
     }
+    /* 0.5.26 — 5등급 전설(용맹한 성기사) 세트 흡혈: 적중 피해의 lifesteal%만큼 생명력 회복(최대 생명력 상한) */
+    const armorLifesteal = derived.lifesteal || 0;
+    if (armorLifesteal > 0 && damage > 0 && game.hp < game.maxHp && combat.hp >= 0) {
+      const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.round((damage * armorLifesteal) / 100)));
+      if (heal > 0) {
+        game.hp += heal;
+        log(`흡혈 — ${armorLifesteal}%로 생명력 ${heal} 회복`, 'system');
+      }
+    }
   } else if (action !== 'defend')
     log('공격이 빗나갔습니다. (명중률 ' + Math.round(accuracy) + '%)', 'system');
   /* 0.5.25 — 이번 공격·턴으로 첫 공격 판정·기민한 반격 준비를 소모하고, 적 방어 감소(무거운 여파)를 1턴 마친다 */
@@ -3631,6 +3758,11 @@ function combatTurn(action) {
   if (action !== 'defend') {
     c.firstAttackDone = true;
     c.passiveCounter = false;
+    /* 0.5.26 — 인간 기질 방어 반격은 다음 공격·스킬 1회로 소모된다(빗나가도 소모). */
+    if (c.raceGuardCounter) {
+      c.raceGuardCounter = false;
+      log(`${racePassiveNow.name} — 방어 반격 준비를 소모했습니다.${didHit ? '' : ' (빗나감)'}`, 'system');
+    }
   }
   // 화상 틱 — 적의 반격 전에 피해를 줘 처치(승리) 판정에 포함한다.
   if (c.status?.key === 'burn' && combat.hp > 0) {
@@ -3693,12 +3825,15 @@ function combatTurn(action) {
         if (statusMult < 1)
           specialNote += c.status.key === 'shock' ? ' · 감전으로 공격 ×0.75' : ' · 둔화로 공격 ×0.85';
         if (atkDownNow) specialNote += ` · ${passive?.name || '철갑 진동'} 적 공격력 −${Math.round(atkDownNow * 100)}%`;
-        const incoming = enemy.attack * specialMult * statusMult * (1 - atkDownNow),
+        /* 0.5.26 — 드워프 기질: 생명력 35% 이하일 때 방어 +15%(돌숨의 뚝심) */
+        const gritDefActive = Boolean(raceFxNow.gritThreshold && game.maxHp > 0 && game.hp / game.maxHp <= raceFxNow.gritThreshold),
+          armorNow = Math.round(armor * (gritDefActive ? 1 + (raceFxNow.gritBonus || 0) : 1)),
+          incoming = enemy.attack * specialMult * statusMult * (1 - atkDownNow),
           enemyDiceMultiplier = enemyHasAdvantage ? 1 + enemyBonus : 1,
           reducedDamage = Math.max(
             1,
             Math.round(
-              mitigatedDamage(incoming, armor, eLevel) *
+              mitigatedDamage(incoming, armorNow, eLevel) *
                 enemyDiceMultiplier *
                 (1 - (derived.damageReduction || 0) / 100)
             )
@@ -3736,10 +3871,11 @@ function combatTurn(action) {
               '의 공격에 ' +
               damage +
               ' 피해를 입었습니다. (방어력 ' +
-              armor +
+              armorNow +
               '로 ' +
-              Math.round(armorMitigation(armor, eLevel) * 100) +
+              Math.round(armorMitigation(armorNow, eLevel) * 100) +
               '% 감소' +
+              (gritDefActive ? ` · ${racePassiveNow.name} 방어 +${Math.round((raceFxNow.gritBonus || 0) * 100)}%` : '') +
               (derived.damageReduction ? ' · 피해 감소 ' + derived.damageReduction + '%' : '') +
               ' · d9 보정 ' +
               (enemyHasAdvantage ? '+' + Math.round(enemyBonus * 100) + '%' : '없음') +
@@ -3770,6 +3906,11 @@ function combatTurn(action) {
   if (!won && passiveEffectOf(passive, 'counterAfterGuard') > 0 && (action === 'defend' || didEvade)) {
     c.passiveCounter = true;
     log(`${passive.name} — 방어·회피의 틈을 노립니다. 다음 공격 +${Math.round(passiveEffectOf(passive, 'counterAfterGuard') * 100)}%`, 'system');
+  }
+  /* 0.5.26 — 인간 기질: 방어를 고른 턴 뒤 다음 공격·스킬 1회 피해 +30% */
+  if (!won && raceFxNow.guardCounter && action === 'defend') {
+    c.raceGuardCounter = true;
+    log(`${racePassiveNow.name} — 방어 태세의 틈을 노립니다. 다음 공격·스킬 피해 +${Math.round(raceFxNow.guardCounter * 100)}%`, 'system');
   }
   c.turn = turnNo + 1;
   const playerDied = !won && game.hp <= 0;
@@ -3842,10 +3983,12 @@ function combatTurn(action) {
           goldWeight = monsterGradeWeightOf(won),
           baseXpForGold = won.xp / (goldWeight.xp || 1),
           coinValue = Math.ceil(baseXpForGold / 5) * COIN_RATE * (goldWeight.gold || 1) * tierGoldMult,
-          coins = Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0);
+          /* 0.5.26 — 인간 기질: 전투 승리 경험치·은화 +15% (반올림) */
+          rewardMult = raceRewardMult(),
+          coins = Math.round((Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0)) * rewardMult);
         game.gold += coins;
         const xpFactor = xpLevelFactor(won.level || game.level, game.level),
-          xpGain = Math.max(1, Math.round(won.xp * xpFactor));
+          xpGain = Math.max(1, Math.round(won.xp * xpFactor * rewardMult));
         gainXp(xpGain);
         combat = null;
         crownBgm(false); // 0.5.20 — 승리: 전투 BGM 페이드 아웃
@@ -3863,7 +4006,8 @@ function combatTurn(action) {
             ' 획득 · 전리품: ' +
             (loot.length ? loot.join(' · ') : '없음') +
             ' · ' +
-            (coins ? '은화 ' + coins + '닢' : '은화 없음'),
+            (coins ? '은화 ' + coins + '닢' : '은화 없음') +
+            (rewardMult > 1 ? ` · ${racePassive().name} +${Math.round((rewardMult - 1) * 100)}%` : ''),
           'system'
         );
       })
@@ -4325,6 +4469,8 @@ function backfillRelicItem(item) {
     fill('gradeLabel', base.gradeLabel);
     fill('itemLevel', base.itemLevel);
     fill('setName', base.setName);
+    fill('setId', base.setId);
+    fill('setPiece', base.setPiece);
     fill('armorClass', base.armorClass);
     if (item.statBonus === undefined && base.statBonus) {
       item.statBonus = { ...base.statBonus };
@@ -4332,6 +4478,10 @@ function backfillRelicItem(item) {
     }
     fill('hpBonus', base.hpBonus || 0);
     fill('mpBonus', base.mpBonus || 0);
+    /* 0.5.26 — 새 방어구 고유 필드(4등급 영웅 재생 · 5등급 전설 흡혈)는 비어 있을 때만 원본에서 물려받는다.
+     * 저장된 방어력·재생 수치·이름·id·설명은 강제로 덮어쓰지 않는다. */
+    fill('regenHp', base.regenHp);
+    fill('lifesteal', base.lifesteal);
     fill('levelReq', base.levelReq);
   }
   return changed;
@@ -4407,6 +4557,19 @@ function upgradeSavedCharacter(saved) {
       stack.skills = (base.skills || []).map(s => ({ ...s }));
       stack.passive = base.passive ? { ...base.passive, effects: { ...(base.passive.effects || {}) } } : null;
       if (base.description) stack.description = base.description;
+    }
+  }
+  /* 0.5.26 — 옛 세이브의 방어구 복사본(인벤토리·유물 갑옷)에 빠진 새 필드(setId/setPiece/regenHp/lifesteal)만 원본에서 채운다.
+   * 장비 슬롯은 ID만 저장되므로 DATA.items의 새 수치를 자동으로 읽는다. 저장된 값은 건드리지 않는다. */
+  if (Array.isArray(saved.inventory)) {
+    for (const stack of saved.inventory) {
+      const base = stack?.id && DATA.items[stack.id];
+      if (!base || !['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(base.slot)) continue;
+      if (stack.slot !== base.slot) continue;
+      if (stack.regenHp === undefined && base.regenHp !== undefined) stack.regenHp = base.regenHp;
+      if (stack.lifesteal === undefined && base.lifesteal !== undefined) stack.lifesteal = base.lifesteal;
+      if (stack.setId === undefined && base.setId) stack.setId = base.setId;
+      if (stack.setPiece === undefined && base.setPiece) stack.setPiece = base.setPiece;
     }
   }
   if (version < 3) {
@@ -5306,6 +5469,10 @@ function v43RefreshStatus() {
   v43SetText('#hud-gold', String(game.gold));
   v43SetText('#hud-level', `Lv. ${game.level}`);
   v43SetText('#character-sub', `${race.name || '여행자'} · 모험가`);
+  /* 0.5.26 — 상태 창에 종족 고유 기질 이름 · 한 줄 요약 표시 */
+  const racePassiveNow = racePassive();
+  v43SetText('#status-race-passive-name', racePassiveNow.name ? `✦ ${racePassiveNow.name}` : '');
+  v43SetText('#status-race-passive-desc', racePassiveNow.short || '');
   const hxp = $('#hud-xp-bar');
   if (hxp) hxp.style.width = `${Math.max(0, Math.min(100, (game.xp / game.xpNext) * 100))}%`;
   v43SetText('#hud-xp-text', `${game.xp} / ${game.xpNext} XP`);

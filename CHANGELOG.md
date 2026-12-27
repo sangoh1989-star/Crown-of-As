@@ -1,6 +1,6 @@
 # 변경 기록
 
-## 0.5.26 — 전투 화면 배치 깨짐 긴급 수정: 전투 헤드 폭 결속 되먹임 제거 · 짧은 데스크톱(높이 ≤900px) 헤드 전체 폭 한 줄 · 몬스터 설명 여백 축소 (`style.css`, `index.html`, `game.js`, `package.json`, `CHANGELOG.md`, `README.md`, `설계서.md`, `tools/check-static.js`)
+## 0.5.26 — 방어구 1~5등급 개편(영웅 재생 +14 · 전설 흡혈 14%) · 종족 고유 기질 3종 · 전투 화면 배치 깨짐 긴급 수정 (`world-content.js`, `campaign.js`, `game.js`, `style.css`, `index.html`, `package.json`, `CHANGELOG.md`, `README.md`, `설계서.md`, `tools/audit-data.js`, `tools/audit-weapons.js`, `tools/smoke-scenario.js`, `tools/check-static.js`, `tools/simulate-combat.js`)
 
 **사용자 지적**
 - “이거 이미지가 잘못된거야 패치가잘못된거야” — 1280×720 전투 스크린샷(`수상한 동굴 지하 2층 · 조우 1/2` · 정예 「봉인 금고의 미믹」): 주인공·몬스터 초상화가 양쪽 구석에 작게 밀리고(150px) 가운데 빈 검은 띠만 남고 던전 배경이 아래 띠로 내려앉음.
@@ -25,7 +25,47 @@
 - `node tools/run-all.js` 6단계 전체 통과 (정적 점검 29) 0.5.26 절 추가).
 
 **버전·캐시**
-- `V43_APP_VERSION = '0.5.26'`, `package.json` 0.5.26, `index.html` `style.css?v=62` · `game.js?v=68` (`world-content.js?v=30` · `campaign.js?v=44` · `audio.js?v=3` · `story-events.js?v=12` 유지).
+- `V43_APP_VERSION = '0.5.26'`, `package.json` 0.5.26, `index.html` `style.css?v=62` · `game.js?v=68` (`world-content.js?v=31` · `campaign.js?v=45` · `audio.js?v=3` · `story-events.js?v=12` 유지).
+
+---
+
+**사용자 승인 사양(카드 `[이대로 적용]`)**
+- 방어구 1~5등급 전투력 상향(0.5.18의 g4·g5 방어구 ×0.90 하향 해제, 무기 수치는 그대로) · 영웅(4등급) 재생 · 전설(5등급) 흡혈 특수 능력.
+- 종족 정체성 개편: 인간 `전투의 재치` · 요정 `은잎의 몸놀림` · 드워프 `돌숨의 뚝심`.
+
+**① 방어구 1~5등급 개편 (`world-content.js`)**
+- `ARMOR_CHEST_ANCHOR`(갑옷 기준값)를 방어구 전용으로 새로 두고, 0.5.18 `#2319`의 방어구 ×0.90 하향을 거두었다(무기 ×0.90은 유지). 갑옷(무게 1.6 · 중갑) 기준 **g1 6/8 · g2 32/18 · g3 68/32 · g4 105/55 · g5 155/85**(방어력/생명력). 다른 부위는 방어력 = 무게 × 분류 배율(중갑 1.1 / 경갑 0.9) / (1.6×1.1), 생명력 = 무게/1.6(경갑은 ×0.7) 비율로 파생한다.
+- 25종 값(방어력/생명력/민첩/추가):
+  - 갑옷: g1 6/8 · g2 32/18 · g3 68/32 · g4 105/55(+재생 4) · g5 155/85(+흡혈 4%)
+  - 투구: g1 3/5 · g2 18/10 · g3 38/18 · g4 59/31(+재생 3) · g5 87/48(+흡혈 3%)
+  - 방패: g1 5/6 · g2 24/14 · g3 51/24 · g4 79/41(+재생 3) · g5 116/64(+흡혈 3%)
+  - 장갑: g1 2/2/민첩 1 · g2 11/5/1 · g3 23/9/1 · g4 35/16/1(+재생 2) · g5 52/24/2(+흡혈 2%)
+  - 신발: 장갑과 같은 수치
+- **경갑(장갑·신발)에도 등급별 생명력 보너스**를 더하고 민첩 보너스는 유지했다.
+- **영웅(4등급, 은빛 수호자) 고유 능력 — 전투 턴마다 생명력 재생(`regenHp`):** 갑옷 4 · 방패 3 · 투구 3 · 장갑 2 · 신발 2 → 5부위 합 **+14 HP/턴**. `ARMOR_HERO_REGEN`.
+- **전설(5등급, 용맹한 성기사) 고유 능력 — 흡혈(`lifesteal`, %):** 갑옷 4% · 방패 3% · 투구 3% · 장갑 2% · 신발 2% → 5부위 합 **14%**. `ARMOR_LEGEND_LIFESTEAL`.
+- `ARMOR_SETS` 2/3/5세트 효과 일괄 상향(g4·g5 ×0.90 해제): set-1 `2 {hp:12} · 3 {defense:4} · 5 {hp:20, damageReduction:3}` / set-2 `2 {defense:6} · 3 {hp:28} · 5 {attack:4, hp:40}` / set-3 `2 {defense:12} · 3 {hp:50} · 5 {attack:6, damageReduction:6}` / set-4 `2 {defense:20} · 3 {hp:85, mp:18} · 5 {attack:10, critical:6, damageReduction:10}` / set-5 `2 {defense:30, hp:100} · 3 {attack:14, critical:8} · 5 {attack:24, defense:20, damageReduction:16, hp:220, mp:40}`.
+- 아이템 설명·인벤토리 카드·장비 슬롯에 `· 전투 턴마다 생명력 +N` · `· 흡혈 X%`를 표시하고, `inventoryEffect()`·`equipmentComparison()`(전투 턴당 회복·흡혈 증감)에도 반영했다.
+
+**② 전투·파생 능력치 (`game.js`)**
+- `derivedStats()`에 `regenHp`(방어구 5부위 regenHp 합) · `regenMp`(장비 regenMp 합 + 요정 +2) · `lifesteal`(방어구 lifesteal 합)을 추가.
+- 턴 시작 재생은 이제 **착용한 방어구 전 부위의 합**을 적용한다(이전에는 갑옷 한 부위만 읽었음 — 유물 갑옷 재생은 그대로). 로그 `장비·기질 재생 효과 — 생명력 +N · 마력 +M`.
+- 흡혈: 플레이어 공격·무기 스킬·마법 스킬이 0보다 큰 피해를 줄 때마다 `Math.max(1, Math.round(damage × lifesteal% / 100))`만큼 회복(최대 생명력 상한), 로그 `흡혈 — 14%로 생명력 N 회복`.
+- `createStarRelic()` 유물 갑옷이 `setId/setName/setPiece`와 원본의 `lifesteal`을 승계한다. `backfillRelicItem()`은 비어 있는 `setId/setPiece/regenHp/lifesteal`만 채우고 저장 수치는 보존하며, `upgradeSavedCharacter()`는 옛 방어구 복사본의 빠진 새 필드만 원본에서 채운다.
+
+**③ 종족 고유 기질 3종 (`game.js` `RACE_PASSIVE` · `DATA.races[*].passive`)**
+- `game.race`만 보고 자동 적용되므로 **기존 세이브도 즉시 반영**된다.
+- **인간 — 전투의 재치:** 치명타 **+10%p**(`derivedStats.critical`), **방어(Defend) 후 다음 공격·무기 스킬 피해 +30%**(`combat.raceGuardCounter` → 다음 공격 1회에 곱연산, 빗나가도 소모, 전투 종료 시 초기화, 전투 로그 `전투의 재치 — 방어 태세의 틈을 노립니다. 다음 공격·스킬 피해 +30%` / 피해 줄 `종족 기질 전투의 재치 방어 반격 +30%` / 상태 칩 `전투의 재치 반격 준비`), **전투 승리 경험치·은화 +15%**(반올림) 및 **마을 의뢰 납품 보상 경험치·은화 +15%**. (적용 범위: 전투 승리 보상과 공고판 납품 의뢰 보상 — 막 보스 관문 돌파 보상·상점 가격·기타 은화 수입은 원래 수치.)
+- **요정 — 은잎의 몸놀림:** 회피 **+15%p**, 명중 **+8%p**(`accuracyVs`·무기 스킬 명중 포함), 마법 위력 **+15%**(`derivedStats.magicAttack` → 주문·마법 스킬 피해), 전투 턴마다 **마력 +2**(장비 마력 재생과 합산, 로그 `은잎의 몸놀림 — 전투 턴마다 마력 +2 회복`). 기존 낮은 생명력 성장(+3)은 그대로.
+- **드워프 — 돌숨의 뚝심:** 피해 감소 **+12%**(60% 상한 유지), 방어 무시 **+15%p**(`derivedStats.armorPen`·플레이어 공격 관통 계산에 실제 반영), 물리 무기 공격 피해 **+12%**(주문 제외), 생명력 **35% 이하일 때 공격·방어 +15%**(피해 곱연산 + 받는 피해 계산의 방어력 ×1.15, 로그 `돌숨의 뚝심 불굴 공격 +15%` / `돌숨의 뚝심 방어 +15%` / 상태 칩), 회피 **−8%p**(하한 0).
+- **UI:** 생성 창 종족 선택 카드에 `✦ 종족 기질 이름` 배지 + 한 줄 요약(`race-passive-badge`·`race-passive-short`), 대표 태그에 `✦ 이름 — 요약`; 상태 · 능력치 창에 **종족 기질 카드**(`status-race-passive-name`·`status-race-passive-desc`); 전투 상태 칩 `✦ 종족 기질`(`race-chip`) · `반격 준비`(`race-counter-chip`) · `불굴`(`grit-chip`).
+
+**검증**
+- `tools/audit-data.js` — 방어구 25종 기대표(방어력·생명력·민첩·regenHp·lifesteal·설명) · 영웅/전설 5부위 합 14/14% · 세트 2/3/5 효과 정확 수치 · 종족 기질 3종 파생 능력치·`RACE_PASSIVE` 수치표 · 생성 카드/상태 창 UI · 풀세트 derivedStats.
+- `tools/smoke-scenario.js` [0.5.26] — 영웅 5부위 재생 +14/턴·로그, 전설 5부위 흡혈 14%·로그, 인간 방어 반격 +30%·소모·초기화, 인간 전투 승리·의뢰 보상 +15%, 요정 마력 +2/턴·마법 +15%, 드워프 물리 +12%·방어 무시 +15%·불굴 공격/방어 +15%·피해 감소 +12%·회피 −8%, 생성/상태 UI, 옛 세이브 호환(`별의 수호 갑옷`·이전 방어구 복사본).
+- `tools/check-static.js` 29) 0.5.26 절 · 버전/캐시 단언 갱신. `node tools/run-all.js` 6단계 전체 통과.
+- **전투 밸런스 메모:** 방어구 상향 + 영웅 재생 + 전설 흡혈 + 인간 치명타 +10%로 표준 상점 장비 시뮬레이션의 g4·g5 구간 HP 손실이 20%→0~3%대로 크게 낮아졌다(후반 생존력 상승은 의도된 결과). Lv1 평균 턴은 3.0→2.9턴. `tools/simulate-combat.js` 기준을 턴 하한 2.5턴·HP 손실 하한 0%(상한 45% 유지)로 조정하고 주석에 근거를 남겼다.
+- 버전·캐시: `V43_APP_VERSION = '0.5.26'`, `package.json` 0.5.26, `index.html` `style.css?v=62` · `game.js?v=68` · `world-content.js?v=31` · `campaign.js?v=45` (`audio.js?v=3` · `story-events.js?v=12` 유지).
 
 ## 0.5.25 — 영웅(4등급) 액티브 스킬 1개 · 전설(5등급) 액티브 1개 + 전용 패시브 1개 (17계열) (`world-content.js`, `campaign.js`, `game.js`, `style.css`, `index.html`, `package.json`, `README.md`, `설계서.md`, `tools/check-static.js`, `tools/audit-data.js`, `tools/audit-weapons.js`, `tools/smoke-scenario.js`)
 

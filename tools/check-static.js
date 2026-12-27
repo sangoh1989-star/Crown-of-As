@@ -354,7 +354,7 @@ const v059JsKeys = [
   'powerBonus = gap * D9_CLASH_BONUS_PER_DIFF,',
   'enemyBonus = gap * D9_CLASH_BONUS_PER_DIFF;',
   'enemyDie = monsterDie,',
-  'damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult * passiveMult));',
+  'damage = Math.max(1, Math.floor(afterDefense * diceMultiplier * skillMult * passiveMult * raceMult));',
   'enemyDiceMultiplier = enemyHasAdvantage ? 1 + enemyBonus : 1,'
 ];
 const missingV059Js = v059JsKeys.filter(k => !gameJs.includes(k));
@@ -379,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=44', 'story-events.js?v=12', 'world-content.js?v=30']; /* 0.5.25에서 campaign 44·world-content 30으로 올림(0.5.24: 43 · 29) */
+const v059Cache = ['campaign.js?v=45', 'story-events.js?v=12', 'world-content.js?v=31']; /* 0.5.25에서 campaign 44·world-content 30으로 올림(0.5.24: 43 · 29) */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -637,7 +637,7 @@ const accLevelKeys = [
   'ACCURACY_LEVEL_PENALTY_PER = 2,',
   'ACCURACY_LEVEL_PENALTY_CAP = 20;',
   'accuracyLevelBonus(accuracyLevelDiff(enemyLevel))',
-  '(weaponSkill.acc || 90) + (equippedItem(\'weapon\')?.accuracyBonus || 0) + passiveAccuracy + accuracyLevelBonus(accuracyLevelDiff(enemyLevel))',
+  '(weaponSkill.acc || 90) + (equippedItem(\'weapon\')?.accuracyBonus || 0) + passiveAccuracy + (raceFxNow.accuracy || 0) + accuracyLevelBonus(accuracyLevelDiff(enemyLevel))',
   'accuracy: Math.round(accuracyVs(combat.level)),'
 ];
 const missingAccLevel = accLevelKeys.filter(k => !gameJs.includes(k));
@@ -883,8 +883,9 @@ const v0518Keys = {
     'const nerfItemStat = v =>',
     'const itemNerfScaleForReq = req =>',
     'nerfScale = itemNerfScaleForReq(ITEM_GRADE_REQ[g]),',
-    'nerfScale = itemNerfScaleForReq(set.levelReq),',
-    'if (set.levelReq < ITEM_STAT_NERF_MIN_REQ) continue;',
+    'const ARMOR_CHEST_ANCHOR = {',
+    'const ARMOR_HERO_REGEN = {',
+    'const ARMOR_LEGEND_LIFESTEAL = {',
     'MONSTER_GRADE_WEIGHTS,',
     'ITEM_STAT_NERF_MIN_REQ,'
   ],
@@ -1261,7 +1262,7 @@ const cl523 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 if (cl523.includes('## 0.5.23') && cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes('itemArtUrl') && ['assets/armor/', 'assets/potions/', 'assets/loot/', 'assets/items/'].every(k => cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes(k)))
   ok('CHANGELOG 0.5.23에 itemArtUrl·4개 그림 폴더 기재');
 else fail('CHANGELOG 0.5.23 핵심 키 누락');
-if (['style.css?v=62', 'game.js?v=68', 'campaign.js?v=44'].every(k => html.includes(k)))
+if (['style.css?v=62', 'game.js?v=68', 'campaign.js?v=45'].every(k => html.includes(k)))
   ok('0.5.23 캐시 버스팅(style 61 · game 67 · campaign 44 — 0.5.25에서 올림)');
 else fail('0.5.23 캐시 버스팅 누락');
 
@@ -1336,7 +1337,7 @@ const missingV0524 = [];
 for (const [group, keys] of Object.entries(v0524Keys)) for (const k of keys) if (!v0524Src[group].includes(k)) missingV0524.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0524.length) ok('0.5.24 로직·문구 키 전부 존재(1~4막 WORLD_ACTS·보스 관문·±3 스폰·신규 수하 12종 매핑·층 기믹·심층 로어·막 연동 세계 사건·결전 관문)');
 else fail('0.5.24 로직/문구 누락', missingV0524.join(' | '));
-if (html.includes('id="quest-conquest"') && html.includes('style.css?v=62') && html.includes('game.js?v=68') && html.includes('world-content.js?v=30') && html.includes('campaign.js?v=44'))
+if (html.includes('id="quest-conquest"') && html.includes('style.css?v=62') && html.includes('game.js?v=68') && html.includes('world-content.js?v=31') && html.includes('campaign.js?v=45'))
   ok('0.5.24 index.html — 결전 관문 컨테이너 · 캐시 버스팅(style 61 · game 67 · world-content 30 · campaign 44 — 0.5.25에서 올림)');
 else fail('0.5.24 index.html 캐시 버스팅/컨테이너 누락');
 const v0524CssKeys = ['.map-act-strip {', '.map-act-chip {', '.map-act-chip.is-cleared', '.map-act-chip.is-open', '.map-act-chip.is-locked', '.conquest-meter {', '.conquest-acts {', '.ms-flag'];
@@ -1447,8 +1448,8 @@ const missingV0525 = [];
 for (const [group, keys] of Object.entries(v0525Keys)) for (const k of keys) if (!v0525Src[group].includes(k)) missingV0525.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0525.length) ok('0.5.25 로직·문구 키 전부 존재(17계열 액티브 17 + 전용 패시브 17 · 전투 훅 17종 · UI 배지 · 유물·세이브 백필)');
 else fail('0.5.25 로직/문구 누락', missingV0525.join(' | '));
-if (html.includes('style.css?v=62') && html.includes('game.js?v=68') && html.includes('world-content.js?v=30') && html.includes('campaign.js?v=44'))
-  ok('0.5.25 index.html 캐시 버스팅(style 62 · game 68 — 0.5.26에서 올림 · world-content 30 · campaign 44)');
+if (html.includes('style.css?v=62') && html.includes('game.js?v=68') && html.includes('world-content.js?v=31') && html.includes('campaign.js?v=45'))
+  ok('0.5.25 index.html 캐시 버스팅(style 62 · game 68 · world-content 31 · campaign 45 — 0.5.26에서 올림)');
 else fail('0.5.25 index.html 캐시 버스팅 누락');
 const v0525CssKeys = ['.passive-badge {', '.inventory-passive,', '.combat-passive-note {', '.status-chip.passive-chip', '.status-chip.debuff-chip', '.status-chip.counter-chip'];
 const missingV0525Css = v0525CssKeys.filter(k => !css.includes(k));
@@ -1468,8 +1469,8 @@ if (['PASSIVE_LIBRARY', '그림자 보법', '연속 장전', '비전 잔영', 'b
   ok('CHANGELOG 0.5.25에 무기 스킬·패시브 개편 키(17계열·PASSIVE_LIBRARY·백필) 기재');
 else fail('CHANGELOG 0.5.25 핵심 키 누락');
 
-/* ---- 0.5.26: 전투 무대 배치 긴급 수정 — 전투 헤드 폭 결속 되먹임 제거(높이 ≤900px는 헤드 전체 폭 한 줄) + 몬스터 설명 여백 축소 ---- */
-console.log('29) 0.5.26 전투 무대 배치 수정 — 짧은 데스크톱(높이 ≤900px) 전투 헤드 전체 폭 한 줄 · 몬스터 설명 여백 축소');
+/* ---- 0.5.26: 방어구 1~5등급 개편 · 영웅 재생 · 전설 흡혈 · 종족 기질 3종 + 전투 무대 배치 긴급 수정 ---- */
+console.log('29) 0.5.26 방어구 개편 · 영웅 재생 · 전설 흡혈 · 종족 기질 3종 · 전투 무대 배치 수정');
 const v0526CssKeys = [
   '@media (min-width: 900px) and (min-height: 901px) {',
   '@media (min-width: 900px) and (max-height: 900px) {',
@@ -1483,6 +1484,57 @@ const missingV0526Css = v0526CssKeys.filter(k => !css.includes(k));
 if (!missingV0526Css.length && !css.includes('@media (min-width: 900px) {\n  .game-layout .combat-strip .combat-head {'))
   ok('0.5.26 style.css — 헤드 폭 결속 해제(높이 ≤900px 전체 폭 한 줄 · nowrap) · 몬스터 설명 여백 축소');
 else fail('0.5.26 style.css 누락', missingV0526Css.join(' | ') || '옛 무제한 헤드 폭 결속 규칙 잔존');
+if (html.includes('style.css?v=62') && html.includes('game.js?v=68') && html.includes('world-content.js?v=31') && html.includes('campaign.js?v=45'))
+  ok('0.5.26 index.html 캐시 버스팅(style 62 · game 68 · world-content 31 · campaign 45)');
+else fail('0.5.26 index.html 캐시 버스팅 누락');
+const v0526Keys = {
+  world: [
+    'const ARMOR_CHEST_ANCHOR = {',
+    'const ARMOR_HERO_REGEN = { armor: 4, shield: 3, helmet: 3, gloves: 2, boots: 2 };',
+    'const ARMOR_LEGEND_LIFESTEAL = { armor: 4, shield: 3, helmet: 3, gloves: 2, boots: 2 };',
+    'regenHp = g === 4 ? ARMOR_HERO_REGEN[piece.id] || 0 : 0,',
+    'lifesteal = g === 5 ? ARMOR_LEGEND_LIFESTEAL[piece.id] || 0 : 0,',
+    '전투 턴마다 생명력 +${regenHp}',
+    '흡혈 ${lifesteal}%'
+  ],
+  game: [
+    "id: 'human-wit'",
+    "name: '전투의 재치'",
+    "id: 'elf-grace'",
+    "name: '은잎의 몸놀림'",
+    "id: 'dwarf-grit'",
+    "name: '돌숨의 뚝심'",
+    'const RACE_PASSIVE = {',
+    'function racePassiveEffects(race = game?.race) {',
+    'function raceRewardAmount(amount, race = game?.race) {',
+    'raceFxNow.guardCounter && c.raceGuardCounter',
+    'c.raceGuardCounter = true;',
+    'raceFxNow.gritThreshold && hpRatioNow <= raceFxNow.gritThreshold',
+    'gritDefActive ? 1 + (raceFxNow.gritBonus || 0) : 1',
+    'raceFxNow.physicalDamage && !spell',
+    '(raceFxNow.armorPen || 0) / 100',
+    'raceRegenMp = Math.min(raceFxNow.regenMp || 0,',
+    'const armorLifesteal = derived.lifesteal || 0;',
+    '흡혈 — ${armorLifesteal}%로 생명력 ${heal} 회복',
+    '장비·기질 재생 효과 — ',
+    'rewardMult = raceRewardMult(),',
+    'race-passive-badge',
+    'status-race-passive-name',
+    'status-chip race-chip',
+    'race-counter-chip',
+    'grit-chip'
+  ],
+  camp: ['setId: base.setId,', 'lifesteal: base.lifesteal', 'raceRewardAmount(gold)', 'raceRewardAmount(xp)']
+};
+const v0526Src = { world: worldContentJs, game: gameJs, camp: campaignJs };
+const missingV0526 = [];
+for (const [group, keys] of Object.entries(v0526Keys)) for (const k of keys) if (!v0526Src[group].includes(k)) missingV0526.push(`${group}: ${k.slice(0, 56)}`);
+if (!missingV0526.length) ok('0.5.26 로직·문구 키 전부 존재(방어구 5등급 개편 · 영웅 재생 · 전설 흡혈 · 종족 기질 3종 · 보상 +15% · UI 배지)' );
+else fail('0.5.26 로직/문구 누락', missingV0526.join(' | '));
+const v0526ArmorCssKeys = ['.race-passive-badge {', '.race-passive-short {', '.race-passive-card {', '.creation-tag.race-passive-tag', '.status-chip.race-chip', '.status-chip.grit-chip'];
+const missingV0526ArmorCss = v0526ArmorCssKeys.filter(k => !css.includes(k));
+if (!missingV0526ArmorCss.length) ok('0.5.26 style.css — 종족 기질 생성 배지 · 상태 카드 · 전투 칩');
+else fail('0.5.26 종족 기질 style.css 누락', missingV0526ArmorCss.join(' | '));
 const v0526Docs = [
   [/## 0\.5\.26/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
   [/0\.5\.26/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
@@ -1496,6 +1548,9 @@ const cl526 = cl526All.includes('## 0.5.26') ? cl526All.slice(cl526All.indexOf('
 if (['--enemy-hp-w', 'combat-head', '되먹임', '150px', '0.5.26'].every(k => cl526.includes(k)))
   ok('CHANGELOG 0.5.26에 전투 무대 붕괴 원인(--enemy-hp-w 되먹임 · 150px 하한)과 수정 기재');
 else fail('CHANGELOG 0.5.26 핵심 키 누락');
+if (['ARMOR_CHEST_ANCHOR', 'regenHp', 'lifesteal', 'RACE_PASSIVE', '전투의 재치', '은잎의 몸놀림', '돌숨의 뚝심', '0.5.26'].every(k => cl526.includes(k)))
+  ok('CHANGELOG 0.5.26에 방어구 개편·재생·흡혈·종족 기질 키 기재');
+else fail('CHANGELOG 0.5.26 방어구·종족 핵심 키 누락');
 
 if (notes.length) {
   console.log('\n참고:');

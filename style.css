@@ -15304,3 +15304,64 @@ body.is-playing {
   border-color: #a8424b;
   color: #f0d6d8;
 }
+/* 0.5.26 — 종족 기질(패시브): 생성 카드 배지 · 상태 창 카드 · 전투 칩 */
+.race-passive-badge {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border: 1px solid rgba(196, 168, 106, 0.55);
+  border-radius: 2px;
+  background: rgba(38, 32, 22, 0.72);
+  color: #ecd9a8;
+  font: 600 11.5px var(--sans);
+  font-style: normal;
+  letter-spacing: 0.01em;
+}
+.race-passive-short {
+  display: block;
+  margin-top: 2px;
+  color: #b8c3d2 !important;
+  font-size: 12px !important;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.creation-tag.race-passive-tag {
+  border-color: rgba(196, 168, 106, 0.5);
+  color: #ecd9a8;
+  word-break: keep-all;
+}
+.race-passive-card {
+  position: relative;
+  padding-left: 16px;
+}
+.race-passive-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: linear-gradient(180deg, #e2c98c, rgba(226, 201, 140, 0.08));
+}
+.race-passive-card .race-passive-name {
+  font: 700 15px var(--serif);
+  color: #f0dfb4;
+  margin-bottom: 4px;
+  word-break: keep-all;
+}
+.race-passive-card p,
+#status-race-passive-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #b4bdc9;
+  word-break: keep-all;
+}
+.game-layout #combat-panel .status-chip.race-chip {
+  border-color: #b69a5c;
+  color: #f2e4bf;
+}
+.game-layout #combat-panel .status-chip.grit-chip {
+  border-color: #a8424b;
+  color: #f3dfe0;
+}

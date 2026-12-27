@@ -149,6 +149,8 @@ console.log('\n[3] 무기 능력치 → derivedStats() 반영 (전수 95종)');
 {
   const statProblems = [];
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  /* 0.5.26 — 종족 기질 보정(인간: 치명 +10%)도 derivedStats()에 포함된다. */
+  const rf = run('racePassiveEffects()');
   for (const [id, it] of WEAPONS) {
     g.equipment.weapon = '비어 있음';
     G.syncEquipmentVitals();
@@ -168,16 +170,16 @@ console.log('\n[3] 무기 능력치 → derivedStats() 반영 (전수 95종)');
     const evLevel = run('evasionForLevel(game.level)');
     /* 0.5.25 — 전설 패시브의 고정 보정: 그림자 보법(회피 +8%) · 매의 눈(명중 +10%) */
     const pe = it.passive?.effects || {};
-    const wantAcc = clamp(70 + stat('agility') * 0.9 + (it.accuracyBonus || 0) + (pe.accuracy || 0) - evLevel, 55, 98);
+    const wantAcc = clamp(70 + stat('agility') * 0.9 + (it.accuracyBonus || 0) + (pe.accuracy || 0) + (rf.accuracy || 0) - evLevel, 55, 98);
     if (Math.abs(d.accuracy - wantAcc) > 1e-6) statProblems.push(`${id}: 명중 ${d.accuracy}≠${wantAcc}`);
     if (d.accuracy !== base.accuracy && !(it.accuracyBonus || 0) && !(pe.accuracy || 0)) statProblems.push(`${id}: 명중 보너스 없는데 명중 변동`);
-    const wantCrit = clamp(5 + stat('agility') * 0.25 + stat('luck') * 0.25 + (it.critBonus || 0) + (setB.critical || 0), 1, 75);
+    const wantCrit = clamp(5 + stat('agility') * 0.25 + stat('luck') * 0.25 + (it.critBonus || 0) + (setB.critical || 0) + (rf.critical || 0), 1, 75);
     if (Math.abs(d.critical - wantCrit) > 1e-6) statProblems.push(`${id}: 치명 ${d.critical}≠${wantCrit}`);
-    const wantEva = clamp(5 + stat('agility') * 0.35 + (it.evasionBonus || 0) + (setB.evasion || 0) + (pe.evasion || 0), 0, 75);
+    const wantEva = clamp(5 + stat('agility') * 0.35 + (it.evasionBonus || 0) + (setB.evasion || 0) + (pe.evasion || 0) + (rf.evasion || 0), 0, 75);
     if (Math.abs(d.evasion - wantEva) > 1e-6) statProblems.push(`${id}: 회피 ${d.evasion}≠${wantEva}`);
-    const wantPen = clamp(Math.round((it.armorPen || 0) * 100), 0, 85);
+    const wantPen = clamp(Math.round((it.armorPen || 0) * 100) + (rf.armorPen || 0), 0, 85);
     if (d.armorPen !== wantPen) statProblems.push(`${id}: 방어 무시 ${d.armorPen}≠${wantPen}`);
-    const wantMagic = Math.max(0, stat('intelligence') + Math.floor(it.magicPower || 0));
+    const wantMagic = Math.max(0, Math.round((stat('intelligence') + Math.floor(it.magicPower || 0)) * (1 + (rf.magicPower || 0))));
     if (d.magicAttack !== wantMagic) statProblems.push(`${id}: 마법 공격력 ${d.magicAttack}≠${wantMagic}`);
     for (const [k, v] of Object.entries(it.statBonus || {})) {
       if (!v) continue;

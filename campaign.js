@@ -2265,17 +2265,21 @@
           if (!p.ready) return showSquare(town, '납품할 전리품이 모자랍니다.');
           for (let i = 0; i < p.need; i++) if (!removeInventoryItem(cur.itemId)) return;
           c.request = null;
+          /* 0.5.26 — 인간 기질: 의뢰 납품 보상 은화·경험치 +15% */
           const gold = cur.rewardGold || 0,
-            xp = cur.rewardXp || 0;
-          if (gold) game.gold += gold;
-          if (xp) gainXp(xp);
+            xp = cur.rewardXp || 0,
+            goldGain = raceRewardAmount(gold),
+            xpGain = raceRewardAmount(xp);
+          if (goldGain) game.gold += goldGain;
+          if (xpGain) gainXp(xpGain);
           c.deliveries = c.deliveries || {};
           c.deliveries[town.kingdom] = (c.deliveries[town.kingdom] || 0) + 1;
           c.deliverySerial = (c.deliverySerial || 0) + 1;
           c.requestOffer = null;
           const rewardParts = [];
-          if (gold) rewardParts.push(`은화 ${gold}닢`);
-          if (xp) rewardParts.push(`경험치 ${xp}`);
+          if (goldGain) rewardParts.push(`은화 ${goldGain}닢`);
+          if (xpGain) rewardParts.push(`경험치 ${xpGain}`);
+          if (goldGain !== gold || xpGain !== xp) rewardParts.push(`${racePassive().name} +15%`);
           rewardParts.push('왕국 우호도 +2');
           if (cur.rewardId && DATA.items[cur.rewardId]) {
             if (addItem(cur.rewardId)) rewardParts.push('장비 ' + DATA.items[cur.rewardId].name);
@@ -4525,10 +4529,15 @@
         mpBonus: base.mpBonus || 0,
         statBonus: base.statBonus,
         armorClass: base.armorClass,
+        /* 0.5.26 — 유물 갑옷도 세트 식별자와 새 고유 필드(5등급 전설 흡혈)를 원본에서 물려받는다. */
+        setId: base.setId,
+        setName: base.setName,
+        setPiece: base.setPiece,
         regenHp: hp ? regen : 0,
         regenMp: hp ? 0 : regen,
+        ...(base.lifesteal ? { lifesteal: base.lifesteal } : {}),
         levelReq: base.levelReq,
-        description: `일반 갑옷보다 방어력이 30% 높습니다. 전투 매 턴 ${hp ? '생명력' : '마력'} ${regen} 회복합니다.`
+        description: `일반 갑옷보다 방어력이 30% 높습니다. 전투 매 턴 ${hp ? '생명력' : '마력'} ${regen} 회복합니다.${base.lifesteal ? ` 흡혈 ${base.lifesteal}%.` : ''}`
       };
     registerCustomItem(id, item);
     addItem(id);
