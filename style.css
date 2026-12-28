@@ -19716,3 +19716,62 @@ html body #setup .scroll-roller,
 html body #setup .creation-portrait-frame { background: linear-gradient(rgba(10, 7, 5, 0.7), rgba(10, 7, 5, 0.82)), url('assets/ui/cedar_wood.jpg') center / 300px !important; border-color: #5c4a2e !important; }
 html body #setup .creation-begin.primary-button,
 html body .prologue-card .primary-button { filter: brightness(0.66) saturate(0.75); }
+
+/* ==========================================================================
+   0.5.35 — 메뉴 아이콘을 상단 Lv 표시 옆으로. 비워진 아래 공간은 선택지·설명창에 준다.
+   ========================================================================== */
+html body .game-layout .game-hud .dock-bar {
+  grid-area: auto;
+  display: flex;
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+html body .game-layout .game-hud .dock-bar::before,
+html body .game-layout .game-hud .dock-bar::after { display: none !important; }
+html body .game-layout .game-hud .dock-bar .bottom-nav { display: flex; gap: 2px; margin: 0; padding: 0; border: 0; background: none; }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn { min-width: 42px; min-height: 0; padding: 0 2px; margin: 0; gap: 0; }
+html body .game-layout .game-hud .dock-bar .bn-ico { width: 30px; height: 30px; }
+html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 30px; height: 30px; background-size: contain; }
+html body .game-layout .game-hud .dock-bar .bn-label { font-size: 12px; line-height: 1.1; white-space: nowrap; }
+html body .game-layout .game-hud .hud-right { display: flex; align-items: center; gap: 6px; }
+@media (min-width: 900px) and (max-width: 1199px) {
+  html body .game-layout .game-hud .dock-bar .bn-label { display: none; }
+  html body .game-layout .game-hud .dock-bar .bottom-nav-btn { min-width: 32px; }
+}
+@media (min-width: 900px) {
+  html body .game-layout.combat-active #combat-panel .combat-stage { height: clamp(220px, 40vh, 440px) !important; }
+  html body .game-layout.combat-active .story-window .story-feed { height: clamp(150px, 22vh, 260px) !important; }
+}
+@media (max-width: 899px) {
+  html body .game-layout .game-hud { flex-wrap: wrap; }
+  html body .game-layout .game-hud .hud-right { flex-wrap: wrap; justify-content: flex-end; }
+  html body .game-layout .game-hud .dock-bar { order: 10; flex: 0 0 100%; justify-content: center; }
+  html body .game-layout .game-hud .dock-bar .bottom-nav { width: 100%; justify-content: space-around; }
+  html body .game-layout.combat-active .story-window .story-feed { height: clamp(130px, 18vh, 200px) !important; }
+}
+html body .game-layout .game-hud .hud-right { flex: 0 0 auto !important; width: auto !important; min-width: 0; margin: 0 0 0 auto !important; }
+html body .game-layout .game-hud .dock-bar { height: auto !important; max-width: 100%; }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 46px !important; min-width: 0 !important; height: 46px !important; flex: 0 0 auto !important;
+}
+html body .game-layout .game-hud .dock-bar .bn-ico,
+html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 28px !important; height: 28px !important; }
+@media (min-width: 900px) and (max-width: 1199px) {
+  html body .game-layout .game-hud .dock-bar .bottom-nav-btn { width: 32px !important; }
+}
+@media (max-width: 899px) {
+  html body .game-layout .game-hud .hud-right { width: 100% !important; flex: 0 0 100% !important; margin: 0 !important; }
+  html body .game-layout .game-hud .hud-right :is(.hud-level, .hud-audio, .hud-settings) { height: 28px; min-height: 0; }
+  html body .game-layout .game-hud .dock-bar { width: 100% !important; }
+  html body .game-layout .game-hud .dock-bar .bottom-nav-btn { height: 42px !important; }
+  html body .game-layout .game-hud .stage-desc { display: none !important; }
+  html body .game-layout.combat-active #combat-panel .combat-stage { height: clamp(170px, 24vh, 270px) !important; }
+  html body .game-layout.combat-active .story-window .story-feed { height: clamp(120px, 16vh, 190px) !important; }
+}
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn .bn-ico::before { filter: brightness(0.95) saturate(0.8) !important; }
