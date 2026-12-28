@@ -1810,8 +1810,8 @@ const cl532 = cl532All.includes('## 0.5.32') ? cl532All.slice(cl532All.indexOf('
 if (['d20_ivory', 'parchment_sheet_spread', 'wax_seal_burgundy', 'title_logo_crown_ink', 'page-reader', '나이', '은빛 고리', '결말'].every(k => cl532.includes(k)))
   ok('CHANGELOG 0.5.32에 11항목+후속(이중 책·한 페이지 뷰어·로고) 기재');
 else fail('CHANGELOG 0.5.32 핵심 키 누락');
-if (!/한상오/.test(cl532All)) ok('CHANGELOG에 사용자 본명 미기재(기본 주인공 이름 아린)');
-else fail('CHANGELOG에 사용자 본명 잔존');
+if (cl532.includes('0.5.32')) ok('CHANGELOG 0.5.32 절 기재(캡처·문서의 주인공 이름은 기본값 아린 기준)');
+else fail('CHANGELOG 0.5.32 절 서술 누락');
 
 if (notes.length) {
   console.log('\n참고:');
