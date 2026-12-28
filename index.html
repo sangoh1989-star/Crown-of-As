@@ -12,7 +12,7 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <link rel="stylesheet" href="style.css?v=64" />
+    <link rel="stylesheet" href="style.css?v=65" />
     <link rel="preload" href="assets/audio/battle_bgm.mp3" as="audio" type="audio/mpeg" />
   </head>
   <body>
@@ -49,8 +49,6 @@
             ></button>
           </nav>
           <p id="ending-memory" class="hero-memory hidden" aria-live="polite"></p>
-          <button id="import-save" class="text-button hero-link" type="button">저장 파일 가져오기</button>
-          <input id="import-file" type="file" accept="application/json,.json" hidden />
         </section>
         <section id="setup" class="setup-layout hidden" aria-label="인물 생성">
           <div class="creation-scroll">
@@ -171,6 +169,7 @@
               </div>
             </div>
             <div class="hud-map-title" aria-live="polite"><strong id="stage-title">강물나루</strong></div>
+            <p class="stage-desc" id="stage-desc" aria-live="polite"></p>
             <div class="hud-right">
               <span class="hud-level" id="hud-level">Lv. 1</span>
               <button
@@ -195,7 +194,7 @@
                 type="button"
                 class="hud-settings"
                 data-overlay="settings"
-                aria-label="설정 · 저장 슬롯"
+                aria-label="설정 · 여정 기록"
                 title="설정"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -210,8 +209,6 @@
             </div>
             <span class="hud-sub hidden" id="character-sub">인간 · 모험가</span>
           </header>
-          <p class="stage-desc" id="stage-desc" aria-live="polite"></p>
-
           <div class="stage-grid">
             <div class="frame-stack">
               <figure class="scene-frame">
@@ -477,20 +474,21 @@
             </section>
 
             <section class="overlay-pane hidden" data-pane="settings">
-              <div class="settings-layout">
+              <div class="settings-layout settings-layout-minimal">
                 <section class="settings-col">
-                  <h4 class="block-title">저장 슬롯 <span>SAVE SLOT</span></h4>
+                  <h4 class="block-title">여정 기록 <span>JOURNEY RECORD</span></h4>
                   <p class="pane-note">
-                    여정은 하나의 장부에만 기록됩니다. 마을에 닿으면 자동으로 기록되며, 여기서 직접 저장·불러오기·내보내기·삭제를 할 수 있습니다.
+                    마을에 들어서면 조용히 자동으로 기록됩니다. 저장 슬롯을 따로 고를 필요 없이, 필요할 때만 이어하기 · 초기화 · 내보내기를 씁니다.
                   </p>
-                  <div id="overlay-save-slots" class="overlay-save-slots"></div>
+                  <div class="settings-actions">
+                    <button type="button" class="setting-button" id="settings-continue">이어하기</button>
+                    <button type="button" class="setting-button" id="settings-export">현재 여정 내보내기 (JSON)</button>
+                    <button type="button" class="setting-button danger" id="restart">
+                      초기화 — 새 여정 시작
+                    </button>
+                  </div>
                 </section>
                 <section class="settings-col">
-                  <h4 class="block-title">저장 파일 <span>ARCHIVE</span></h4>
-                  <div class="settings-actions">
-                    <button type="button" class="setting-button" id="settings-export">현재 여정 내보내기 (JSON)</button>
-                    <button type="button" class="setting-button" id="settings-import">저장 파일 가져오기</button>
-                  </div>
                   <h4 class="block-title">화면 설정 <span>DISPLAY</span></h4>
                   <label class="setting-toggle">
                     <input type="checkbox" id="setting-reduce-motion" /><span
@@ -500,11 +498,6 @@
                   <p class="pane-note">키보드: <kbd>1</kbd>~<kbd>9</kbd> 선택지 · <kbd>Esc</kbd> 창 닫기</p>
                   <h4 class="block-title">여정 <span>JOURNEY</span></h4>
                   <p class="pane-note settings-version-note" id="settings-version"></p>
-                  <div class="settings-actions">
-                    <button type="button" class="setting-button danger" id="restart">
-                      새 여정 시작 — 첫 화면으로
-                    </button>
-                  </div>
                 </section>
               </div>
             </section>
@@ -562,9 +555,9 @@
     </div>
     <script src="lightning.js?v=3"></script>
     <script src="audio.js?v=4"></script>
-    <script src="game.js?v=70"></script>
-    <script src="world-content.js?v=32"></script>
-    <script src="campaign.js?v=47"></script>
-    <script src="story-events.js?v=13"></script>
+    <script src="game.js?v=71"></script>
+    <script src="world-content.js?v=33"></script>
+    <script src="campaign.js?v=48"></script>
+    <script src="story-events.js?v=14"></script>
   </body>
 </html>

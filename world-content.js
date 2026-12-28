@@ -43,474 +43,12 @@
     }
   ];
 
-  // ===== 지명 생성기 =====
-  // 한 번 쓴 이름은 다시 쓰지 않는다. 결정적 의사난수로 어휘를 섞어 같은 세계는 늘 같은 이름을 갖는다.
-  const rng = (() => {
-    let seed = 20240601;
-    return () => {
-      seed = (seed + 0x6d2b79f5) >>> 0;
-      let t = seed;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  })();
-  const shuffle = list => {
-    const a = [...list];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(rng() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  };
   const usedNames = new Set();
   const unique = name => {
     if (usedNames.has(name)) return false;
     usedNames.add(name);
     return true;
   };
-  // 고유 이름의 어근(2~3음절). 실제 지명·욕설로 읽힐 수 있는 조합은 걸러 낸다.
-  const stemFirst =
-    '에엘오이아우카케코타테토파페포하헤호라레로마메모나네노다데도가게고사세소바베보자제조차체초미리니디시비지피히키티수루누두무부푸구후'.split(
-      ''
-    );
-  const stemSecond = [
-    '란',
-    '렌',
-    '론',
-    '벨',
-    '델',
-    '셀',
-    '넬',
-    '엔',
-    '르',
-    '리',
-    '라',
-    '로',
-    '탄',
-    '단',
-    '칸',
-    '반',
-    '슨',
-    '딘',
-    '린',
-    '민',
-    '빈',
-    '신',
-    '안',
-    '온',
-    '미아',
-    '카스',
-    '로스',
-    '이안',
-    '리스',
-    '네온',
-    '도르',
-    '벤'
-  ];
-  const BLOCKED = [
-    '시신',
-    '호로',
-    '바보',
-    '구린',
-    '이란',
-    '미신',
-    '두린',
-    '조로',
-    '자린',
-    '오리',
-    '시린',
-    '카단'
-  ];
-  const stemPool = shuffle(
-    stemFirst.flatMap(a => stemSecond.map(b => a + b)).filter(s => !BLOCKED.includes(s))
-  );
-  const takeStem = () => stemPool.pop();
-
-  // 수식어는 지형 성격에 어울리는 것끼리 묶는다(“완만한 방앗간” 같은 어색한 조합을 막는다).
-  const adjUniversal = [
-    '잿빛',
-    '안개 낀',
-    '속삭이는',
-    '붉은',
-    '고요한',
-    '검은',
-    '달빛 어린',
-    '잠든',
-    '이름 없는',
-    '옛',
-    '외로운',
-    '쓸쓸한',
-    '한적한',
-    '잊힌',
-    '저주받은',
-    '축복받은',
-    '은밀한',
-    '숨은',
-    '금빛',
-    '푸른',
-    '새벽의',
-    '황혼의',
-    '저무는',
-    '길 잃은',
-    '어두운',
-    '신성한',
-    '늙은',
-    '서리 낀',
-    '눈 덮인',
-    '노래하는',
-    '별 헤는',
-    '번개 맞은',
-    '떠도는',
-    '거친',
-    '말없는',
-    '밝은'
-  ];
-  const adjByClass = {
-    water: ['맑은', '빗물 고인', '흐르는', '젖은', '얼어붙은', '반짝이는', '잔잔한', '물안개 낀'],
-    marsh: ['탁한', '눅눅한', '자욱한', '질척이는', '가라앉은', '썩은 냄새 나는', '개구리 우는', '이끼 낀'],
-    forest: [
-      '울창한',
-      '빽빽한',
-      '꽃 핀',
-      '향긋한',
-      '이끼 낀',
-      '열매 맺은',
-      '시든',
-      '되살아난',
-      '덩굴진',
-      '바람 부는'
-    ],
-    plain: ['드넓은', '바람 부는', '메마른', '풀 죽은', '꽃 핀', '황량한', '끝없는', '볕 좋은'],
-    hill: ['완만한', '구불구불한', '바람 부는', '풀 덮인', '양떼 흩어진', '볕 좋은', '가파른', '메마른'],
-    mountain: ['가파른', '험한', '높은', '메마른', '울부짖는', '뜨거운', '깎아지른', '불어닥치는'],
-    ravine: ['깊은', '좁은', '가파른', '울부짖는', '메아리치는', '그늘진', '구불구불한', '험한'],
-    road: [
-      '구불구불한',
-      '먼지 낀',
-      '쓸쓸한',
-      '오래 걷는',
-      '바퀴 자국 깊은',
-      '돌 깔린',
-      '나그네 많은',
-      '한적한'
-    ],
-    ruin: [
-      '부서진',
-      '무너진',
-      '버려진',
-      '불탄',
-      '잊힌',
-      '오래된',
-      '저주받은',
-      '텅 빈',
-      '녹슨',
-      '이끼 낀',
-      '낡은',
-      '금 간',
-      '그을린',
-      '주인 없는',
-      '비바람 맞은',
-      '허물어진'
-    ],
-    // 0.5.3 — 새 필드 지형 분류(사막·돌산·설산·화산·동굴·광산·지하·왕릉·공동묘지)
-    desert: ['드넓은', '메마른', '모래 바람 부는', '타는 듯한', '황량한', '끝없는', '붉은', '마른'],
-    rock: ['가파른', '험한', '깎아지른', '바위투성이', '메마른', '높은', '거친', '울부짖는'],
-    snow: ['서리 내린', '눈 덮인', '얼어붙은', '눈보라 치는', '하얗게 덮인', '차가운', '눈사태 내린', '고요한'],
-    volcano: ['불타는', '그을린', '재가 내리는', '뜨거운', '용암이 흐르는', '연기 서린', '검게 탄', '숨 막히는'],
-    cave: ['깊은', '어두운', '이끼 낀', '바람 소리 나는', '젖은', '숨은', '잊힌', '울리는'],
-    mine: ['버려진', '무너진', '녹슨', '오래된', '광맥이 드러난', '먼지 쌓인', '잊힌', '험한'],
-    underground: ['깊은', '어두운', '젖은', '메아리치는', '숨은', '오래된', '차가운', '잊힌'],
-    crypt: ['오래된', '잊힌', '저주받은', '텅 빈', '무너진', '낡은', '차가운', '봉인된'],
-    graveyard: ['버려진', '안개 낀', '이끼 낀', '낡은', '잊힌', '외로운', '저주받은', '고요한']
-  };
-  const landmarks = [
-    '두 그루 느티나무',
-    '부러진 창',
-    '검은 종탑',
-    '잠든 거인',
-    '빈 마차',
-    '푸른 등불',
-    '깨진 맷돌',
-    '세 갈래 돌탑',
-    '말라붙은 우물',
-    '녹슨 투구',
-    '외눈 허수아비',
-    '이끼 낀 비석',
-    '불 꺼진 봉화대',
-    '쓰러진 이정표',
-    '늙은 뽕나무',
-    '금 간 종',
-    '물 빠진 분수',
-    '허물어진 성벽',
-    '여섯 기둥',
-    '빛바랜 깃발',
-    '돌 사자',
-    '낡은 풍향계',
-    '외다리 까마귀',
-    '사슬 감긴 문',
-    '속 빈 참나무',
-    '은빛 돌',
-    '붉은 매듭',
-    '얼음 장미',
-    '불타는 나무',
-    '노래하는 바위',
-    '울지 않는 샘',
-    '가시 왕관',
-    '부러진 닻',
-    '눈먼 파수꾼',
-    '마른 연못',
-    '말 없는 종',
-    '새벽 제단',
-    '잿더미 탑',
-    '별 모양 우물',
-    '늑대 머리 바위',
-    '뱀 무늬 기둥',
-    '웃는 가면',
-    '잃어버린 방패',
-    '거북 등 바위',
-    '세 개의 촛대',
-    '황금 낟알',
-    '깨진 거울',
-    '하얀 천막',
-    '구리 종',
-    '까마귀 둥지',
-    '안개 등대',
-    '쌍둥이 바위',
-    '돌 문지기',
-    '서리 왕좌',
-    '맹세의 나무',
-    '마지막 이정표'
-  ];
-  const ruinSites = [
-    '수도원 터',
-    '감시탑',
-    '성채 자리',
-    '우물가',
-    '제단',
-    '공동묘지',
-    '대장간',
-    '방앗간',
-    '종탑',
-    '관문',
-    '여관 터',
-    '약방 터',
-    '성문',
-    '망루',
-    '도서관 터',
-    '사당',
-    '창고',
-    '선술집 터',
-    '등대',
-    '화약고',
-    '마구간',
-    '교회 터',
-    '시장 터',
-    '교수대',
-    '석공소',
-    '온실 터',
-    '곡물 창고',
-    '세관',
-    '병영 터',
-    '왕실 별장 터',
-    '목욕탕 터',
-    '극장 터',
-    '관측소',
-    '봉화대',
-    '요새 자리',
-    '순례자 쉼터'
-  ];
-  // 왕국별 지형어(지형 분류: 능력 판정에 쓰인다)
-  const features = {
-    river: [
-      ['나루', 'water'],
-      ['여울', 'water'],
-      ['늪', 'marsh'],
-      ['들', 'plain'],
-      ['둑길', 'road'],
-      ['모래톱', 'water'],
-      ['방죽', 'water'],
-      ['폭포', 'water'],
-      ['호반', 'water'],
-      ['갯벌', 'marsh'],
-      ['포구', 'water'],
-      ['수로', 'water'],
-      ['습지', 'marsh'],
-      ['갈대밭', 'marsh'],
-      ['풍차 언덕', 'hill'],
-      ['버드나무 길', 'forest'],
-      ['개울가', 'water'],
-      ['삼거리', 'road'],
-      ['장터길', 'road'],
-      ['돌다리', 'road'],
-      ['저수지', 'water'],
-      ['강어귀', 'water'],
-      ['보리밭', 'plain'],
-      ['물레길', 'road'],
-      ['삼각주', 'marsh'],
-      ['배다리', 'road'],
-      ['둔치', 'plain'],
-      ['소택지', 'marsh'],
-      ['여울목', 'water'],
-      ['제방', 'hill'],
-      ['억새밭', 'plain'],
-      ['조약돌 해변', 'water'],
-      ['마른 강바닥', 'desert'],
-      ['모래언덕', 'desert'],
-      ['동굴 어귀', 'cave']
-    ],
-    leaf: [
-      ['숲', 'forest'],
-      ['수림', 'forest'],
-      ['공터', 'plain'],
-      ['샘', 'water'],
-      ['오솔길', 'forest'],
-      ['고목', 'forest'],
-      ['덤불', 'forest'],
-      ['둥지', 'forest'],
-      ['이끼 골', 'ravine'],
-      ['자작숲', 'forest'],
-      ['약초밭', 'plain'],
-      ['달빛 연못', 'water'],
-      ['뿌리 터', 'forest'],
-      ['능선', 'hill'],
-      ['안개 숲길', 'forest'],
-      ['잎새 터널', 'forest'],
-      ['버섯 언덕', 'hill'],
-      ['이슬 풀밭', 'plain'],
-      ['덩굴 협곡', 'ravine'],
-      ['반딧불 습지', 'marsh'],
-      ['큰키나무 군락', 'forest'],
-      ['야생화 비탈', 'hill'],
-      ['솔숲', 'forest'],
-      ['낙엽 길', 'forest'],
-      ['개암나무 숲', 'forest'],
-      ['사슴 목초지', 'plain'],
-      ['뿌리 계곡', 'ravine'],
-      ['달맞이 언덕', 'hill'],
-      ['늪가 오솔길', 'marsh'],
-      ['가시덤불', 'forest'],
-      ['송진 숲길', 'forest'],
-      ['이끼 바위', 'hill'],
-      ['이끼 동굴', 'cave'],
-      ['뿌리 동굴', 'cave'],
-      ['숲속 지하 수로', 'underground']
-    ],
-    stone: [
-      ['고개', 'mountain'],
-      ['능선', 'mountain'],
-      ['협곡', 'ravine'],
-      ['봉우리', 'mountain'],
-      ['암벽', 'mountain'],
-      ['분화구', 'mountain'],
-      ['채석장', 'mountain'],
-      ['화산재 평원', 'plain'],
-      ['철맥 골', 'ravine'],
-      ['낭떠러지', 'mountain'],
-      ['바위벌', 'plain'],
-      ['서리 고개', 'mountain'],
-      ['용암 둑', 'mountain'],
-      ['흑요석 절벽', 'mountain'],
-      ['잿길', 'road'],
-      ['광석 비탈', 'hill'],
-      ['온천 골짜기', 'ravine'],
-      ['돌무더기 길', 'road'],
-      ['굴뚝 바위', 'mountain'],
-      ['화덕 비탈', 'hill'],
-      ['얼음 협곡', 'ravine'],
-      ['검은 평원', 'plain'],
-      ['자갈 비탈', 'hill'],
-      ['석회 동굴 어귀', 'mountain'],
-      ['돌계단 길', 'road'],
-      ['화강암 능선', 'mountain'],
-      ['증기 골짜기', 'ravine'],
-      ['철광 평지', 'plain'],
-      ['눈사태 비탈', 'mountain'],
-      ['바람 고개', 'mountain'],
-      ['용광로 둑', 'hill'],
-      ['바위 숲', 'forest'],
-      ['사막', 'desert'],
-      ['모래벌', 'desert'],
-      ['붉은 모래평원', 'desert'],
-      ['오아시스', 'desert'],
-      ['돌산', 'rock'],
-      ['바위산', 'rock'],
-      ['암산', 'rock'],
-      ['돌봉우리', 'rock'],
-      ['설산', 'snow'],
-      ['만년설 고개', 'snow'],
-      ['설원', 'snow'],
-      ['화산', 'volcano'],
-      ['용암 대지', 'volcano'],
-      ['동굴', 'cave'],
-      ['동굴 어귀', 'cave'],
-      ['폐광', 'mine'],
-      ['광산', 'mine'],
-      ['지하도', 'underground'],
-      ['지하 수로', 'underground'],
-      ['납골당', 'crypt'],
-      ['왕릉', 'crypt'],
-      ['공동묘지', 'graveyard']
-    ]
-  };
-  const townSuffix = {
-    river: ['나루', '여울', '포구', '들', '울', '방죽', '나루터', '마을', '개', '섬', '어귀', '벌'],
-    leaf: ['숲', '샘', '골', '공터', '터', '마을', '우듬지', '잎터', '울', '못', '그늘', '뜰'],
-    stone: ['산채', '고개', '성채', '터', '화덕', '마을', '광산촌', '재', '바위', '봉', '굴뚝', '울']
-  };
-  // 필드 이름 목록: 왕국마다 360개. 패턴을 번갈아 쓰고, 같은 지형어나 수식어가 가까이 반복되지 않게 한다.
-  function buildPlaceNames(kingdomId, count) {
-    const list = [],
-      pool = features[kingdomId],
-      marks = shuffle(landmarks),
-      sites = shuffle(ruinSites),
-      featureCycle = [],
-      adjQueues = {};
-    let markIndex = 0,
-      siteIndex = 0,
-      previous = '',
-      turn = 0;
-    const nextFeature = () => {
-      if (!featureCycle.length) featureCycle.push(...shuffle(pool));
-      let f = featureCycle.shift();
-      if (f[0] === previous && featureCycle.length) {
-        const g = featureCycle.shift();
-        featureCycle.push(f);
-        f = g;
-      }
-      previous = f[0];
-      return f;
-    };
-    // 지형 분류에 어울리는 수식어(공용 + 분류 전용)를 번갈아 꺼낸다
-    const nextAdj = cls => {
-      const key = turn++ % 2 === 0 ? 'universal' : cls,
-        source = key === 'universal' ? adjUniversal : adjByClass[cls];
-      if (!adjQueues[key] || !adjQueues[key].length) adjQueues[key] = shuffle(source);
-      return adjQueues[key].shift();
-    };
-    let safety = 0;
-    while (list.length < count && safety++ < count * 30) {
-      const n = list.length,
-        pattern = n % 4;
-      let name, feature;
-      if (pattern === 0) {
-        feature = nextFeature();
-        name = `${nextAdj(feature[1])} ${feature[0]}`;
-      } else if (pattern === 1) {
-        feature = nextFeature();
-        name = `${takeStem()}의 ${feature[0]}`;
-      } else if (pattern === 2) {
-        feature = nextFeature();
-        name = `${marks[markIndex++ % marks.length]} ${feature[0]}`;
-        if (name.length > 12) continue;
-      } else {
-        feature = [sites[siteIndex++ % sites.length], 'ruin'];
-        name = `${nextAdj('ruin')} ${feature[0]}`;
-      }
-      if (unique(name)) list.push({ name, terrain: feature[0], terrainClass: feature[1] });
-    }
-    return list;
-  }
   // ===== 0.5.28 — 16마을 단일 직선 노선 (4막 × 4곳, 15구간, 구간당 4~6필드) =====
   //   village.level 은 이 표 하나가 유일한 근거다. 지도 툴팁·도착 마을 레벨·필드 레벨(fieldLevel)이
   //   모두 이 표에서 파생되어 서로 100% 일치한다(옛 왕국마다 1→30으로 리셋되던 모순 해소).
@@ -567,43 +105,85 @@
       ratio = Math.max(0, Math.min(1, ((Number(stage) || 0) + 1) / Math.max(1, Number(fieldTarget) || 1)));
     return Math.max(1, Math.min(30, Math.round(a + (b - a) * ratio)));
   }
-  const regions = [];
-  const caveKinds = [
-    '동굴',
-    '지하묘',
-    '광산',
-    '뿌리굴',
-    '룬굴',
-    '용혈',
-    '봉인굴',
-    '수몰전당',
-    '화산굴',
-    '왕릉'
+  // ===== 0.5.29 — 16마을·15구간·75개 고정 테마 길목 =====
+  //   랜덤 지명(지역 80곳·지명 360×3)을 없애고, 마을과 마을 사이 15구간마다 5곳씩 고정된 길목을 둔다.
+  //   각 길목은 [이름, 지형, 지형분류]이며, 4막(강 지방 → 은잎 숲지방 → 유적·왕릉 → 돌숨 산지방·용화염 문)의
+  //   테마와 권장 레벨이 땅에 붙어 있다. 같은 여정이면 누구나 같은 길을 걸는다.
+  const ROUTE_LEGS = [
+    // 1막 · 잿빛 변경지 (강 지방) — 강물나루(1) → 초안여울(3)
+    [['강물나루 어귀', '나루', 'water'], ['안개 낀 갈대밭', '갈대밭', 'water'], ['초안의 들길', '들길', 'plain'], ['바람 부는 보리밭', '보리밭', 'plain'], ['돌다리 여울', '여울', 'water']],
+    // 초안여울(3) → 메벤포구(5)
+    [['버드나무 나루터', '나루터', 'water'], ['메마른 자작숲', '자작숲', 'forest'], ['풍차 언덕 길', '언덕', 'hill'], ['빈 수레길', '수레길', 'road'], ['은빛 물안개 강가', '물가', 'water']],
+    // 메벤포구(5) → 세이룬 왕도(6)
+    [['소금 창고 앞 포구길', '포구', 'water'], ['황금 밀밭 평원', '평원', 'plain'], ['왕도 성로', '성로', 'road'], ['낡은 석교', '석교', 'water'], ['왕도 외곽 장터터', '장터 터', 'ruin']],
+    // 세이룬 왕도(6) → 은잎숲(7)
+    [['왕도 성벽 아래 길', '성벽길', 'road'], ['녹음이 스며드는 숲길', '숲길', 'forest'], ['달빛 연못', '연못', 'water'], ['이끼 낀 구릉', '구릉', 'hill'], ['은잎숲 입구', '숲 입구', 'forest']],
+    // 2막 · 숲과 늪의 경계 (은잎 숲지방) — 은잎숲(7) → 마로스잎터(9)
+    [['큰키나무 군락', '큰키나무 군락', 'forest'], ['잎새 터널', '잎새 터널', 'forest'], ['새벽 이슬 숲길', '숲길', 'forest'], ['숲 가장자리 갈림길', '갈림길', 'forest'], ['마로스 늪가 숲', '늪가 숲', 'marsh']],
+    // 마로스잎터(9) → 아르실라(11)
+    [['안개 늪', '늪', 'marsh'], ['뿌리 얽힌 고목길', '고목길', 'forest'], ['숨겨진 샘터', '샘터', 'water'], ['속삭이는 숲', '숲', 'forest'], ['아르실라 옛 사원터', '사원 터', 'ruin']],
+    // 아르실라(11) → 카칸뜰(12)
+    [['사원 아래 뿌리굴 입구', '뿌리굴', 'cave'], ['달빛 드는 잎터', '잎터', 'forest'], ['버섯 구름 숲', '숲', 'forest'], ['카칸 못', '못', 'water'], ['끝자락 안개 늪', '늪', 'marsh']],
+    // 카칸뜰(12) → 데벤울(13)
+    [['수몰된 논길', '논길', 'marsh'], ['버려진 봉분 터', '봉분 터', 'graveyard'], ['무너진 돌문 숲', '숲', 'forest'], ['데벤 늪지 갈대', '갈대밭', 'marsh'], ['잊힌 돌길', '돌길', 'ruin']],
+    // 3막 · 유적과 왕릉 — 데벤울(13) → 옛 왕도 드라고니아(16)
+    [['부서진 수도원 터', '수도원 터', 'ruin'], ['허물어진 시장 터', '시장 터', 'ruin'], ['드라고니아 성벽 밖', '성벽길', 'road'], ['옛 왕도 공동묘지', '공동묘지', 'graveyard'], ['잿빛 돌산 길', '돌산', 'rock']],
+    // 옛 왕도 드라고니아(16) → 돌심장 성도(18)
+    [['왕릉 입구', '왕릉', 'crypt'], ['납골당 회랑', '납골당', 'crypt'], ['뼈 마른 언덕', '언덕', 'hill'], ['돌숨 산길 초입', '산길', 'mountain'], ['철맥 바위 고개', '바위 고개', 'rock']],
+    // 돌심장 성도(18) → 포탄굴뚝(19)
+    [['화덕 골짜기', '골짜기', 'hill'], ['포탄 광산 폐갱', '광산', 'mine'], ['검은 돌산 능선', '돌산', 'rock'], ['불티 나는 화덕길', '화덕길', 'road'], ['불구덩이 협곡', '협곡', 'ravine']],
+    // 포탄굴뚝(19) → 부빈광산촌(21)
+    [['부빈 광산 갱도 앞', '광산', 'mine'], ['지하 수로 입구', '지하 수로', 'underground'], ['용암 대지 가장자리', '용암 지대', 'volcano'], ['붉은 바위산', '돌산', 'rock'], ['재 내리는 산길', '산길', 'mountain']],
+    // 4막 · 용화염 문과 신들의 무덤 (돌숨 산지방) — 부빈광산촌(21) → 리온봉(24)
+    [['잿빛 안개 광산', '광산', 'mine'], ['화산재 협곡', '협곡', 'ravine'], ['리온 화산 능선', '화산', 'volcano'], ['첫눈 내린 설산 길', '설산', 'snow'], ['얼어붙은 폭포', '설산', 'snow']],
+    // 리온봉(24) → 무로스재(27)
+    [['눈보라 설산 고개', '설산', 'snow'], ['바람 부는 돌산 정상', '돌산', 'rock'], ['용암 동굴 입구', '동굴', 'cave'], ['잿빛 사막 황무지', '사막', 'desert'], ['무너진 고대 유적', '유적', 'ruin']],
+    // 무로스재(27) → 용화염 문·신들의 무덤 관문(30)
+    [['용화염 문 앞 화산길', '화산', 'volcano'], ['재의 사원 터', '사원 터', 'ruin'], ['봉인 동굴', '동굴', 'cave'], ['신들의 무덤 설산 잔도', '설산', 'snow'], ['잿빛 심장 앞 용암 틈', '화산', 'volcano']]
   ];
-  for (let i = 0; i < 80; i++) {
-    // 0.5.28 — 지방별 권장 레벨 띠: 강 지방 1~7 · 은잎 숲지방 7~16 · 돌숨 산지방 16~30
-    const ki = i < 27 ? 0 : i < 54 ? 1 : 2,
-      k = kingdoms[ki],
-      isCave = i % 4 === 3,
-      pool = features[k.id],
-      kind = isCave ? caveKinds[(i * 7) % 10] : pool[(i * 3) % pool.length][0];
-    let name;
-    do name = `${takeStem()}의 ${kind}`;
-    while (!unique(name));
-    const bandLevel =
-      ki === 0 ? 1 + Math.round(((i % 27) / 26) * 6) : ki === 1 ? 7 + Math.round(((i - 27) / 26) * 9) : 16 + Math.round(((i - 54) / 25) * 14);
-    regions.push({
-      id: `r-${i}`,
-      name,
-      kingdom: k.id,
-      kingdomName: k.name,
-      kind: isCave ? '동굴·유적' : '필드',
-      biome: k.biome,
-      level: bandLevel,
-      description: `${josa(name, '은/는')} ${k.name}의 오래된 변경. 재의 별이 밝아진 뒤 괴물과 봉인의 기운이 번져 왔다.`
+  const FIELDS_PER_LEG = 5;
+  const FIELD_BIOME_BY_CLASS = {
+    water: '강·물가', marsh: '늪·습지', forest: '숲·구릉', plain: '평원·들판', hill: '언덕·구릉', mountain: '산·고개',
+    ravine: '협곡·계곡', road: '길·도로', ruin: '유적·폐허', desert: '황무지·모래', rock: '돌산·바위산', snow: '설산·한랭',
+    volcano: '화산·재의 땅', cave: '동굴', mine: '광산·폐광', underground: '지하·수로', crypt: '왕릉·납골당', graveyard: '공동묘지'
+  };
+  const regions = [];
+  const placeNames = { river: [], leaf: [], stone: [] };
+  ROUTE_LEGS.forEach((leg, legIdx) => {
+    const from = ROUTE_TOWNS[legIdx],
+      to = ROUTE_TOWNS[Math.min(ROUTE_TOWNS.length - 1, legIdx + 1)],
+      k = kingdoms.find(x => x.id === from.province) || kingdoms[0];
+    leg.forEach(([name, terrain, terrainClass], stage) => {
+      const idx = legIdx * FIELDS_PER_LEG + stage,
+        level = routeFieldLevel(legIdx, Math.min(ROUTE_TOWNS.length - 1, legIdx + 1), stage, FIELDS_PER_LEG);
+      unique(name);
+      regions.push({
+        id: `r-${idx}`,
+        name,
+        terrain,
+        terrainClass,
+        kingdom: k.id,
+        kingdomName: k.name,
+        kind: '필드',
+        biome: FIELD_BIOME_BY_CLASS[terrainClass] || k.biome,
+        level,
+        legIndex: legIdx,
+        stage,
+        fromTown: from.name,
+        toTown: to.name,
+        description: `${josa(name, '은/는')} ${from.name}에서 ${to.name}으로 이어지는 ${k.name}의 길목. ${FIELD_BIOME_BY_CLASS[terrainClass] || k.biome} 지대가 이어진다.`
+      });
+      placeNames[k.id].push({ name, terrain, terrainClass });
+    });
+  });
+  function routeLegFields(townIndex) {
+    const legIdx = Math.max(0, Math.min(ROUTE_LEGS.length - 1, Math.round(Number(townIndex) || 0)));
+    return ROUTE_LEGS[legIdx].map(([name, terrain, terrainClass], stage) => {
+      const idx = legIdx * FIELDS_PER_LEG + stage,
+        level = routeFieldLevel(legIdx, Math.min(ROUTE_TOWNS.length - 1, legIdx + 1), stage, FIELDS_PER_LEG);
+      return { ...regions[idx], stage, legIndex: legIdx, level, terrain, terrainClass };
     });
   }
-  const placeNames = Object.fromEntries(kingdoms.map(k => [k.id, buildPlaceNames(k.id, 360)]));
   // ===== 0.5.24 — 1~4막(지역 막) 권장 레벨 · 보스 관문 · 돌파 보상 =====
   //   막은 지역·필드의 권장 레벨대로 나눈다: 1막 변경지 Lv1~6 → 2막 숲/늪 Lv7~12 → 3막 유적/왕릉 Lv13~19 → 4막 용화염 문/신들의 무덤 Lv20~30.
   //   각 막의 '보스 관문'은 막 상한 레벨의 수호자이며, 돌파하면 배지(✓)와 보상(은화·경험치)을 준다.
@@ -665,7 +245,7 @@
   }
   // ===== 몬스터 4단계 티어 · 4단계 등급(일반/강화/정예/보스) =====
   // 0.5.0 — 사용자가 직접 정리한 고정 이름 59종을 티어별로 배치한다. (0.4.7까지의 [접두사]+[종] 절차 조합은 없앤다.)
-  //   티어(레벨 구간): 1티어 Lv.1~4 / 2티어 Lv.5~8 / 3티어 Lv.9~12 / 4티어 Lv.13~30 (드래곤 계열은 Lv.19+)
+  //   티어(레벨 구간): 1티어 Lv.1~4 / 2티어 Lv.5~8 / 3티어 Lv.9~12 / 4티어 Lv.13~30 (진짜 용 외관은 Lv.24+ 최종장)
   //   등급(이름 접두사 기반 4단계, 0.5.18): 일반 · 강화 · 정예 · 보스 — 능력치·보상 가중치는 game.js의 MONSTER_GRADE_WEIGHTS 하나로 정한다.
   //   → 320개 개체(bestiary-001~320)는 이 104종을 레벨·지역에 맞춰 배치한 것이며, 같은 종이 여러 지역에 출현한다.
   const MONSTER_TIERS = {
@@ -699,7 +279,7 @@
       minLevel: 13,
       maxLevel: 30,
       stage: 'endgame',
-      stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.19+)'
+      stageLabel: '후반 · 용화염 문·신들의 무덤 (드래곤은 Lv.24+)'
     }
   };
   // 0.5.18 — 몬스터 등급을 일반·강화·정예·보스 4단계로 통일했다. 능력치·보상 가중치는 game.js의 단일 상수 표
@@ -814,7 +394,7 @@
     ['광기의 리치', 3, '정예', 11, '언데드형', ['crypt', 'ruin', 'underground', 'graveyard']],
     ['피의 듀라한', 3, '정예', 11, '언데드형', ['graveyard', 'road', 'ruin']],
     ['심연의 서큐버스', 3, '정예', 12, '악마형', ['ruin', 'crypt', 'underground']],
-    ['흉포한 와이번', 3, '강화', 12, '용족', ['mountain', 'volcano', 'ravine']],
+    ['흉포한 와이번', 4, '정예', 24, '용족', ['mountain', 'volcano', 'ravine']],
     ['맹독의 맨티코어', 3, '정예', 12, '용족', ['desert', 'rock', 'ruin']],
     // --- 0.5.17 신규 ---
     ['이끼 뒤덮인 늪 괴물', 3, '정예', 10, '식물형', ['marsh', 'water', 'forest']],
@@ -833,15 +413,15 @@
     ['타락한 대악마', 4, '보스', 17, '악마형', ['ruin', 'crypt', 'underground', 'volcano']],
     ['심연의 발록', 4, '보스', 18, '악마형', ['volcano', 'underground', 'cave', 'ravine']],
     ['파멸의 골렘', 4, '보스', 18, '구성체', ['ruin', 'mountain', 'rock', 'underground', 'mine', 'plain', 'hill']],
-    ['고대의 드래곤', 4, '보스', 19, '용족', ['mountain', 'volcano', 'ruin']],
+    ['고대의 드래곤', 4, '보스', 24, '용족', ['mountain', 'volcano', 'ruin']],
     ['파멸의 데몬 로드', 4, '보스', 19, '악마형', ['ruin', 'crypt', 'volcano']],
     ['영겁의 타이탄', 4, '보스', 20, '거인형', ['mountain', 'rock', 'ruin']],
-    ['종말의 블랙 드래곤', 4, '보스', 21, '용족', ['mountain', 'volcano', 'crypt']],
+    ['종말의 블랙 드래곤', 4, '보스', 25, '용족', ['mountain', 'volcano', 'crypt']],
     ['심연의 고대 리치', 4, '보스', 21, '언데드형', ['crypt', 'graveyard', 'underground', 'ruin']],
-    ['심판의 화이트 드래곤', 4, '보스', 23, '용족', ['snow', 'mountain']],
-    ['혼돈의 레드 드래곤', 4, '보스', 25, '용족', ['volcano', 'mountain']],
-    ['절망의 데스 드래곤', 4, '보스', 27, '용족', ['graveyard', 'crypt', 'mountain']],
-    ['태초의 골드 드래곤', 4, '보스', 29, '용족', ['mountain', 'ruin', 'plain']],
+    ['심판의 화이트 드래곤', 4, '보스', 26, '용족', ['snow', 'mountain']],
+    ['혼돈의 레드 드래곤', 4, '보스', 27, '용족', ['volcano', 'mountain']],
+    ['절망의 데스 드래곤', 4, '보스', 28, '용족', ['graveyard', 'crypt', 'mountain']],
+    ['태초의 골드 드래곤', 4, '보스', 30, '용족', ['mountain', 'ruin', 'plain']],
     // --- 0.5.17 신규 ---
     ['불꽃 거인', 4, '정예', 13, '거인형', ['volcano', 'rock', 'mountain']],
     ['부패한 늪의 군주', 4, '정예', 14, '식물형', ['marsh', 'water', 'forest']],
@@ -865,7 +445,23 @@
     ['용교단의 암살자', 4, '정예', 26, '인간형', ['ruin', 'crypt', 'road', 'underground']],
     ['잿빛 용암 거인', 4, '정예', 27, '거인형', ['volcano', 'mountain', 'rock']],
     ['심연의 그림자 야수', 4, '일반', 28, '동물형', ['desert', 'rock', 'cave', 'graveyard']],
-    ['봉인의 마족 후예', 4, '정예', 29, '악마형', ['crypt', 'underground', 'ruin', 'volcano']]
+    ['봉인의 마족 후예', 4, '정예', 29, '악마형', ['crypt', 'underground', 'ruin', 'volcano']],
+    // --- 0.5.29 신규 14종 — 좀비·언데드 베리에이션 6종 + 초반 저등급 몬스터의 중·후반 변종 8종 ---
+    //   기존 일러스트를 재활용(같은 계열 그림 공유)하고, 외관·서사로 구분되는 변종이다.
+    ['역병 걸린 좀비 전사', 2, '강화', 6, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh', 'road']],
+    ['부패한 좀비 거수', 3, '정예', 10, '언데드형', ['graveyard', 'crypt', 'ruin', 'marsh']],
+    ['물에 부푼 익사 좀비', 3, '강화', 11, '언데드형', ['water', 'marsh', 'underground', 'cave']],
+    ['뼈를 감싼 좀비 기사', 4, '정예', 16, '언데드형', ['crypt', 'graveyard', 'ruin', 'underground']],
+    ['썩은 살의 좀비 왕', 4, '보스', 22, '언데드형', ['graveyard', 'crypt', 'ruin', 'underground']],
+    ['잿빛 좀비 무리장', 4, '강화', 26, '언데드형', ['ruin', 'crypt', 'volcano', 'graveyard']],
+    ['거대한 역병 박쥐', 4, '정예', 13, '동물형', ['cave', 'crypt', 'underground', 'ruin']],
+    ['검은숲 늑대 우두머리', 4, '정예', 14, '동물형', ['forest', 'mountain', 'hill', 'ravine']],
+    ['무쇠 멧돼지', 4, '정예', 15, '동물형', ['forest', 'marsh', 'plain', 'hill']],
+    ['굴의 고블린 대장', 4, '정예', 15, '고블린형', ['cave', 'mine', 'underground', 'ruin']],
+    ['독의 여왕 거미', 4, '정예', 17, '동물형', ['cave', 'forest', 'underground', 'ruin']],
+    ['초안의 들개 우두머리', 4, '강화', 18, '동물형', ['road', 'plain', 'ruin', 'hill']],
+    ['하이에나 무리장', 4, '정예', 19, '동물형', ['desert', 'plain', 'rock', 'road']],
+    ['늪의 거대 악어 왕', 4, '정예', 20, '동물형', ['water', 'marsh', 'plain']]
   ];
   // 사용자 목록에서 제외한 몬스터(중복 정리·세계관/톤 불일치) — 문서·검증용 기록
   const MONSTER_EXCLUDED = [
@@ -941,6 +537,23 @@
     고블린형: { hp: 0.95 },
     인간형: { hp: 0.98 }
   };
+  // 0.5.29 — 외관 기반 능력치: 같은 분류·티어라도 생김새(중갑·거대 / 날렵 / 마법·유령 / 좀비 등)에 따라
+  //   체력·공격·방어·회피를 뚜렷하게 갈라 놓는다. 등급(일반→보스) 가중치는 그대로 곱해진다.
+  const MONSTER_TRAIT_RULES = [
+    { id: 'golem', label: '중갑·거대 골렘', re: /골렘|가고일|타이탄|거신|석조|미믹|파수자|룬 수호자/, stats: { hp: 1.18, defense: 1.38, attack: 0.96 }, evasionBonus: -8 },
+    { id: 'armored', label: '중갑 기사', re: /기사|데스나이트|듀라한|심문관|수호자|오크 전사|전사$/, stats: { hp: 1.12, defense: 1.3, attack: 1.0 }, evasionBonus: -5 },
+    { id: 'giant', label: '거대 거인', re: /거인|오우거|트롤|사이클롭스|미노타우로스|예티/, stats: { hp: 1.16, attack: 1.12, defense: 1.05 }, evasionBonus: -6 },
+    { id: 'caster', label: '마법·유령', re: /유령|밴시|리치|네크로맨서|망령|정령|엘리멘탈|서큐버스|임프|스핑크스|나무정령|식인꽃|늪 괴물|거머리|문어|촉수|식물|덩굴|포자/, stats: { hp: 0.86, attack: 1.18, defense: 0.76 }, evasionBonus: 4 },
+    { id: 'zombie', label: '좀비·언데드', re: /좀비|구울|스켈레톤|해골|미라|익사자|시체|듀라한/, stats: { hp: 1.1, attack: 0.96, defense: 1.02 }, evasionBonus: -4 },
+    { id: 'swift', label: '날렵한 짐승·도적', re: /늑대|들개|박쥐|하피|표범|도적|산적|암살자|소매치기|용병|궁수|코볼트|전갈|뱀|코브라|지네|사냥개|강아귀|그리핀|키메라|맨티코어|바실리스크|리자드맨|살라만더|도마뱀|거미/, stats: { hp: 0.88, attack: 1.06, defense: 0.8 }, evasionBonus: 12 },
+    { id: 'brute', label: '흉포한 야수', re: /오크|멧돼지|곰|악어|하이에나|히드라|와이번|드래곤|고블린/, stats: { hp: 1.08, attack: 1.1, defense: 1.04 }, evasionBonus: -3 },
+    { id: 'beast', label: '야생 짐승', re: /두꺼비|물거미|거머리|박쥐|늑대|들개|멧돼지|전갈|거미|뱀|도마뱀|하이에나/, stats: { hp: 0.95, attack: 1.05, defense: 0.92 }, evasionBonus: 6 }
+  ];
+  function monsterTraitFor(name, category = '') {
+    const text = `${name || ''} ${category || ''}`;
+    for (const rule of MONSTER_TRAIT_RULES) if (rule.re.test(text)) return rule;
+    return { id: 'plain', label: '보통', stats: { hp: 1, attack: 1, defense: 1 }, evasionBonus: 0 };
+  }
   const TIER_STATS = {
     1: { hp: 0.95, attack: 0.96, xp: 0.95 },
     2: { hp: 1.0, attack: 1.0, defense: 1.0, xp: 1.0 },
@@ -979,18 +592,29 @@
   }
   const rosterCursor = { 1: 0, 2: 0, 3: 0, 4: 0 };
   const usedMonsterNames = new Set();
+  const speciesCount = {};
   for (let i = 0; i < 320; i++) {
     const level = 1 + Math.floor((i * 29) / 319),
       tier = monsterTierForLevel(level),
       tierInfo = MONSTER_TIERS[tier],
       tierRoster = rosterByTier[tier],
-      isDragon = s => /드래곤/.test(s.name),
-      near = tierRoster.filter(s => Math.abs(s.level - level) <= 1 && (level >= 19 || !isDragon(s))),
-      pool = near.length ? near : tierRoster.filter(s => level >= 19 || !isDragon(s)),
+      isDragon = s => /드래곤|와이번/.test(s.name),
+      near = tierRoster.filter(s => Math.abs(s.level - level) <= 1 && (level >= 24 || !isDragon(s))),
+      pool = near.length ? near : tierRoster.filter(s => level >= 24 || !isDragon(s)),
       /* 0.5.17 — 티어 로스터를 공평한 라운드로빈으로 순회하되 이 레벨 근처(±1) 종만 고른다.
        * 0.5.16까지는 'near 풀' 안에서만 커서를 돌려 종에 따라 320개체에서 아예 빠지거나 특정 레벨대에 몰리는 일이 있었다.
        * 이제 커서는 티어 전체 로스터를 순서대로 지나가므로 92종 전원이 고르게 등장하고 지형 생태 분포도 안정된다. */
       nearSet = new Set(near),
+      /* 0.5.29 — 118종 전원이 320개체에 최소 한 번은 나오도록, 아직 안 뽑힌 종을 먼저 고른다. */
+      pickFresh = () => {
+        const fresh = near.filter(s => !speciesCount[s.name]);
+        if (!fresh.length) return null;
+        for (let tries = 0; tries < tierRoster.length; tries++) {
+          const cand = tierRoster[rosterCursor[tier]++ % tierRoster.length];
+          if (fresh.includes(cand)) return cand;
+        }
+        return fresh[0];
+      },
       pickNear = () => {
         for (let tries = 0; tries < tierRoster.length; tries++) {
           const cand = tierRoster[rosterCursor[tier]++ % tierRoster.length];
@@ -998,11 +622,11 @@
         }
         return null;
       },
-      sp = pickNear() || pool[0],
+      sp = pickFresh() || pickNear() || pool[0],
       gradeInfo = MONSTER_GRADE_INFO[sp.grade] || MONSTER_GRADE_INFO['일반'],
       category = sp.category,
       name = sp.name,
-      region = regions[Math.min(79, Math.floor((i * 80) / 320))],
+      region = regions[Math.min(regions.length - 1, Math.floor((i * regions.length) / 320))],
       itemBand = Math.min(49, Math.floor(((level - 1) * 49) / 30)),
       slots = ['sword', 'dao', 'spear', 'axe', 'greatsword', 'bow', 'dagger', 'staff', 'wand', 'helmet', 'armor', 'gloves', 'boots', 'shield'],
       parts = LOOT_PARTS[category] || LOOT_PARTS.인간형,
@@ -1011,6 +635,7 @@
       dropArmor = `${ARMOR_PIECE_IDS[(i * 3 + 1) % ARMOR_PIECE_IDS.length]}-g${dropGrade}`,
       drops = [dropWeapon, dropArmor, level < 8 ? 'hpSmall' : level < 16 ? 'hpMedium' : level < 24 ? 'hpLarge' : 'hpHuge', level < 8 ? 'mpSmall' : level < 16 ? 'mpMedium' : level < 24 ? 'mpLarge' : 'mpHuge'];
     usedMonsterNames.add(name);
+    speciesCount[name] = (speciesCount[name] || 0) + 1;
     const lootId = `loot-${i + 1}`,
       lootValue = 2 + level * 2 + (tier - 1) * 4 + (gradeInfo.rank - 1) * 3;
     DATA.items[lootId] = {
@@ -1022,7 +647,7 @@
     };
     monsters[`bestiary-${String(i + 1).padStart(3, '0')}`] = {
       name,
-      ...monsterStatsForLevel(level, combineMonsterMult(CATEGORY_STATS[category] || {}, TIER_STATS[tier], gradeInfo.mult)),
+      ...monsterStatsForLevel(level, combineMonsterMult(CATEGORY_STATS[category] || {}, TIER_STATS[tier], gradeInfo.mult, monsterTraitFor(name, category).stats)),
       loot: lootId,
       lootId,
       drops,
@@ -1043,12 +668,44 @@
       category,
       biomes: sp.biomes,
       biomeKey: sp.biomes[0] || null,
+      trait: monsterTraitFor(name, category).id,
+      traitLabel: monsterTraitFor(name, category).label,
+      evasionBonus: monsterTraitFor(name, category).evasionBonus || 0,
       species: name,
       regionId: region.id,
       description: `${region.name} 부근 ${region.kingdomName}의 ${region.biome} 지대에 깃든 ${name}. ${TIER_DESCRIPTIONS[tier]}`
     };
   }
 
+  // ===== 0.5.29 — 마을별 전용 특산품 16종 + 그 마을 구간 한정 재료 16종 =====
+  //   특산품은 그 마을에서만 살 수 있고, 구간 한정 재료는 그 마을에서 다음 마을로 가는 필드·던전에서만 나온다.
+  //   힐 특산품은 회복제 그림을, 영구 강화·재료는 기존 잡화 그림(artKey)을 재사용한다(새 그림 파일 0장).
+  const TOWN_SPECIALS = [
+    { routeIndex: 0, town: '강물나루', specialty: { id: 'specSaltFish', name: '소금 절임 건어', heal: { hp: 28 }, value: 24, price: 26, description: '강물나루 나루터에서 소금에 절여 말린 건어. 사용하면 생명력을 28% 회복한다.' }, localMat: { id: 'matReedShell', name: '강나루 갈대조개', value: 10, artKey: 'wildHerbs', description: '강물나루 앞 여울에서만 잡히는 갈대조개. 강물나루 구간 필드와 던전에서만 나온다.' } },
+    { routeIndex: 1, town: '초안여울', specialty: { id: 'specHeronEgg', name: '초안 청둥오리 알', heal: { hp: 22 }, value: 18, price: 20, description: '초안여울 갈대밭에서 주운 청둥오리 알. 사용하면 생명력을 22% 회복한다.' }, localMat: { id: 'matMistClam', name: '안갯길 여울조개', value: 11, artKey: 'bandage', description: '초안여울 구간의 물가에서만 캐는 여울조개.' } },
+    { routeIndex: 2, town: '메벤포구', specialty: { id: 'specSaltPork', name: '메벤 소금 절임 돈육', heal: { hp: 34 }, value: 30, price: 32, description: '메벤포구 교역소의 명물 소금 절임 돈육. 사용하면 생명력을 34% 회복한다.' }, localMat: { id: 'matPortSalt', name: '포구 굵은 소금', value: 12, artKey: 'bandage', description: '메벤포구 구간 소금밭에서만 걷히는 굵은 소금.' } },
+    { routeIndex: 3, town: '세이룬 왕도', specialty: { id: 'specRoyalElixir', name: '왕실 비약', heal: { hp: 40, mp: 20 }, value: 54, price: 58, description: '세이룬 왕도 왕실 약방의 비약. 사용하면 생명력을 40%, 마력을 20% 회복한다.' }, localMat: { id: 'matSealWax', name: '왕도 봉랍 조각', value: 14, artKey: 'starPact', description: '세이룬 왕도 구간의 폐장터에서만 주워지는 왕실 봉랍 조각.' } },
+    { routeIndex: 4, town: '은잎숲', specialty: { id: 'specLeafDew', name: '은잎 이슬', heal: { mp: 30 }, value: 26, price: 28, description: '은잎숲 새벽 잎끝에 맺힌 이슬. 사용하면 마력을 30% 회복한다.' }, localMat: { id: 'matSilverLeaf', name: '은빛 잎사귀', value: 12, artKey: 'wildHerbs', description: '은잎숲 구간의 숲길에서만 떨어지는 은빛 잎사귀.' } },
+    { routeIndex: 5, town: '마로스잎터', specialty: { id: 'specHerbBalm', name: '마로스 약초 연고', heal: { hp: 24, mp: 12 }, value: 28, price: 30, description: '마로스잎터 약초지기의 연고. 사용하면 생명력을 24%, 마력을 12% 회복한다.' }, localMat: { id: 'matHerbRoot', name: '이끼 약초 뿌리', value: 13, artKey: 'hareHide', description: '마로스잎터 구간의 고목길에서만 캐지는 약초 뿌리.' } },
+    { routeIndex: 6, town: '아르실라', specialty: { id: 'specMoonWater', name: '아르실라 달빛 샘물', heal: { mp: 36 }, value: 32, price: 34, description: '아르실라 성소의 달빛 샘에서 떠 올린 물. 사용하면 마력을 36% 회복한다.' }, localMat: { id: 'matSanctuaryMoss', name: '성소 이끼', value: 14, artKey: 'wildHerbs', description: '아르실라 구간의 사원 터와 늪가에서만 자라는 이끼.' } },
+    { routeIndex: 7, town: '카칸뜰', specialty: { id: 'specMarshHoney', name: '카칸 늪꽃 꿀', permanent: { maxMp: 6 }, value: 44, price: 48, artKey: 'villageCharm', description: '카칸뜰 늪꽃에서 딴 진한 꿀. 한 번 먹으면 최대 마력이 영구히 6 오른다.' }, localMat: { id: 'matMarshFlower', name: '늪꽃 꽃잎', value: 14, artKey: 'wildHerbs', description: '카칸뜰 구간의 늪지에서만 피는 늪꽃 꽃잎.' } },
+    { routeIndex: 8, town: '데벤울', specialty: { id: 'specRuinInk', name: '데벤 유적 먹물', permanent: { stat: 'intelligence' }, value: 50, price: 56, artKey: 'starScribble', description: '데벤울 유적의 벽먹으로 갈아 만든 먹물. 한 번 마시면 지력이 영구히 1 오른다.' }, localMat: { id: 'matRuinShard', name: '유적 룬 파편', value: 16, artKey: 'sealedRune', description: '데벤울 구간의 유적에서만 주워지는 룬 파편.' } },
+    { routeIndex: 9, town: '옛 왕도 드라고니아', specialty: { id: 'specOldCrownWine', name: '옛 왕도 숙성주', heal: { hp: 30, mp: 15 }, value: 44, price: 46, description: '드라고니아 폐허 지하에서 발굴된 숙성주. 사용하면 생명력을 30%, 마력을 15% 회복한다.' }, localMat: { id: 'matDragonGlass', name: '옛 왕도 검은 유리', value: 18, artKey: 'dragonScale', description: '옛 왕도 드라고니아 구간의 왕릉·폐허에서만 나오는 검은 유리.' } },
+    { routeIndex: 10, town: '돌심장 성도', specialty: { id: 'specBlackIronWhet', name: '돌심장 흑철 숫돌', permanent: { attack: 1 }, value: 60, price: 66, artKey: 'sealedRune', description: '돌심장 성도 명장이 벼린 흑철 숫돌. 한 번 갈면 공격력이 영구히 1 오른다.' }, localMat: { id: 'matForgeCinder', name: '화덕 숯검정', value: 16, artKey: 'goblinPouch', description: '돌심장 성도 구간의 화덕과 광산에서만 나오는 숯검정.' } },
+    { routeIndex: 11, town: '포탄굴뚝', specialty: { id: 'specCinderBread', name: '포탄 화덕 빵', permanent: { maxHp: 7 }, value: 46, price: 50, artKey: 'villageCharm', description: '포탄굴뚝 화덕에서 구워 낸 검은 빵. 한 덩이 먹으면 최대 생명력이 영구히 7 오른다.' }, localMat: { id: 'matChimneyAsh', name: '굴뚝 재가루', value: 16, artKey: 'goblinPouch', description: '포탄굴뚝 구간의 굴뚝과 협곡에서만 걷히는 재가루.' } },
+    { routeIndex: 12, town: '부빈광산촌', specialty: { id: 'specDeepVeinOre', name: '부빈 심맥 광석', permanent: { defense: 1 }, value: 58, price: 64, artKey: 'starFragment', description: '부빈광산촌 깊은 갱도의 심맥 광석. 한 번 벼리면 방어력이 영구히 1 오른다.' }, localMat: { id: 'matMineCrystal', name: '갱도 수정', value: 18, artKey: 'starFragment', description: '부빈광산촌 구간의 광산·지하 수로에서만 빛나는 수정.' } },
+    { routeIndex: 13, town: '리온봉', specialty: { id: 'specVolcanoPepper', name: '리온 화산 고추', heal: { hp: 38 }, value: 34, price: 36, description: '리온봉 화산흙에서 자란 매운 고추. 사용하면 생명력을 38% 회복한다.' }, localMat: { id: 'matLavaSulfur', name: '용암 유황', value: 18, artKey: 'dragonScale', description: '리온봉 구간의 화산 능선과 설산에서만 나오는 유황.' } },
+    { routeIndex: 14, town: '무로스재', specialty: { id: 'specAshTea', name: '무로스 재내음 차', heal: { hp: 12, mp: 34 }, value: 38, price: 40, description: '무로스재의 재향이 스민 차. 사용하면 생명력을 12%, 마력을 34% 회복한다.' }, localMat: { id: 'matAshBlossom', name: '재꽃', value: 20, artKey: 'wildHerbs', description: '무로스재 구간의 설산·사막 황무지에서만 피는 재꽃.' } },
+    { routeIndex: 15, town: '용화염 문·신들의 무덤 관문', specialty: { id: 'specGraveRelic', name: '관문 성물', permanent: { maxHp: 6, defense: 1 }, value: 88, price: 96, artKey: 'demonShard', description: '용화염 문 관문에 남은 성물. 한 번 지니면 최대 생명력 6, 방어력 1이 영구히 오른다.' }, localMat: { id: 'matGraveEmber', name: '무덤 불씨', value: 24, artKey: 'dragonScale', description: '관문 구간의 봉인 동굴과 용암 틈에서만 피어오르는 불씨.' } }
+  ];
+  for (const sp of TOWN_SPECIALS) {
+    const sItem = { ...sp.specialty };
+    delete sItem.id;
+    DATA.items[sp.specialty.id] = sItem;
+    const mItem = { ...sp.localMat, group: '재료' };
+    delete mItem.id;
+    DATA.items[sp.localMat.id] = mItem;
+  }
   // ===== 장비·물약 체계 (0.5.0 — 1~5등급 세트·무기 75종) =====
   //   아이템 등급 1~5: 일반 · 고급 · 희귀 · 영웅 · 전설  (6~10등급 신화/고대/유물/신성/초월은 사용하지 않는다)
   //   방어구: 5세트 × 5부위(갑옷·투구·장갑·신발·방패) = 25종, 같은 세트 2/3/5개 착용 시 세트 효과
@@ -1490,6 +1147,11 @@
     ROUTE_LEVELS,
     routeTownLevel,
     routeFieldLevel,
+    ROUTE_LEGS,
+    FIELDS_PER_LEG,
+    routeLegFields,
+    FIELD_BIOME_BY_CLASS,
+    TOWN_SPECIALS,
     villages,
     regions,
     monsters,
@@ -1511,6 +1173,8 @@
     BIOME_BY_MONSTER,
     MONSTERS_BY_BIOME,
     monsterTierForLevel,
+    MONSTER_TRAIT_RULES,
+    monsterTraitFor,
     expectedDropGrade,
     monsterSpecialFor,
     ITEM_GRADE_LABELS,
