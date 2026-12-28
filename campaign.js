@@ -106,9 +106,52 @@
   function filterBiomeMonsters(ids, terrainClass) {
     return (ids || []).filter(id => monsterFitsBiome(W.monsters[id], terrainClass));
   }
+  /* 0.5.31 — 길목의 정규 괴물은 일반·강화 등급을 우선한다(85%).
+   * 0.5.29 고정 길목 풀에는 정예·보스가 섞여 있어 낮은 레벨 구간(초안여울~)에서 정예가 길을 막아
+   * 반복 전멸하는 밸런스 튐이 있었다. 정예·보스는 15%의 '이따금 강적'으로 남기고,
+   * 탐색 5% 기세 센 개체·던전·보스 관문·성소 사건에서는 그대로 등장한다. */
+  const FIELD_STANDARD_GRADE_BIAS = 0.85;
+  function standardGradeIds(ids) {
+    return (ids || []).filter(id => !['정예', '보스'].includes(W.monsters[id]?.gradeLabel));
+  }
+  function preferStandardMonster(list) {
+    if (!list?.length) return list;
+    /* 우두머리(보스)는 길목 정규 괴물로 나오지 않는다 — 보스 관문·던전·최후막·성소 사건에서 만난다. */
+    const nonBoss = list.filter(id => W.monsters[id]?.gradeLabel !== '보스');
+    const candidates = nonBoss.length ? nonBoss : list;
+    const standard = standardGradeIds(candidates);
+    if (!standard.length || Math.random() >= FIELD_STANDARD_GRADE_BIAS) return candidates;
+    return standard;
+  }
+  /* 0.5.31 — 로스터에 일반·강화 종이 없는 레벨대(Lv13~16 등 정예·보스만 있는 구간)에서는
+   * 길목의 정규 괴물이 전부 정예·보스가 되어 전투가 12~16턴으로 길어졌다.
+   * 그럴 때만 가까운 레벨대(±3)의 일반·강화 종을 빌려와 길목 굴러다니는 상대로 쓴다. */
+  function nearestStandardMonsterIds(level) {
+    const L = Math.max(1, Math.min(30, Math.round(Number(level) || 1)));
+    const all = Object.keys(W.monsters).filter(id => {
+      const m = W.monsters[id];
+      return m && !['정예', '보스'].includes(m.gradeLabel) && !/드래곤|와이번/.test(m.name || '') && Math.abs((m.level || 1) - L) <= 3;
+    });
+    if (!all.length) return [];
+    const sorted = all.sort((a, b) => Math.abs(W.monsters[a].level - L) - Math.abs(W.monsters[b].level - L));
+    const ids = [];
+    for (const id of sorted) {
+      if (ids.length >= 8) break;
+      ids.push(id);
+    }
+    return ids;
+  }
   function pickFieldMonster(region, level, terrainClass) {
-    const pool = filterSpawnableMonsters(region?.monsters, level),
-      list = pool.length ? pool : spawnableMonsterIds(level);
+    const pool = filterSpawnableMonsters(region?.monsters, level);
+    let base = pool.length ? pool : spawnableMonsterIds(level);
+    if (region) {
+      if (!standardGradeIds(base).length) {
+        const near = nearestStandardMonsterIds(level);
+        if (near.length) base = near;
+      }
+      base = preferStandardMonster(base);
+    }
+    const list = base;
     if (!list.length) return null;
     const cls = normalizeTerrainClass(terrainClass);
     if (cls) {
@@ -367,6 +410,8 @@
       // 옛 '완료한 왕국' 기록은 세 지방 신뢰 계산을 노선 진행도로 바꿨으므로 비운다
       c.completed = {};
     }
+    // 0.5.31 — 연대기(붉은 봉랍) · 동행 · 옛 유산 · 여관 손질/소문 상태 기본값
+    if (window.CROWN_LEGACY?.ensure) window.CROWN_LEGACY.ensure(c);
     return c;
   }
   function clear() {
@@ -818,6 +863,8 @@
     if (!note && townActEvent?.town?.length) log(actAtmosphere(c, 'town', townOrder(town)), 'system');
     if (note) log(note, 'system');
     window.CROWN_STORY?.offer(town);
+    /* 0.5.31 — 동행 대화 · 인연 합류 · 용병 계약 · 옛 유산 퀘스트 선택지 */
+    window.CROWN_LEGACY?.offerTown?.(town);
     const encounter = availableTownEncounter(town);
     button('여관 · 은촛불 여관', `주인 ${npcFor(town, 0)} · 숙박으로 생명력·마력 회복`, () => showInn(town));
     button('무기점 · 모루와 별', `대장장이 ${npcFor(town, 3)} · 무기와 갑옷 구입·판매`, () =>
@@ -1151,6 +1198,8 @@
       const [field, monster] = showRumorPreview();
       log(`${innkeeper}: “${field} 쪽에서 ${monster} 흔적을 보았다는 사냥꾼이 있었어요.”`);
     });
+    /* 0.5.31 — 여관의 소문 듣기 · 장비 손질 */
+    window.CROWN_LEGACY?.offerInn?.(town);
     button('마을 거리로 나간다', '상점과 광장 보기', showTown);
   }
   function innCost() {
@@ -4030,9 +4079,11 @@
       DATA.monsters[rareId] = {
         ...source,
         name: '기세 센 ' + source.name,
-        hp: Math.ceil(source.hp * 1.6),
-        attack: Math.ceil(source.attack * 1.3),
-        defense: Math.ceil((source.defense || 0) * 1.25),
+        /* 0.5.31 — 기세 센 개체 완화(0.5.24: HP ×1.60 · 공격 ×1.30 · 방어 ×1.25 → HP ×1.40 · 공격 ×1.22 · 방어 ×1.18).
+         * 탐색 5% 돌발 조우가 20~30턴 장기전·저레벨 즉사의 함정이 되던 것을 줄인다(경험치 ×2·전리품 배지는 유지). */
+        hp: Math.ceil(source.hp * 1.4),
+        attack: Math.ceil(source.attack * 1.22),
+        defense: Math.ceil((source.defense || 0) * 1.18),
         xp: source.xp * 2,
         drops: [...(source.drops || [])],
         gradeLabel: eliteLabel,
@@ -4073,6 +4124,8 @@
         field.explored = true;
         const outcome = r.success ? event.success : event.failure,
           gained = applyFieldOutcome(outcome, field);
+        /* 0.5.31 — 원정 중 주인공의 성공·실패가 동행의 신뢰에 조금씩 반영된다 */
+        window.CROWN_LEGACY?.noteCompanionAction?.(r.success ? 'field-success' : 'field-fail');
         render();
         showField(
           field,
@@ -4417,6 +4470,7 @@
       omen = WORLD_OMENS[Math.floor(Math.random() * WORLD_OMENS.length)] || '';
     game.gold += gold;
     gainXp(xp);
+    window.CROWN_LEGACY?.noteCompanionAction?.('guide-merchant');
     render();
     showFieldChestResult(
       `손짓하며 다음 마을로 가는 길을 일러 주었습니다. 고맙다며 수줍게 건넨 사례금 은화 ${gold}닢과 경험 ${xp}을 받았습니다.`,
@@ -4478,6 +4532,8 @@
     game.gold += gold;
     gainXp(xp);
     c.cartGoodwill = 1;
+    /* 0.5.31 — 남을 도운 행동은 동행의 신뢰를 올린다 */
+    window.CROWN_LEGACY?.noteCompanionAction?.('help-cart');
     render();
     showFieldChestResult(
       `어깨를 기대어 수레를 일으켜 세우고 빠진 바퀴를 다시 끼워 묶었습니다.${hpLoss > 0 ? ` 숨이 차오르며 생명력이 ${hpLoss}만큼 줄었습니다.` : ''} 멀리서 달려온 상인은 연신 고개를 숙이며 사례금 은화 ${gold}닢과 경험 ${xp}을 건넸습니다. “이 마을 상인들에게도 꼭 이야기하겠소.” 다음 마을 상점에서 호의를 받게 됩니다.`,
@@ -4490,6 +4546,8 @@
     game.gold += gold;
     c.cartGoodwill = 0;
     c.shadyPending = 1;
+    /* 0.5.31 — 남의 짐을 뒤진 행동은 동행의 신뢰를 깎는다 */
+    window.CROWN_LEGACY?.noteCompanionAction?.('steal-cart');
     render();
     showFieldChestResult(
       `수레 곁에 흩어진 은화와 잔돈 상자를 뒤져 은화 ${gold}닢을 챙겼습니다. 주인 없는 짐을 뒤졌다는 찝찝한 기분이 남습니다. 이 소문이 다음 마을에 퍼지면 상인들의 시선이 곱지 않을 것입니다.`,
@@ -4867,6 +4925,8 @@
       clear,
       button,
       showTown,
+      showInn,
+      provinceCleared,
       storyLevel,
       npcFor,
       gearId,

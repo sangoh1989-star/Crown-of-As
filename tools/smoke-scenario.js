@@ -736,7 +736,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.30/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.30/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.31/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.31/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1077,7 +1077,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.30/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.31/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1155,7 +1155,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.30/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.31/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2434,6 +2434,339 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(html.includes('id="settings-continue"') && html.includes('id="settings-export"') && html.includes('id="restart"'), '최소 저장 메뉴 버튼 누락');
     const campSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'campaign.js'), 'utf8');
     assert(!campSrc.includes('function showSaveSlots'), '여관 저장 슬롯 함수 잔존');
+  });
+}
+
+
+{
+  /* ===== 0.5.31 — 붉은 봉랍 연대기 · 동행/용병 · 적 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말 ===== */
+  const h31 = loadGame();
+  seedRandom(h31, SEED + 531);
+  const G31 = h31.exports, doc31 = h31.document, W31 = h31.window.CROWN_WORLD, L31 = h31.window.CROWN_LEGACY;
+  const api31 = h31.window.CROWN_CAMPAIGN.api, dbg31 = h31.window.CROWN_CAMPAIGN.debug;
+  function setup31(idx, race = 'human', extra = {}) {
+    const town = W31.villages[idx], g = G31.referenceGame(Math.max(town.level, 5));
+    g.race = race; g.name = '시험'; g.nature = 'might'; g.startedJourney = true; g.age = 17;
+    g.flags = { waystone: true, trust: true, events: {} };
+    g.campaign = Object.assign(
+      { completed: {}, visitedFields: 12, completedFieldKeys: [], visitedTowns: [town.id], currentTown: town, lastTown: town, kingdom: town.kingdom, kingdomIndex: W31.kingdoms.findIndex(k => k.id === town.kingdom), townIndex: idx, fieldStep: 0, fieldTarget: 5, townEncounters: {}, townContacts: {}, recentFieldEvents: [], actGates: {}, townUnique: {}, temperBattles: 0 },
+      extra
+    );
+    g.node = 'town'; g.location = town.name; g.calendar = { year: 860, month: 6 };
+    g.gold = 400; g.inventory = []; g.customItems = {}; g.permanent = {}; g.bonusStatPoints = 0;
+    G31.setGame(g); G31.syncEquipmentVitals(); g.hp = g.maxHp; g.mp = g.maxMp;
+    api31.ensureCampaign();
+    dbg31.showTown(town);
+    return g;
+  }
+
+  test('0.5.31 붉은 봉랍 연대기 — 날짜·장소·선택·인장이 쌓이고 고서 스프레드+봉랍으로 그려진다', () => {
+    const g = setup31(1);
+    G31.v43RefreshQuest();
+    const host = doc31.querySelector('#quest-chronicle');
+    assert(host && host.querySelector('.chronicle-spread') && host.querySelector('.chronicle-empty'), '빈 연대기 안내/고서 스프레드 누락');
+    L31.recordOath('explore');
+    L31.recordSanctuary('forest', 'outwit');
+    L31.recordSanctuary('dragon', 'outwit');
+    L31.recordEnding('seal');
+    const c = g.campaign.chronicle;
+    assert(c.length === 4 && c[0].seal === 'oath' && c[1].seal === 'sanctuary' && c[2].seal === 'dragon' && c[3].seal === 'ending', `인장 기록 오류: ${c.map(e => e.seal).join(',')}`);
+    assert(/860년/.test(c[0].date) && c[0].place && c[0].choice && c[0].title, `연대기 항목 날짜·장소·선택 누락: ${JSON.stringify(c[0])}`);
+    assert(c.some(e => e.seal === 'sanctuary' && e.choice), '성소 선택 기록 누락');
+    G31.v43RefreshQuest();
+    const entries = host.querySelectorAll('.chronicle-entry');
+    assert(entries.length === 4, `봉랍 목록 ${entries.length}개(4개여야 함)`);
+    const sealImg = entries[0].querySelector('.chronicle-seal img');
+    assert(sealImg && /wax_seal_blank\.png/.test(sealImg.getAttribute('src') || ''), '붉은 봉랍 이미지 미적용');
+    assert(entries[0].querySelector('.chronicle-seal-mark')?.textContent && entries[0].querySelector('.chronicle-seal-name')?.textContent, '봉랍 문장/인장 이름 누락');
+    assert(entries[0].dataset.seal === 'oath' && entries[3].dataset.seal === 'ending', '봉랍 종류 데이터 속성 오류');
+    const tmp = doc31.createElement('div'); doc31.body.append(tmp);
+    L31.appendEndingBook(tmp);
+    assert(tmp.querySelector('.ending-chronicle .chronicle-entry') && tmp.querySelectorAll('.ending-chronicle .chronicle-entry').length === 4, '결말 연대기의 한 권 렌더 오류');
+    assert(/연대기/.test(tmp.textContent), '결말 연대기 제목 누락');
+  });
+
+  test('0.5.31 동행 인연 3명 · 용병 4종 — 합류·대화 신뢰·계약·작별·신뢰 바닥 해산', () => {
+    assert(L31.COMPANIONS.filter(d => d.kind === 'bond').length === 3 && L31.COMPANIONS.filter(d => d.kind === 'mercenary').length === 4, '동행 인연 3명/용병 4종 수 오류');
+    const g = setup31(1, 'human');
+    assert(choiceLabels(doc31).some(l => l.includes('동행의 인연 · 세리안')), '초안여울에 세리안 인연 버튼 없음');
+    findChoice(doc31, '동행의 인연 · 세리안').click();
+    assert(choiceLabels(doc31).some(l => l.includes('동행으로 받아들인다')), '인연 합류 선택지 없음');
+    assert(!/undefined/.test(doc31.querySelector('#story-feed').textContent), '동행 인연 화면에 undefined 문구');
+    findChoice(doc31, '동행으로 받아들인다').click();
+    assert(g.campaign.companion?.id === 'serian' && g.campaign.companion.trust === 55, `세리안 합류 오류: ${JSON.stringify(g.campaign.companion)}`);
+    assert(g.campaign.chronicle.some(e => e.seal === 'bond' && e.title.includes('세리안')), '동행 합류 봉랍 누락');
+    // 대화 선택지 → 신뢰 상승 · 마을 1회
+    findChoice(doc31, '동행 · 세리안').click();
+    assert(!/undefined/.test(doc31.querySelector('#story-feed').textContent), '동행 대화 화면에 undefined 문구');
+    const talkLabels = choiceLabels(doc31);
+    assert(talkLabels.length >= 4, `동행 대화 선택지 부족: ${talkLabels.length}`);
+    const trustBefore = g.campaign.companion.trust;
+    const posKey = ['노래를 청한다', '되짚는다', '이야기를'].find(k => talkLabels.some(l => l.includes(k) && !l.includes('혼자')));
+    assert(Boolean(posKey), `긍정 대화 선택지 없음: ${talkLabels.join(' | ')}`);
+    findChoice(doc31, posKey).click();
+    assert(g.campaign.companion.trust > trustBefore, `대화 후 신뢰 상승 없음: ${trustBefore} → ${g.campaign.companion.trust}`);
+    assert(g.campaign.companionTalk[g.campaign.currentTown.id] === 'serian', '마을 대화 1회 기록 누락');
+    findChoice(doc31, '마을로 돌아간다').click();
+    h31.run('v43RefreshStatus()');
+    const card = doc31.querySelector('#status-companion .companion-card');
+    assert(card && card.dataset.companion === 'serian' && /세리안/.test(card.textContent) && !/undefined/.test(card.textContent), '상태 창 동행 카드 누락/undefined');
+    assert(!/\d+%|\d+\/\d+|신뢰 \d/.test(card.textContent.replace(/함께한 뒤로|첫 길을|여러 길을/g, '')), `동행 카드에 숫자 메타 잔존: ${card.textContent}`);
+    // 작별 → 봉랍 farewell
+    findChoice(doc31, '동행 · 세리안').click();
+    findChoice(doc31, '작별을 고하고 동행을 푼다').click();
+    assert(g.campaign.companion === null, '자발적 작별 후 동행 잔존');
+    assert(g.campaign.chronicle.some(e => e.seal === 'farewell'), '작별 봉랍 누락');
+    // 용병 계약 — 세이룬 왕도 오르반
+    const g2 = setup31(3, 'elf');
+    assert(choiceLabels(doc31).some(l => l.includes('용병 계약 · 오르반')), '세이룬 왕도 오르반 계약 버튼 없음');
+    const cost = L31.companionCost(L31.COMPANION_BY_ID.orvan);
+    const goldBefore = g2.gold;
+    findChoice(doc31, '용병 계약 · 오르반').click();
+    assert(!/undefined/.test(doc31.querySelector('#story-feed').textContent), '용병 계약 화면에 undefined 문구');
+    assert(choiceLabels(doc31).some(l => l.includes(`은화 ${cost}닢으로 계약을 맺는다`)), `용병 계약가 문구 오류: ${choiceLabels(doc31).join(' | ')}`);
+    findChoice(doc31, `은화 ${cost}닢으로 계약을 맺는다`).click();
+    assert(g2.campaign.companion?.id === 'orvan' && g2.campaign.companion.trust === 40 && g2.gold === goldBefore - cost, `용병 계약 오류: ${JSON.stringify(g2.campaign.companion)} gold ${goldBefore}→${g2.gold}`);
+    assert(g2.campaign.chronicle.some(e => e.seal === 'bond' && e.title.includes('오르반')), '용병 계약 봉랍 누락');
+    // 다른 혈통 용병 대화 — 혈통 전용 대화(crossLine) + 긍정 대화 보너스
+    findChoice(doc31, '동행 · 오르반').click();
+    assert(doc31.querySelector('#story-feed').textContent.length > 30, '동행 화면 서사 없음');
+    findChoice(doc31, '마을로 돌아간다').click();
+    // 신뢰 바닥 → 다음 마을 도착 시 작별·해산
+    const g3 = setup31(1, 'human', { companion: { id: 'serian', since: 'v-0', trust: 0, zeroAt: 'v-0' }, companionTalk: {}, companionOffers: {}, legacyLogs: {} });
+    assert(g3.campaign.companion === null, '신뢰 0 동행이 다음 마을에서 해산되지 않음');
+    assert(g3.campaign.chronicle.some(e => e.seal === 'farewell' && (e.choice || '').includes('신뢰가 바닥')), '신뢰 바닥 작별 봉랍 누락');
+    assert(/파티가 해산/.test(doc31.querySelector('#story-feed').textContent), '해산 서사 누락');
+    assert(choiceLabels(doc31).some(l => l.includes('동행의 인연 · 세리안')), '해산 후 다시 곁을 청하는 버튼 없음');
+    // 낮은 신뢰(16 이하)는 해산 전에 태도로만 미리 알린다
+    const g4 = setup31(4, 'human', { companion: { id: 'arlen', since: 'v-3', trust: 10, zeroAt: 'v-4' }, companionTalk: {}, companionOffers: {}, legacyLogs: {} });
+    assert(g4.campaign.companion?.id === 'arlen' && doc31.querySelector('#story-feed').textContent.includes(L31.COMPANION_BY_ID.arlen.attitude.drift), '낮은 신뢰 사전 암시 대사 누락');
+    assert(!/\d+%|신뢰 \d|경고/.test(doc31.querySelector('#story-feed').textContent), '신뢰 숫자 메타 경고 누락 검사 실패');
+  });
+
+  test('0.5.31 동행 전투 보조 — 방패 흘려내기 · 궁수/광전사 협공 · 약초사 치유 · 전투 칩', () => {
+    const g = setup31(2, 'human');
+    g.equipment.weapon = 'longsword-g3'; G31.syncEquipmentVitals(); g.hp = g.maxHp;
+    const id = Object.keys(W31.monsters).find(k => k.startsWith('bestiary-') && W31.monsters[k].level <= 6 && !['정예', '보스'].includes(W31.monsters[k].gradeLabel));
+    G31.startCombat(id, '보조 시험', 'smoke-after');
+    let c = G31.getCombat(); c.hp = c.maxHp = 300;
+    g.campaign.companion = { id: 'serian', since: 'v-1', trust: 80, zeroAt: '' };
+    g.hp = g.maxHp;
+    const guard = L31.companionGuard(c, { action: 'defend' });
+    assert(guard && guard.mult < 1 && guard.line.includes('세리안') && guard.line.includes('방패'), `방패 보조 오류: ${JSON.stringify(guard)}`);
+    assert(L31.companionGuard(c, { action: 'attack' }) !== undefined, '방패 확률 보조 반환 오류');
+    g.campaign.companion = { id: 'isel', since: 'v-5', trust: 80, zeroAt: '' };
+    h31.run('Math.random = () => 0.01');
+    const arrow = L31.companionAttackAssist(c, { didHit: true });
+    assert(arrow && arrow.damage > 0 && arrow.line.includes('활시위') && c.hp === 300 - arrow.damage, `궁수 협공 오류: ${JSON.stringify(arrow)} / c.hp ${c.hp}`);
+    g.campaign.companion = { id: 'dov', since: 'v-10', trust: 80, zeroAt: '' };
+    c.hp = 80; c.maxHp = 300;
+    const hammer = L31.companionAttackAssist(c, { didHit: true });
+    assert(hammer && hammer.damage > 0 && hammer.line.includes('망치'), `광전사 협공 오류: ${JSON.stringify(hammer)}`);
+    g.campaign.companion = { id: 'miren', since: 'v-12', trust: 80, zeroAt: '' };
+    g.hp = Math.floor(g.maxHp * 0.4); g.mp = 0;
+    const heal = L31.companionTurnHeal(c);
+    assert(heal && heal.hp > 0 && heal.line.includes('약초') && g.hp > Math.floor(g.maxHp * 0.4), `약초사 치유 오류: ${JSON.stringify(heal)}`);
+    // 통합 — 방어 자세에서 방패 동행 서사 + 전투 칩
+    h31.run('Math.random = () => 0.2');
+    g.campaign.companion = { id: 'serian', since: 'v-1', trust: 80, zeroAt: '' };
+    c = G31.getCombat(); c.hp = c.maxHp = 5000; g.hp = g.maxHp;
+    G31.combatTurn('defend');
+    assert(/방패를 나란히 세워/.test(doc31.querySelector('#story-feed').textContent), '전투 방어 시 방패 동행 서사 미출력');
+    assert(Boolean(doc31.querySelector('#combat-statuses .companion-chip')), '전투 동행 상태 칩 누락');
+  });
+
+  test('0.5.31 적 행동 전조 1줄 — 정예는 3턴마다 전조 · 일반은 없음 · 방어로 흘려내면 5%만', () => {
+    const g = setup31(2, 'human');
+    g.equipment.weapon = 'longsword-g3'; G31.syncEquipmentVitals(); g.hp = g.maxHp;
+    const elite = Object.keys(W31.monsters).find(k => k.startsWith('bestiary-') && W31.monsters[k].gradeLabel === '정예' && W31.monsters[k].special && W31.monsters[k].level <= 6);
+    assert(Boolean(elite), '전조 시험용 정예 몬스터 없음');
+    h31.run('Math.random = () => 0.2');
+    G31.startCombat(elite, '전조 시험', 'smoke-after');
+    const c = G31.getCombat();
+    c.hp = c.maxHp = 5000; c.attack = 40; g.hp = g.maxHp;
+    assert(!c.telegraph, '1턴 시작에 전조가 이미 떠 있음');
+    G31.combatTurn('attack'); // 1턴 → 다음은 2턴
+    assert(!G31.getCombat().telegraph, '2턴에 전조가 떠 있음(3턴 주기 위반)');
+    G31.combatTurn('attack'); // 2턴 종료 → 3턴 전조
+    const c3 = G31.getCombat();
+    assert(c3 && c3.telegraph && c3.telegraph.label && c3.telegraph.mult >= 1.6 && c3.telegraph.line, `3턴 전조 없음: ${JSON.stringify(c3?.telegraph)}`);
+    assert(Boolean(doc31.querySelector('#combat-statuses .telegraph-chip')) && /전조 ·/.test(doc31.querySelector('#combat-statuses .telegraph-chip').textContent), '전조 상태 칩 누락');
+    assert(/전조|벌린다|모은다|웅크린다|드러낸다|품는다|부풀리며|들어마시|노린다/.test(doc31.querySelector('#story-feed').textContent), '전조 1줄 서사 누락');
+    // 3턴 — 방어로 흘려내기
+    g.hp = g.maxHp;
+    const hpBefore = g.hp;
+    G31.combatTurn('defend');
+    const lost = hpBefore - g.hp;
+    assert(lost <= Math.ceil(g.maxHp * 0.1), `전조 방어 피해 과다: ${lost}/${g.maxHp}`);
+    assert(/흘려냈습니다|흘려냈/.test(doc31.querySelector('#story-feed').textContent), '전조 방어 흘려내기 서사 누락');
+    assert(!G31.getCombat()?.telegraph, '전조 소비 후에도 전조 잔존');
+    // 무방비(공격)로 맞으면 정통으로 큰 피해
+    const g2 = setup31(2, 'human'); g2.equipment.weapon = 'longsword-g3'; G31.syncEquipmentVitals(); g2.hp = g2.maxHp;
+    h31.run('Math.random = () => 0.2');
+    G31.startCombat(elite, '전조 시험2', 'smoke-after');
+    const c2 = G31.getCombat(); c2.hp = c2.maxHp = 100000; c2.attack = 60;
+    G31.combatTurn('attack'); G31.combatTurn('attack');
+    assert(G31.getCombat().telegraph, '2차 전투 전조 미발생');
+    const teleNow = G31.getCombat().telegraph;
+    const before2 = g2.hp;
+    G31.combatTurn('attack');
+    const heavyLost = before2 - g2.hp;
+    assert(heavyLost > 0 && doc31.querySelector('#story-feed').textContent.includes(teleNow.hitLine), `전조 무방비 피해/문구 이상: ${heavyLost} / ${teleNow.hitLine}`);
+    // 일반 등급 몬스터(특수 능력 없음)는 전조 없음
+    const g3 = setup31(2, 'human'); g3.equipment.weapon = 'longsword-g3'; G31.syncEquipmentVitals(); g3.hp = g3.maxHp;
+    const normal = Object.keys(W31.monsters).find(k => k.startsWith('bestiary-') && W31.monsters[k].gradeLabel === '일반' && !W31.monsters[k].special && !/드래곤|와이번|미믹/.test(W31.monsters[k].name) && W31.monsters[k].level <= 4);
+    h31.run('Math.random = () => 0.2');
+    G31.startCombat(normal, '일반 시험', 'smoke-after');
+    const cn = G31.getCombat(); cn.hp = cn.maxHp = 5000;
+    G31.combatTurn('attack'); G31.combatTurn('attack'); G31.combatTurn('attack');
+    assert(!G31.getCombat()?.telegraph, '일반 몬스터에 전조가 떴음');
+    // 드래곤/미믹/보스는 전조 대상
+    assert(L31.telegraphEligible({ name: '붉은 드래곤', category: '용족', gradeLabel: '보스' }) && L31.telegraphEligible({ name: '봉인 금고의 미믹', gradeLabel: '일반' }), '드래곤/미믹 전조 대상 아님');
+    assert(/불씨를 모은다/.test(L31.buildTelegraph({ name: '붉은 드래곤', category: '용족', gradeLabel: '보스' }).line) && /뚜껑을 크게 벌린다/.test(L31.buildTelegraph({ name: '미믹', gradeLabel: '일반' }).line), '드래곤/미믹 전조 문구 오류');
+  });
+
+  test('0.5.31 옛 유산 퀘스트 3편 — 지방당 1편 · 혈통별 선택지 · 성공 보상 · 지방 신뢰 +12', () => {
+    assert(Object.keys(L31.LEGACY_QUESTS).length === 3 && ['river', 'leaf', 'stone'].every(k => L31.LEGACY_QUESTS[k]), '옛 유산 3편 정의 오류');
+    const g = setup31(3, 'human');
+    assert(choiceLabels(doc31).some(l => l.includes('옛 유산 · 왕도의 잿빛 우물')), '왕도 옛 유산 버튼 없음');
+    assert(!choiceLabels(doc31).some(l => l.includes('뿌리의 노래') || l.includes('재의 고개')), '다른 지방 유산이 한 마을에 떴음');
+    findChoice(doc31, '옛 유산 · 왕도의 잿빛 우물').click();
+    const humanChoices = choiceLabels(doc31).filter(l => !l.includes('다음에 다시'));
+    assert(humanChoices.length === 2, `유산 선택지 ${humanChoices.length}개`);
+    assert(humanChoices.some(l => l.includes('고향 지방의 혈통 +2')), '고향 혈통 보너스 표기 누락');
+    const wisdomBefore = g.stats.wisdom;
+    h31.run('Math.random = () => 0.99');
+    doc31.querySelector('#story-choices .story-choice-line').click();
+    assert(g.campaign.legacyQuests.river === 'cleared', `유산 완료 상태 오류: ${g.campaign.legacyQuests.river}`);
+    assert(g.stats.wisdom === wisdomBefore + 1, `유산 보상 지혜 +1 미반영: ${wisdomBefore} → ${g.stats.wisdom}`);
+    assert(g.campaign.chronicle.some(e => e.seal === 'legacy' && e.title === '왕도의 잿빛 우물'), '유산 봉랍 누락');
+    assert(L31.standingFor('river', g.campaign).score >= 12 && L31.standingFor('river', g.campaign).basis.includes('옛 유산의 진실'), '유산 지방 신뢰 +12 미반영');
+    assert(g.campaign.chronicle.some(e => e.seal === 'legacy'), '연대기 legacy 인장 누락');
+    findChoice(doc31, '마을로 돌아간다').click();
+    assert(!choiceLabels(doc31).some(l => l.includes('옛 유산 · 왕도의 잿빛 우물')), '완료한 유산이 다시 뜸');
+    // 혈통별 선택지 차별화 — 데벤울 은잎 유산
+    const gh = setup31(8, 'human');
+    findChoice(doc31, '옛 유산 · 무너진 돌문 아래 뿌리의 노래').click();
+    const hLabels = choiceLabels(doc31).filter(l => !l.includes('다음에 다시'));
+    assert(hLabels.length === 2, '은잎 유산 선택지 수 오류');
+    assert(!hLabels.some(l => l.includes('고향 지방의 혈통 +2')), '인간이 은잎 유산에 고향 혈통 보너스를 받음');
+    assert(L31.liveEndingState('home').home === 'river', '인간 고향 지방 오류');
+    const ge = setup31(8, 'elf');
+    findChoice(doc31, '옛 유산 · 무너진 돌문 아래 뿌리의 노래').click();
+    const eLabels = choiceLabels(doc31).filter(l => !l.includes('다음에 다시'));
+    assert(hLabels.join('|') !== eLabels.join('|'), '혈통별 유산 선택지 문구가 같음');
+    assert(eLabels.some(l => l.includes('고향 지방의 혈통 +2')), '요정이 은잎 유산에 고향 혈통 보너스를 못 받음');
+    assert(L31.liveEndingState('home').home === 'leaf' && L31.liveEndingState('home').race === 'elf', '요정 고향 지방 오류');
+    assert(L31.COMPANION_BY_ID.isel.kingdom !== L31.playerHome?.() && true, '');
+    assert(doc31.querySelector('#story-feed').textContent.includes('요정') || doc31.querySelector('#story-feed').textContent.length > 60, '혈통별 유산 서사 누락');
+    // 세 번째 — 무로스재 돌숨
+    const gs = setup31(14, 'dwarf');
+    assert(choiceLabels(doc31).some(l => l.includes('옛 유산 · 재의 고개, 닫힌 문의 첫 열쇠')), '무로스재 유산 버튼 없음');
+    findChoice(doc31, '옛 유산 · 재의 고개, 닫힌 문의 첫 열쇠').click();
+    h31.run('Math.random = () => 0.99');
+    doc31.querySelector('#story-choices .story-choice-line').click();
+    assert(gs.campaign.legacyQuests.stone === 'cleared', '돌숨 유산 완료 실패');
+  });
+
+  test('0.5.31 여관 소문 듣기 · 장비 손질 — 무료 1회 후 은화 · 다음 전투 첫 턴 보강', () => {
+    const g = setup31(1, 'human');
+    findChoice(doc31, '여관').click();
+    const innLabels = choiceLabels(doc31);
+    assert(innLabels.some(l => l.includes('길손들의 소문 듣기')) && innLabels.some(l => l.includes('장비 손질') && l.includes('무료')), `여관 선택지 누락: ${innLabels.join(' | ')}`);
+    findChoice(doc31, '길손들의 소문 듣기').click();
+    const feed = doc31.querySelector('#story-feed').textContent;
+    assert(/바로 앞 길목/.test(feed) && /값나가는 이야기/.test(feed) && /특산품/.test(feed) && /다음 구간에 대해/.test(feed), '여관 소문 내용 누락');
+    assert(g.campaign.innRumor?.townId === g.campaign.currentTown.id, '소문 청취 기록 누락');
+    findChoice(doc31, '여관으로 돌아간다').click();
+    const goldBefore = g.gold;
+    findChoice(doc31, '장비 손질').click();
+    assert(g.campaign.gearCare === 3 && g.gold === goldBefore, `무료 장비 손질 오류: gearCare ${g.campaign.gearCare} gold ${goldBefore}→${g.gold}`);
+    assert(/손질했습니다/.test(doc31.querySelector('#story-feed').textContent), '장비 손질 서사 누락');
+    assert(choiceLabels(doc31).some(l => l.includes('이미 다듬어 두었다')), '손질 활성 상태 버튼 오류');
+    const res = L31.gearCareTurnStart(g.campaign, true);
+    assert(res && res.attackMult === 1.2 && res.incomingMult === 0.85 && L31.gearCareTurnStart(g.campaign, false) === null, `장비 손질 보강 수치 오류: ${JSON.stringify(res)}`);
+    // 두 번째 손질은 은화
+    g.campaign.gearCare = 0;
+    api31.showInn(g.campaign.currentTown);
+    const fee = L31.gearCareFee(api31.storyLevel(g.campaign));
+    assert(choiceLabels(doc31).some(l => l.includes(`장비 손질 · 은화 ${fee}닢`)), `유료 손질가 문구 오류: ${choiceLabels(doc31).join(' | ')}`);
+    const gold2 = g.gold;
+    findChoice(doc31, `장비 손질 · 은화 ${fee}닢`).click();
+    assert(g.gold === gold2 - fee && g.campaign.gearCare === 3, `유료 장비 손질 오류: ${gold2}→${g.gold}`);
+    // 전투 승리로 gearCare가 1 줄어든다
+    const id = Object.keys(W31.monsters).find(k => k.startsWith('bestiary-') && W31.monsters[k].level <= 3 && W31.monsters[k].gradeLabel !== '보스');
+    h31.run('Math.random = () => 0.2');
+    G31.startCombat(id, '손질 시험', 'smoke-after');
+    const c = G31.getCombat(); c.hp = 1;
+    doc31.querySelector('#attack').click();
+    assert(!G31.getCombat() && g.campaign.gearCare === 2, `전투 승리 후 손질 횟수 ${g.campaign.gearCare}`);
+  });
+
+  test('0.5.31 다중 결말 — 7갈래 분기 · 후일담 · 결말 연대기 봉랍', () => {
+    const E = L31.resolveEnding.bind(L31);
+    assert(E({ choice: 'seal' }) === 'seal' && E({ choice: 'dark' }) === 'dark', '봉인/검은 문 결말 오류');
+    assert(E({ choice: 'covenant', standings: { river: 78, leaf: 78, stone: 78 }, legacyCount: 2, seals: { sanctuary: 1, dragon: 1 } }) === 'harmony', '혈통의 화해 조건 오류');
+    assert(E({ choice: 'covenant', standings: { river: 78, leaf: 78, stone: 77 }, legacyCount: 2, seals: { sanctuary: 1, dragon: 1 } }) === 'oath', '화해 경계 조건 오류');
+    assert(E({ choice: 'covenant', standings: { river: 90, leaf: 90, stone: 90 }, legacyCount: 1, seals: { sanctuary: 2 } }) === 'oath', '화해 유산 조건 오류');
+    assert(E({ choice: 'covenant', standings: { river: 90, leaf: 90, stone: 90 }, legacyCount: 2, seals: { sanctuary: 1 } }) === 'oath', '화해 봉랍 조건 오류');
+    assert(E({ choice: 'echad', legacyCount: 2 }) === 'echad' && E({ choice: 'echad', legacyCount: 1 }) === 'seal', '에하드 결말 조건 오류');
+    assert(E({ choice: 'home', home: 'river', standings: { river: 85, leaf: 70, stone: 55 } }) === 'hegemony', '패권 조건 오류');
+    assert(E({ choice: 'home', home: 'river', standings: { river: 85, leaf: 71, stone: 55 } }) === 'oath', '패권 경계 조건 오류');
+    assert(E({ choice: 'bond', companion: { trust: 60 } }) === 'bonds' && E({ choice: 'bond', companion: { trust: 59 } }) === 'oath' && E({ choice: 'bond', companion: null }) === 'oath', '동행 결말 조건 오류');
+    assert(L31.ENDING_IDS.length === 7 && L31.ENDING_IDS.every(k => G31.ENDING_LABELS[k] && G31.ENDING_TEXTS[k] && G31.ENDING_MEMORIES[k]), '결말 7갈래 라벨/본문/기억 누락');
+    assert(new Set(L31.ENDING_IDS.map(k => G31.ENDING_TEXTS[k])).size === 7 && new Set(L31.ENDING_IDS.map(k => G31.ENDING_LABELS[k])).size === 7, '결말 본문/라벨 중복');
+    // 게임 상태로 결말 화면 — 후일담이 그 결말의 이야기만 말한다
+    const g = setup31(15, 'human');
+    g.campaign.companion = { id: 'serian', since: 'v-1', trust: 80, zeroAt: '' };
+    g.campaign.legacyQuests = { river: 'cleared', leaf: 'cleared', stone: 'cleared' };
+    G31.ending(G31.ENDING_TEXTS.harmony, 'harmony');
+    const feed = doc31.querySelector('#story-feed').textContent;
+    assert(feed.includes('혈통의 화해') && !feed.includes('한 혈통의 패권') && !feed.includes('고독한 봉인 수호'), '화해 결말 화면 오매칭');
+    assert(Boolean(doc31.querySelector('.ending-chronicle .chronicle-entry')), '결말 연대기 책 누락');
+    assert(g.campaign.chronicle.some(e => e.seal === 'ending'), '결말 봉랍 누락');
+    assert(g.endingKind === 'harmony', `endingKind ${g.endingKind}`);
+    const choicesWithComp = L31.buildEndingChoices();
+    assert(choicesWithComp.length === 5 && choicesWithComp.some(c => c.kind === 'bonds'), `동행 결말 선택지 ${choicesWithComp.length}개`);
+    g.campaign.companion = null;
+    assert(L31.buildEndingChoices().length === 4, '동행 없을 때 결말 선택지 4개 아님');
+  });
+
+  test('0.5.31 밸런스 다듬기 — 길목 일반·강화 우선(우두머리 제외) · 고레벨 HP 완만 · 경험치 보정', () => {
+    const std = Object.keys(W31.monsters).filter(k => k.startsWith('bestiary-') && W31.monsters[k].level === 4 && !['정예', '보스'].includes(W31.monsters[k].gradeLabel));
+    const elite = Object.keys(W31.monsters).filter(k => k.startsWith('bestiary-') && W31.monsters[k].level === 4 && W31.monsters[k].gradeLabel === '정예');
+    const boss = Object.keys(W31.monsters).filter(k => k.startsWith('bestiary-') && W31.monsters[k].gradeLabel === '보스').slice(0, 4);
+    assert(std.length && elite.length && boss.length, '밸런스 표본 몬스터 없음');
+    const pool = [...std, ...elite, ...boss];
+    let standardDraws = 0, bossDraws = 0;
+    const seed = 4242;
+    h31.run(`(() => { let s = ${seed}; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })()`);
+    for (let i = 0; i < 400; i++) {
+      const id = api31.pickFieldMonster({ monsters: pool }, 4, null);
+      const m = W31.monsters[id];
+      if (!['정예', '보스'].includes(m.gradeLabel)) standardDraws++;
+      if (m.gradeLabel === '보스') bossDraws++;
+    }
+    assert(standardDraws / 400 >= 0.72, `길목 일반·강화 우선 비율 ${(standardDraws / 400 * 100).toFixed(0)}% (<72%)`);
+    assert(bossDraws === 0, `길목 보스 출현 ${bossDraws}회`);
+    // 로스터에 일반·강화가 없는 레벨대(정예·보스만)는 가까운 레벨의 일반·강화 종을 빌려 온다
+    const l14elite = Object.keys(W31.monsters).filter(k => k.startsWith('bestiary-') && W31.monsters[k].level === 14 && W31.monsters[k].gradeLabel === '정예');
+    let borrowed = 0;
+    h31.run(`(() => { let s = 99; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })()`);
+    for (let i = 0; i < 200; i++) {
+      const id = api31.pickFieldMonster({ monsters: l14elite }, 14, null);
+      if (!['정예', '보스'].includes(W31.monsters[id].gradeLabel)) borrowed++;
+    }
+    assert(borrowed / 200 >= 0.72, `Lv14 정예뿐인 길목의 일반·강화 대체 ${(borrowed / 200 * 100).toFixed(0)}% (<72%)`);
+    // HP 곡선 — 10레벨까지 기존, 이후 완만(최소 0.75배)
+    const base10 = Math.round(7 + 12 * 10), base25 = Math.round((7 + 12 * 25) * 0.8125);
+    assert(G31.monsterStatsForLevel(10).hp === base10 && G31.monsterStatsForLevel(25).hp === base25, `HP 곡선 오류: L10 ${G31.monsterStatsForLevel(10).hp}/${base10} · L25 ${G31.monsterStatsForLevel(25).hp}/${base25}`);
+    assert(G31.monsterStatsForLevel(30).hp >= Math.round((7 + 12 * 30) * 0.75), 'HP 곡선 하한 0.75배 미적용');
+    // 경험치 보정 — 15레벨까지 기존, 이후 최대 1.85배
+    assert(G31.monsterStatsForLevel(15).xp === Math.round(8 + 5 * 15) && G31.monsterStatsForLevel(25).xp === Math.round((8 + 5 * 25) * 1.6) && G31.monsterStatsForLevel(30).xp === Math.round((8 + 5 * 30) * 1.85), `경험치 곡선 오류: L25 ${G31.monsterStatsForLevel(25).xp}`);
+    // 탐색 돌발 '기세 센' 개체 완화(1.4/1.22/1.18배)
+    const campSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'campaign.js'), 'utf8');
+    assert(campSrc.includes('source.hp * 1.4') && campSrc.includes('source.attack * 1.22') && campSrc.includes('source.defense || 0) * 1.18'), '기세 센 개체 완화 수치 미적용');
   });
 }
 

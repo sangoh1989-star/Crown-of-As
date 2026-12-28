@@ -7,7 +7,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const ROOT = path.resolve(__dirname, '..');
-const JS_FILES = ['audio.js', 'game.js', 'world-content.js', 'campaign.js', 'story-events.js']; /* 0.5.20: audio.js 추가 */
+const JS_FILES = ['audio.js', 'game.js', 'world-content.js', 'campaign.js', 'story-events.js', 'legacy.js']; /* 0.5.20: audio.js 추가 · 0.5.31: legacy.js 추가 */
 const problems = [];
 const notes = [];
 const ok = (label, detail = '') => console.log(`  ✓ ${label}${detail ? ' — ' + detail : ''}`);
@@ -232,9 +232,9 @@ if (!missingDocKeys.length && !/- \*\*여관:\*\*[^\n]*수동 슬롯/.test(desig
   ok('설계서 통합 연대기·0.5.5 절, 옛 저장 슬롯 문구 정리');
 else fail('설계서 0.5.5 정리 실패', `누락 ${missingDocKeys.join(', ') || '없음'}`);
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-if (gameJs.includes("const V43_APP_VERSION = '0.5.30'") && pkg.version === '0.5.30')
-  ok('버전 0.5.30', `package.json ${pkg.version}`);
-else fail('버전 0.5.30 미반영', `package.json ${pkg.version}`);
+if (gameJs.includes("const V43_APP_VERSION = '0.5.31'") && pkg.version === '0.5.31')
+  ok('버전 0.5.31', `package.json ${pkg.version}`);
+else fail('버전 0.5.31 미반영', `package.json ${pkg.version}`);
 if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
 else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
 
@@ -379,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=48', 'story-events.js?v=14', 'world-content.js?v=33']; /* 0.5.28에서 campaign 47 · story-events 13 · world-content 32로 올림 */
+const v059Cache = ['campaign.js?v=49', 'story-events.js?v=15', 'world-content.js?v=34']; /* 0.5.28에서 campaign 47 · story-events 13 · world-content 32로 올림 */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -409,7 +409,7 @@ else fail('주인공·몬스터 테두리 규격 불일치');
 if (designDoc.includes('### 0.5.10 —') && /## 0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')) && /0\.5\.10/.test(fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')))
   ok('설계서·CHANGELOG·README 0.5.10 항목');
 else fail('0.5.10 문서 항목 누락');
-const v0510Cache = ['style.css?v=66', 'game.js?v=72']; /* 0.5.28에서 style 64·game 70(고대 서적 UI·버전)으로 올림 */
+const v0510Cache = ['style.css?v=67', 'game.js?v=73']; /* 0.5.28에서 style 64·game 70(고대 서적 UI·버전)으로 올림 */
 const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
@@ -994,7 +994,7 @@ const audioPath = path.join(ROOT, 'audio.js');
 const audioJs = fs.existsSync(audioPath) ? fs.readFileSync(audioPath, 'utf8') : '';
 if (audioJs) ok('audio.js 존재', `${audioJs.split('\n').length}줄`);
 else fail('audio.js 누락');
-if (html.includes('<script src="audio.js?v=4"></script>') && html.indexOf('audio.js?v=4') < html.indexOf('game.js?v=72'))
+if (html.includes('<script src="audio.js?v=4"></script>') && html.indexOf('audio.js?v=4') < html.indexOf('game.js?v=73'))
   ok('index.html: audio.js가 game.js보다 먼저 로드(?v=4)');
 else fail('index.html audio.js 로드 순서/캐시 버스팅 누락');
 if (audioJs && !/https?:\/\//.test(audioJs) && audioJs.includes("const BGM_SRC = 'assets/audio/battle_bgm.mp3'"))
@@ -1157,7 +1157,7 @@ const v0521Docs = [
 const missingDocs521 = v0521Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
 if (!missingDocs521.length) ok('CHANGELOG·README·설계서 0.5.21 항목');
 else fail('0.5.21 문서 항목 누락', missingDocs521.join(', '));
-if (['audio.js?v=4', 'style.css?v=66', 'game.js?v=72'].every(k => html.includes(k)) && fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').includes('battle_bgm.mp3'))
+if (['audio.js?v=4', 'style.css?v=67', 'game.js?v=73'].every(k => html.includes(k)) && fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8').includes('battle_bgm.mp3'))
   ok('0.5.21 캐시 버스팅(audio 3 · style 58 · game 64) · CHANGELOG에 MP3 BGM 기재');
 else fail('0.5.21 캐시 버스팅/MP3 BGM 기재 누락');
 
@@ -1207,7 +1207,7 @@ const cl522 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 if (cl522.includes('backfillRelicItem') && cl522.includes('ATTACK_FAMILY_TONES') && auditWeaponsSrc.includes('구버전 세이브(0.5.20 이전) 유물 무기 자동 복구') && auditWeaponsSrc.includes('새 별의 유물 무기 9계열 스킬'))
   ok('CHANGELOG 0.5.22 기재 · audit-weapons.js 유물 스킬 발동/구버전 세이브 복구 시험 추가');
 else fail('CHANGELOG 0.5.22/유물 감사 시험 누락');
-if (['audio.js?v=4', 'game.js?v=72', 'style.css?v=66'].every(k => html.includes(k)))
+if (['audio.js?v=4', 'game.js?v=73', 'style.css?v=67'].every(k => html.includes(k)))
   ok('0.5.22 캐시 버스팅(audio 3 · game 67 · style 61 — 0.5.25에서 올림)');
 else fail('0.5.22 캐시 버스팅 누락');
 
@@ -1264,7 +1264,7 @@ const cl523 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 if (cl523.includes('## 0.5.23') && cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes('itemArtUrl') && ['assets/armor/', 'assets/potions/', 'assets/loot/', 'assets/items/'].every(k => cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes(k)))
   ok('CHANGELOG 0.5.23에 itemArtUrl·4개 그림 폴더 기재');
 else fail('CHANGELOG 0.5.23 핵심 키 누락');
-if (['style.css?v=66', 'game.js?v=72', 'campaign.js?v=48'].every(k => html.includes(k)))
+if (['style.css?v=67', 'game.js?v=73', 'campaign.js?v=49'].every(k => html.includes(k)))
   ok('0.5.23 캐시 버스팅(style 61 · game 67 · campaign 44 — 0.5.25에서 올림)');
 else fail('0.5.23 캐시 버스팅 누락');
 
@@ -1317,7 +1317,7 @@ const v0524Keys = {
     '잿빛 심장으로 가는 길'
   ],
   game: [
-    "const V43_APP_VERSION = '0.5.30';",
+    "const V43_APP_VERSION = '0.5.31';",
     "c.after === 'act-gate'",
     "? 'act-gate-fled'",
     "const conquestHost = $('#quest-conquest');",
@@ -1342,7 +1342,7 @@ const missingV0524 = [];
 for (const [group, keys] of Object.entries(v0524Keys)) for (const k of keys) if (!v0524Src[group].includes(k)) missingV0524.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0524.length) ok('0.5.24 로직·문구 키 전부 존재(1~4막 WORLD_ACTS·보스 관문·±3 스폰·신규 수하 12종 매핑·층 기믹·심층 로어·막 연동 세계 사건·결전 관문)');
 else fail('0.5.24 로직/문구 누락', missingV0524.join(' | '));
-if (html.includes('id="quest-conquest"') && html.includes('style.css?v=66') && html.includes('game.js?v=72') && html.includes('world-content.js?v=33') && html.includes('campaign.js?v=48'))
+if (html.includes('id="quest-conquest"') && html.includes('style.css?v=67') && html.includes('game.js?v=73') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=49'))
   ok('0.5.24 index.html — 결전 관문 컨테이너 · 캐시 버스팅(style 61 · game 67 · world-content 30 · campaign 44 — 0.5.25에서 올림)');
 else fail('0.5.24 index.html 캐시 버스팅/컨테이너 누락');
 const v0524CssKeys = ['.map-act-strip {', '.map-act-chip {', '.map-act-chip.is-cleared', '.map-act-chip.is-open', '.map-act-chip.is-locked', '.conquest-meter {', '.conquest-acts {', '.ms-flag'];
@@ -1453,7 +1453,7 @@ const missingV0525 = [];
 for (const [group, keys] of Object.entries(v0525Keys)) for (const k of keys) if (!v0525Src[group].includes(k)) missingV0525.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0525.length) ok('0.5.25 로직·문구 키 전부 존재(17계열 액티브 17 + 전용 패시브 17 · 전투 훅 17종 · UI 배지 · 유물·세이브 백필)');
 else fail('0.5.25 로직/문구 누락', missingV0525.join(' | '));
-if (html.includes('style.css?v=66') && html.includes('game.js?v=72') && html.includes('world-content.js?v=33') && html.includes('campaign.js?v=48'))
+if (html.includes('style.css?v=67') && html.includes('game.js?v=73') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=49'))
   ok('0.5.25 index.html 캐시 버스팅(style 63 · game 69 · world-content 31 · campaign 46 — 0.5.27에서 올림)');
 else fail('0.5.25 index.html 캐시 버스팅 누락');
 const v0525CssKeys = ['.passive-badge {', '.inventory-passive,', '.combat-passive-note {', '.status-chip.passive-chip', '.status-chip.debuff-chip', '.status-chip.counter-chip'];
@@ -1489,7 +1489,7 @@ const missingV0526Css = v0526CssKeys.filter(k => !css.includes(k));
 if (!missingV0526Css.length && !css.includes('@media (min-width: 900px) {\n  .game-layout .combat-strip .combat-head {'))
   ok('0.5.26 style.css — 헤드 폭 결속 해제(높이 ≤900px 전체 폭 한 줄 · nowrap) · 몬스터 설명 여백 축소');
 else fail('0.5.26 style.css 누락', missingV0526Css.join(' | ') || '옛 무제한 헤드 폭 결속 규칙 잔존');
-if (html.includes('style.css?v=66') && html.includes('game.js?v=72') && html.includes('world-content.js?v=33') && html.includes('campaign.js?v=48'))
+if (html.includes('style.css?v=67') && html.includes('game.js?v=73') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=49'))
   ok('0.5.26 index.html 캐시 버스팅(style 63 · game 69 · world-content 31 · campaign 46 — 0.5.27에서 올림)');
 else fail('0.5.26 index.html 캐시 버스팅 누락');
 const v0526Keys = {
@@ -1597,7 +1597,7 @@ const missingCssLight = cssLightKeys.filter(k => !css.includes(k));
 if (!missingCssLight.length) ok('style.css — .hero-lightning(무대 그림 영역에 겹침 · 주인공 모션 동기) · .weapon-lightning(아이콘 +3px 번짐)');
 else fail('style.css 번개 스타일 누락', missingCssLight.join(' | '));
 if (html.indexOf('lightning.js?v=3') < 0) fail('index.html lightning.js?v=3 로드 누락');
-else if (html.indexOf('lightning.js?v=3') < html.indexOf('game.js?v=72') && html.includes('style.css?v=66') && html.includes('campaign.js?v=48'))
+else if (html.indexOf('lightning.js?v=3') < html.indexOf('game.js?v=73') && html.includes('style.css?v=67') && html.includes('campaign.js?v=49'))
   ok('index.html — lightning.js?v=3이 game.js보다 먼저 로드 · style 64 · game 70 · campaign 47');
 else fail('index.html lightning.js 로드 순서/캐시 버스팅 오류');
 if (lightningJs.includes("addEventListener('resize'") && lightningJs.includes('reducedMotion') && lightningJs.includes('clearRect') && lightningJs.includes('ResizeObserver'))
@@ -1673,6 +1673,80 @@ else fail('CHANGELOG 0.5.30 핵심 키 누락');
 if (['open_tome_spread', 'wax_seal_blank', 'bookmark_ribbon_active', 'dock_shield_frame'].every(k => css.includes(k) && designDoc.includes(k)))
   ok('설계서 0.5.30 절 — 실제 PNG 파츠 6종·적용 규칙 기록');
 else fail('설계서 0.5.30 PNG 파츠 기록 누락');
+
+/* ---- 0.5.31: 연대기(붉은 봉랍) · 동행/용병 · 적 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말 ---- */
+console.log('32) 0.5.31 연대기 봉랍 · 동행/용병 · 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말');
+const legacyJs = fs.readFileSync(path.join(ROOT, 'legacy.js'), 'utf8');
+const v0531Legacy = [
+  'const SEALS = {', 'const COMPANIONS = [', 'const LEGACY_QUESTS = {',
+  'function resolveEnding(state = {})', 'function buildEndingChoices()', 'function rollTelegraph(c, nextTurn)',
+  'function offerTown(town)', 'function offerInn(town)', 'function showInnRumor(town', 'function doGearCare(town',
+  'function renderChronicle(host)', 'function appendEndingBook(host)', 'function renderCompanionCard(host)',
+  'function endingEpilogue(kind)', 'function companionAttackAssist(c', 'function companionGuard(c',
+  'function companionTurnHeal(c', 'function onCombatWin(won)', 'function standingFor(id, c)',
+  "assets/ui/wax_seal_blank.png", "id: 'serian'", "id: 'arlen'", "id: 'ragni'",
+  "id: 'orvan'", "id: 'isel'", "id: 'dov'", "id: 'miren'", "kind: 'mercenary'", "kind: 'bond'",
+  "title: '왕도의 잿빛 우물'", "title: '무너진 돌문 아래 뿌리의 노래'", "title: '재의 고개, 닫힌 문의 첫 열쇠'"
+];
+const missing531Legacy = v0531Legacy.filter(k => !legacyJs.includes(k));
+if (!missing531Legacy.length)
+  ok('legacy.js — 봉랍 8종 · 동행 인연 3명 · 용병 4종 · 옛 유산 3편 · 결말 7갈래 · 전조 · 여관 소문/손질');
+else fail('legacy.js 0.5.31 핵심 키 누락', missing531Legacy.join(' | '));
+const bondCount = (legacyJs.match(/kind: 'bond'/g) || []).length;
+const mercCount = (legacyJs.match(/kind: 'mercenary'/g) || []).length;
+if (bondCount === 3 && mercCount === 4)
+  ok('동행 슬롯 — 지방별 동행 인연 3명 · 혈통별 용병 4종', `bond ${bondCount} · mercenary ${mercCount}`);
+else fail('동행 인연/용병 수 오류', `bond ${bondCount} · mercenary ${mercCount}`);
+const v0531Game = [
+  "window.CROWN_LEGACY?.recordOath?.('explore')", "window.CROWN_LEGACY?.recordOath?.('guard')",
+  'window.CROWN_LEGACY?.buildEndingChoices', 'CROWN_LEGACY?.endingEpilogue', 'CROWN_LEGACY?.recordEnding',
+  'CROWN_LEGACY?.appendEndingBook', 'CROWN_LEGACY?.companionTurnHeal', 'CROWN_LEGACY?.companionGuard',
+  'CROWN_LEGACY?.companionAttackAssist', 'CROWN_LEGACY?.companionAfterTurn', 'CROWN_LEGACY?.gearCareTurnStart',
+  'CROWN_LEGACY?.rollTelegraph', 'CROWN_LEGACY?.onCombatWin', 'CROWN_LEGACY?.standingFor',
+  'CROWN_LEGACY?.renderCompanionCard', 'CROWN_LEGACY?.renderChronicle', 'CROWN_LEGACY?.companionChip',
+  'telegraph-chip', "document.body.classList.add('ending-view')", "document.body.classList.remove('ending-view')", "harmony: '혈통의 화해'", "hegemony: '한 혈통의 패권'", "bonds: '동행과 걷는 새 길'",
+  'const V43_APP_VERSION = \'0.5.31\';'
+];
+const missing531Game = v0531Game.filter(k => !gameJs.includes(k));
+if (!missing531Game.length)
+  ok('game.js — 성년 봉랍 · 전조/동행 전투 훅 · 장비 손질 · 지방 신뢰 연동 · 상태/일지/결말 연동');
+else fail('game.js 0.5.31 훅 누락', missing531Game.join(' | '));
+const v0531Camp = [
+  'window.CROWN_LEGACY?.ensure', 'window.CROWN_LEGACY?.offerTown?.(town)', 'window.CROWN_LEGACY?.offerInn?.(town)',
+  "window.CROWN_LEGACY?.noteCompanionAction?.('help-cart')", "window.CROWN_LEGACY?.noteCompanionAction?.('steal-cart')",
+  "window.CROWN_LEGACY?.noteCompanionAction?.('guide-merchant')", 'showInn,'
+];
+const missing531Camp = v0531Camp.filter(k => !campaignJs.includes(k));
+if (!missing531Camp.length) ok('campaign.js — 마을/여관 0.5.31 버튼 · 원정 행동 신뢰 연동');
+else fail('campaign.js 0.5.31 연동 누락', missing531Camp.join(' | '));
+if (storyJs.includes('window.CROWN_LEGACY?.recordSanctuary')) ok('story-events.js — 성소 사건 붉은 봉랍 기록');
+else fail('story-events.js 봉랍 기록 누락');
+const v0531Html = ['id="quest-chronicle"', 'id="status-companion"', 'legacy.js?v=1', 'style.css?v=67', 'game.js?v=73'];
+const missing531Html = v0531Html.filter(k => !html.includes(k));
+if (!missing531Html.length) ok('index.html — 봉랍 연대기 · 동행 카드 · legacy.js 로드 · 캐시 갱신');
+else fail('index.html 0.5.31 누락', missing531Html.join(' | '));
+const v0531Css = [
+  '.chronicle-book', '.chronicle-entry', '.chronicle-seal-mark', '.ending-chronicle',
+  "url('assets/ui/open_tome_spread.png') center / 100% 100% no-repeat",
+  '.companion-chip', '.telegraph-chip', '.companion-card', 'body.ending-view .game-layout .frame-stack', 'body.ending-view .game-layout .stage-grid',
+  '.overlay .overlay-body .chronicle-title', '.overlay .overlay-body .companion-name'
+];
+const missing531Css = v0531Css.filter(k => !css.includes(k));
+if (!missing531Css.length) ok('style.css — 봉랍 연대기(고서 스프레드+봉랍) · 동행 카드 · 전조/동행 칩 · 결말의 한 권 (세피아 먹색)');
+else fail('style.css 0.5.31 누락', missing531Css.join(' | '));
+const v0531Docs = [
+  [/## 0\.5\.31/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],
+  [/0\.5\.31/, 'README.md', fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')],
+  [/### 0\.5\.31 —/, '설계서.md', designDoc]
+];
+const missingDocs531 = v0531Docs.filter(([re, , text]) => !re.test(text)).map(([, name]) => name);
+if (!missingDocs531.length) ok('CHANGELOG·README·설계서 0.5.31 항목');
+else fail('0.5.31 문서 항목 누락', missingDocs531.join(', '));
+const cl531All = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+const cl531 = cl531All.includes('## 0.5.31') ? cl531All.slice(cl531All.indexOf('## 0.5.31'), cl531All.indexOf('## 0.5.30')) : '';
+if (['연대기', '붉은 봉랍', '동행', '용병', '전조', '옛 유산', '장비 손질', '소문', '결말', '0.5.31'].every(k => cl531.includes(k)))
+  ok('CHANGELOG 0.5.31에 6대 시스템 · 결말 · 검증 기재');
+else fail('CHANGELOG 0.5.31 핵심 키 누락');
 
 if (notes.length) {
   console.log('\n참고:');

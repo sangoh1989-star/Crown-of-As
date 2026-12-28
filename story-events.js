@@ -116,6 +116,8 @@
   // 사건이 끝나면 마을로 돌아가고, 보상과 후일담을 남긴다
   function conclude(key, how, narration) {
     events()[key] = how;
+    /* 0.5.31 — 지방 성소 사건(용의 결전 포함)을 붉은 봉랍 연대기에 남긴다 */
+    window.CROWN_LEGACY?.recordSanctuary?.(key, how);
     showTown();
     log(narration);
     const xp = Math.round((20 + level() * 6) * (how === 'outwit' ? 1.25 : 1));

@@ -226,11 +226,17 @@ const DATA = {
  * tools/simulate-combat.js가 실제 전투 코드를 굴려 이 수치를 검증한다. */
 function monsterStatsForLevel(level, mult = {}) {
   const L = Math.max(1, level);
+  /* 0.5.31 — 10레벨을 넘으면 기초 체력 증가를 완만하게(최대 −25%).
+   * 0.5.29 로스터의 강화·정예 개체가 4막에서 500~800 HP로 불어나 길목 전투가 12~16턴으로 늘어지던 것을 줄인다. */
+  const hpCurve = L <= 10 ? 1 : Math.max(0.75, 1 - 0.0125 * (L - 10));
+  /* 0.5.31 — 15레벨을 넘으면 경험치를 조금 더 준다(최대 ×1.85): 4막 후반 권장 레벨이 한 길목에 +3씩 오르는데
+   * 메인 길만 걸으면 5~6레벨 뒤처지던 것을 줄인다. */
+  const xpCurve = L <= 15 ? 1 : Math.min(1.85, 1 + 0.06 * (L - 15));
   return {
-    hp: Math.round((7 + 12 * L) * (mult.hp || 1)),
+    hp: Math.round((7 + 12 * L) * hpCurve * (mult.hp || 1)),
     attack: Math.max(1, Math.round((3 + 0.9 * L) * (mult.attack || 1))),
     defense: Math.max(1, Math.ceil(L * 0.5 * (mult.defense || 1))),
-    xp: Math.round((8 + 5 * L) * (mult.xp || 1))
+    xp: Math.round((8 + 5 * L) * xpCurve * (mult.xp || 1))
   };
 }
 /* ===== 몬스터 4단계 등급(티어) =====
@@ -1227,6 +1233,7 @@ function gainMonsterLootImpl(monster) {
   return names;
 }
 function begin() {
+  document.body.classList.remove('ending-view');
   const race = DATA.races[build.race];
   const memory = endingMemorySummary();
   game = {
@@ -1819,6 +1826,7 @@ function sceneImpl(id) {
       log(oathByRace[raceNow] || oathByRace.human);
       add('국경 길목의 괴물 흔적을 쫓는다', '개척의 길 · 지력 판정으로 국경을 넘은 무리의 약점을 읽는다', () => {
         game.route = 'explore';
+        window.CROWN_LEGACY?.recordOath?.('explore');
         const r = roll('intelligence', 9);
         resultLine(r, '괴물 흔적 추적');
         if (r.success) {
@@ -1836,6 +1844,7 @@ function sceneImpl(id) {
       });
       add('나루의 사람들을 지키며 남쪽 길을 살핀다', '수호의 길 · 체력 판정으로 오크 정찰병에 맞선다', () => {
         game.route = 'guard';
+        window.CROWN_LEGACY?.recordOath?.('guard');
         const r = roll('vitality', 9);
         resultLine(r, '사람들을 이끄는 몸');
         if (r.success) {
@@ -1859,7 +1868,7 @@ function sceneImpl(id) {
         '세 길에서 모은 단서가 하나로 이어집니다. 태초의 산 정상 ‘신들의 무덤’ 아래 용암 속에서 드래곤의 알 ‘잿빛 심장’이 고동치고, 사슬에 묶인 새끼 용의 명령서와 동굴 벽의 흔적은 모두 같은 곳을 가리킵니다 — 사람의 필체를 흉내 낸 마족의 발톱 자국. 누군가 훔친 금지된 전승 술식의 파편이 가고일과 골렘에게 ‘깨어 있는 눈’을 심어 드워프의 ‘용화염 문’과 신들의 무덤을 노리고 있습니다.\n500년 전 ‘붉은 밤’, 세 지방은 마안의 유물을 두고 서로가 먼저 손을 댔다고 오해해 등을 돌렸습니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 범인을 지목하지만, “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 대목만은 똑같이 적고 있습니다. 그날 밤 유물을 나누어 숨긴 것은 마지막 에하드였고, 그 균열을 파고든 것은 문 너머의 나르벨이었습니다. 500년 전의 ‘거울의 속삭임’도, 지금의 가고일과 골렘도 모두 그 하나의 술식에서 시작되었습니다.\n“평범한 마법으로는 드래곤도 잠재우지 못하지. 에하드가 끊어 버린 계승도, 잃어버린 이름도, 문을 열면 모든 것을 돌려주마.”'
       );
       add('봉인을 다시 묶는다', '결전 · 봉인 수호 · 문지기 마족과의 싸움', () => startFinaleFight('ending-seal'));
-      add('나르벨의 제안을 듣는다', '지력 판정 · 진실을 묻고 세 갈래 결말 중 하나를 고른다', () => {
+      add('나르벨의 제안을 듣는다', '지력 판정 · 진실을 묻고 여러 갈래 결말 중 하나를 고른다', () => {
         const r = roll('intelligence', 15);
         resultLine(r, '마족의 거짓 간파');
         if (r.success) {
@@ -1908,6 +1917,18 @@ function startFinaleFight(after) {
 function addEndingChoice() {
   const c = $('#story-choices');
   c.replaceChildren();
+  /* 0.5.31 — 세 지방 신뢰 · 봉랍 기록 · 옛 유산 · 동행 인연에 따라 여러 갈래 결말이 열린다 */
+  if (window.CROWN_LEGACY?.buildEndingChoices) {
+    for (const entry of window.CROWN_LEGACY.buildEndingChoices()) {
+      const b = storyChoiceButton(entry.label, entry.sub);
+      b.onclick = () => {
+        const kind = entry.kind || window.CROWN_LEGACY.resolveEndingFor(entry.key) || 'oath';
+        ending(ENDING_TEXTS[kind] || ENDING_TEXTS.oath, kind);
+      };
+      c.append(b);
+    }
+    return;
+  }
   const hint = kind => endingChoiceHint(kind);
   const endings = [
     [
@@ -3483,6 +3504,14 @@ function renderCombatStatuses() {
   /* 0.5.26 — 종족 기질 칩과 동적 상태(인간 방어 반격 준비 · 드워프 생명력 35% 이하 불굴) */
   const racePassiveNow = racePassive(),
     raceFxNow = racePassiveEffects();
+  /* 0.5.31 — 곁을 걷는 동행 칩 · 적 행동 전조 칩 */
+  const companionNow = window.CROWN_LEGACY?.companionChip?.();
+  if (companionNow) host.append(companionNow);
+  if (combat.telegraph) {
+    const teleChip = el('span', 'status-chip telegraph-chip', `전조 · ${combat.telegraph.label}`);
+    teleChip.title = combat.telegraph.line || '';
+    host.append(teleChip);
+  }
   if (racePassiveNow.name) {
     const chip = el('span', 'status-chip race-chip', `✦ ${racePassiveNow.name}`);
     chip.title = racePassiveNow.short || '';
@@ -3646,7 +3675,9 @@ function combatTurn(action) {
     firstAttackBonus = isFirstAttack ? passiveEffectOf(passive, 'firstAttackBonus') : 0,
     firstCritBonus = isFirstAttack ? passiveEffectOf(passive, 'firstCrit') : 0,
     hadDefDownAtStart = Boolean(c.debuffs?.defDown && c.debuffs.defDown.turns > 0),
-    passiveAccuracy = passiveEffectOf(passive, 'accuracy') + (isFirstTurn ? passiveEffectOf(passive, 'firstTurnAccuracy') : 0);
+    passiveAccuracy = passiveEffectOf(passive, 'accuracy') + (isFirstTurn ? passiveEffectOf(passive, 'firstTurnAccuracy') : 0),
+    /* 0.5.31 — 여관 장비 손질: 다음 전투들의 첫 턴 한 번, 첫 일격이 날카롭고 받는 피해가 줄어든다 */
+    careNow = window.CROWN_LEGACY?.gearCareTurnStart?.(game.campaign, isFirstTurn) || null;
   /* 0.5.26 — 재생: 착용한 방어구 전 부위의 regenHp/regenMp 합(4등급 영웅 세트 합 14) + 종족 기질(요정 마력 +2).
    * 0.5.26 이전에는 갑옷 한 부위만 읽어 유물 갑옷 재생만 적용됐다. */
   const regenStats = derivedStats(),
@@ -3691,6 +3722,9 @@ function combatTurn(action) {
       log(`${passive.name} — ${parts.join(' · ')} 회복`, 'system');
     }
   }
+  /* 0.5.31 — 치유 역할 동행(왕실 약초사)의 턴 시작 회복 */
+  const compHeal = window.CROWN_LEGACY?.companionTurnHeal?.(c);
+  if (compHeal) log(compHeal.line);
   // 스킬 쿨다운은 턴마다 1씩 줄어든다.
   if (c.cooldowns) for (const k of Object.keys(c.cooldowns)) c.cooldowns[k] = Math.max(0, c.cooldowns[k] - 1);
   const spellId = action.startsWith('spell:') ? action.slice(6) : null,
@@ -3756,11 +3790,12 @@ function combatTurn(action) {
     enemyWins: monsterDie > playerDie
   });
   const armor = derived.defense;
-  let didHit = false,
+    let didHit = false,
     didCrit = false,
     didEvade = false,
     tookDamage = false,
     enemyActed = false,
+    telegraphedThisTurn = false,
     dealtDamage = 0;
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
@@ -3828,7 +3863,8 @@ function combatTurn(action) {
           (critical ? critMult : 1) *
           (triggered ? 1 + weapon.specialSkill.bonus : 1) *
           goblinEdge *
-          dragonEdge
+          dragonEdge *
+          (careNow ? careNow.attackMult : 1)
       ),
       critPierce = critical ? passiveEffectOf(passiveNow, 'critPierce') : 0,
       pierce = Math.min(0.85, Math.max(weaponSkill?.pierce || 0, weapon?.armorPen || 0) + (raceFxNow.armorPen || 0) / 100 + critPierce),
@@ -3854,6 +3890,7 @@ function combatTurn(action) {
     if (goblinEdge > 1) dmgLine += ' 고블린 표식이 약점을 가리켰습니다.';
     if (dragonEdge > 1) dmgLine += ' 용의 맹세가 힘을 보탰습니다.';
     if (triggered) dmgLine += ` ${josa(weapon.specialSkill.name, '이/가')} 터져 나옵니다!`;
+    if (careNow) dmgLine += ' 손질해 둔 무기가 첫 일격을 날카롭게 받쳐 주었습니다.';
     log(dmgLine);
     if (weaponSkill?.heal) {
       const heal = Math.min(game.maxHp - game.hp, Math.max(1, Math.ceil(damage * weaponSkill.heal)));
@@ -3939,6 +3976,14 @@ function combatTurn(action) {
     applyCombatDamage(burnDmg);
     log(`화상이 번져 ${josa(combat.name, '이/가')} ${burnDmg} 피해를 입습니다.`);
   }
+  /* 0.5.31 — 협공 역할 동행(궁수·광전사)의 추가 타격 */
+  if (combat.hp > 0 && window.CROWN_LEGACY?.companionAttackAssist) {
+    const assist = window.CROWN_LEGACY.companionAttackAssist(combat, { action, didHit, turnNo });
+    if (assist && assist.damage > 0) {
+      dealtDamage += assist.damage;
+      log(assist.line);
+    }
+  }
   /* ---------- 0.4.6 전투 모션: 계산된 결과를 비트별로 나누어 연출한다 ----------
      플레이어 공격(약 520~620ms) → 적 피격 → 적 공격(약 500ms) → 플레이어 피격 → (승리/패배/해제)
      연출이 도는 동안에는 버튼을 잠가 두 번 눌러도 같은 턴이 두 번 처리되지 않는다. */
@@ -3962,7 +4007,12 @@ function combatTurn(action) {
       const attackers = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0) : [combat],
         atkDownNow = c.debuffs?.atkDown?.turns > 0 ? c.debuffs.atkDown.pct : 0,
         /* 0.5.25 — 전설 패시브: 긴 사거리(첫 턴 회피 +15%)를 이번 턴 회피율에 반영 */
-        evasionNow = Math.min(75, derived.evasion + (isFirstTurn ? passiveEffectOf(passive, 'firstTurnEvasion') : 0));
+        evasionNow = Math.min(75, derived.evasion + (isFirstTurn ? passiveEffectOf(passive, 'firstTurnEvasion') : 0)),
+        /* 0.5.31 — 적 행동 전조(다음 수가 무겁다) · 동행 방어 보조 · 장비 손질 방어 보강 */
+        telegraphNow = c.telegraph || null,
+        guardNow = window.CROWN_LEGACY?.companionGuard?.(c, { action }) || null,
+        careGuard = careNow ? careNow.incomingMult : 1;
+      if (telegraphNow) telegraphedThisTurn = true;
       for (let i = 0; i < attackers.length; i++) {
         const enemy = attackers[i],
           eLevel = enemy.level || enemyLevel,
@@ -3994,24 +4044,30 @@ function combatTurn(action) {
         if (statusMult < 1)
           specialProse += c.status.key === 'shock' ? ' 감전으로 괴물의 움직임이 굳어 있습니다.' : ' 둔화로 괴물의 몸이 무겁습니다.';
         if (atkDownNow) specialProse += ` ${passive?.name || '철갑 진동'}의 충격으로 괴물의 공세가 꺾여 있습니다.`;
+        if (i === 0 && guardNow?.line) specialProse += ' ' + guardNow.line;
+        if (i === 0 && telegraphNow) specialProse += ' ' + (action === 'defend' ? telegraphNow.defendLine : telegraphNow.hitLine);
         /* 0.5.26 — 드워프 기질: 생명력 35% 이하일 때 방어 +15%(산혈의 뚝심) */
         const gritDefActive = Boolean(raceFxNow.gritThreshold && game.maxHp > 0 && game.hp / game.maxHp <= raceFxNow.gritThreshold),
           armorNow = Math.round(armor * (gritDefActive ? 1 + (raceFxNow.gritBonus || 0) : 1)),
-          incoming = enemy.attack * specialMult * statusMult * (1 - atkDownNow),
+          incoming = enemy.attack * specialMult * statusMult * (1 - atkDownNow) * (telegraphNow ? telegraphNow.mult : 1),
           enemyDiceMultiplier = enemyHasAdvantage ? 1 + enemyBonus : 1,
           reducedDamage = Math.max(
             1,
             Math.round(
               mitigatedDamage(incoming, armorNow, eLevel) *
                 enemyDiceMultiplier *
-                (1 - (derived.damageReduction || 0) / 100)
+                (1 - (derived.damageReduction || 0) / 100) *
+                (guardNow ? guardNow.mult : 1) *
+                careGuard
             )
           ),
           damage =
             action === 'defend'
-              ? Math.random() < 0.2
-                ? 0
-                : Math.max(1, Math.ceil(reducedDamage * 0.2))
+              ? telegraphNow
+                ? Math.max(0, Math.ceil(reducedDamage * 0.05))
+                : Math.random() < 0.2
+                  ? 0
+                  : Math.max(1, Math.ceil(reducedDamage * 0.2))
               : Math.random() * 100 < evasionNow
                 ? 0
                 : reducedDamage;
@@ -4033,7 +4089,7 @@ function combatTurn(action) {
         if (damage) tookDamage = true;
         else if (action !== 'defend') didEvade = true;
         if (action === 'defend' && !damage)
-          log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다.');
+          log('틈을 노린 방어가 ' + enemy.name + '의 공격을 완전히 흘려냈습니다.' + specialProse);
         else if (damage) {
           let hitLine =
             action === 'defend'
@@ -4054,6 +4110,15 @@ function combatTurn(action) {
           delete c.status;
         }
       }
+      /* 0.5.31 — 적의 한 수가 끝나면 전조는 사라지고, 다음 턴의 전조를 이따금 굴린다 */
+      if (telegraphNow) c.telegraph = null;
+      if (game.hp > 0 && !c.telegraph && window.CROWN_LEGACY?.rollTelegraph) {
+        const nextTele = window.CROWN_LEGACY.rollTelegraph(c, turnNo + 1);
+        if (nextTele) {
+          c.telegraph = nextTele;
+          log(nextTele.line, 'system');
+        }
+      }
     }
   }
   /* 0.5.25 — 기민한 반격: 방어하거나 적 공격을 회피한 턴 뒤 다음 공격 피해 +25% */
@@ -4066,6 +4131,13 @@ function combatTurn(action) {
     c.raceGuardCounter = true;
     log(`${racePassiveNow.name} — 방어 자세의 틈이 보입니다. 다음 한 수가 더 무거워집니다.`);
   }
+  /* 0.5.31 — 전조를 방어로 받아 냈는지 · 무모하게 맞았는지가 동행의 신뢰에 반영된다 */
+  if (!won && window.CROWN_LEGACY?.companionAfterTurn)
+    window.CROWN_LEGACY.companionAfterTurn(c, {
+      action,
+      telegraph: telegraphedThisTurn,
+      tookHeavy: telegraphedThisTurn && action !== 'defend' && enemyActed
+    });
   c.turn = turnNo + 1;
   const playerDied = !won && game.hp <= 0;
   if (playerDied) {
@@ -4139,9 +4211,12 @@ function combatTurn(action) {
           coins = Math.round((Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0)) * rewardMult);
         game.gold += coins;
         if ((game.campaign?.temperBattles || 0) > 0) game.campaign.temperBattles -= 1;
+        if ((game.campaign?.gearCare || 0) > 0) game.campaign.gearCare -= 1;
         const xpFactor = xpLevelFactor(won.level || game.level, game.level),
           xpGain = Math.max(1, Math.round(won.xp * xpFactor * rewardMult));
         gainXp(xpGain);
+        /* 0.5.31 — 우두머리 토벌은 붉은 봉랍 연대기에 남기고, 승리한 전투는 동행의 신뢰를 조금 올린다 */
+        window.CROWN_LEGACY?.onCombatWin?.(won);
         combat = null;
         crownBgm(false); // 0.5.20 — 승리: 전투 BGM 페이드 아웃
         $('#combat-panel').classList.add('hidden');
@@ -4223,19 +4298,30 @@ function combatTurn(action) {
 const ENDING_TEXTS = {
   seal: '당신은 은빛 고리를 봉인의 심장 — 잿빛 심장에 바칩니다. ‘만물의 현자’라 불리던 선대 에하드가 그러했듯, 드래곤의 알은 다시 깊은 잠에 듭니다. 별은 다시 빛나고 용화염 문은 굳게 닫혔습니다. 사람들은 당신을 기억하지 못하지만, 살아남은 숲과 산은 매해 첫눈에 당신의 이름을 노래합니다. 500년 전 마지막 에하드가 그러했듯, 당신은 아무에게도 얼굴을 보이지 않은 채 다음 계승의 씨앗을 남깁니다.',
   oath: '당신은 500년 전 ‘붉은 밤’의 오해를 풀고, 재비늘 용의 맹세와 펠쿠노스의 옛 불꽃으로 ‘용화염 문’을 엽니다. 드라고니아 — 페르소스 — 세이룬 왕도로 이어져 온 옛 왕도에 인간·요정·드워프 세 지방의 사절이 다시 모입니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 대목이 지워지고 “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 한 줄로 다시 쓰입니다. 세 지방은 에하드의 흔적을 나누어 품고, 잿빛 심장 앞에 어깨를 나란히 섭니다. 500년 만의 서약이 새로운 시대의 첫 장을 열었습니다.',
-  echad: '당신은 은빛 고리를 통해 선대 에하드가 남긴 유산을 온전히 이어받습니다. 500년 전 ‘붉은 밤’에 끊겼던 계승이 다시 이어지고, 당신은 다음 천 년의 ‘에하드’로서 잿빛 심장과 신들의 무덤을 지켜보는 감시자가 됩니다. 만물의 꿰뚫는 마안은 선대 현자들만의 유산으로 남고, 아무도 당신의 얼굴을 실제로 본 적이 없다는 전설이 오늘 다시 시작됩니다.'
+  echad: '당신은 은빛 고리를 통해 선대 에하드가 남긴 유산을 온전히 이어받습니다. 500년 전 ‘붉은 밤’에 끊겼던 계승이 다시 이어지고, 당신은 다음 천 년의 ‘에하드’로서 잿빛 심장과 신들의 무덤을 지켜보는 감시자가 됩니다. 만물의 꿰뚫는 마안은 선대 현자들만의 유산으로 남고, 아무도 당신의 얼굴을 실제로 본 적이 없다는 전설이 오늘 다시 시작됩니다.',
+  /* 0.5.31 — 다중 결말: 혈통의 화해 · 한 혈통의 패권 · 동행과 걷는 새 길 */
+  harmony: '당신은 500년 전 ‘붉은 밤’의 오해를 완전히 걷어 내고, 세 지방이 나눠 지녔던 옛 유산 세 조각을 잿빛 심장 앞에 나란히 놓습니다. 마지막 에하드가 세 조각으로 나누어 숨긴 것은 유물을 감추기 위해서가 아니라, 하나의 왕관이 되었을 때만 잿빛 심장을 다시 잠재울 수 있었기 때문입니다. 강 지방의 봉랍, 은잎의 노래, 돌숨의 룬이 한 장의 서약 위에 겹쳐지자 용화염 문이 스스로 열리고 잿빛 심장은 오래된 잠으로 돌아갑니다. 세 지방의 사절은 드라고니아 — 페르소스 — 세이룬 왕도로 이어진 옛 왕도에 모여 “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 한 줄 위에 세 개의 붉은 봉랍을 나란히 찍습니다. 혈통의 화해 — 500년 만에 세 지방은 처음으로 같은 문장을 쓰게 되었습니다.',
+  hegemony: '당신은 고향의 혈통을 앞세워 잿빛 심장 앞에 서고, 옛 유산의 진실을 무기 삼아 다른 두 지방의 입을 막습니다. 강 지방의 깃발이, 은잎의 활이, 혹은 돌숨의 망치가 세 지방의 왕관 위에 높이 꽂힙니다. 잿빛 심장은 잠들었지만 서약문에는 한 혈통의 이름만이 크게 적혔고, 다른 두 지방의 노래는 조용히 낮아집니다. 500년 전의 오해를 푼 것이 아니라, 오해를 이긴 자의 기록으로 다시 쓴 것입니다. 왕관은 하나가 되었으나, 그 왕관 아래의 마음들은 아직 다른 꿈을 꿉니다.',
+  bonds: '당신은 잿빛 심장 앞에서 왕관도, 봉인의 이름도 거두지 않습니다. 대신 곁을 지켜 온 동행의 손을 잡고, 봉인이 지켜 온 길 너머로 함께 걸어갑니다. 곁을 지켜 온 동행과의 인연이 세 지방 곳곳의 마을을 이어 주었고, 잿빛 심장 곁에는 두 사람이 나란히 세운 작은 등불이 남았습니다. 거대한 서약 대신, 당신은 매일 같은 자리를 지키는 작은 약속을 택했습니다. 봉인은 잠들지 않았지만, 그 앞을 지키는 걸음이 둘이 되었기에 무겁지 않습니다.',
+  dark: '검은 문 너머의 유혹을 꺾고 세계를 지켜냈습니다. 상처 입은 마을은 살아남았고, 당신의 이름은 세 종족이 함께 부르는 노래가 됩니다. 다만 잿빛 심장은 아직 용암 속에서 고동치고, 500년 전의 오해도 풀리지 않은 채 남아 있습니다.'
 };
 const ENDING_LABELS = {
-  seal: '봉인 수호',
+  seal: '고독한 봉인 수호',
   oath: '500년 만의 서약',
   echad: '에하드의 계승',
-  dark: '검은 문의 유혹을 꺾은 자'
+  dark: '검은 문의 유혹을 꺾은 자',
+  harmony: '혈통의 화해',
+  hegemony: '한 혈통의 패권',
+  bonds: '동행과 걷는 새 길'
 };
 const ENDING_MEMORIES = {
   seal: '당신은 어딘가에서 잿빛 심장에 은빛 고리를 새기고 조용히 사라진 이의 꿈을 꾼 적이 있습니다.',
   oath: '당신은 어딘가에서 세 지방의 사절이 용화염 문 앞에 어깨를 나란히 선 노래를 들은 적이 있습니다.',
   echad: '당신은 어딘가에서 은빛 고리를 손에 쥔 이가 오래 잠든 감시의 길을 잇는 꿈을 꾼 적이 있습니다.',
-  dark: '당신은 어딘가에서 검은 문 앞에서 이를 악물고 버텨 낸 기억을 간직하고 있습니다.'
+  dark: '당신은 어딘가에서 검은 문 앞에서 이를 악물고 버텨 낸 기억을 간직하고 있습니다.',
+  harmony: '당신은 어딘가에서 세 지방의 사절이 같은 붉은 봉랍을 나란히 찍는 꿈을 꾼 적이 있습니다.',
+  hegemony: '당신은 어딘가에서 한 혈통의 깃발이 세 지방 위에 높이 꽂히는 풍경을 본 적이 있습니다.',
+  bonds: '당신은 어딘가에서 누군가와 나란히 등불을 들고 길을 걷는 꿈을 꾼 적이 있습니다.'
 };
 /* ===== 다회차 결말 계승 — 지금까지 본 결말을 기기에 기록한다 =====
  * 저장 슬롯과 별개인 작은 연대기 키(crown-of-ash-endings-v1)에 결말 종류별 횟수와 마지막 결말을 남긴다.
@@ -4309,10 +4395,20 @@ function endingSummaryLine() {
   if (f.goblins) kept.push('고블린 표식');
   const evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
   if (evDone) kept.push(`세 지방 성소의 사건 ${evDone}곳`);
+  /* 0.5.31 — 옛 유산 퀘스트와 곁을 걷는 동행 */
+  const campNow = game.campaign || {};
+  const legacyDone = ['river', 'leaf', 'stone'].filter(k => campNow.legacyQuests?.[k]).length;
+  if (legacyDone) kept.push(`옛 유산 ${legacyDone}편`);
+  if (campNow.companion) {
+    const cdef = window.CROWN_LEGACY?.COMPANION_BY_ID?.[campNow.companion.id];
+    if (cdef) kept.push(`동행 ${cdef.name}`);
+  }
   kept.push(`걸어온 길 ${V43_ROUTE_LABEL[game.route] || '정하지 않음'}`);
   return kept.join(' · ');
 }
 function endingChoiceHint(kind) {
+  if (['harmony', 'hegemony', 'bonds'].includes(kind) && window.CROWN_LEGACY?.endingHint)
+    return window.CROWN_LEGACY.endingHint(kind);
   const f = game.flags || {},
     ev = f.events || {},
     evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
@@ -4343,11 +4439,10 @@ function endingChoiceHint(kind) {
   return '';
 }
 function endingFightText(after) {
-  return after === 'ending-seal'
-    ? ENDING_TEXTS.seal
-    : '검은 문 너머의 유혹을 꺾고 세계를 지켜냈습니다. 상처 입은 마을은 살아남았고, 당신의 이름은 세 종족이 함께 부르는 노래가 됩니다. 다만 잿빛 심장은 아직 용암 속에서 고동치고, 500년 전의 오해도 풀리지 않은 채 남아 있습니다.';
+  return after === 'ending-seal' ? ENDING_TEXTS.seal : ENDING_TEXTS.dark;
 }
 function ending(text, kind = '') {
+  document.body.classList.add('ending-view');
   game.endingKind = kind;
   if (kind) recordEndingSeen(kind);
   game.location = '새 연대기의 첫 장';
@@ -4429,6 +4524,9 @@ function ending(text, kind = '') {
     dark: ['잿빛 심장은 아직 잠들지 않았습니다. 누군가는 다시 용화염 문 앞에 서야 할 것입니다.']
   };
   for (const line of kindEchoes[kind] || []) echoes.push(line);
+  /* 0.5.31 — 옛 유산 · 동행 · 봉랍 기록을 반영한 후일담 */
+  const legacyEpilogue = window.CROWN_LEGACY?.endingEpilogue?.(kind) || [];
+  for (const line of legacyEpilogue) echoes.push(line);
   // 결말 종류에 따라 신뢰·사람들·봉인·용의 맹세가 어떻게 쓰였는지 더 분명하게 남긴다.
   if (kind === 'dark') {
     if (game.flags.trust)
@@ -4482,6 +4580,9 @@ function ending(text, kind = '') {
   if (memory)
     log(`지난 여정의 기억 — ${memory.kinds.map(k => ENDING_LABELS[k]).join(' · ')}. 그 기억이 이번 이야기에도 깃들어 있습니다.`);
   log(`지금까지의 여정 — 레벨 ${game.level} · 경험 ${game.xp} · 은화 ${game.gold}닢 · 지닌 물건 ${game.inventory.length}개`);
+  /* 0.5.31 — 마지막 장을 붉은 봉랍 연대기에 남기고, 한 권짜리 여정기 책을 결말 화면에 펼친다 */
+  window.CROWN_LEGACY?.recordEnding?.(kind);
+  window.CROWN_LEGACY?.appendEndingBook?.($('#story-feed'));
   $('#story-choices').replaceChildren();
   const b = storyChoiceButton('새로운 인물로 다시 시작', '다른 혈통과 선택으로 이야기를 다시 걷습니다');
   b.onclick = reset;
@@ -5190,7 +5291,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.30';
+const V43_APP_VERSION = '0.5.31';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5446,6 +5547,15 @@ function v43RelicStates() {
   } else if (ending === 'oath') {
     ringTitle = '서약을 이은 고리';
     ringDesc = '500년 전의 오해를 풀고 세 지방의 서약을 잇는 열쇠가 되었습니다.';
+  } else if (ending === 'harmony') {
+    ringTitle = '세 지방을 묶은 고리';
+    ringDesc = '혈통의 화해 — 세 지방의 붉은 봉랍과 함께 잿빛 심장을 다시 잠재운 고리입니다.';
+  } else if (ending === 'hegemony') {
+    ringTitle = '한 혈통의 왕관을 받든 고리';
+    ringDesc = '고향의 혈통이 세 지방의 왕관을 거머쥐는 순간을 지켜본 고리입니다.';
+  } else if (ending === 'bonds') {
+    ringTitle = '동행과 나눈 고리';
+    ringDesc = '곁을 지킨 동행과 함께 봉인 너머의 길로 향하는 고리입니다.';
   } else if (flags.relic) {
     ringTitle = '봉인의 조각에 공명하는 고리';
     ringDesc = '숲과 산에서 모은 봉인의 조각이 가까이 오면 미지근하게 빛납니다.';
@@ -5510,6 +5620,12 @@ function v43StandingFor(id) {
     score += Math.min(12, deliveries * 2);
     basis.push(`전리품 납품 의뢰 ${deliveries}건`);
   }
+  /* 0.5.31 — 동행의 인연(다른 혈통과의 유대 포함) · 옛 유산의 진실도 그 지방의 신뢰에 더해진다 */
+  const legacyStanding = window.CROWN_LEGACY?.standingFor?.(id, c);
+  if (legacyStanding?.score) {
+    score += legacyStanding.score;
+    for (const b of legacyStanding.basis || []) basis.push(b);
+  }
   return { score: Math.min(100, score), basis };
 }
 
@@ -5527,7 +5643,7 @@ function v43Objective() {
   } else if (game.node === 'finale' || document.body.dataset.act === 'finale') {
     title = '최후막 · 잿빛 심장의 문';
     lines.push('태초의 산 정상 ‘신들의 무덤’ 아래에서 잿빛 심장이 고동칩니다.');
-    lines.push('문지기 마족 나르벨과 맞서 봉인 수호 · 500년 만의 서약 · 에하드의 계승 중 하나를 고릅니다.');
+    lines.push('문지기 마족 나르벨과 맞서 봉인 수호 · 혈통의 화해 · 한 혈통의 패권 · 에하드의 계승 · 동행과의 길 중 하나를 고릅니다.');
   } else if (game.startedJourney && c.currentTown) {
     const town = c.currentTown,
       act = W?.actForLevel?.(town.level);
@@ -5601,6 +5717,8 @@ function v43RefreshStatus() {
     xpBox.setAttribute('aria-valuenow', String(game.xp));
   }
   v43SetText('#scene-location', game.location || race.village || '세이룬 대륙');
+  /* 0.5.31 — 상태 창의 곁을 걷는 동행 카드 */
+  window.CROWN_LEGACY?.renderCompanionCard?.($('#status-companion'));
 }
 function v43RefreshRelics() {
   const { ringTitle, ringDesc } = v43RelicStates();
@@ -5759,6 +5877,9 @@ function v43RefreshQuest() {
       logHost.append(el('li', 'quest-log-line' + (entry.kind === 'system' ? ' system' : ''), entry.text));
     logHost.scrollTop = logHost.scrollHeight;
   }
+  /* 0.5.31 — 퀘스트·일지 탭의 붉은 봉랍 연대기(한 권짜리 여정기) */
+  const chronHost = $('#quest-chronicle');
+  if (chronHost) window.CROWN_LEGACY?.renderChronicle?.(chronHost);
 }
 /* ---------- 도감 · 일지 ---------- */
 const V44_CODEX_KEY = 'crown-of-ash-codex-v1';
