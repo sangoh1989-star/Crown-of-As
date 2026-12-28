@@ -1291,6 +1291,12 @@ function begin() {
   const prologue = PROLOGUES[game.race];
   $('#prologue-title').textContent = prologue.title;
   $('#prologue-mark').textContent = prologue.mark;
+  const artKey = { human: 'village_river', elf: 'kingdom_leaf', dwarf: 'kingdom_stone' }[game.race];
+  const art = $('#prologue-art');
+  if (art && artKey) {
+    art.src = `${V43_SCENES[artKey]}?v=${V43_APP_VERSION}`;
+    art.alt = `${race.village} 풍경`;
+  }
   $('#prologue-village').textContent = `${race.name} · ${race.village}`;
   $('#prologue-copy').replaceChildren(...prologue.copy.map(p => el('p', '', p)));
   $('#prologue').classList.remove('hidden');
@@ -5280,7 +5286,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.33';
+const V43_APP_VERSION = '0.5.34';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
