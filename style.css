@@ -18229,3 +18229,279 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
 .overlay .overlay-body .coin-row span { color: #24170d !important; font-weight: 700; }
 .overlay .overlay-body .status-layout #stats .stat span { color: #24170d !important; }
 .overlay .overlay-body .status-layout #stats .stat small { color: #5c4023 !important; }
+
+/* ==========================================================================
+   0.5.31 — 붉은 봉랍 연대기 · 곁을 걷는 동행 · 전조/동행 칩 · 결말의 한 권
+   양피지 + 삼나무 + 붉은 봉랍 + 짙은 세피아 먹색 — 0.5.30 UI 규칙 그대로
+   ========================================================================== */
+
+/* ---------- 1) 붉은 봉랍의 연대기 (펼친 고서 스프레드 + 봉랍 도장) ---------- */
+.overlay .overlay-body .chronicle-book {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 150px;
+  max-height: 330px;
+  padding: 20px 46px 26px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 4px;
+  background: url('assets/ui/open_tome_spread.png') center / 100% 100% no-repeat;
+  box-shadow: none;
+  scrollbar-color: #8a6a42 rgba(90, 62, 32, 0.28);
+}
+.overlay .overlay-body .chronicle-book .chronicle-spread {
+  flex: 0 0 auto;
+  height: 4px;
+  margin: 0 8px 4px;
+  border-bottom: 1px solid rgba(122, 86, 50, 0.55);
+  background: linear-gradient(90deg, transparent, rgba(110, 42, 36, 0.55) 18%, rgba(110, 42, 36, 0.55) 82%, transparent);
+}
+.overlay .overlay-body .chronicle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.overlay .overlay-body .chronicle-entry {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 7px 6px 8px 2px;
+  border-bottom: 1px dashed rgba(122, 86, 50, 0.42);
+  background: transparent;
+  box-shadow: none;
+}
+.overlay .overlay-body .chronicle-entry:last-child { border-bottom: 0; }
+.overlay .overlay-body .chronicle-seal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+}
+.overlay .overlay-body .chronicle-seal img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(30, 10, 8, 0.5));
+}
+.overlay .overlay-body .chronicle-seal-mark {
+  position: relative;
+  z-index: 1;
+  font-style: normal;
+  font-size: 14px;
+  line-height: 1;
+  color: #f8e9c9 !important;
+  text-shadow: 0 1px 2px rgba(40, 10, 8, 0.9);
+}
+.overlay .overlay-body .chronicle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.overlay .overlay-body .chronicle-date {
+  font-size: 11.5px;
+  color: #6b4a2a !important;
+  letter-spacing: 0.02em;
+}
+.overlay .overlay-body .chronicle-title {
+  font-family: var(--font-heading, 'Hankc', serif);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.3;
+  color: #24150a !important;
+}
+.overlay .overlay-body .chronicle-choice {
+  font-family: var(--font-story, 'MaruBuri', serif);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #3c2918 !important;
+  word-break: keep-all;
+}
+.overlay .overlay-body .chronicle-seal-name {
+  font-style: normal;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  color: #7a2f28 !important;
+}
+.overlay .overlay-body .chronicle-empty {
+  margin: 8px 4px;
+  font-family: var(--font-story, 'MaruBuri', serif);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #5a3f24 !important;
+  word-break: keep-all;
+}
+
+/* ---------- 2) 곁을 걷는 동행 카드 (상태 창) ---------- */
+.overlay .overlay-body .companion-card-wrap { padding: 14px 16px; }
+.overlay .overlay-body .companion-card {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.overlay .overlay-body .companion-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.overlay .overlay-body .companion-name {
+  font-family: var(--font-heading, 'Hankc', serif);
+  font-weight: 400;
+  font-size: 17px;
+  color: #24150a !important;
+}
+.overlay .overlay-body .companion-title { font-size: 12px; color: #6b4a2a !important; }
+.overlay .overlay-body .companion-role {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #3c2918 !important;
+  word-break: keep-all;
+}
+.overlay .overlay-body .companion-attitude {
+  font-family: var(--font-story, 'MaruBuri', serif);
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5a3f24 !important;
+  word-break: keep-all;
+}
+.overlay .overlay-body .companion-origin { font-size: 11.5px; color: #6b4a2a !important; }
+.overlay .overlay-body .companion-empty {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #5a3f24 !important;
+  word-break: keep-all;
+}
+
+/* ---------- 3) 전투 상태 칩 — 동행 · 적 행동 전조 ---------- */
+.game-layout #combat-panel .status-chip.companion-chip {
+  border-color: #8a6a3a;
+  background: linear-gradient(180deg, rgba(84, 64, 30, 0.95), rgba(42, 30, 13, 0.96));
+  color: #f4e2b8;
+}
+.game-layout #combat-panel .status-chip.telegraph-chip {
+  border-color: #b0554c;
+  background: linear-gradient(180deg, #8a3a31, #5c211c);
+  color: #fbead0;
+  box-shadow: 0 0 0 1px rgba(60, 20, 16, 0.6), 0 0 10px rgba(180, 70, 50, 0.35);
+}
+
+/* ---------- 4) 결말 화면의 한 권짜리 여정기 ---------- */
+.game-layout .ending-chronicle {
+  margin: 12px 6px 4px;
+  padding: 18px 42px 24px;
+  border-radius: 4px;
+  background: url('assets/ui/open_tome_spread.png') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 10px rgba(20, 12, 6, 0.55));
+}
+.game-layout .ending-chronicle .chronicle-heading {
+  margin: 0 4px 6px;
+  font-family: var(--font-heading, 'Hankc', serif);
+  font-weight: 400;
+  font-size: 17px;
+  color: #24150a !important;
+  text-align: center;
+}
+.game-layout .ending-chronicle .chronicle-spread {
+  height: 4px;
+  margin: 0 10px 6px;
+  background: linear-gradient(90deg, transparent, rgba(110, 42, 36, 0.6) 20%, rgba(110, 42, 36, 0.6) 80%, transparent);
+}
+.game-layout .ending-chronicle .chronicle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.game-layout .ending-chronicle .chronicle-entry {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 6px 4px 7px;
+  border-bottom: 1px dashed rgba(122, 86, 50, 0.42);
+}
+.game-layout .ending-chronicle .chronicle-entry:last-child { border-bottom: 0; }
+.game-layout .ending-chronicle .chronicle-seal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+}
+.game-layout .ending-chronicle .chronicle-seal img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.game-layout .ending-chronicle .chronicle-seal-mark {
+  position: relative;
+  z-index: 1;
+  font-style: normal;
+  font-size: 13px;
+  line-height: 1;
+  color: #f8e9c9 !important;
+  text-shadow: 0 1px 2px rgba(40, 10, 8, 0.9);
+}
+.game-layout .ending-chronicle .chronicle-copy { display: flex; flex-direction: column; min-width: 0; }
+.game-layout .ending-chronicle .chronicle-date { font-size: 11.5px; color: #6b4a2a !important; }
+.game-layout .ending-chronicle .chronicle-title {
+  font-family: var(--font-heading, 'Hankc', serif);
+  font-weight: 400;
+  font-size: 14.5px;
+  color: #24150a !important;
+}
+.game-layout .ending-chronicle .chronicle-choice { font-size: 12.5px; color: #3c2918 !important; line-height: 1.45; }
+.game-layout .ending-chronicle .chronicle-seal-name { font-style: normal; font-size: 11.5px; color: #7a2f28 !important; }
+.game-layout .ending-chronicle .chronicle-empty { margin: 6px 4px; font-size: 12px; color: #5a3f24 !important; }
+
+@media (max-width: 720px) {
+  .overlay .overlay-body .chronicle-book { padding: 14px 22px 18px; max-height: 280px; }
+  .game-layout .ending-chronicle { padding: 14px 20px 18px; }
+}
+
+/* 0.5.31 — 결말 화면: 장면 액자를 내리고 서사 창이 결말 본문과 붉은 봉랍 연대기 책으로 화면을 채우게 한다 */
+body.ending-view .game-layout .frame-stack { display: none !important; }
+body.ending-view .game-layout .stage-grid {
+  grid-template-columns: minmax(0, min(1040px, 100%)) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  grid-template-areas: 'story' !important;
+}
+body.ending-view .game-layout .story-column {
+  width: 100% !important;
+  max-width: min(1040px, 100%) !important;
+  min-height: 0;
+  margin: 0 auto !important;
+}
+body.ending-view .game-layout .story-window {
+  flex: 1 1 auto !important;
+  max-height: none !important;
+  min-height: 0;
+}
+body.ending-view .game-layout .story-feed {
+  flex: 1 1 auto !important;
+  max-height: none !important;
+  min-height: 0;
+}
+body.ending-view .game-layout .story-choices { flex: 0 0 auto; max-height: none; }

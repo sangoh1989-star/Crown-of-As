@@ -1,6 +1,6 @@
 {
   "name": "crown-of-ash",
-  "version": "0.5.30",
+  "version": "0.5.31",
   "private": true,
   "description": "크라운 오브 애쉬 — 한국어 브라우저 텍스트 RPG. 게임 실행은 빌드 도구 없이 index.html을 여는 방식이며, tools/는 Node.js 점검용이다.",
   "scripts": {
@@ -8,6 +8,7 @@
     "syntax": "node tools/check-static.js",
     "audit": "node tools/audit-data.js",
     "smoke": "node tools/smoke-scenario.js",
-    "balance": "node tools/simulate-combat.js --check"
+    "balance": "node tools/simulate-combat.js --check",
+    "verify:0531": "node tools/verify-0531.js"
   }
 }
