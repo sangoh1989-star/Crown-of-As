@@ -60,7 +60,7 @@ function playToTown(h, race) {
   G.begin();
   doc.querySelector('#enter-world').click();
   // 0.5.29 — 토끼·지도 유년기 도입부 삭제: 서막(재의 별) → 성년의 첫 길목 → 첫 전투 → 강물나루
-  clickChoice(doc, '성년의 아침을 맞는다');
+  clickChoice(doc, '첫 길에 오른다');
   clickChoice(doc, '국경 길목의 괴물 흔적을 쫓는다'); // explore + trust/goblins 판정
   resolveCombat(h);
   // crossroads → openCampaign → 0.5.28 단일 직선 노선 시작(강물나루)
@@ -736,7 +736,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.31/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.31/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.32/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.32/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1077,7 +1077,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.31/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.32/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1155,7 +1155,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.31/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.32/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2301,7 +2301,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       const birth = doc.querySelector('#story-feed').textContent;
       assert(/세이룬 왕국은 하나의 왕관/.test(birth) && /500년 전/.test(birth), `${race}: 서막 통합 역사 누락`);
       assert(!/토끼|별자리 지도/.test(birth), `${race}: 옛 토끼·지도 도입부 잔존`);
-      clickChoice(doc, '성년의 아침을 맞는다');
+      clickChoice(doc, '첫 길에 오른다');
       const oath = doc.querySelector('#story-feed').textContent;
       assert(/경계석/.test(oath) && G.getGame().flags.waystone === true, `${race}: 성년 경계석 맹약 누락`);
       const labels = choiceLabels(doc);
@@ -2404,7 +2404,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert([...gim.cave, ...gim.crypt].every(x => x.name && x.line && !('restHpBonus' in x) && !('enemyHpMult' in x) && !('entryHeal' in x) && !('goldMult' in x)), '던전 환경 서사에 수치 보정 잔존');
   });
 
-  test('0.5.29 9면 주사위(모션 줄이기 즉시 결과) · 공격 순간 _atk.jpg 포즈 전환', () => {
+  test('0.5.29/0.5.32 단일 d20 주사위(모션 줄이기 즉시 결과) · 공격 순간 _atk.jpg 포즈 전환', () => {
     const g = setup29();
     const id = Object.keys(W29.monsters).find(k => k.startsWith('bestiary-') && W29.monsters[k].level <= 3 && W29.monsters[k].gradeLabel !== '보스');
     h29b.run("Math.random = () => 0.5");
@@ -2416,8 +2416,10 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     const dice = doc29.querySelector('#combat-dice-clash');
     assert(dice && /is-reduced/.test(dice.className) && /is-settled/.test(dice.className), '모션 줄이기 주사위 즉시 결과 아님');
     const vals = [...String(dice.innerHTML || '').matchAll(/dice-value">([^<]*)</g)].map(m => m[1]);
-    assert(vals.length === 2 && vals.every(v => /^[1-9]$/.test(v)), `주사위 눈금 1~9 아님: ${vals.join(',')} / ${dice.innerHTML}`);
+    assert(vals.length === 2 && vals.every(v => /^(?:[1-9]|1[0-9]|20)$/.test(v)), `d20 표시 눈금 1~20 아님: ${vals.join(',')} / ${dice.innerHTML}`);
     assert(Boolean(dice.querySelector('.dice-side.is-winner')), '높은 쪽 강조 없음');
+    assert(Boolean(dice.querySelector('.dice-die-img')), '단일 d20 상아 주사위 이미지 없음');
+    assert(!dice.querySelector('.dice-vs'), '주사위 2개 시절 구분 표식 잔존');
     // seq.at 콜백은 실제 타이머로 돌므로, 노드 대역에서는 포즈 전환 함수를 직접 불러 확인한다.
     h29b.run('setHeroAttackPose(true, 400)');
     const heroImg = doc29.querySelector('.combat-hero-art'),
@@ -2471,15 +2473,18 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     L31.recordEnding('seal');
     const c = g.campaign.chronicle;
     assert(c.length === 4 && c[0].seal === 'oath' && c[1].seal === 'sanctuary' && c[2].seal === 'dragon' && c[3].seal === 'ending', `인장 기록 오류: ${c.map(e => e.seal).join(',')}`);
-    assert(/860년/.test(c[0].date) && c[0].place && c[0].choice && c[0].title, `연대기 항목 날짜·장소·선택 누락: ${JSON.stringify(c[0])}`);
+    /* 0.5.32 — 나이·연도 시스템 제거: 봉랍 기록은 날짜 대신 사건 순서·장소·선택·제목만 남긴다 */
+    assert(!('date' in c[0]) && c[0].place && c[0].choice && c[0].title, `연대기 항목 장소·선택 누락: ${JSON.stringify(c[0])}`);
     assert(c.some(e => e.seal === 'sanctuary' && e.choice), '성소 선택 기록 누락');
     G31.v43RefreshQuest();
     const entries = host.querySelectorAll('.chronicle-entry');
     assert(entries.length === 4, `봉랍 목록 ${entries.length}개(4개여야 함)`);
     const sealImg = entries[0].querySelector('.chronicle-seal img');
-    assert(sealImg && /wax_seal_blank\.png/.test(sealImg.getAttribute('src') || ''), '붉은 봉랍 이미지 미적용');
+    assert(sealImg && /wax_seal_burgundy\.png/.test(sealImg.getAttribute('src') || ''), '붉은 봉랍 이미지 미적용');
     assert(entries[0].querySelector('.chronicle-seal-mark')?.textContent && entries[0].querySelector('.chronicle-seal-name')?.textContent, '봉랍 문장/인장 이름 누락');
     assert(entries[0].dataset.seal === 'oath' && entries[3].dataset.seal === 'ending', '봉랍 종류 데이터 속성 오류');
+    assert(Boolean(host.querySelector('.page-reader .page-reader-page')) && Boolean(host.querySelector('.page-reader-next')) && Boolean(host.querySelector('.page-reader-prev')), '0.5.32 한 페이지 + 장 넘김 뷰어 구조 누락');
+    assert(/제1장/.test(entries[0].querySelector('.chronicle-date')?.textContent || ''), '0.5.32 연대기 장 순서 표기 누락: ' + (entries[0].querySelector('.chronicle-date')?.textContent || ''));
     const tmp = doc31.createElement('div'); doc31.body.append(tmp);
     L31.appendEndingBook(tmp);
     assert(tmp.querySelector('.ending-chronicle .chronicle-entry') && tmp.querySelectorAll('.ending-chronicle .chronicle-entry').length === 4, '결말 연대기의 한 권 렌더 오류');

@@ -1,5 +1,67 @@
 # 변경 기록
 
+## 0.5.32 — 빈티지 디테일 대수술: 구리 메달 PNG 아이콘 · 타이틀 로고/명판/버건디 봉랍 · 단일 d20 주사위 · 고지도 · 한 장 양피지 · 비율 · 인벤토리 마감 · 유리관 HP·MP · 나이 제거 · 한 페이지 장 넘김 뷰어 (`style.css`, `game.js`, `campaign.js`, `legacy.js`, `index.html`, `assets/ui/*`)
+
+**1) 입체 구리·황동 미니 아이콘 PNG 10종 (`assets/ui/icons/`)**
+- 전투 2×2 4종 — `ico_attack_sword.png`(검·공격) · `ico_attack_shield.png`(방패·방어) · `ico_attack_staff.png`(반짝이는 지팡이·스킬) · `ico_attack_boots.png`(날개 장화·도망).
+- 하단 독 6종 — `dock_status.png`(후드 모험가 상반신) · `dock_gear.png`(갑옷) · `dock_inventory.png`(가죽 가방) · `dock_quest.png`(두루마리) · `dock_map.png`(지도) · `dock_codex.png`(펼친 책).
+- 기존 단색 SVG 라인 아이콘을 모두 입체 구리/황동 메달 PNG로 교체(`COMBAT_EMBLEM_ART`, `.dock-bar [data-dock]` → `.bn-ico::before`). SVG는 폴백으로만 남겨 두었다.
+
+**2) 타이틀 화면 — 잉크 로고 이미지 · 낡은 가죽/황동 명판 버튼 · 깊은 버건디 봉랍**
+- `assets/ui/title_logo_crown_ink.png`(크라운 오브 애쉬 잉크 레터링, 투명 PNG)를 `<h1>` 안에 로고 이미지로 넣고 스크린 리더용 텍스트는 `.sr-only`로 유지.
+- 붕 떠 있던 금테 네모 버튼 4개 → `assets/ui/title_btn_plaque.png`(낡은 가죽 + 무광 황동 각인 명판)로 교체.
+- `이어하기`만 왼쪽에 찍히던 봉랍(`tome-btn-wax-left`) 제거 → 네 버튼 모두 오른쪽 끝에 일관되게.
+- 밝은 분홍빛 스티커 도장 → `assets/ui/wax_seal_burgundy.png`(#6e1e1e~#8f2d2d 짙은 와인빛 봉랍). 모달 닫기·전투 로마 숫자·서사 선택지 번호·연대기 봉랍까지 같은 버건디로 통일.
+
+**3) 전투 2×2 버튼 중복 `1·2·3·4` 숫자 제거 (#4571)**
+- 봉랍 로마 숫자(I·II·III·IV)만 남기고 아래 작게 겹치던 `.key-hint` 아라비아 숫자를 숨김(키보드 `1~4` 단축키는 그대로 동작).
+- 선택지 명판은 한 톤 밝힌 빛바랜 오크판 `assets/ui/command_plaque_oak.png`로 교체.
+
+**4) 단일 20면체(d20) 상아 각인 주사위 + 눈금 대치 비교 (#4584·#4589·#4594)**
+- 작은 주사위 2개 동시 회전 → `assets/ui/d20_ivory.png`(실제 그린 빈티지 상아 각인 d20) 1개가 무대 중앙에서 크게 굴러감(`d20-tumble` → `d20-settle`).
+- 멈추면 왼쪽 **주인공 눈금(1~20)** vs 오른쪽 **괴물 눈금(1~20)**이 대치하고 이긴 쪽 패널·주사위만 은은하게 빛난다(지는 쪽은 가라앉음).
+- 실제 명중·피해·d9 겨룸 보정 계산은 1~9 눈금 그대로 유지하고 화면 표시만 `D20_FACE_MAP = [1,3,5,8,11,13,16,18,20]`로 1~20에 단조 매핑(밸런스 불변).
+
+**5) 세계지도 고지도 톤 전면 통일 (#4607)**
+- 새파란 원형 배지·까만 남색 네모 라벨 제거. `assets/ui/map/pm_icon_{village,frontier,capital,sanctuary,ruin,gate,grave}.png`(손그림 세피아·황동 미니어처 7종, 17개 마커) + 양피지 리본 이름표(`.pm-name`·`.pm-landmark-name`)로 교체.
+- 4대 지역명(강 지방·은잎 숲지방·돌숨 산지방·신들의 무덤) → 밝은 양피지빛 고지도 서체(`#fbf0d4`, Hankc 32px) + 부드러운 세피아 리본.
+
+**6) 대화창 한 장 양피지 `parchment_sheet_spread.png` (#4534·#4617·#4622·#4627)**
+- **`open_tome_spread.png`는 그대로 보존**(md5 동일 — 연대기·결말·고서 화면에서 계속 사용).
+- `open_tome_spread.png`에서 가운데 책등 접힘선과 안쪽 겹모서리 장식을 양옆 페이지 질감으로 메워(세로 가장자리 정렬·페더링) **한 장짜리 매끈한 양피지** `assets/ui/parchment_sheet_spread.png`(1440×333)를 제작 → 전투·마을 대화창 배경에 적용.
+
+**7) 마을·비전투 화면 비율 50:50 (#4612)**
+- 비전투 `stage-grid` 행을 `auto minmax(0,1fr) auto`로 바꿔 지역 일러스트(`.scene-frame`)를 `clamp(170px, 32vh, 300px)`(720p에서 230px≈32%)로 절반 축소, 남는 높이를 한 장 양피지 대화·선택지 창이 채운다(대화창 294px — 그림과 대화판이 시원한 균형). 모바일은 30vh.
+
+**8) 인벤토리·모달 빈티지 마감 (#4519·#4524·#4529)**
+- `장착 슬롯`·`가방`·`장신구`·`전투 지표` 등 딱딱한 회녹색 헤더 띠 → `assets/ui/ribbon_banner_leather.png`(낡은 가죽+황동 끝장식 리본 배너) + 밝은 글씨.
+- 빳빳한 1px 카드 테두리 → 부드럽게 낡은 빈티지 양피지 카드(테두리 0, 둥근 모서리, 은은한 안쪽 얼룩) + 홈 파인 가죽/구리 아이콘 슬롯 `assets/ui/inv_slot_frame.png`.
+- `미지근해진 은빛 고리`의 남색 원형 아이콘 → 실제 그린 은빛 고리 메달 일러스트 `assets/ui/silver_ring_medal.png`.
+- `corner_copper_clasp.png` 반투명 흰 자국 제거 재컷아웃 · 모달 `.overlay-body` 여백 `16px 34px 30px`으로 넓혀 코너 장식과 카드 글씨 겹침 0건(검증: `claspOverlap: []`).
+
+**9) 윤기 도는 유리관 HP·MP + 고서적 페이지 테두리 액자 (#4509)**
+- 진홍 HP·청록 MP 유리관: 위쪽 흰 하이라이트 광택(`i::after`), 황동 베젤·마개(17px 트랙). 몬스터 HP도 같은 유리관.
+- 좌·우 초상화 액자 → `assets/ui/frame_page_oak.png`(밝은 오크 몰딩 + 두꺼운 크림 페이지 단면 + 황동 모서리 장식 9-패치, 30px)로 교체하고 전투 무대 배경의 어두운 블러를 걷어 밝은 숲 배경이 그대로 이어지게 했다.
+
+**10) 나이 시스템 전면 제거 (#4632)**
+- `game.age` · `game.calendar` · `advanceYears` · `advanceMonth` · `renderCalendar` · `#age-label` · `#calendar-label` 삭제. 상태 창의 나이, 서사 상단의 `세이룬력 843년` 칩이 사라졌다.
+- 서막·첫 길목 문구를 나이·연도 없이 다시 씀(“열일곱 해가 흘렀습니다(세이룬력 860년)”, “갓 태어난 아이” 등 제거. 버튼 `성년의 아침을 맞는다` → `첫 길에 오른다`, 장면 제목 `성년, 첫 길목` → `첫 길목`). 도감 연대기·성향 설명의 연도 흐름 표기도 정리.
+- 연대기 봉랍은 날짜 대신 **장 순서·장소**로 표기(`제1장 · 강물나루`). 기존 세이브 호환 유지(옛 `age`·`calendar` 필드는 읽지 않고 무시). 연대기 봉랍 이름 `성년의 서약` → `첫 길의 서약`.
+
+**11) 결말·연대기 이중 책 버그 수정 + 큰 한 페이지 장 넘김 뷰어 (#4773)**
+- 결말 화면에서 `.story-window`(open_tome_spread)와 `.ending-chronicle`(open_tome_spread)이 겹쳐 책이 이중으로 그려지던 것을 고쳤다 — 결말에서는 `.story-window`·`.ending-chronicle` 배경을 모두 `none`으로 두고 **한 장짜리 페이지(`.page-reader-page`, `parchment_sheet_spread.png`)만** 그린다(검증: 결말 화면 `open_tome_spread` 배경 요소 0개).
+- `CROWN_LEGACY`에 장 넘김 뷰어(`paginateBlocks` · `buildPageReader` · `mountEndingReader`)를 추가 — 페이지 높이를 실제로 재어 블록을 장으로 나누고 `◀ 이전 장` · `1 / 11` · `다음 장 ▶`로 넘긴다. 장 머리말만 페이지 끝에 남으면 다음 장으로 넘긴다.
+- 퀘스트·일지 탭의 `#quest-chronicle`은 두 칸 모서리에서 빠져나와 **모달 전폭의 큰 페이지 뷰어**가 되었다(장 번호 예: `1 / 2`). 결말 화면은 하단 독을 걷고 페이지가 화면을 넓게 채운다(1040×484, `1 / 11`).
+- 결말 화면 후일담의 반복 머리말(`새 연대기의 첫 장 · 아린`)은 페이지 뷰어에서 숨겨 글에 집중하게 했다.
+
+**12) 전반 나무색 한 톤 다운 (#4539)**
+- HUD·지도 이름 띠·Lv 칩·소리/설정 버튼·하단 독·모달 헤더의 짙은 다크초코를 한 톤 밝은 빛바랜 오크·빈티지 삼나무로 낮췄다.
+
+**13) 버전·문서·검증**
+- `V43_APP_VERSION = '0.5.32'` · `package.json` 0.5.32 · `index.html` `style.css?v=68` · `game.js?v=74` · `campaign.js?v=50` · `legacy.js?v=2` (world-content 34 · story-events 15 · audio 4 · lightning 3 유지). 폰트는 최종 선택 대기로 현행 유지(CSS 변수 정리만).
+- `tools/run-all.js` 6단계 + `tools/verify-0531.js` 통과(0.5.31 연대기·동행·다중 결말 회귀 없음). `tools/check-static.js`·`audit-data.js`·`smoke-scenario.js`를 0.5.32 변경(지도 PNG 아이콘·d20 눈금·연대기 장 순서·버튼 이름)에 맞춰 갱신.
+- Playwright 캡처 `downloads/crown-0-5-32-ui/` — 타이틀 · 서막/첫 길목 · 마을 · 전투(1280/1920/390) · d20 굴림/정착 · 인벤토리/상태/연대기/지도/도감 · 결말 페이지 · 모바일, 콘솔 에러 0 · 404 0 · 가로 넘침 0.
+
 ## 0.5.31 — 최종 로드맵: 붉은 봉랍 연대기 · 동행 인연/용병 계약 · 적 행동 전조 · 옛 유산 3편 · 여관 장비 손질/소문 · 다중 결말 (`legacy.js`, `game.js`, `campaign.js`, `story-events.js`, `index.html`, `style.css`, `tools/*`, `package.json`)
 
 **1) 고서적 자동 연대기 — 붉은 봉랍의 기록 (`c.chronicle`, `legacy.js`)**
@@ -1049,7 +1111,7 @@
 ## 0.5.8 — 전체 UI A안 '흑철 · 가죽 · 브론즈' 개편 + 중세 다크 판타지 폰트 교체
 
 **배경**
-- 한상오님 확정: 인벤토리 모달 시안 **A안**(`crown-modal-mockup-a-obsidian-iron.jpg` — 단조 흑철 외곽 프레임 + 리벳 앤티크 브론즈 + 모서리 필리그리 브래킷, 어두운 숯 석판·다크 에스프레소 가죽, 앰버골드 활성 탭, 크림슨 왁스 인장 닫기)을 전체 UI에 통일하고, 고딕(Noto Sans KR) 글자를 중세 다크 판타지에 어울리는 명조 조합으로 교체했다.
+- 확정: 인벤토리 모달 시안 **A안**(`crown-modal-mockup-a-obsidian-iron.jpg` — 단조 흑철 외곽 프레임 + 리벳 앤티크 브론즈 + 모서리 필리그리 브래킷, 어두운 숯 석판·다크 에스프레소 가죽, 앰버골드 활성 탭, 크림슨 왁스 인장 닫기)을 전체 UI에 통일하고, 고딕(Noto Sans KR) 글자를 중세 다크 판타지에 어울리는 명조 조합으로 교체했다.
 
 **재질 텍스처 (`assets/ui/`)**
 - `obsidian_stone.jpg`(768×768, 54KB) — 모달·패널·전투 패널·하단 내비·인물 생성/서막의 어두운 석판 미세 균열 텍스처. 글자·액자 없음.

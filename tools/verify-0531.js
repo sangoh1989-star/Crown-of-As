@@ -279,7 +279,7 @@ for (const race of RACES) {
   GG.setBuild({ race, nature: 'might' });
   GG.begin();
   doc.querySelector('#enter-world').click();
-  clickChoice(doc, '성년의 아침을 맞는다');
+  clickChoice(doc, '첫 길에 오른다');
   clickChoice(doc, '국경 길목의 괴물 흔적을 쫓는다');
   resolveCombatSmart(hh);
   clickChoice(doc, '강물나루에서 여정을 시작한다');

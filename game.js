@@ -10,7 +10,6 @@ const DATA = {
       stats: { might: 1, agility: 2, intelligence: 0, vitality: 0 },
       weapon: 'ironSword',
       item: '낡은 나침반',
-      age: '열일곱 해',
       /* 0.5.26 — 종족 고유 기질(패시브) */
       passive: {
         id: 'human-wit',
@@ -28,7 +27,6 @@ const DATA = {
       mpGrowth: 4,
       weapon: 'elfBow',
       item: '은잎 활',
-      age: '열일곱 해',
       passive: {
         id: 'elf-grace',
         name: '숲혈의 몸놀림',
@@ -45,7 +43,6 @@ const DATA = {
       mpGrowth: 2,
       weapon: 'runeHammer',
       item: '룬 망치',
-      age: '열일곱 해',
       passive: {
         id: 'dwarf-grit',
         name: '산혈의 뚝심',
@@ -708,7 +705,7 @@ const PROLOGUES = {
     mark: '✦',
     copy: [
       '세이룬 왕국. 500년 전 ‘붉은 밤’에 에하드의 유물을 두고 등을 돌렸던 강 지방·은잎 숲지방·돌숨 산지방은 오랜 재앙과 협약 끝에 엘데란 3세의 왕관 아래 하나로 모였습니다. 왕도가 있는 강 지방의 사람들은 하나의 왕국을 묶어야 하는 책임을 알면서도, 은잎의 활과 돌숨의 망치를 아직 곁눈질합니다. 땅을 깊이 판 자들이 먼저 유물을 탐했다는 옛 노래가 강가의 저녁 불가에 남아 있기 때문입니다.',
-      '당신은 강물나루의 뱃사공 집에서 태어났습니다. 재의 별이 다시 타오른 밤, 손목에 은빛 고리가 떠올랐고 어머니는 그것을 조용히 덮어 두며 말했습니다. “강은 모든 물을 받아 낸다. 사람도 그러해야 한다.” 열일곱 해 뒤, 당신은 하나의 왕관이 부른 첫 길목에 섭니다. 오해를 풀 수 있는 것은 검만이 아니라는 것을 몸으로 겪으러 갑니다.'
+      '당신은 강물나루의 뱃사공 집에서 자랐습니다. 재의 별이 다시 타오른 밤, 손목에 은빛 고리가 떠올랐고 어머니는 그것을 조용히 덮어 두며 말했습니다. “강은 모든 물을 받아 낸다. 사람도 그러해야 한다.” 이제 당신은 하나의 왕관이 부른 첫 길목에 섭니다. 오해를 풀 수 있는 것은 검만이 아니라는 것을 몸으로 겪으러 갑니다.'
     ]
   },
   elf: {
@@ -716,7 +713,7 @@ const PROLOGUES = {
     mark: '❋',
     copy: [
       '세이룬 왕국은 하나의 왕관이지만, 은잎 숲지방의 요정들은 그 왕관을 아직 낯설게 봅니다. 500년 전 ‘붉은 밤’에 인간의 국왕이 유물을 왕도로 옮기려 했고 돌숨의 망치가 먼저 들렸다고, 은잎의 <잃어버린 뿌리의 노래>는 부릅니다. 그래도 마지막 구절만큼은 세 지방의 기록이 모두 같습니다 — 그 밤 유물은 어느 왕국의 손에도 남지 않았다고요.',
-      '당신은 은잎숲의 잎터에서 태어났습니다. 재의 별이 뜬 밤, 별샘이 은빛으로 번졌고 손목에 고리가 새겨졌습니다. 장로는 사슴 뼈 부적을 쥐여 주며 말했습니다. “인간은 빠르고 드워프는 무겁다. 숲은 그 둘 사이에서 오래 숨을 참아 왔다. 이제 네가 그 숨을 풀어라.” 열일곱 해 뒤, 당신은 숲의 첫 길목에 섭니다.'
+      '당신은 은잎숲의 잎터에서 자랐습니다. 재의 별이 뜬 밤, 별샘이 은빛으로 번졌고 손목에 고리가 새겨졌습니다. 장로는 사슴 뼈 부적을 쥐여 주며 말했습니다. “인간은 빠르고 드워프는 무겁다. 숲은 그 둘 사이에서 오래 숨을 참아 왔다. 이제 네가 그 숨을 풀어라.” 이제 당신은 숲의 첫 길목에 섭니다.'
     ]
   },
   dwarf: {
@@ -724,7 +721,7 @@ const PROLOGUES = {
     mark: '⬟',
     copy: [
       '세이룬 왕국은 하나의 왕관이지만, 돌숨 산지방의 드워프들은 그 왕관을 조상의 맹세 위에 올려놓은 것으로 여깁니다. 500년 전 ‘붉은 밤’에 인간과 요정이 유물을 미끼로 우리를 다시 땅속에 가두려 했다고 <닫힌 문의 맹세>는 적습니다. 인간은 드워프가 먼저라 하고, 요정은 인간이 그랬다 하니, 어느 쪽 말도 온전히 믿기는 어렵습니다.',
-      '당신은 돌숨산채 깊은 화덕 곁에서 태어났습니다. 재의 별이 뜬 밤, 꺼져 있던 룬 하나가 다시 붉게 타올랐고 손목에 작은 은빛 고리가 감겼습니다. 장로는 조상의 망치를 건네며 말했습니다. “화덕은 불을 지키고, 망치는 약속을 지킨다. 인간과 요정이 무엇을 기억하든, 네가 옛 맹세를 직접 확인해 보아라.” 열일곱 해 뒤, 당신은 하나의 왕국이 부른 첫 길목에 섭니다.'
+      '당신은 돌숨산채의 깊은 화덕 곁에서 자랐습니다. 재의 별이 뜬 밤, 꺼져 있던 룬 하나가 다시 붉게 타올랐고 손목에 작은 은빛 고리가 감겼습니다. 장로는 조상의 망치를 건네며 말했습니다. “화덕은 불을 지키고, 망치는 약속을 지킨다. 인간과 요정이 무엇을 기억하든, 네가 옛 맹세를 직접 확인해 보아라.” 이제 당신은 하나의 왕국이 부른 첫 길목에 섭니다.'
     ]
   }
 };
@@ -1240,7 +1237,6 @@ function begin() {
     name: $('#hero-name').value.trim() || '아린',
     race: build.race,
     nature: build.nature,
-    age: 0,
     level: 1,
     xp: 0,
     xpNext: xpForLevel(1),
@@ -1276,7 +1272,6 @@ function begin() {
       weapon: race.weapon,
       shield: '비어 있음'
     },
-    calendar: { year: 843, month: 1 },
     startedJourney: false,
     flags: {},
     route: null,
@@ -1301,23 +1296,6 @@ function begin() {
   $('#prologue').classList.remove('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-function advanceYears(years) {
-  game.calendar.year += years;
-  game.calendar.month = 1;
-  renderCalendar();
-}
-function advanceMonth() {
-  game.calendar.month++;
-  if (game.calendar.month > 12) {
-    game.calendar.month = 1;
-    game.calendar.year++;
-  }
-  renderCalendar();
-}
-function renderCalendar() {
-  $('#calendar-label').textContent =
-    `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
-}
 function applyStoryTheme() {
   if (!game) return;
   /* 0.5.28 — 막 체계를 WORLD_ACTS 1~4막 하나로 통일했다.
@@ -1327,8 +1305,8 @@ function applyStoryTheme() {
   const province = campaign?.currentTown?.kingdom || campaign?.kingdom || raceProvince;
   const W = window.CROWN_WORLD;
   const kingdomName = W?.kingdom?.name || '세이룬 왕국';
-  let phase = 'childhood';
-  let actLabel = '유년기 · 고향의 기억';
+  let phase = 'prologue';
+  let actLabel = '서막 · 고향의 기억';
   if (game.startedJourney) {
     phase = 'journey';
     const api = window.CROWN_CAMPAIGN?.api;
@@ -1642,7 +1620,6 @@ function render() {
     }
   }
   $('#bonus-points').textContent = `사용 가능한 보너스 스탯 ${game.bonusStatPoints}개`;
-  $('#age-label').textContent = game.age === 0 ? '갓난아이' : `${game.age}세`;
   $('#level-label').textContent = `레벨 ${game.level}`;
   $('#xp-bar').style.width = `${Math.min(100, (game.xp / game.xpNext) * 100)}%`;
   $('#xp-caption').textContent = `경험 ${game.xp} / ${game.xpNext}`;
@@ -1659,8 +1636,6 @@ function render() {
     renderEquipment();
   }
   $('#gold').textContent = game.gold;
-  $('#calendar-label').textContent =
-    `세이룬력 ${game.calendar.year}년 ${game.calendar.month}월${game.startedJourney ? ' · 원정 중' : ''}`;
   $('#location-kicker').textContent = game.location;
   applyStoryTheme();
   renderCombatMeters();
@@ -1766,7 +1741,6 @@ function scene(id) {
   return (GAME_HOOKS.scene || sceneImpl)(id);
 }
 function sceneImpl(id) {
-  if (game.age >= 17 && game.startedJourney && id !== 'childAfter') advanceMonth();
   game.node = id;
   applyStoryTheme();
   resetCombatAnimState();
@@ -1790,16 +1764,14 @@ function sceneImpl(id) {
       const raceNow = raceIdOf(game.race);
       const birthByRace = {
         human:
-          `${josa(game.name, '은/는')} 강 지방 강물나루의 작은 뱃사공 집에서 태어났습니다. 세이룬력 843년, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐고, 현자들은 천 년 전 타락한 왕 모데우스의 봉인이 흔들린 징조라 불렀습니다.\n세이룬 왕국은 하나의 왕관입니다. 500년 전 ‘붉은 밤’에 에하드의 유물을 두고 등을 돌렸던 강 지방·은잎 숲지방·돌숨 산지방은 오랜 재앙과 협약 끝에 엘데란 3세의 왕관 아래 모였습니다. 그러나 강 지방의 저녁 불가에는 아직 ‘땅을 깊이 판 자들이 먼저 유물을 탐했다’는 옛 노래가 남아 있고, 은잎과 돌숨을 보는 눈빛도 곱지만은 않습니다.\n그 밤, 갓 태어난 아이의 손목에 희미한 은빛 고리가 떠올랐습니다. 어머니는 그것을 아무에게도 말하지 않고 조용히 덮어 두었습니다.`,
+          `${josa(game.name, '은/는')} 강 지방 강물나루의 작은 뱃사공 집에서 자랐습니다. 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타오른 밤, 현자들은 천 년 전 타락한 왕 모데우스의 봉인이 흔들린 징조라 불렀습니다.\n세이룬 왕국은 하나의 왕관입니다. 500년 전 ‘붉은 밤’에 에하드의 유물을 두고 등을 돌렸던 강 지방·은잎 숲지방·돌숨 산지방은 오랜 재앙과 협약 끝에 엘데란 3세의 왕관 아래 모였습니다. 그러나 강 지방의 저녁 불가에는 아직 ‘땅을 깊이 판 자들이 먼저 유물을 탐했다’는 옛 노래가 남아 있고, 은잎과 돌숨을 보는 눈빛도 곱지만은 않습니다.\n그 밤, 그대의 손목에 희미한 은빛 고리가 떠올랐습니다. 어머니는 그것을 아무에게도 말하지 않고 조용히 덮어 두었습니다.`,
         elf:
-          `${josa(game.name, '은/는')} 은잎 숲지방 은잎숲의 잎터에서 태어났습니다. 세이룬력 843년, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐고, 숲의 수호자들은 뿌리 아래서 잠들었던 오래된 노래가 뒤척이는 것을 들었습니다.\n세이룬 왕국은 하나의 왕관이지만, 은잎 숲지방의 요정들은 그 왕관을 아직 낯설게 봅니다. 500년 전 ‘붉은 밤’에 인간의 국왕이 유물을 왕도로 옮기려 했고 돌숨의 망치가 먼저 들렸다고, 은잎의 <잃어버린 뿌리의 노래>는 부릅니다. 다만 노래의 마지막 구절만큼은 세 지방의 기록이 모두 같습니다 — 그 밤 유물은 어느 왕국의 손에도 남지 않았다고요.\n그 밤, 은잎숲의 별샘이 은빛으로 번졌고 갓 태어난 아이의 손목에 고리가 새겨졌습니다. 장로들은 그 고리를 오래 바라보다가 아무 말 없이 뿌리 아래의 자장가를 불렀습니다.`,
+          `${josa(game.name, '은/는')} 은잎 숲지방 은잎숲의 잎터에서 자랐습니다. 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타오른 밤, 숲의 수호자들은 뿌리 아래서 잠들었던 오래된 노래가 뒤척이는 것을 들었습니다.\n세이룬 왕국은 하나의 왕관이지만, 은잎 숲지방의 요정들은 그 왕관을 아직 낯설게 봅니다. 500년 전 ‘붉은 밤’에 인간의 국왕이 유물을 왕도로 옮기려 했고 돌숨의 망치가 먼저 들렸다고, 은잎의 <잃어버린 뿌리의 노래>는 부릅니다. 다만 노래의 마지막 구절만큼은 세 지방의 기록이 모두 같습니다 — 그 밤 유물은 어느 왕국의 손에도 남지 않았다고요.\n그 밤, 은잎숲의 별샘이 은빛으로 번졌고 그대의 손목에 고리가 새겨졌습니다. 장로들은 그 고리를 오래 바라보다가 아무 말 없이 뿌리 아래의 자장가를 불렀습니다.`,
         dwarf:
-          `${josa(game.name, '은/는')} 돌숨 산지방 돌숨산채 깊은 화덕 곁에서 태어났습니다. 세이룬력 843년, 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타올랐고, 화덕의 룬 하나가 그 밤 다시 붉게 타올랐습니다.\n세이룬 왕국은 하나의 왕관이지만, 돌숨 산지방의 드워프들은 그 왕관을 조상의 맹세 위에 올려놓은 것으로 여깁니다. 500년 전 ‘붉은 밤’에 인간과 요정이 유물을 미끼로 우리를 다시 땅속에 가두려 했다고, <닫힌 문의 맹세>는 적고 있습니다. 인간은 드워프가 먼저라 하고, 요정은 인간이 그랬다 하니, 어느 쪽 말도 온전히 믿기는 어렵습니다.\n그 밤, 갓 태어난 아이의 손목에 작은 은빛 고리가 감겼습니다. 대장장이들은 그것을 산의 심장이 보낸 표식이라 부르며 숯가루 묻은 손으로 조용히 절했습니다.`
+          `${josa(game.name, '은/는')} 돌숨 산지방 돌숨산채 깊은 화덕 곁에서 자랐습니다. 수백 년 동안 빛을 잃었던 북쪽 하늘의 별 하나가 다시 타오른 밤, 화덕의 룬 하나가 다시 붉게 타올랐습니다.\n세이룬 왕국은 하나의 왕관이지만, 돌숨 산지방의 드워프들은 그 왕관을 조상의 맹세 위에 올려놓은 것으로 여깁니다. 500년 전 ‘붉은 밤’에 인간과 요정이 유물을 미끼로 우리를 다시 땅속에 가두려 했다고, <닫힌 문의 맹세>는 적고 있습니다. 인간은 드워프가 먼저라 하고, 요정은 인간이 그랬다 하니, 어느 쪽 말도 온전히 믿기는 어렵습니다.\n그 밤, 그대의 손목에 작은 은빛 고리가 감겼습니다. 대장장이들은 그것을 산의 심장이 보낸 표식이라 부르며 숯가루 묻은 손으로 조용히 절했습니다.`
       };
       log(birthByRace[raceNow] || birthByRace.human);
-      add('성년의 아침을 맞는다', '열일곱 해 뒤 · 하나의 왕관이 부른 첫 길', () => {
-        game.age = 17;
-        advanceYears(17);
+      add('첫 길에 오른다', '하나의 왕관이 부른 첫 길', () => {
         gainXp(10);
         scene('oath');
       });
@@ -1810,18 +1782,17 @@ function sceneImpl(id) {
       }
     },
     oath() {
-      title.textContent = '성년, 첫 길목';
-      game.age = 17;
+      title.textContent = '첫 길목';
       game.location = DATA.races[game.race].village;
       game.flags.waystone = true;
       const raceNow = raceIdOf(game.race);
       const oathByRace = {
         human:
-          `열일곱 해가 흘렀습니다(세이룬력 860년). 강물나루의 장로는 당신에게 낡은 등불을 쥐여 주며 말했습니다. “하나의 왕관이 세 지방을 묶었지만, 길 위의 앙금은 왕명으로 지워지지 않는다. 강 지방의 사람으로서 네가 그 길을 직접 걸어 봐라.”\n국경의 옛 경계석에 손을 얹자 돌 위에 새겨진 세 갈래 맹약이 희미하게 울렸습니다. 강·은잎·돌숨이 하나의 왕국이 되기 전부터 이 돌은 그 약속을 기억하고 있었습니다.`,
+          `강물나루의 장로는 당신에게 낡은 등불을 쥐여 주며 말했습니다. “하나의 왕관이 세 지방을 묶었지만, 길 위의 앙금은 왕명으로 지워지지 않는다. 강 지방의 사람으로서 네가 그 길을 직접 걸어 봐라.”\n국경의 옛 경계석에 손을 얹자 돌 위에 새겨진 세 갈래 맹약이 희미하게 울렸습니다. 강·은잎·돌숨이 하나의 왕국이 되기 전부터 이 돌은 그 약속을 기억하고 있었습니다.`,
         elf:
-          `열일곱 해가 흘렀습니다(세이룬력 860년). 은잎숲의 장로는 사슴 뼈로 만든 부적을 건네며 말했습니다. “인간은 빠르고 드워프는 무겁다. 숲은 그 둘 사이에서 오래 숨을 참아 왔다. 이제 네가 그 숨을 풀어라.”\n강 지방으로 향하는 첫 길목에서 오래된 경계석에 손을 얹자, 돌 위의 세 갈래 맹약이 뿌리처럼 손끝에 번졌습니다. 은잎이 잃어버렸다고 노래하던 약속이 아직 이곳에 남아 있었습니다.`,
+          `은잎숲의 장로는 사슴 뼈로 만든 부적을 건네며 말했습니다. “인간은 빠르고 드워프는 무겁다. 숲은 그 둘 사이에서 오래 숨을 참아 왔다. 이제 네가 그 숨을 풀어라.”\n강 지방으로 향하는 첫 길목에서 오래된 경계석에 손을 얹자, 돌 위의 세 갈래 맹약이 뿌리처럼 손끝에 번졌습니다. 은잎이 잃어버렸다고 노래하던 약속이 아직 이곳에 남아 있었습니다.`,
         dwarf:
-          `열일곱 해가 흘렀습니다(세이룬력 860년). 돌숨산채의 장로는 조상의 망치를 건네며 말했습니다. “화덕은 불을 지키고, 망치는 약속을 지킨다. 인간과 요정이 무엇을 기억하든, 네가 옛 맹세를 직접 확인해 보아라.”\n강물나루로 내려가는 첫 길목에서 오래된 경계석에 손을 얹자, 닫힌 문의 자물쇠와 같은 결의 룬이 손끝에 떠올랐습니다. <닫힌 문의 맹세>가 적지 않은 약속도 그 돌에는 남아 있었습니다.`
+          `돌숨산채의 장로는 조상의 망치를 건네며 말했습니다. “화덕은 불을 지키고, 망치는 약속을 지킨다. 인간과 요정이 무엇을 기억하든, 네가 옛 맹세를 직접 확인해 보아라.”\n강물나루로 내려가는 첫 길목에서 오래된 경계석에 손을 얹자, 닫힌 문의 자물쇠와 같은 결의 룬이 손끝에 떠올랐습니다. <닫힌 문의 맹세>가 적지 않은 약속도 그 돌에는 남아 있었습니다.`
       };
       log(oathByRace[raceNow] || oathByRace.human);
       add('국경 길목의 괴물 흔적을 쫓는다', '개척의 길 · 지력 판정으로 국경을 넘은 무리의 약점을 읽는다', () => {
@@ -3100,9 +3071,15 @@ function resetCombatAnimState() {
   setHeroAttackPose(false);
   setCombatBusy(false);
 }
-/* ===== 0.5.29 — 9면 주사위(1~9) 굴림 연출: 무대 중앙(주인공↔몬스터 사이) =====
- * 실제 판정에 쓰인 playerDie·monsterDie를 그대로 보여 준다. 모션 줄이기면 굴리지 않고 즉시 눈금만 표시한다.
- * 메타 문구(+16% 등) 없이 눈금과 높은 쪽의 은은한 빛만으로 승부를 알린다. */
+/* ===== 0.5.32 — 단일 20면체(d20) 상아 각인 주사위 + 눈금 대치 비교 =====
+ * 실제 명중·피해 계산은 1~9 눈금(playerDie·monsterDie)을 그대로 쓴다(d9 겨룸 보정도 그대로).
+ * 화면에 보이는 주사위 눈금만 1~20으로 매핑하고, 주사위 1개가 무대 중앙에서 크게 굴러 멈춘 뒤
+ * 왼쪽 '주인공' 숫자와 오른쪽 '괴물' 숫자가 대치하며 이긴 쪽만 은은하게 빛난다. */
+const D20_FACE_MAP = [1, 3, 5, 8, 11, 13, 16, 18, 20];
+function d9ToD20Face(value) {
+  const n = Math.max(1, Math.min(9, Math.round(Number(value) || 1)));
+  return D20_FACE_MAP[n - 1];
+}
 function removeCombatDice() {
   if (combatDiceFlicker) clearInterval(combatDiceFlicker);
   if (combatDiceSettleTimer) clearTimeout(combatDiceSettleTimer);
@@ -3121,43 +3098,48 @@ function showDiceClash(playerDie, monsterDie, { heroWins = false, enemyWins = fa
     layer = el('div', 'combat-dice-clash' + (reduced ? ' is-reduced' : ''));
   layer.id = 'combat-dice-clash';
   layer.setAttribute('role', 'status');
-  layer.setAttribute('aria-label', `운명의 주사위 — 주인공 ${playerDie}, 괴물 ${monsterDie}`);
-  const side = (key, value, winner) =>
-    `<div class="dice-side dice-${key}${winner ? ' is-winner' : ''}"><span class="dice-body" aria-hidden="true"><span class="dice-inner"><b class="dice-value">${value}</b></span></span><small class="dice-label">${key === 'hero' ? '주인공' : '괴물'}</small></div>`;
+  const heroFace = d9ToD20Face(playerDie),
+    enemyFace = d9ToD20Face(monsterDie);
+  layer.setAttribute('aria-label', `운명의 주사위 — 주인공 ${heroFace}, 괴물 ${enemyFace}`);
   layer.innerHTML =
-    side('hero', reduced ? playerDie : '·', false) +
-    '<span class="dice-vs" aria-hidden="true">✦</span>' +
-    side('enemy', reduced ? monsterDie : '·', false);
+    `<span class="dice-side dice-hero"><small class="dice-label">주인공</small><b class="dice-value">${reduced ? heroFace : '·'}</b></span>` +
+    `<span class="dice-die" aria-hidden="true"><img class="dice-die-img" src="assets/ui/d20_ivory.png?v=${V43_APP_VERSION}" alt="" draggable="false" /></span>` +
+    `<span class="dice-side dice-enemy"><small class="dice-label">괴물</small><b class="dice-value">${reduced ? enemyFace : '·'}</b></span>`;
   stage.append(layer);
   const heroSide = layer.querySelector('.dice-hero'),
     enemySide = layer.querySelector('.dice-enemy'),
     heroNum = layer.querySelector('.dice-hero .dice-value'),
-    enemyNum = layer.querySelector('.dice-enemy .dice-value');
+    enemyNum = layer.querySelector('.dice-enemy .dice-value'),
+    die = layer.querySelector('.dice-die');
   if (reduced) {
     layer.classList.add('is-settled');
     heroSide.classList.toggle('is-winner', Boolean(heroWins));
     enemySide.classList.toggle('is-winner', Boolean(enemyWins));
-    combatDiceTimer = setTimeout(removeCombatDice, 1200);
+    if (heroWins) die.classList.add('is-hero-win');
+    if (enemyWins) die.classList.add('is-enemy-win');
+    combatDiceTimer = setTimeout(removeCombatDice, 1500);
     return 0;
   }
-  const ROLL_MS = 640;
+  const ROLL_MS = 760;
   layer.classList.add('is-rolling');
   combatDiceFlicker = setInterval(() => {
-    heroNum.textContent = String(1 + Math.floor(Math.random() * 9));
-    enemyNum.textContent = String(1 + Math.floor(Math.random() * 9));
+    heroNum.textContent = String(1 + Math.floor(Math.random() * 20));
+    enemyNum.textContent = String(1 + Math.floor(Math.random() * 20));
   }, 55);
   combatDiceSettleTimer = setTimeout(() => {
     if (combatDiceFlicker) clearInterval(combatDiceFlicker);
     combatDiceFlicker = null;
     if (!layer.isConnected) return;
-    heroNum.textContent = String(playerDie);
-    enemyNum.textContent = String(monsterDie);
+    heroNum.textContent = String(heroFace);
+    enemyNum.textContent = String(enemyFace);
     layer.classList.remove('is-rolling');
     layer.classList.add('is-settled');
     heroSide.classList.toggle('is-winner', Boolean(heroWins));
     enemySide.classList.toggle('is-winner', Boolean(enemyWins));
+    if (heroWins) die.classList.add('is-hero-win');
+    if (enemyWins) die.classList.add('is-enemy-win');
   }, ROLL_MS - 70);
-  combatDiceTimer = setTimeout(removeCombatDice, ROLL_MS + 680);
+  combatDiceTimer = setTimeout(removeCombatDice, ROLL_MS + 900);
   return ROLL_MS;
 }
 /* ===== 0.5.29 — 주인공 공격 포즈 전환: 공격·스킬·주문 순간 player_*_atk.jpg로 바꿨다가 되돌린다 ===== */
@@ -3413,17 +3395,14 @@ function combatSkillHint(skills = weaponSkillList()) {
   if (spells.length) return `마법 스킬 ${spells.length}개 — ${names}${passiveHint}`;
   return combat.magicTier || equippedItem('weapon')?.magicTier ? '마법 스킬 선택' : '착용한 무기에 부여된 스킬이 없습니다';
 }
-/* 0.5.28 — 전투 선택지 2×2 배치: 삼나무·가죽 카드 + 붉은 봉랍 로마 숫자(I~IV) + 구리 엠블럼(검·방패·지팡이·날개 신발) */
-const COMBAT_EMBLEM_SVG = {
-  sword:
-    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M25.5 4.5 27.5 6.5 14 20l-2.6-2.6z"/><path d="M11.2 17.2 14.8 20.8"/><path d="M8.8 19.6 12.4 23.2"/><path d="M6.4 25.6 9 23"/><path d="M4.6 27.4 6.8 25.2"/></svg>',
-  shield:
-    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 4.5 26 8v8c0 6-4.4 9.6-10 11.5C10.4 25.6 6 22 6 16V8z"/><path d="M16 8v15"/><path d="M10.5 13.5h11"/></svg>',
-  staff:
-    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M9 27 21 9"/><circle cx="22.5" cy="7" r="3.4"/><path d="M25.4 4.2 27 2.6M27.2 8l2 .4M21 2.6 19.6 1.4"/><path d="M8.4 27.6 10.6 25.4"/></svg>',
-  boot:
-    '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M11 6c.6 4 .4 7.4-.6 10.4l-2.4 4.2c-.8 1.4.3 3.4 2.2 3.4h8.4c3.6 0 6.4-2.6 6.4-6v-1.4l-3.6-1.2c-1.8-.6-3-2.4-3-4.4V6z"/><path d="M6.6 10.6h-3M5.2 15.6H2.6M6.4 20.6H3.6"/></svg>'
+/* 0.5.32 — 전투 2×2 선택지 입체 구리·황동 메달 PNG 아이콘 4종(검·방패·지팡이·날개 장화) */
+const COMBAT_EMBLEM_ART = {
+  sword: `<img class="choice-emblem-img" src="assets/ui/icons/ico_attack_sword.png?v=0.5.32" alt="" aria-hidden="true" draggable="false" />`,
+  shield: `<img class="choice-emblem-img" src="assets/ui/icons/ico_attack_shield.png?v=0.5.32" alt="" aria-hidden="true" draggable="false" />`,
+  staff: `<img class="choice-emblem-img" src="assets/ui/icons/ico_attack_staff.png?v=0.5.32" alt="" aria-hidden="true" draggable="false" />`,
+  boot: `<img class="choice-emblem-img" src="assets/ui/icons/ico_attack_boots.png?v=0.5.32" alt="" aria-hidden="true" draggable="false" />`
 };
+const COMBAT_EMBLEM_SVG = COMBAT_EMBLEM_ART;
 function renderCombatMainChoices() {
   const host = $('#combat-choices');
   if (!host || !combat) return;
@@ -4452,12 +4431,12 @@ function ending(text, kind = '') {
   const echoes = [],
     ev = game.flags.events || {};
   if (game.route === 'explore')
-    echoes.push('성년의 첫 걸음으로 국경 길목의 괴물 흔적을 쫓은 일은 변경의 순례자들 사이에 오래 회자되었습니다.');
+    echoes.push('첫 걸음으로 국경 길목의 괴물 흔적을 쫓은 일은 변경의 순례자들 사이에 오래 회자되었습니다.');
   if (game.route === 'guard')
-    echoes.push('성년의 첫 걸음으로 나루의 사람들을 지켜 낸 일은 변경 사람들 사이에 오래 회자되었습니다.');
+    echoes.push('첫 걸음으로 나루의 사람들을 지켜 낸 일은 변경 사람들 사이에 오래 회자되었습니다.');
   if (game.flags.waystone)
     echoes.push(
-      '성년의 날 국경의 옛 경계석에 손을 얹어 읽은 세 갈래 맹약은 세 봉인의 위치를 잇는 첫 기억으로 남았습니다.'
+      '첫 길에 오른 날 국경의 옛 경계석에 손을 얹어 읽은 세 갈래 맹약은 세 봉인의 위치를 잇는 첫 기억으로 남았습니다.'
     );
   if (game.flags.trust)
     echoes.push('마을 사람들과 쌓은 신뢰는 전후의 피란민을 돌보는 상호부조의 약속으로 이어졌습니다.');
@@ -4492,7 +4471,7 @@ function ending(text, kind = '') {
   if (kind === 'seal' && game.flags.dragon)
     echoes.push('재비늘 용의 맹세가 잿빛 심장의 마지막 불꽃을 거두는 데 힘을 보탰습니다.');
   if (kind === 'echad' && game.flags.waystone)
-    echoes.push('성년의 날 만진 옛 경계석의 맹약은 계승자가 처음으로 읽어 낸 세 지방의 약속이 되었습니다.');
+    echoes.push('첫 길에 오른 날 만진 옛 경계석의 맹약은 계승자가 처음으로 읽어 낸 세 지방의 약속이 되었습니다.');
   if (kind === 'echad' && game.flags.goblins)
     echoes.push('국경에서 익힌 발자국 읽기는 계승의 첫 시험이 되었습니다.');
   if (kind === 'echad' && game.flags.relic)
@@ -4589,6 +4568,8 @@ function ending(text, kind = '') {
   $('#story-choices').append(b);
   updateEndingMemoryUI();
   render();
+  /* 0.5.32 — 결말 레이아웃·선택지가 자리 잡은 뒤에 한 페이지 뷰어로 나눈다(높이를 정확히 재기 위해 마지막에 마운트) */
+  window.CROWN_LEGACY?.mountEndingReader?.($('#story-feed'));
 }
 /* 0.5.3 — 저장은 슬롯 1개만 쓴다. 자동 저장도 같은 슬롯 1에 통합 저장한다.
  * 옛 단일 저장 키(crown-of-ash-save-v1)와 옛 자동 저장 키(crown-of-ash-autosave-v1)는
@@ -5291,7 +5272,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.31';
+const V43_APP_VERSION = '0.5.32';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5310,8 +5291,8 @@ const V43_EVENT_PLACES = {
 };
 const V43_EVENT_RESULT = { outwit: '지혜로 풀었다', fought: '힘으로 막았다', failed: '끝내 풀지 못했다' };
 const V43_FLAGS = [
-  ['waystone', '옛 경계석의 맹약', '성년의 날 국경의 경계석에 손을 얹어 세 갈래 옛 맹약을 기억한다'],
-  ['trust', '장로의 신뢰', '성년의 첫 판정에서 장로의 믿음을 얻었다 — 상인들의 호의가 따른다'],
+  ['waystone', '옛 경계석의 맹약', '첫 길에 오른 날 국경의 경계석에 손을 얹어 세 갈래 옛 맹약을 기억한다'],
+  ['trust', '장로의 신뢰', '첫 판정에서 장로의 믿음을 얻었다 — 상인들의 호의가 따른다'],
   ['goblins', '고블린 표식', '국경 길목의 발자국을 추적해 고블린의 약점을 알게 되었다'],
   ['villagers', '구해 낸 사람들', '나루의 사람들을 지켜 냈다 — 결전에 회복 물약이 도착한다'],
   ['relic', '봉인의 조각', '숲과 산에서 모은 봉인 조각 — 나르벨의 힘을 갉아낸다'],
@@ -5561,7 +5542,7 @@ function v43RelicStates() {
     ringDesc = '숲과 산에서 모은 봉인의 조각이 가까이 오면 미지근하게 빛납니다.';
   } else if (game.startedJourney) {
     ringTitle = '미지근해진 은빛 고리';
-    ringDesc = '성년의 길에 들어서자 고리가 미지근해졌습니다. 선대 에하드의 유산이 당신을 부르는 듯합니다.';
+    ringDesc = '첫 길에 들어서자 고리가 미지근해졌습니다. 선대 에하드의 유산이 당신을 부르는 듯합니다.';
   } else {
     ringTitle = '희미한 은빛 고리';
     ringDesc = '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고 아무도 모릅니다.';
@@ -5663,16 +5644,16 @@ function v43Objective() {
     }
   } else if (game.startedJourney) {
     title = '세 지방의 여정';
-    lines.push('성년의 첫 길을 지나 세이룬 왕국 강 지방의 나루 마을 강물나루로 향합니다.');
+    lines.push('첫 길을 지나 세이룬 왕국 강 지방의 나루 마을 강물나루로 향합니다.');
     lines.push(`지금까지 걸어온 필드 ${c.visitedFields || 0}곳`);
   } else {
-    title = game.node === 'birth' ? '서막 · 재의 별이 뜬 밤' : '성년 · 첫 길목';
+    title = game.node === 'birth' ? '서막 · 재의 별이 뜬 밤' : '첫 길목';
     const goalByNode = {
-      birth: '세이룬 왕국의 역사와 혈통의 시선을 새기고 성년의 아침을 맞이합니다.',
+      birth: '세이룬 왕국의 역사와 혈통의 시선을 새기고 첫 길에 오릅니다.',
       oath: '국경의 옛 경계석 앞에서 개척의 길 또는 수호의 길을 고릅니다.'
     };
     lines.push(
-      goalByNode[game.node] || '성년의 아침을 맞아 하나의 왕관이 부른 첫 길목에 섭니다.'
+      goalByNode[game.node] || '하나의 왕관이 부른 첫 길목에 섭니다.'
     );
     lines.push(`쌓인 경험 ${game.xp} / ${game.xpNext} · 은화 ${game.gold}`);
   }
@@ -5848,7 +5829,7 @@ function v43RefreshQuest() {
     const routeChip = el('div', 'flag-chip' + (game.route ? ' on' : ''));
     routeChip.append(
       el('strong', '', `${game.route ? '◈' : '◇'} 루트: ${V43_ROUTE_LABEL[game.route] || '미선택'}`),
-      el('small', '', '성년의 첫 선택 — 결말의 후일담에 남는다')
+      el('small', '', '첫 선택 — 결말의 후일담에 남는다')
     );
     flagHost.append(routeChip);
     if (game.endingKind) {
@@ -5939,12 +5920,12 @@ function v44RecordBeast() {
 const V44_LORE = [
   {
     title: '재의 별',
-    body: '수백 년 동안 빛을 잃었던 북쪽 하늘의 별. 세이룬력 843년, 다시 타오른 그날 밤에 태어난 아이의 손목에 은빛 고리가 나타났고, 태초의 산 용암 속 잿빛 심장의 봉인이 흔들리기 시작했습니다.',
+    body: '수백 년 동안 빛을 잃었던 북쪽 하늘의 별. 다시 타오른 그날 밤, 손목에 은빛 고리가 나타났고, 태초의 산 용암 속 잿빛 심장의 봉인이 흔들리기 시작했습니다.',
     unlocked: () => true
   },
   {
     title: '은빛 고리 — 500년 만의 계승 표식',
-    body: '태어날 때부터 손목에 남은 고리. 새벽이면 사라지고, 선대 에하드가 남긴 유산과 공명하는 계승의 표식입니다. 500년 전 마지막 에하드가 자취를 감춘 뒤 잠들었던 고리가 세이룬력 843년 재의 별과 함께 깨어났습니다.',
+    body: '어릴 적부터 손목에 남은 고리. 새벽이면 사라지고, 선대 에하드가 남긴 유산과 공명하는 계승의 표식입니다. 500년 전 마지막 에하드가 자취를 감춘 뒤 잠들었던 고리가 재의 별과 함께 다시 깨어났습니다.',
     unlocked: () => true
   },
   {
@@ -5955,23 +5936,23 @@ const V44_LORE = [
   },
   {
     title: '선대 에하드와 끊긴 계승',
-    body: '500년 전 ‘붉은 밤’, 마지막 에하드가 마안의 유물을 세 조각으로 나누어 숨기고 후계자 없이 사라지면서 에하드의 계승이 끊겼습니다. 그 뒤 500년 동안 새 에하드가 나오지 않았고, 세이룬력 843년 재의 별이 되살아나자 선대 에하드가 남긴 유산이 비로소 다음 후계자를 찾아 손목의 은빛 고리를 깨웠습니다.',
+    body: '500년 전 ‘붉은 밤’, 마지막 에하드가 마안의 유물을 세 조각으로 나누어 숨기고 후계자 없이 사라지면서 에하드의 계승이 끊겼습니다. 그 뒤 500년 동안 새 에하드가 나오지 않았고, 재의 별이 되살아나자 선대 에하드가 남긴 유산이 비로소 다음 후계자를 찾아 손목의 은빛 고리를 깨웠습니다.',
     unlocked: g => Boolean(g.startedJourney || g.flags?.map || g.flags?.relic || g.flags?.events?.forest)
   },
   {
     title: '칼루소스 핸드릭의 213년',
     body: '최초의 인간 칼루소스 핸드릭은 신의 축복으로 213년을 살며 어린 드래곤 펠쿠노스를 인간 최초이자 마지막으로 길들였고, 그가 세운 왕도를 드라고니아라 불렀습니다. 그가 죽자 펠쿠노스는 하늘로 사라졌습니다.',
-    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+    unlocked: g => Boolean(g.startedJourney)
   },
   {
     title: '드라고니아 → 페르소스 → 세이룬 왕도',
     body: '칼루소스의 후손들은 ‘드래곤의 그늘’이라는 옛 이름을 거두고 왕도를 ‘스스로의 얼굴’이라는 뜻의 페르소스로 고쳤습니다. 천 년 전 모데우스의 화염으로 페르소스가 폐허가 된 뒤, 대파괴를 지나 그 땅에 다시 세워진 왕도가 지금의 세이룬 왕도입니다.',
-    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+    unlocked: g => Boolean(g.startedJourney)
   },
   {
     title: '모데우스와 잿빛 심장',
     body: '타락한 왕 모데우스 핸드릭이 드래곤 둥지의 알을 훔쳐 광기를 부리자, 드래곤의 화염이 그의 오른팔과 몸 절반, 그리고 왕도 페르소스를 태웠습니다. 모데우스는 태초의 산 정상 ‘신들의 무덤’ 용암에 그 알을 던졌고, 그 알은 ‘잿빛 심장’이라 불리며 다시 고동칩니다.',
-    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+    unlocked: g => Boolean(g.startedJourney)
   },
   {
     title: '대파괴와 용화염 문',
@@ -6005,8 +5986,8 @@ const V44_LORE = [
   },
   {
     title: '세이룬력 통합 연대기',
-    body: '약 SR -1,400 드라고니아 건국(칼루소스) → 약 SR -1,190 페르소스 개명 → 약 SR -160 천 년 전 모데우스의 타락과 만물의 현자 → 약 SR -40~원년 대파괴·용화염 문·세 지방과 세 봉인 → SR 343~346 붉은 밤(500년 전) → SR 843 재의 별과 은빛 고리, 게임 시작 → SR 860 성년 원정.',
-    unlocked: g => Boolean(g.startedJourney || g.age >= 17)
+    body: '약 SR -1,400 드라고니아 건국(칼루소스) → 약 SR -1,190 페르소스 개명 → 약 SR -160 천 년 전 모데우스의 타락과 만물의 현자 → 약 SR -40~원년 대파괴·용화염 문·세 지방과 세 봉인 → SR 343~346 붉은 밤(500년 전) → 재의 별이 다시 타오르고 손목의 은빛 고리가 깨어나 첫 길에 오른다.',
+    unlocked: g => Boolean(g.startedJourney)
   },
   {
     title: '세 갈래 결말',
