@@ -18792,7 +18792,7 @@ body.ending-view .game-layout .story-choices { flex: 0 0 auto; max-height: none;
   border: 1px solid rgba(150, 112, 72, 0.7);
   background: radial-gradient(ellipse at 50% 36%, rgba(56, 38, 22, 0.92), rgba(26, 16, 9, 0.94));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(236, 206, 160, 0.2);
-  transition: opacity 0.25s, filter 0.25s, box-shadow 0.25s, border-color 0.25s;
+  transition: opacity 0.09s, filter 0.09s, box-shadow 0.09s, border-color 0.09s; /* 0.5.33 — 0.25s → 1/3 */
 }
 .game-layout #combat-panel .combat-dice-clash .dice-label {
   font-family: var(--font-ui) !important;
@@ -18839,10 +18839,11 @@ body.ending-view .game-layout .story-choices { flex: 0 0 auto; max-height: none;
   height: 100%;
   object-fit: contain;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.72));
-  transition: filter 0.3s;
+  transition: filter 0.1s; /* 0.5.33 — 0.3s → 1/3 */
 }
+/* 0.5.33 — d20 굴림·정착을 기존의 1/3 시간으로 단축(0.56s → 0.19s) */
 .game-layout #combat-panel .combat-dice-clash.is-rolling .dice-die-img {
-  animation: d20-tumble 0.56s linear infinite;
+  animation: d20-tumble 0.19s linear infinite;
 }
 @keyframes d20-tumble {
   0% { transform: rotate(0deg) translateY(-2px) scale(1); }
@@ -18852,7 +18853,7 @@ body.ending-view .game-layout .story-choices { flex: 0 0 auto; max-height: none;
   100% { transform: rotate(360deg) translateY(-2px) scale(1); }
 }
 .game-layout #combat-panel .combat-dice-clash.is-settled .dice-die-img {
-  animation: d20-settle 0.34s ease-out both;
+  animation: d20-settle 0.11s ease-out both; /* 0.5.33 — 0.34s → 1/3 */
 }
 @keyframes d20-settle {
   0% { transform: scale(1.14) rotate(7deg); }
@@ -19405,4 +19406,62 @@ body.ending-view .game-layout .page-reader-ending .page-reader-page {
 @media (max-width: 899px) {
   .quest-layout { grid-template-columns: minmax(0, 1fr) !important; }
   body.ending-view .game-layout .page-reader-ending .page-reader-page { padding: 20px 22px 18px !important; }
+}
+
+/* ==========================================================================
+   0.5.33 — 몬스터 HP 바 액자 정렬 · 양피지 안쪽 크림 여백 · (d20 3배 속도는 위 0.5.32 절에서 조정)
+   ========================================================================== */
+
+/* ---------- 1) 전투 생명력 바 — 일러스트 그림이 아니라 액자(.combat-fighter) 좌우 축·폭에 정확히 정렬 ----------
+   game.js의 syncEnemyMeterBox/syncHeroMeterBox가 이제 .fighter-enemy / .fighter-hero의
+   바깥 사각형을 --enemy-hp-x/w · --hero-hp-x/w로 넘긴다.
+   (0.5.24 데스크톱 2열 그리드 규칙이 0.5.13 정렬을 grid-area:auto · margin:0으로 덮고 있던 것을 되돌린다.) */
+.game-layout .combat-strip .combat-health-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  margin-left: 0;
+  width: 100%;
+  max-width: 100%;
+}
+.game-layout .combat-strip .combat-health-row .combat-player-vitals,
+.game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+  grid-area: 1 / 1;
+  justify-self: start;
+  align-self: stretch;
+  margin: 0;
+  max-width: 100%;
+}
+.game-layout .combat-strip .combat-health-row .combat-player-vitals {
+  margin-left: var(--hero-hp-x, 0px);
+  width: var(--hero-hp-w, 240px);
+}
+.game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+  margin-left: var(--enemy-hp-x, 0px);
+  width: var(--enemy-hp-w, 100%);
+}
+
+/* ---------- 2) 한 장 양피지(parchment_sheet_spread 1440×333) 안쪽 크림 영역 안에 글자 넣기 ----------
+   양피지 실측: 좌우 코너 장식 끝 200/1440 = 13.9%(안전 여백 14.5%),
+   위 크림 시작 6.6% · 아래 크림 끝 10.5%.
+   좌우는 창 너비 기준 %(창이 컨테이너 폭과 같음), 위아래는 창 높이에 맞춘 vh 값. */
+.game-layout .story-window {
+  padding: clamp(12px, 3.2vh, 34px) 14.5% clamp(16px, 5.2vh, 54px) !important;
+}
+.game-layout .story-window .story-feed { padding: 2px 0 !important; }
+.game-layout .story-window .story-choices { padding: 5px 0 4px !important; }
+/* 전투 중 상황·기록창은 창 높이가 로그 높이에 맞춰져 얇으므로 위 6px · 아래 11px (76px 창 기준 7.9% · 14% → 안쪽) */
+.game-layout.combat-active .story-window {
+  padding: 6px 14.5% 11px !important;
+}
+@media (max-width: 899px) {
+  /* 모바일 비전투: 양피지가 세로로 길게 늘어나므로 너비 기준 %로 코너 장식 안쪽을 지킨다 */
+  .game-layout:not(.combat-active):not(.ending-view) .story-window {
+    padding: 18% 14.5% 30% !important;
+  }
+  /* 모바일 전투: 얇은 창(약 270px)에 맞춘 px 여백 */
+  .game-layout.combat-active .story-window {
+    padding: 18px 14.5% 33px !important;
+  }
 }

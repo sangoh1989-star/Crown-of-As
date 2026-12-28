@@ -1,5 +1,24 @@
 # 변경 기록
 
+## 0.5.33 — 긴급 UI 수정 3건: 몬스터 생명력 바 액자 정렬 · 전투 d20 주사위 3배 속도 · 한 장 양피지 글자 여백 (`style.css`, `game.js`, `index.html`, `package.json`, `tools/check-static.js`)
+
+**1) 전투 생명력 바 — 주인공·몬스터 액자 좌우 축·폭에 정확히 정렬**
+- 원인: `syncEnemyMeterBox`/`syncHeroMeterBox`가 일러스트 `<img>` 상자(object-fit으로 그림이 놓인 안쪽 상자)를 기준으로 `--enemy-hp-x/w`·`--hero-hp-x/w`를 계산했고, 데스크톱 2열 그리드 규칙이 `grid-area: auto; margin: 0`으로 0.5.13 정렬을 덮고 있었다 — 1280×720에서 몬스터 바가 액자보다 왼쪽으로 약 90px, 폭은 60px 좁게, 주인공 바는 13px 왼쪽에 놓였다.
+- 수정: `game.js updateCombatStageArtBox()`가 액자(`.fighter-enemy` / `.fighter-hero`) 바깥 사각형을 넘기도록 바꾸고, `style.css` 0.5.33 절에서 생명력 행을 한 셀에 겹쳐(`grid-area: 1 / 1`) 각자 `--hero-hp-x/w`·`--enemy-hp-x/w` 위치·폭으로 배치했다. 상태 칩(`.combat-statuses`)도 같은 축을 따른다.
+
+**2) 전투 d20 주사위 굴림 3배 빠르게**
+- JS `showDiceClash`: `ROLL_MS 760 → 250ms`(전투 연출 시작도 510ms 빨라짐), 눈금 깜빡임 `55 → 18ms`, 정착 전환 `ROLL_MS-70 → ROLL_MS-23ms`, 주사위 제거 `ROLL_MS+900 → ROLL_MS+300ms`, 모션 줄이기 유지 `1500 → 500ms`.
+- CSS: `d20-tumble 0.56s → 0.19s`, `d20-settle 0.34s → 0.11s`, 주사위·대치 패널 `transition 0.3s/0.25s → 0.1s/0.09s`.
+- 숫자·대치 결과(`주인공 N` vs `괴물 M`) 표시와 1~9 눈금 기반 밸런스 계산은 그대로다.
+
+**3) 메인화면·전투 양피지 글자 여백 (`parchment_sheet_spread.png`)**
+- 양피지 실측(1440×333): 좌우 코너 장식 끝 200px(13.9%), 위 크림 시작 6.6%, 아래 크림 끝 10.5%.
+- `.story-window` 여백을 `padding: clamp(12px,3.2vh,34px) 14.5% clamp(16px,5.2vh,54px)`로 변경(좌우 %는 창 너비 기준), 전투 중 창은 `6px 14.5% 11px`, 모바일 비전투는 `18% 14.5% 30%`, 모바일 전투는 `17px 14.5% 27px`. `.story-feed` 좌우 패딩 0, 선택지 줄도 같은 안쪽 폭을 쓴다.
+
+**버전·검증**
+- `V43_APP_VERSION = '0.5.33'`, `package.json` 0.5.33, `index.html` `style.css?v=69` · `game.js?v=75`.
+- `node tools/run-all.js` 통과, 실화면 DOM `getBoundingClientRect()`로 액자↔생명력 바 오차 0~2px·양피지 안쪽 여백 위반 0 확인.
+
 ## 0.5.32 — 빈티지 디테일 대수술: 구리 메달 PNG 아이콘 · 타이틀 로고/명판/버건디 봉랍 · 단일 d20 주사위 · 고지도 · 한 장 양피지 · 비율 · 인벤토리 마감 · 유리관 HP·MP · 나이 제거 · 한 페이지 장 넘김 뷰어 (`style.css`, `game.js`, `campaign.js`, `legacy.js`, `index.html`, `assets/ui/*`)
 
 **1) 입체 구리·황동 미니 아이콘 PNG 10종 (`assets/ui/icons/`)**
