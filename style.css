@@ -19627,7 +19627,7 @@ html body .game-layout.combat-active .combat-choices-slot .choice-copy small {
   white-space: nowrap !important;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   line-height: 1.25 !important;
 }
 html body .game-layout.combat-active .combat-choices-slot .choice-number { width: 28px !important; height: 28px !important; font-size: 12px !important; }
@@ -19661,12 +19661,58 @@ html body .game-layout.combat-active .combat-choices-slot .choice-button::after 
     white-space: normal !important;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
-    font-size: 11px !important;
+    font-size: 12px !important;
     line-height: 1.2 !important;
   }
-  html body .game-layout.combat-active .combat-choices-slot .choice-number { width: 22px !important; height: 22px !important; font-size: 10px !important; }
+  html body .game-layout.combat-active .combat-choices-slot .choice-number { width: 22px !important; height: 22px !important; font-size: 12px !important; }
   html body .game-layout.combat-active #combat-panel .combat-stage .fighter-enemy img { object-fit: cover !important; object-position: center !important; width: 100% !important; height: 100% !important; max-width: none !important; }
 }
 @media (max-width: 899px) {
   html body .game-layout.combat-active .combat-choices-slot .choice-button .choice-copy { padding-right: 24px !important; }
 }
+
+/* ==========================================================================
+   0.5.34 — 어두운 톤: 밝은 참나무·가죽을 그을린 목재·흑철·바랜 청동으로. 양피지는 그대로.
+   ========================================================================== */
+html body .topbar,
+html body .game-layout .game-hud,
+html body .game-layout .dock-bar,
+html body .overlay .overlay-head {
+  background: linear-gradient(180deg, rgba(14, 10, 8, 0.82), rgba(6, 4, 3, 0.93)), url('assets/ui/cedar_wood.jpg') center / 520px !important;
+  border-color: #5c4a2e !important;
+}
+html body .game-layout .game-hud .hud-map-title :is(strong, b),
+html body .game-layout .game-hud .hud-map-title strong {
+  background: linear-gradient(180deg, #1d1612, #0e0a08) !important;
+  border-color: #6b5530 !important;
+}
+html body .game-layout .game-hud .hud-map-title::before,
+html body .game-layout .game-hud .hud-map-title::after { background: #1d1612 !important; border-color: #6b5530 !important; }
+html body .game-layout .game-hud :is(.hud-level, .hud-audio, .hud-settings) {
+  background: linear-gradient(180deg, #221a15, #100c09) !important;
+  border-color: #6b5530 !important;
+}
+html body .game-layout .dock-bar .bottom-nav-btn .bn-ico::before { filter: brightness(0.72) saturate(0.7); }
+html body .game-layout.combat-active .combat-choices-slot .choice-button,
+html body #setup .choice-card.selected {
+  background: linear-gradient(180deg, rgba(20, 13, 9, 0.82), rgba(8, 5, 3, 0.93)), url('assets/ui/saddle_leather.jpg') center / 340px !important;
+  border-color: #6b5530 !important;
+}
+html body #setup .choice-card.selected { border-color: #a8864a !important; box-shadow: 0 0 0 1px #a8864a !important; }
+html body .game-layout.combat-active .combat-choices-slot .choice-button:hover { border-color: #b08d4f !important; }
+html body .game-layout.combat-active #combat-panel .combat-stage .combat-fighter {
+  border-image: none !important;
+  border: 3px solid #4d3d26 !important;
+  border-radius: 3px;
+  background-color: #0b0807 !important;
+  box-shadow: 0 0 0 1px #000, inset 0 0 18px rgba(0, 0, 0, 0.85) !important;
+}
+html body .game-layout #combat-panel { background-color: #0d0a08 !important; border-color: #4d3d26 !important; }
+html body .overlay .block-title.block-title,
+html body .overlay .overlay-body .block-title.block-title { filter: brightness(0.62) saturate(0.8); }
+html body #hero .tome-btn { filter: brightness(0.68) saturate(0.75); }
+html body #hero .tome-btn:hover:not(:disabled), html body #hero .tome-btn:focus-visible { filter: brightness(0.9) saturate(0.85); }
+html body #setup .scroll-roller,
+html body #setup .creation-portrait-frame { background: linear-gradient(rgba(10, 7, 5, 0.7), rgba(10, 7, 5, 0.82)), url('assets/ui/cedar_wood.jpg') center / 300px !important; border-color: #5c4a2e !important; }
+html body #setup .creation-begin.primary-button,
+html body .prologue-card .primary-button { filter: brightness(0.66) saturate(0.75); }

@@ -229,9 +229,12 @@ function monsterStatsForLevel(level, mult = {}) {
   /* 0.5.31 — 15레벨을 넘으면 경험치를 조금 더 준다(최대 ×1.85): 4막 후반 권장 레벨이 한 길목에 +3씩 오르는데
    * 메인 길만 걸으면 5~6레벨 뒤처지던 것을 줄인다. */
   const xpCurve = L <= 15 ? 1 : Math.min(1.85, 1 + 0.06 * (L - 15));
+  /* 0.5.34 — 후반 방어구(영웅·전설)와 턴당 재생이 몬스터 공격력을 앞질러 사실상 죽지 않던 문제:
+   * 16레벨부터 공격력을 레벨당 +5%(최대 ×1.7) 더 올린다. 15레벨까지는 그대로. */
+  const atkCurve = L <= 15 ? 1 : Math.min(1.7, 1 + 0.05 * (L - 15));
   return {
     hp: Math.round((7 + 12 * L) * hpCurve * (mult.hp || 1)),
-    attack: Math.max(1, Math.round((3 + 0.9 * L) * (mult.attack || 1))),
+    attack: Math.max(1, Math.round((3 + 0.9 * L) * atkCurve * (mult.attack || 1))),
     defense: Math.max(1, Math.ceil(L * 0.5 * (mult.defense || 1))),
     xp: Math.round((8 + 5 * L) * xpCurve * (mult.xp || 1))
   };
