@@ -2815,8 +2815,15 @@ function updateCombatStageArtBox() {
   };
   const artBox = measure('.combat-stage-art', 'art', [0.42, 0, 0.56, 1], [16, 9]);
   const heroBox = measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);
-  syncEnemyMeterBox(artBox, stageRect);
-  syncHeroMeterBox(heroBox, stageRect);
+  /* 0.5.33 — 생명력 바는 그림(object-fit 영역)이 아니라 좌우 액자(.combat-fighter)의 바깥 좌우 축·폭에 맞춘다. */
+  const frameBox = (sel, fallback) => {
+    const el = stage.querySelector(sel);
+    const box = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    if (box && box.width > 0 && stageRect) return { left: box.left - stageRect.left, width: box.width };
+    return { left: sw * fallback[0], width: sw * fallback[1] };
+  };
+  syncEnemyMeterBox(frameBox('.fighter-enemy', [0.58, 0.42]), stageRect);
+  syncHeroMeterBox(frameBox('.fighter-hero', [0, 0.42]), stageRect);
 }
 /* 0.5.12 — 몬스터 생명력 표기(적 이름·수치·체력 바·상태 칩)를 몬스터 일러스트(.combat-stage-art)의
    실제 가로 위치·너비에 맞춘다. 무대(#combat-stage)와 전투 스트립(#combat-strip)은 같은 중앙 컬럼이라
@@ -3117,15 +3124,16 @@ function showDiceClash(playerDie, monsterDie, { heroWins = false, enemyWins = fa
     enemySide.classList.toggle('is-winner', Boolean(enemyWins));
     if (heroWins) die.classList.add('is-hero-win');
     if (enemyWins) die.classList.add('is-enemy-win');
-    combatDiceTimer = setTimeout(removeCombatDice, 1500);
+    combatDiceTimer = setTimeout(removeCombatDice, 500);
     return 0;
   }
-  const ROLL_MS = 760;
+  /* 0.5.33 — d20 굴림·정착을 기존의 1/3 시간으로 단축(760ms → 250ms, 깜빡임 55ms → 18ms, 정착 유지 900ms → 300ms). */
+  const ROLL_MS = 250;
   layer.classList.add('is-rolling');
   combatDiceFlicker = setInterval(() => {
     heroNum.textContent = String(1 + Math.floor(Math.random() * 20));
     enemyNum.textContent = String(1 + Math.floor(Math.random() * 20));
-  }, 55);
+  }, 18);
   combatDiceSettleTimer = setTimeout(() => {
     if (combatDiceFlicker) clearInterval(combatDiceFlicker);
     combatDiceFlicker = null;
@@ -3138,8 +3146,8 @@ function showDiceClash(playerDie, monsterDie, { heroWins = false, enemyWins = fa
     enemySide.classList.toggle('is-winner', Boolean(enemyWins));
     if (heroWins) die.classList.add('is-hero-win');
     if (enemyWins) die.classList.add('is-enemy-win');
-  }, ROLL_MS - 70);
-  combatDiceTimer = setTimeout(removeCombatDice, ROLL_MS + 900);
+  }, ROLL_MS - 23);
+  combatDiceTimer = setTimeout(removeCombatDice, ROLL_MS + 300);
   return ROLL_MS;
 }
 /* ===== 0.5.29 — 주인공 공격 포즈 전환: 공격·스킬·주문 순간 player_*_atk.jpg로 바꿨다가 되돌린다 ===== */
@@ -5272,7 +5280,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.32';
+const V43_APP_VERSION = '0.5.33';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
