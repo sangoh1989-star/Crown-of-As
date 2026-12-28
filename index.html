@@ -12,7 +12,7 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <link rel="stylesheet" href="style.css?v=65" />
+    <link rel="stylesheet" href="style.css?v=66" />
     <link rel="preload" href="assets/audio/battle_bgm.mp3" as="audio" type="audio/mpeg" />
   </head>
   <body>
@@ -142,6 +142,7 @@
           </div>
 
           <header class="game-hud" aria-label="모험 상태 바">
+            <span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-tr" aria-hidden="true"></span>
             <button
               class="hud-portrait"
               id="hud-portrait"
@@ -212,6 +213,7 @@
           <div class="stage-grid">
             <div class="frame-stack">
               <figure class="scene-frame">
+                <span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span>
                 <span class="scene-frame-edge" aria-hidden="true"></span>
                 <img id="scene-frame-img" src="assets/scenes/hero_ruins.jpg?v=0.5.7" alt="" />
                 <figcaption class="scene-location" id="scene-location">강물나루</figcaption>
@@ -303,6 +305,7 @@
       <div id="overlay" class="overlay" hidden>
         <div class="overlay-backdrop" data-close-overlay></div>
         <div class="overlay-frame" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
+          <span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span>
           <header class="overlay-head">
             <div class="overlay-title-wrap">
               <span class="overlay-crest" aria-hidden="true">◈</span>
@@ -508,6 +511,7 @@
       <div id="world-guide" class="overlay world-guide" hidden>
         <div class="overlay-backdrop" data-close-guide></div>
         <div class="overlay-frame guide-frame" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+          <span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span>
           <header class="overlay-head">
             <div class="overlay-title-wrap">
               <span class="overlay-crest" aria-hidden="true">◈</span>
@@ -555,7 +559,7 @@
     </div>
     <script src="lightning.js?v=3"></script>
     <script src="audio.js?v=4"></script>
-    <script src="game.js?v=71"></script>
+    <script src="game.js?v=72"></script>
     <script src="world-content.js?v=33"></script>
     <script src="campaign.js?v=48"></script>
     <script src="story-events.js?v=14"></script>

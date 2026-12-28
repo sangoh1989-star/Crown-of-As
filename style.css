@@ -17806,3 +17806,425 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
 }
 .game-layout .story-feed .story-entry .entry-meta { color: #7a5832 !important; }
 
+
+/* ==========================================================================
+   0.5.30 — 실제 그린 PNG 일러스트 UI 파츠 전면 적용
+   · 붉은 봉랍 메달(assets/ui/wax_seal_blank.png)
+   · 방패 메달 독 토큰(assets/ui/dock_shield_frame.png)
+   · 고서적 천 리본 책갈피(assets/ui/bookmark_ribbon_active.png)
+   · 펼친 두꺼운 고대 서적 스프레드(assets/ui/open_tome_spread.png)
+   · 조각된 삼나무·가죽 지휘 명판(assets/ui/command_plaque_cedar.png)
+   · 구리 코너 브래킷(assets/ui/corner_copper_clasp.png)
+   ========================================================================== */
+
+/* ---------- 0) 구리 코너 브래킷(frame-clasp) 공용 ---------- */
+.frame-clasp {
+  position: absolute;
+  width: 30px;
+  height: 31px;
+  background: url('assets/ui/corner_copper_clasp.png') center / contain no-repeat;
+  pointer-events: none;
+  z-index: 7;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+.frame-clasp.clasp-tl { left: 0; top: 0; }
+.frame-clasp.clasp-tr { right: 0; top: 0; transform: rotate(90deg); }
+.frame-clasp.clasp-br { right: 0; bottom: 0; transform: rotate(180deg); }
+.frame-clasp.clasp-bl { left: 0; bottom: 0; transform: rotate(270deg); }
+
+/* 상단 바 */
+.game-layout .game-hud { position: relative; }
+.game-layout .game-hud > .frame-clasp { width: 22px; height: 23px; z-index: 30; }
+.game-layout .game-hud > .frame-clasp.clasp-tl { left: 1px; top: 1px; }
+.game-layout .game-hud > .frame-clasp.clasp-tr { right: 1px; top: 1px; }
+
+/* 장면 액자(비전투 무대) */
+.game-layout .scene-frame { position: relative; }
+.game-layout .scene-frame > .frame-clasp { width: 36px; height: 37px; z-index: 5; }
+.game-layout .scene-frame > .frame-clasp.clasp-tl { left: -2px; top: -2px; }
+.game-layout .scene-frame > .frame-clasp.clasp-tr { right: -2px; top: -2px; }
+.game-layout .scene-frame > .frame-clasp.clasp-br { right: -2px; bottom: -2px; }
+.game-layout .scene-frame > .frame-clasp.clasp-bl { left: -2px; bottom: -2px; }
+
+/* 모달 외곽 */
+.overlay-frame { position: relative; }
+.overlay-frame > .frame-clasp { width: 32px; height: 33px; z-index: 8; }
+.overlay-frame > .frame-clasp.clasp-tl { left: -2px; top: -2px; }
+.overlay-frame > .frame-clasp.clasp-tr { right: -2px; top: -2px; }
+.overlay-frame > .frame-clasp.clasp-br { right: -2px; bottom: -2px; }
+.overlay-frame > .frame-clasp.clasp-bl { left: -2px; bottom: -2px; }
+
+/* 전투 생명력 창(주인공 왼쪽 / 몬스터 오른쪽 바깥 모서리) */
+.game-layout .combat-strip .combat-health-row .combat-player-vitals,
+.game-layout .combat-strip .combat-health-row .combat-enemy-meter { position: relative; }
+.game-layout .combat-strip .combat-health-row .frame-clasp { width: 19px; height: 20px; z-index: 5; }
+.game-layout .combat-strip .combat-health-row .combat-player-vitals > .frame-clasp.clasp-tl { left: -1px; top: -1px; }
+.game-layout .combat-strip .combat-health-row .combat-player-vitals > .frame-clasp.clasp-bl { left: -1px; bottom: -1px; }
+.game-layout .combat-strip .combat-health-row .combat-enemy-meter > .frame-clasp.clasp-tr { right: -1px; top: -1px; }
+.game-layout .combat-strip .combat-health-row .combat-enemy-meter > .frame-clasp.clasp-br { right: -1px; bottom: -1px; }
+
+/* ---------- 1) 붉은 봉랍 메달(wax_seal_blank) ---------- */
+/* 타이틀 메뉴 버튼 봉랍 */
+#hero .tome-btn-wax {
+  width: 30px;
+  height: 30px;
+  right: 8px;
+  border: 0;
+  border-radius: 0;
+  background: url('assets/ui/wax_seal_blank.png') center / contain no-repeat;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+}
+#hero .tome-btn-wax::after {
+  content: '⚜';
+  font-size: 12.5px;
+  color: rgba(249, 228, 198, 0.85);
+  text-shadow: 0 1px 1px rgba(40, 8, 8, 0.85);
+}
+#hero .tome-btn-wax-left { right: auto; left: 8px; }
+#hero .tome-btn { padding: 0 42px; }
+
+/* 모달 닫기 봉랍 */
+.overlay-close,
+.overlay-close:hover,
+.overlay-close:focus-visible {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 0;
+  background: url('assets/ui/wax_seal_blank.png') center / contain no-repeat;
+  box-shadow: none;
+  color: #f8e7c6;
+  font-family: var(--font-ui) !important;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgba(34, 8, 8, 0.9);
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+}
+.overlay-close:hover,
+.overlay-close:focus-visible { filter: brightness(1.18) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65)); }
+
+/* 전투 2×2 선택지 로마 숫자 봉랍 */
+.game-layout .combat-choices-slot .choice-number {
+  right: 8px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: url('assets/ui/wax_seal_blank.png') center / contain no-repeat;
+  box-shadow: none;
+  color: #f9e7c5;
+  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-weight: 400 !important;
+  font-size: 13.5px;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-shadow: 0 1px 1px rgba(38, 8, 8, 0.95);
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+}
+
+/* 비전투 서사 선택지 번호 봉랍 */
+.game-layout .story-window .story-choice-line .sc-num {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border: 0;
+  border-radius: 0;
+  background: url('assets/ui/wax_seal_blank.png') center / contain no-repeat;
+  box-shadow: none;
+  color: #f9e7c5;
+  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-weight: 400 !important;
+  font-size: 12px;
+  text-shadow: 0 1px 1px rgba(38, 8, 8, 0.95);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+}
+
+/* ---------- 2) 하단 독 방패 메달(dock_shield_frame) ---------- */
+.game-layout .dock-bar .bottom-nav-btn { height: 58px; width: 58px; gap: 1px; }
+.game-layout .dock-bar .bottom-nav-btn .bn-ico,
+.game-layout .dock-bar .bottom-nav-btn:hover .bn-ico,
+.game-layout .dock-bar .bottom-nav-btn:focus-visible .bn-ico {
+  width: 40px;
+  height: 46px;
+  padding: 0 0 5px 0;
+  box-sizing: border-box;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: url('assets/ui/dock_shield_frame.png') center / contain no-repeat !important;
+  box-shadow: none !important;
+  color: #f4e0b8;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+  transition: filter 0.15s, transform 0.15s;
+}
+.game-layout .dock-bar .bottom-nav-btn:hover .bn-ico,
+.game-layout .dock-bar .bottom-nav-btn:focus-visible .bn-ico {
+  filter: brightness(1.22) drop-shadow(0 0 7px rgba(233, 196, 126, 0.55));
+  transform: translateY(-1px);
+}
+.game-layout .dock-bar .bottom-nav-btn .bn-ico svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 1px 1px rgba(20, 8, 4, 0.85));
+}
+
+/* ---------- 3) 고서적 천 리본 책갈피(bookmark_ribbon_active) 탭 ---------- */
+.overlay .overlay-head { position: relative; overflow: visible; padding-right: 36px; z-index: 3; }
+.overlay .overlay-tabs {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 2px;
+  overflow: visible !important;
+}
+.overlay .overlay-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 15px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #bda67f !important;
+  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-weight: 400 !important;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: color 0.15s;
+}
+.overlay .overlay-tab:hover {
+  color: #f0dfbe !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.overlay .overlay-tab.is-active {
+  z-index: 3;
+  color: #fbf0d8 !important;
+  text-shadow: 0 1px 2px rgba(40, 8, 8, 0.92);
+  transform: translateY(-2px);
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.overlay .overlay-tab.is-active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  right: -12px;
+  top: -13px;
+  bottom: -26px;
+  z-index: -1;
+  background: url('assets/ui/bookmark_ribbon_active.png') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+
+/* ---------- 4) 펼친 고서 스프레드(open_tome_spread) — 통합 서사·전투 상황창 ---------- */
+.game-layout .story-window {
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 5px;
+  padding: 12px 92px 14px !important;
+  background: url('assets/ui/open_tome_spread.png') center / 100% 100% no-repeat !important;
+  background-color: transparent !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(14, 9, 5, 0.6) !important;
+  color: #24170d;
+  overflow: hidden;
+}
+.game-layout .story-window::before,
+.game-layout .story-window::after { display: none !important; content: none !important; }
+.game-layout .story-feed { padding: 0 6px !important; }
+.game-layout .story-window .story-prompt { display: none !important; } /* 0.5.30 — 고서 스프레드 아래 페이지 단면 위로 떨어지던 안내줄 숨김(선택지 번호로 대신) */
+.game-layout .story-window .story-choices { padding: 4px 20px 4px !important; }
+
+/* ---------- 5) 양피지 위 글씨: 짙은 세피아 먹색 통일 ---------- */
+.game-layout .story-feed .story-entry p,
+.game-layout .story-feed .story-entry p * { color: #24170d !important; }
+.game-layout .story-feed .story-entry strong { color: #1c1109 !important; font-weight: 700; }
+.game-layout .story-feed .story-entry .system-line,
+.game-layout .story-feed .story-entry.system-group p { color: #3a2818 !important; }
+.game-layout .story-feed .story-entry .entry-meta,
+.game-layout .story-feed .story-entry .entry-meta * { color: #6b4a2a !important; }
+.game-layout .story-feed .story-entry .entry-meta i { color: #8a3a31 !important; }
+
+/* 모달 안 남아 있던 어두운 띠·연한 회색 글씨 → 양피지 카드 + 짙은 세피아 */
+.overlay .overlay-body .quest-log-line,
+.overlay .overlay-body .quest-log-line.system {
+  border: 1px solid rgba(122, 86, 50, 0.55) !important;
+  border-left: 3px solid #8a3a31 !important;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(250, 238, 210, 0.62) 0%, rgba(226, 204, 160, 0.5) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.5), 0 1px 2px rgba(60, 40, 20, 0.22) !important;
+  color: #24170d !important;
+  font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+  font-size: 12.5px;
+  padding: 6px 10px !important;
+}
+.overlay .overlay-body .quest-log-line.system { color: #3a2818 !important; }
+.overlay .overlay-body .quest-log-empty { color: #4a321b !important; }
+
+/* ---------- 6) 2×2 전투 지휘 명판(command_plaque_cedar) ---------- */
+.game-layout .combat-choices-slot .choice-button,
+.game-layout .combat-choices-slot .choice-button:hover,
+.game-layout .combat-choices-slot .choice-button.is-hot,
+.game-layout .combat-choices-slot .choice-button:focus-visible {
+  min-height: 50px;
+  padding: 0 44px 0 8px !important;
+  gap: 8px;
+  border: 10px solid transparent !important;
+  border-image: url('assets/ui/command_plaque_cedar.png') 68 fill / 10px 16px / 0 stretch !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+  transition: filter 0.15s, transform 0.12s;
+}
+.game-layout .combat-choices-slot .choice-button::before { display: none !important; }
+.game-layout .combat-choices-slot .choice-button:hover,
+.game-layout .combat-choices-slot .choice-button.is-hot,
+.game-layout .combat-choices-slot .choice-button:focus-visible {
+  filter: brightness(1.18) drop-shadow(0 0 8px rgba(185, 143, 95, 0.45));
+  transform: translateY(-1px);
+  outline: none;
+}
+.game-layout .combat-choices-slot .choice-button:disabled {
+  opacity: 0.55;
+  filter: saturate(0.6) brightness(0.82);
+  transform: none;
+}
+.game-layout .combat-choices-slot .choice-emblem {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(196, 152, 102, 0.8);
+  background: radial-gradient(circle at 36% 30%, #5c3d24 0%, #362010 62%, #1f1209 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(240, 210, 164, 0.28),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.6),
+    0 1px 3px rgba(0, 0, 0, 0.55);
+  color: #f2d19a;
+}
+.game-layout .combat-choices-slot .choice-emblem svg { width: 20px; height: 20px; stroke: #f2d19a; }
+.game-layout .combat-choices-slot .choice-copy strong {
+  color: #faecd2;
+  font-size: 15.5px;
+  line-height: 1.15;
+  letter-spacing: 0.07em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75);
+}
+.game-layout .combat-choices-slot .choice-copy small { color: #e3cea9; line-height: 1.25; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+.game-layout .combat-choices-slot .key-hint { right: 22px; bottom: 0; color: #d0b48a; }
+
+/* ---------- 7) 인벤토리 서브 필터: 작은 책갈피·인장 톤 ---------- */
+.overlay .overlay-body .bag-pane .inventory-filter {
+  border: 1px solid #7a5632 !important;
+  border-radius: 2px 2px 0 0 !important;
+  background: linear-gradient(180deg, rgba(92, 60, 35, 0.96) 0%, rgba(58, 37, 22, 0.97) 60%, rgba(40, 25, 14, 0.98) 100%) !important;
+  color: #ecd9b4 !important;
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%);
+  padding-bottom: 9px !important;
+}
+.overlay .overlay-body .bag-pane .inventory-filter.active {
+  border-color: #3c1512 !important;
+  background: linear-gradient(180deg, #963e35 0%, #7a2f28 55%, #551d18 100%) !important;
+  color: #fbf0da !important;
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 226, 200, 0.3), 0 2px 5px rgba(30, 12, 8, 0.5) !important;
+}
+
+/* ---------- 8) 주인공 액자 검은 세로 띠 제거 · 전투 무대 균형 ---------- */
+.game-layout #combat-panel .fighter-hero .fighter-bg {
+  filter: blur(18px) brightness(0.8) saturate(0.85) sepia(0.08) !important;
+  background-position: 50% 30%;
+  transform: scale(1.16);
+}
+.game-layout #combat-panel .fighter-hero::after {
+  box-shadow: inset 0 0 0 1px rgba(20, 12, 6, 0.7), inset 0 0 14px rgba(16, 10, 6, 0.32) !important;
+  background:
+    linear-gradient(90deg, rgba(16, 11, 7, 0.5) 0%, rgba(16, 11, 7, 0.12) 16%, transparent 26%, transparent 74%, rgba(16, 11, 7, 0.12) 84%, rgba(16, 11, 7, 0.5) 100%),
+    radial-gradient(circle at 7px 7px, #b98f5f 0 2px, transparent 2.6px) left top / 14px 14px no-repeat,
+    radial-gradient(circle at calc(100% - 7px) 7px, #b98f5f 0 2px, transparent 2.6px) right top / 14px 14px no-repeat,
+    radial-gradient(circle at 7px calc(100% - 7px), #b98f5f 0 2px, transparent 2.6px) left bottom / 14px 14px no-repeat,
+    radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #b98f5f 0 2px, transparent 2.6px) right bottom / 14px 14px no-repeat !important;
+}
+.game-layout #combat-panel .fighter-enemy .fighter-bg {
+  filter: blur(8px) brightness(0.78) saturate(0.7) sepia(0.24) !important;
+}
+.game-layout #combat-panel .combat-hero-art {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%) !important;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%) !important;
+  filter: saturate(0.92) sepia(0.06) brightness(1.02) contrast(1.03) !important;
+}
+
+@media (min-width: 900px) {
+  .game-layout #combat-panel .combat-arena {
+    grid-template-columns: minmax(0, 1fr) clamp(150px, 14vw, 200px) minmax(0, 1fr) !important;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .game-layout .combat-strip { gap: 3px; }
+  .game-layout .combat-strip .combat-health-row .combat-player-vitals,
+  .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+    height: 48px;
+    padding-top: 3px;
+    padding-bottom: 4px;
+  }
+  .game-layout .combat-strip .combat-health-row .combat-player-vitals { padding-left: 22px; }
+  .game-layout .combat-strip .combat-health-row .combat-enemy-meter { padding-right: 22px; }
+  .game-layout.combat-active .story-window { padding: 10px 92px 12px !important; min-height: 0 !important; max-height: 120px; }
+  .game-layout.combat-active .story-feed { height: clamp(56px, 7.8vh, 96px); min-height: 52px; }
+  .game-layout .dock-bar { padding: 2px 14px; }
+  .game-layout .dock-bar .bottom-nav { padding: 0; }
+  .game-layout .dock-bar .bottom-nav-btn { height: 56px; }
+  .game-layout .combat-choices-slot .choices { gap: 4px 10px; }
+}
+
+@media (max-width: 899px) {
+  .game-layout #combat-panel .combat-hero-art,
+  .game-layout #combat-panel .combat-stage-art {
+    position: relative;
+    left: auto;
+    top: auto;
+    right: auto;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    aspect-ratio: auto;
+    border: 0;
+    border-image: none;
+    object-fit: contain;
+    object-position: center;
+    z-index: 2;
+  }
+  .game-layout #combat-panel .combat-hero-art {
+    -webkit-mask-image: radial-gradient(ellipse 88% 94% at 50% 56%, #000 72%, transparent 100%) !important;
+    mask-image: radial-gradient(ellipse 88% 94% at 50% 56%, #000 72%, transparent 100%) !important;
+  }
+  .overlay .overlay-head { padding-right: 14px; }
+  .overlay .overlay-tabs { flex-wrap: wrap; row-gap: 2px; }
+  .overlay .overlay-tab { height: 34px; padding: 0 11px !important; font-size: 13px; }
+  .overlay .overlay-tab.is-active::before { left: -6px; right: -6px; top: -8px; bottom: -14px; }
+  .game-layout .story-window { padding: 12px 18px 14px !important; }
+  .game-layout .story-feed { padding: 0 4px !important; }
+  .game-layout #combat-panel .combat-arena {
+    grid-template-columns: minmax(0, 1fr) 62px minmax(0, 1fr) !important;
+  }
+  .game-layout .combat-strip .combat-health-row .combat-player-vitals { padding-left: 18px; }
+  .game-layout .combat-strip .combat-health-row .combat-enemy-meter { padding-right: 18px; }
+}
+
+/* 0.5.30 — 모달 안 연한 회색·남청 잔존 텍스트: 양피지 위 짙은 세피아로 */
+.overlay .overlay-body .inventory-group { color: #6b4a2a !important; }
+.overlay .overlay-body .special-slot .special-icon { color: #e6c894 !important; border-color: #8a6440 !important; }
+.overlay .overlay-body .coin-row { color: #3c2918 !important; }
+.overlay .overlay-body .coin-row span { color: #24170d !important; font-weight: 700; }
+.overlay .overlay-body .status-layout #stats .stat span { color: #24170d !important; }
+.overlay .overlay-body .status-layout #stats .stat small { color: #5c4023 !important; }
