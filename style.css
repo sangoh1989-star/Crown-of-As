@@ -18179,6 +18179,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   }
   .game-layout .combat-strip .combat-health-row .combat-player-vitals { padding-left: 22px; }
   .game-layout .combat-strip .combat-health-row .combat-enemy-meter { padding-right: 22px; }
+  .game-layout .story-feed { height: clamp(84px, 11.6vh, 140px); }
   .game-layout.combat-active .story-window { padding: 10px 92px 12px !important; min-height: 0 !important; max-height: 120px; }
   .game-layout.combat-active .story-feed { height: clamp(56px, 7.8vh, 96px); min-height: 52px; }
   .game-layout .dock-bar { padding: 2px 14px; }
