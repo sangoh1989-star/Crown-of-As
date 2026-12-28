@@ -908,16 +908,9 @@ input {
   background: #151c1a;
 }
 .hero-screen:after {
-  content: '843';
-  position: absolute;
-  right: 28px;
-  top: 26px;
-  z-index: 2;
-  font: 400 46px/1 var(--serif);
-  color: #d6b36a22;
-  letter-spacing: 0.08em;
-  border-bottom: 1px solid #d6b36a33;
-  padding-bottom: 8px;
+  /* 0.5.29 — 우상단 843 워터마크 제거(중복·불필요) */
+  content: none;
+  display: none;
 }
 .hero-art {
   position: absolute;
@@ -17505,3 +17498,311 @@ body.reduce-motion .game-layout #combat-panel .combat-stage {
 .overlay .overlay-body .status-grid :is(span, b, strong, small, em) { color: #2f1f10 !important; }
 .overlay .overlay-body .status-grid .status-value,
 .overlay .overlay-body .status-grid b { color: #24150a !important; font-weight: 700; }
+
+/* ==========================================================================
+   0.5.29 — UI 마감 · 9면 주사위 · 몬스터 유화 비네트
+   ========================================================================== */
+
+/* ---------- 1) 전투 몬스터 설명(#stage-desc): 무대 위 중앙 맵 이름 바로 아래 얇은 1줄 띠 ---------- */
+@media (min-width: 900px) {
+  .game-layout .game-hud .hud-map-title {
+    top: 43%;
+    padding: 2px 26px;
+  }
+  .game-layout .game-hud .hud-map-title strong { font-size: clamp(15px, 1.35vw, 19px); }
+  .game-layout .game-hud .stage-desc {
+    position: absolute;
+    left: 50%;
+    top: 40px;
+    transform: translateX(-50%);
+    z-index: 3;
+    margin: 0;
+    width: max-content;
+    max-width: min(58vw, 720px);
+    height: 15px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(90deg, transparent 0%, rgba(18, 11, 6, 0.86) 10%, rgba(18, 11, 6, 0.86) 90%, transparent 100%);
+    border: 0;
+    color: #d6c199;
+    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-size: 11.5px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+  .game-layout .game-hud .stage-desc.is-combat-lore { color: #dca99b; }
+}
+@media (max-width: 899px) {
+  .game-layout .game-hud .stage-desc {
+    order: 6;
+    flex: 1 0 100%;
+    position: static;
+    transform: none;
+    margin: 0;
+    width: 100%;
+    height: 20px;
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(90deg, transparent 0%, rgba(18, 11, 6, 0.82) 10%, rgba(18, 11, 6, 0.82) 90%, transparent 100%);
+    border: 0;
+    color: #d6c199;
+    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-size: 11.5px;
+    line-height: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .game-layout .game-hud .stage-desc.is-combat-lore { color: #dca99b; }
+}
+
+/* ---------- 2) 인벤토리 카테고리 탭·사용/버리기 버튼: 삼나무·낡은 가죽·천·양피지 톤으로 통일 ---------- */
+.overlay .overlay-body .bag-pane .inventory-filter,
+.overlay .overlay-body .bag-pane .item-action {
+  border: 1px solid #7a5632 !important;
+  border-radius: 2px !important;
+  background:
+    linear-gradient(180deg, rgba(96, 62, 36, 0.96) 0%, rgba(62, 39, 22, 0.97) 55%, rgba(40, 25, 14, 0.98) 100%) !important;
+  color: #f0e0c0 !important;
+  box-shadow: inset 0 1px 0 rgba(232, 202, 156, 0.22), 0 1px 2px rgba(40, 24, 12, 0.4) !important;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.overlay .overlay-body .bag-pane .inventory-filter:hover,
+.overlay .overlay-body .bag-pane .item-action:hover,
+.overlay .overlay-body .bag-pane .item-action:focus-visible {
+  border-color: #b98f5f !important;
+  background:
+    linear-gradient(180deg, rgba(122, 82, 48, 0.97) 0%, rgba(78, 50, 29, 0.98) 55%, rgba(50, 32, 18, 0.99) 100%) !important;
+  color: #fff3da !important;
+  box-shadow: inset 0 1px 0 rgba(240, 214, 172, 0.3), 0 1px 3px rgba(40, 24, 12, 0.45) !important;
+}
+.overlay .overlay-body .bag-pane .inventory-filter.active {
+  border-color: #3c1512 !important;
+  background: linear-gradient(180deg, #8f3d33 0%, #6e2a24 55%, #4c1a16 100%) !important;
+  color: #f8ebd2 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 226, 200, 0.25), 0 1px 3px rgba(30, 12, 8, 0.5) !important;
+}
+.overlay .overlay-body .bag-pane .item-action.danger,
+.overlay .overlay-body .bag-pane .item-action[data-action='drop'],
+.overlay .overlay-body .bag-pane .item-action.drop {
+  border-color: #7a4a3a !important;
+  background: linear-gradient(180deg, #553028 0%, #3a1f1a 55%, #2a1512 100%) !important;
+  color: #edd0c4 !important;
+}
+/* 은빛 고리 하단 설명: 양피지 위 짙은 세피아로 대비 확보 */
+.overlay .overlay-body .special-slot #inv-ring-desc,
+.overlay .overlay-body .special-slot span:not(.special-icon),
+.overlay .overlay-body .special-slot small {
+  color: #4a321b !important;
+}
+.overlay .overlay-body .special-slot strong,
+.overlay .overlay-body .special-slot #inv-ring-title {
+  color: #24150a !important;
+}
+
+/* ---------- 3) 세계지도: 여정의 네 구간 띠·상태줄을 양피지·가죽 톤으로, 남색 스트립 제거 ---------- */
+.overlay .overlay-body .world-map-card .world-map-heading,
+.overlay .overlay-body .world-map-card .map-status {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.overlay .overlay-body .world-map-card .map-act-strip {
+  border: 1px solid rgba(122, 86, 50, 0.62) !important;
+  border-radius: 3px !important;
+  background:
+    linear-gradient(180deg, rgba(244, 230, 200, 0.62) 0%, rgba(222, 199, 156, 0.5) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.5), 0 1px 2px rgba(60, 40, 20, 0.25) !important;
+}
+.overlay .overlay-body .world-map-card .map-act-strip .map-act-head strong,
+.overlay .overlay-body .world-map-card .map-act-strip .map-act-head span,
+.overlay .overlay-body .world-map-card .map-act-chip .act-name,
+.overlay .overlay-body .world-map-card .map-act-chip .act-badge {
+  color: #35230f !important;
+}
+.overlay .overlay-body .world-map-card .map-act-chip {
+  background: rgba(246, 234, 206, 0.55) !important;
+  border: 1px solid rgba(122, 86, 50, 0.55) !important;
+}
+.overlay .overlay-body .world-map-card .map-act-chip .act-no {
+  color: #f6e7c8 !important;
+}
+.overlay .overlay-body .world-map-card .pm-next-fork {
+  z-index: 6;
+  pointer-events: none;
+}
+.overlay .overlay-body .world-map-card .pm-next-fork-name {
+  background: rgba(46, 28, 15, 0.92) !important;
+  color: #f3e4c6 !important;
+  border: 1px solid rgba(185, 143, 95, 0.7);
+  box-shadow: 0 2px 5px rgba(20, 12, 6, 0.45);
+}
+
+/* ---------- 4) 9면 주사위(1~9) 굴림 연출: 무대 중앙(주인공↔몬스터 사이) ---------- */
+.game-layout #combat-panel .combat-dice-clash {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px 5px;
+  border-radius: 6px;
+  background: radial-gradient(ellipse at 50% 42%, rgba(34, 21, 11, 0.88) 0%, rgba(16, 10, 6, 0.86) 70%, rgba(12, 8, 5, 0.55) 100%);
+  border: 1px solid rgba(185, 143, 95, 0.6);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(236, 206, 160, 0.22);
+  pointer-events: none;
+  isolation: isolate;
+}
+.game-layout #combat-panel .combat-dice-clash .dice-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 44px;
+}
+.game-layout #combat-panel .combat-dice-clash .dice-body {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  background: #2c1c10;
+  clip-path: polygon(50% 0%, 82.5% 12.5%, 97.5% 42%, 95% 72%, 74% 94%, 43% 99%, 16% 85%, 2% 56%, 8% 25%);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+.game-layout #combat-panel .combat-dice-clash .dice-inner {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  clip-path: polygon(50% 0%, 82.5% 12.5%, 97.5% 42%, 95% 72%, 74% 94%, 43% 99%, 16% 85%, 2% 56%, 8% 25%);
+  background:
+    radial-gradient(circle at 36% 28%, #f3e3bf 0%, #d9c194 48%, #a88758 100%);
+  border: 1px solid #6d4a2a;
+  box-shadow: inset 0 -3px 5px rgba(90, 60, 32, 0.5), inset 0 2px 2px rgba(255, 248, 228, 0.65);
+}
+.game-layout #combat-panel .combat-dice-clash .dice-value {
+  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  color: #2b1a0c;
+  text-shadow: 0 1px 0 rgba(255, 244, 218, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.game-layout #combat-panel .combat-dice-clash .dice-label {
+  font-family: var(--font-ui) !important;
+  font-size: 11.5px;
+  line-height: 1;
+  color: #cdb68f;
+  letter-spacing: 0.02em;
+}
+.game-layout #combat-panel .combat-dice-clash .dice-vs {
+  align-self: center;
+  margin-top: -10px;
+  color: #b98f5f;
+  font-size: 12px;
+  line-height: 1;
+}
+.game-layout #combat-panel .combat-dice-clash .dice-side.is-winner .dice-body {
+  filter: drop-shadow(0 0 6px rgba(236, 198, 118, 0.9));
+}
+.game-layout #combat-panel .combat-dice-clash .dice-side.is-winner .dice-inner {
+  background:
+    radial-gradient(circle at 36% 28%, #fff0c8 0%, #e9c47e 48%, #b78f4b 100%);
+  box-shadow: inset 0 -3px 5px rgba(120, 80, 30, 0.45), inset 0 2px 2px rgba(255, 250, 232, 0.8), 0 0 10px rgba(233, 196, 126, 0.65);
+}
+.game-layout #combat-panel .combat-dice-clash.is-rolling .dice-hero .dice-body {
+  animation: d9-roll-hero 0.64s cubic-bezier(0.28, 0.72, 0.36, 1) both;
+}
+.game-layout #combat-panel .combat-dice-clash.is-rolling .dice-enemy .dice-body {
+  animation: d9-roll-enemy 0.64s cubic-bezier(0.28, 0.72, 0.36, 1) both;
+}
+.game-layout #combat-panel .combat-dice-clash.is-rolling .dice-hero .dice-value,
+.game-layout #combat-panel .combat-dice-clash.is-rolling .dice-enemy .dice-value { opacity: 0.82; }
+.game-layout #combat-panel .combat-dice-clash.is-settled { animation: d9-settle 0.22s ease-out both; }
+@keyframes d9-roll-hero {
+  0% { transform: translate(-26px, 12px) rotate(-160deg) scale(0.72); opacity: 0.35; }
+  35% { transform: translate(-10px, -12px) rotate(80deg) scale(1.08); opacity: 1; }
+  68% { transform: translate(2px, 4px) rotate(290deg) scale(0.98); }
+  100% { transform: translate(0, 0) rotate(360deg) scale(1); }
+}
+@keyframes d9-roll-enemy {
+  0% { transform: translate(26px, 12px) rotate(160deg) scale(0.72); opacity: 0.35; }
+  35% { transform: translate(10px, -12px) rotate(-80deg) scale(1.08); opacity: 1; }
+  68% { transform: translate(-2px, 4px) rotate(-290deg) scale(0.98); }
+  100% { transform: translate(0, 0) rotate(-360deg) scale(1); }
+}
+@keyframes d9-settle {
+  0% { transform: translate(-50%, -50%) scale(1.08); }
+  100% { transform: translate(-50%, -50%) scale(1); }
+}
+body.reduce-motion .game-layout #combat-panel .combat-dice-clash,
+body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-body,
+body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
+  animation: none !important;
+}
+@media (max-width: 899px) {
+  .game-layout #combat-panel .combat-dice-clash { top: 42%; padding: 4px 7px; gap: 6px; }
+  .game-layout #combat-panel .combat-dice-clash .dice-body { width: 34px; height: 34px; }
+  .game-layout #combat-panel .combat-dice-clash .dice-inner { width: 31px; height: 31px; }
+  .game-layout #combat-panel .combat-dice-clash .dice-value { font-size: 16px; }
+}
+
+/* ---------- 5) 몬스터 일러스트: 고대 서적·양피지 톤과 어울리는 따뜻한 세피아·오일 비네트 ---------- */
+.game-layout #combat-panel .combat-stage-art {
+  filter: saturate(0.82) sepia(0.2) brightness(0.96) contrast(1.05) !important;
+}
+.game-layout #combat-panel .fighter-enemy .fighter-bg {
+  filter: blur(7px) brightness(0.5) saturate(0.5) sepia(0.32) !important;
+}
+.game-layout #combat-panel .fighter-enemy::after {
+  box-shadow:
+    inset 0 0 0 1px rgba(36, 22, 10, 0.7),
+    inset 0 0 22px rgba(54, 32, 12, 0.62),
+    inset 0 0 46px rgba(28, 16, 8, 0.4) !important;
+}
+.game-layout #combat-panel .fighter-enemy .fighter-aura {
+  background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(74, 44, 18, 0.34) 100%) !important;
+}
+
+/* 0.5.29 — 몬스터 설명 띠를 무대 위로 올렸으므로, 무대 아래 왼쪽의 옛 설명 줄은 숨긴다(간략 로그 버튼만 남김). */
+.game-layout .combat-head .combat-special-line { display: none !important; }
+.game-layout .combat-head { justify-content: flex-end; }
+.game-layout .game-hud .stage-desc:empty { display: none !important; }
+
+/* 0.5.29 — 세계지도 카드(.parchment-card)의 남색 배경 제거 · 설정 모달의 체크박스 줄을 양피지 톤으로 */
+.overlay .overlay-body .world-map-card.parchment-card {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.overlay .overlay-body .setting-toggle {
+  border: 1px solid rgba(122, 86, 50, 0.6) !important;
+  border-radius: 3px !important;
+  background: linear-gradient(180deg, rgba(250, 238, 210, 0.55) 0%, rgba(224, 202, 158, 0.45) 100%) !important;
+  color: #2f1f10 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.5) !important;
+}
+.overlay .overlay-body .setting-toggle span { color: #2f1f10 !important; }
+.overlay .overlay-body .setting-toggle input[type='checkbox'] { accent-color: #8a3a31; }
+
+/* 0.5.29 — 양피지 서사 창의 시스템 기록 줄: 콜드 애쉬 밝은 회색(#bcc6d3)이 남아 양피지에서 흐리던 것 → 짙은 세피아 */
+.game-layout .story-feed .story-entry .system-line,
+.game-layout .story-feed .story-entry.system-group p {
+  color: #4e3520 !important;
+}
+.game-layout .story-feed .story-entry .entry-meta { color: #7a5832 !important; }
+

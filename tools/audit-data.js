@@ -77,7 +77,7 @@ const villageNames = W.villages.map(v => v.name);
 check(new Set(villageNames).size === villageNames.length, '마을 이름 고유');
 
 section('2) 지역·지명');
-check(W.regions.length === 80, '지역 80곳', String(W.regions.length));
+check(W.regions.length === 75, '지역 75곳(15구간×5 고정 길목)', String(W.regions.length));
 const regionNames = W.regions.map(r => r.name);
 check(new Set(regionNames).size === regionNames.length, '지역 이름 고유');
 check(
@@ -97,7 +97,7 @@ const allPlaceNames = [];
 for (const k of W.kingdoms) {
   const list = W.placeNames[k.id] || [];
   placeTotal += list.length;
-  check(list.length === 360, `${k.name} 필드 지명 360개`, String(list.length));
+  check(list.length === 25, `${k.name} 고정 필드 지명 25개`, String(list.length));
   check(
     list.every(p => p.name && p.terrain && terrainClasses.has(p.terrainClass)),
     `${k.name} 지명 terrainClass 유효`
@@ -108,13 +108,14 @@ for (const k of W.kingdoms) {
   );
   allPlaceNames.push(...list.map(p => p.name));
 }
-check(placeTotal === 1080, '필드 지명 총 1,080개', String(placeTotal));
+check(placeTotal === 75, '고정 필드 지명 총 75개(랜덤 1,080개 폐기)', String(placeTotal));
 const uniquePlaces = new Set(allPlaceNames).size;
 check(uniquePlaces === allPlaceNames.length, '필드 지명 서로 겹치지 않음', `${uniquePlaces}/${allPlaceNames.length}`);
 const allNames = new Set([...villageNames, ...regionNames, ...allPlaceNames]).size;
-check(allNames === W.villages.length + 80 + placeTotal, '마을·지역·필드 지명 전체 고유', `${allNames}`);
+/* 0.5.29 — 15구간×5 고정 길목이 지역과 필드 지명을 함께 이룬다(16마을 + 75길목 = 91). */
+check(allNames === W.villages.length + 75 && new Set(regionNames).size === 75, '마을 16 + 고정 길목 75 지명 전체 고유(지역=필드 지명)', `${allNames}`);
 
-section('3) 몬스터 — 고정 로스터 104종 · 4티어 · 4단계 등급(일반·강화·정예·보스)');
+section('3) 몬스터 — 고정 로스터 118종 · 4티어 · 4단계 등급(일반·강화·정예·보스)');
 const bestiaryIds = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
 check(bestiaryIds.length === 320, '개체 320(bestiary-001~320)', String(bestiaryIds.length));
 check(
@@ -122,13 +123,13 @@ check(
   'bestiary-001~320 연속 id'
 );
 const rosterNames = W.MONSTER_ROSTER.map(r => r[0]);
-check(rosterNames.length === 104, '고정 몬스터 로스터 104종(0.5.0 59종 + 0.5.17 신규 33종 + 0.5.24 신규 12종)', String(rosterNames.length));
-check(new Set(rosterNames).size === 104, '로스터 이름 고유', String(new Set(rosterNames).size));
+check(rosterNames.length === 118, '고정 몬스터 로스터 118종(0.5.24 104종 + 0.5.29 변종 14종)', String(rosterNames.length));
+check(new Set(rosterNames).size === 118, '로스터 이름 고유', String(new Set(rosterNames).size));
 const tierRosterCounts = [1, 2, 3, 4].map(t => W.MONSTER_ROSTER.filter(r => r[1] === t).length);
-check(tierRosterCounts.join(',') === '21,22,25,36', '티어별 로스터 21·22·25·36종(#2177 · 0.5.24 4티어 +12)', tierRosterCounts.join(' · '));
+check(tierRosterCounts.join(',') === '21,23,26,48', '티어별 로스터 21·23·26·48종(0.5.29 변종 14종 재배치)', tierRosterCounts.join(' · '));
 const monsterNames = [...new Set(Object.values(W.monsters).map(m => m.name))];
-check(monsterNames.length === 104 && monsterNames.every(n => rosterNames.includes(n)), '320개체가 104종 고정 이름만 사용', String(monsterNames.length));
-check(rosterNames.every(n => monsterNames.includes(n)), '로스터 104종 전원이 320개체에 최소 1번씩 등장');
+check(monsterNames.length === 118 && monsterNames.every(n => rosterNames.includes(n)), '320개체가 118종 고정 이름만 사용', String(monsterNames.length));
+check(rosterNames.every(n => monsterNames.includes(n)), '로스터 118종 전원이 320개체에 최소 1번씩 등장');
 check(!monsterNames.some(n => W.MONSTER_EXCLUDED.some(e => !/\(\d+\)$/.test(e.name) && e.name === n)), '제외 몬스터가 등장하지 않음');
 check(monsterNames.includes('고대의 드래곤') && !monsterNames.includes('고대의 드레곤'), '고대의 드래곤 오타 교정');
 /* 0.5.18 — 몬스터 등급 4단계 통일(일반·강화·정예·보스). 희귀 등 4단계 밖 등급은 쓰지 않는다(아이템 등급 5단계는 별개). */
@@ -140,13 +141,13 @@ let tierProblems = [], gradeProblems = [];
 for (const [id, m] of Object.entries(W.monsters)) {
   const wantTier = m.level <= 4 ? 1 : m.level <= 8 ? 2 : m.level <= 12 ? 3 : 4;
   if (m.tier !== wantTier) tierProblems.push(`${id} Lv${m.level} tier ${m.tier}≠${wantTier}`);
-  if (/드래곤/.test(m.name) && m.level < 19) tierProblems.push(`${id} 드래곤 Lv${m.level}`);
+  if (/드래곤|와이번/.test(m.name) && m.level < 24) tierProblems.push(`${id} 드래곤 Lv${m.level}`);
   if (m.level <= 4 && /드래곤|리치|데몬|대악마|발록|타이탄|케르베로스|히드라|키메라|데스나이트/.test(m.name)) tierProblems.push(`${id} 초반 고위 괴물 ${m.name}`);
   if (!grades5.includes(m.gradeLabel) || !m.gradeKey) gradeProblems.push(`${id} 등급`);
   if (['정예', '보스'].includes(m.gradeLabel) && !m.special) gradeProblems.push(`${id} 특수 능력`);
   if (Boolean(m.isBoss) !== (m.gradeLabel === '보스')) gradeProblems.push(`${id} isBoss≠등급`);
 }
-check(tierProblems.length === 0, '티어(1~4)·레벨 구간·드래곤 Lv.19+·초반 고위 괴물 차단', tierProblems.slice(0, 4).join(' / '));
+check(tierProblems.length === 0, '티어(1~4)·레벨 구간·진짜 용(드래곤·와이번) Lv.24+·초반 고위 괴물 차단', tierProblems.slice(0, 4).join(' / '));
 check(gradeProblems.length === 0, '4단계 등급(일반·강화·정예·보스) · 정예 이상 특수 능력 · isBoss=등급 보스', gradeProblems.slice(0, 4).join(' / '));
 const badMonsters = Object.entries(W.monsters).filter(([id, m]) => {
   if (!m.name || !m.category || !categories.has(m.category)) return true;
@@ -442,9 +443,9 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     rosterArt[name] = art;
     if (!artFiles.has(art)) missingArt.push(`${name}→${art}`);
   }
-  check(missingArt.length === 0, '로스터 104종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
+  check(missingArt.length === 0, '로스터 118종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
   check(artFiles.size === 114, '전투 일러스트 114종(0.5.0 45 + 0.5.1 추가 36 + 0.5.17 추가 33 · 0.5.24는 기존 미사용 그림 재사용)', String(artFiles.size));
-  check(new Set(Object.values(rosterArt)).size === 104, '로스터 104종 전부 1:1 전용 일러스트(공유 0)', String(new Set(Object.values(rosterArt)).size));
+  check(new Set(Object.values(rosterArt)).size === 105 && Object.keys(rosterArt).length === 118, '로스터 118종 전부 기존 전투 일러스트로 매핑(변종 14종은 기존 그림 재사용 · 105장)', `${Object.keys(rosterArt).length}종/${new Set(Object.values(rosterArt)).size}장`);
   check(rosterArt['사나운 늑대'] === 'dire_wolf.jpg' && rosterArt['흉포한 들개'] === 'feral_dog.jpg' && rosterArt['사나운 하이에나'] === 'hyena.jpg', '늑대·들개·하이에나 → 각자 전용');
   check(rosterArt['야생 멧돼지'] === 'wild_boar.jpg' && rosterArt['사나운 박쥐'] === 'giant_bat.jpg', '멧돼지·박쥐 → 전용');
   check(rosterArt['광폭한 늑대인간'] === 'werewolf.jpg', '늑대인간 → werewolf.jpg');
@@ -582,7 +583,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
         spawnCounts[m.gradeLabel] = (spawnCounts[m.gradeLabel] || 0) + 1;
         maxTierSeen = Math.max(maxTierSeen, m.tier);
         if (m.tier > band.maxTier) distProblems.push(`Lv${lv} ${band.key} 티어 초과 ${m.tier}`);
-        if (/드래곤/.test(m.name) && lv < 19) dragonBefore19++;
+        if (/드래곤|와이번/.test(m.name) && lv < 24) dragonBefore19++;
         if (lv <= 4 && /드래곤|리치|데몬|대악마|발록|타이탄|케르베로스|히드라|키메라/.test(m.name)) highEarly++;
         const g = rollDropGrade(m, lv),
           capLv = G.itemGradeForLevel(lv);
@@ -596,7 +597,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
       if (g > band.maxDropGrade) distProblems.push(`${band.key} Lv${lv} 상점 등급 ${g}`);
     }
     distSummary.push(`${band.key} Lv${band.min}~${band.max}: 최대 티어 ${maxTierSeen}, 등급 분포 ${grades5.map((g, i) => `${g} ${spawnCounts[g] || 0}`).join('/')}, 드롭 등급 ${dropCounts.map((c, i) => `g${i + 1} ${c}`).join('/')}`);
-    if (dragonBefore19) distProblems.push(`${band.key} Lv19 미만 드래곤 ${dragonBefore19}건`);
+    if (dragonBefore19) distProblems.push(`${band.key} Lv24 미만 진짜 용 ${dragonBefore19}건`);
     if (highEarly) distProblems.push(`${band.key} 초반 고위 괴물 ${highEarly}건`);
   }
   console.log('  · ' + distSummary.join('\n  · '));
@@ -785,6 +786,8 @@ section('8) 0.5.1 — 인물 대표 일러스트 · 무기군별 특성 · 등�
   check(setProblems.length === 0, '방어구 5세트 25종 — 부위별 능력치·가격 단조 증가 + 2/3/5세트 효과 1<2<3<4<5', setProblems.slice(0, 4).join(' / '));
 
   // ----- 몬스터 5등급: 같은 레벨에서 상위 등급이 하위 등급을 항상 앞선다 -----
+  /* 0.5.29 — 외관 특성(trait: 골렘·중갑·거대=체력/방어↑ · 늑대·도적·박쥐=민첩/회피↑ · 영체=방어↓)이 등급 가중치 위에 곱해지므로,
+   * 등급 단조 비교는 같은 외관 특성 안에서만 성립해야 한다. */
   const lvMap = {};
   for (const m of Object.values(W.monsters)) {
     if (!m.species) continue;
@@ -794,12 +797,12 @@ section('8) 0.5.1 — 인물 대표 일러스트 · 무기군별 특성 · 등�
   for (const [lv, arr] of Object.entries(lvMap)) {
     for (const a of arr)
       for (const b of arr) {
-        if (a.gradeRank >= b.gradeRank) continue;
+        if (a.gradeRank >= b.gradeRank || a.trait !== b.trait) continue;
         for (const key of ['hp', 'attack', 'xp'])
           if (a[key] > b[key]) inv.push(`Lv${lv} ${a.name}(${a.gradeLabel}) ${key} ${a[key]} > ${b.name}(${b.gradeLabel}) ${b[key]}`);
       }
   }
-  check(inv.length === 0, '같은 레벨에서 상위 등급 > 하위 등급 (HP·공격·경험치 역전 0)', inv.slice(0, 4).join(' / '));
+  check(inv.length === 0, '같은 레벨·같은 외관 특성 안에서 상위 등급 > 하위 등급 (HP·공격·경험치 역전 0)', inv.slice(0, 4).join(' / '));
   const gradeGold = ['일반', '강화', '정예', '보스'].map(g => W.MONSTER_GRADE_INFO?.[g]?.mult?.gold ?? 0);
   check(gradeGold.every((v, i) => i === 0 || v > gradeGold[i - 1]), '등급별 골드 보상 배율 단조 증가(4단계)', gradeGold.join(' / '));
   check(
@@ -834,8 +837,8 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
     rosterArt[name] = combatArtFor({ species: name, name, category: monster.category }, monster.category, monster.tier, monster.gradeLabel);
   }
   const rosterFiles = new Set(Object.values(rosterArt));
-  check(Object.keys(rosterArt).length === 104 && rosterFiles.size === 104, '로스터 104종 1:1 전용 일러스트 매칭 유지(공유 0)', String(rosterFiles.size));
-  check([...rosterFiles].every(f => artFiles.has(f)), '로스터 104종 매핑 파일 전부 디스크에 존재');
+  check(Object.keys(rosterArt).length === 118 && rosterFiles.size === 105, '로스터 118종 일러스트 매칭(105장 · 변종은 기존 그림 재사용)', String(rosterFiles.size));
+  check([...rosterFiles].every(f => artFiles.has(f)), '로스터 118종 매핑 파일 전부 디스크에 존재');
 
   // 이름 규칙·카테고리/티어 기본값·장면 설명·프리로드가 가리키는 파일이 전부 있고, 디스크 파일에는 장면 설명이 있다
   const ruleFiles = rules.map(([, f]) => (typeof f === 'string' ? f : null)).filter(Boolean);
@@ -861,7 +864,7 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
 
 section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬롯 · ~무리 · 등급 능력치/드랍');
 {
-  // ----- 필드 일러스트 17종: 파일 존재 + 이름 키워드/지형 매칭 + 실제 지명 1080개 전부 매칭 -----
+  // ----- 필드 일러스트 17종: 파일 존재 + 이름 키워드/지형 매칭 + 고정 지명 75개 전부 매칭 -----
   const scenes = G.V43_SCENES;
   const missingSceneFiles = Object.entries(scenes).filter(([, p]) => !fs.existsSync(path.join(__dirname, '..', p)));
   check(missingSceneFiles.length === 0, '장면 배경 파일 전부 존재(깨진 참조 0건)', missingSceneFiles.slice(0, 4).map(([k]) => k).join(', '));
@@ -893,7 +896,7 @@ section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬
   check(wrong.length === 0, '필드 이름 키워드·지형 → 일러스트 매칭(20종 표본)', wrong.slice(0, 4).join(' / '));
   const allPlaces = Object.values(W.placeNames).flat();
   const unmapped = allPlaces.filter(p => !scenes[G.v44FieldScene(p)]);
-  check(unmapped.length === 0, '필드 지명 1,080개 전부 존재하는 장면으로 매칭(깨진 참조 0)', unmapped.slice(0, 3).map(p => p.name).join(', '));
+  check(unmapped.length === 0, '고정 필드 지명 75개 전부 존재하는 장면으로 매칭(깨진 참조 0)', unmapped.slice(0, 3).map(p => p.name).join(', '));
   const keywords = { 사막: 0, 돌산: 0, 동굴: 0, 설산: 0, 화산: 0, 왕릉: 0, 납골당: 0, 광산: 0, 지하: 0 };
   for (const p of allPlaces) for (const k of Object.keys(keywords)) if (p.name.includes(k)) keywords[k]++;
   check(Object.values(keywords).every(n => n > 0), '새 필드 지명 키워드(사막·돌산·동굴·설산·화산·왕릉·납골당·광산·지하) 배치', JSON.stringify(keywords));
@@ -1007,7 +1010,7 @@ section('20) 0.5.17 — 지형별 몬스터 생태(#2188) · 지형×티어 커�
   const biomeKeys = W.BIOME_KEYS || [];
   check(JSON.stringify(biomeKeys) === JSON.stringify(TERRAINS) && Object.keys(W.BIOME_LABELS || {}).length === 18, '지형 생태 라벨 18종(물가·늪지·숲·평원…왕릉·공동묘지)', `${biomeKeys.length}종`);
   const badBiomeRows = W.MONSTER_ROSTER.filter(r => !Array.isArray(r[5]) || !r[5].length || r[5].some(b => !TERRAINS.includes(b)));
-  check(badBiomeRows.length === 0, '로스터 104종 전부 서식 지형(biomes) 보유 · 유효 지형만 사용', badBiomeRows.slice(0, 3).map(r => r[0]).join(', '));
+  check(badBiomeRows.length === 0, '로스터 118종 전부 서식 지형(biomes) 보유 · 유효 지형만 사용', badBiomeRows.slice(0, 3).map(r => r[0]).join(', '));
   const badBiomeMonsters = Object.entries(W.monsters).filter(([id, m]) => id.startsWith('bestiary-') && (!Array.isArray(m.biomes) || !m.biomes.length));
   check(badBiomeMonsters.length === 0, '320개체 전부 biomes 보유', String(badBiomeMonsters.length));
   const dupBiomeRows = W.MONSTER_ROSTER.filter(r => new Set(r[5]).size !== r[5].length);
@@ -1104,12 +1107,12 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   const rosterCount = Object.fromEntries(ORDER.map(g => [g, 0])), indivCount = Object.fromEntries(ORDER.map(g => [g, 0]));
   for (const r of W.MONSTER_ROSTER) rosterCount[r[2]] = (rosterCount[r[2]] || 0) + 1;
   for (const m of Object.values(W.monsters)) indivCount[m.gradeLabel] = (indivCount[m.gradeLabel] || 0) + 1;
-  check(W.MONSTER_ROSTER.every(r => ORDER.includes(r[2])), '로스터 104종 등급이 4단계(일반·강화·정예·보스) 밖으로 벗어남 0건', W.MONSTER_ROSTER.filter(r => !ORDER.includes(r[2])).slice(0, 4).map(r => `${r[0]}:${r[2]}`).join(', '));
+  check(W.MONSTER_ROSTER.every(r => ORDER.includes(r[2])), '로스터 118종 등급이 4단계(일반·강화·정예·보스) 밖으로 벗어남 0건', W.MONSTER_ROSTER.filter(r => !ORDER.includes(r[2])).slice(0, 4).map(r => `${r[0]}:${r[2]}`).join(', '));
   check(Object.values(W.monsters).every(m => ORDER.includes(m.gradeLabel) && m.gradeKey === G.MONSTER_GRADE_KEYS[m.gradeLabel]), '320개체 등급·gradeKey가 4단계와 일치(희귀 0건)');
-  check(Object.entries(rosterCount).every(([, n]) => n > 0) && rosterCount.일반 + rosterCount.강화 + rosterCount.정예 + rosterCount.보스 === 104, '로스터 104종 4등급 모두 존재', ORDER.map(g => `${g} ${rosterCount[g]}`).join(' · '));
+  check(Object.entries(rosterCount).every(([, n]) => n > 0) && rosterCount.일반 + rosterCount.강화 + rosterCount.정예 + rosterCount.보스 === 118, '로스터 118종 4등급 모두 존재', ORDER.map(g => `${g} ${rosterCount[g]}`).join(' · '));
   check(Object.entries(indivCount).every(([, n]) => n > 0) && indivCount.일반 + indivCount.강화 + indivCount.정예 + indivCount.보스 === 320, '개체 320마리 4등급 모두 존재', ORDER.map(g => `${g} ${indivCount[g]}`).join(' · '));
   check(Object.keys(W.MONSTER_GRADE_INFO).join(',') === ORDER.join(','), 'MONSTER_GRADE_INFO 키 = 4단계', Object.keys(W.MONSTER_GRADE_INFO).join(','));
-  console.log('  · 로스터 104종 등급 분포: ' + ORDER.map(g => `${g} ${rosterCount[g]}종(${((rosterCount[g] / 104) * 100).toFixed(1)}%)`).join(' · '));
+  console.log('  · 로스터 118종 등급 분포: ' + ORDER.map(g => `${g} ${rosterCount[g]}종(${((rosterCount[g] / 118) * 100).toFixed(1)}%)`).join(' · '));
   console.log('  · 개체 320마리 등급 분포: ' + ORDER.map(g => `${g} ${indivCount[g]}마리(${((indivCount[g] / 320) * 100).toFixed(1)}%)`).join(' · '));
   console.log('  · 티어별 등급 분포: ' + [1, 2, 3, 4].map(t => `T${t} ` + ORDER.map(g => `${g}${W.MONSTER_ROSTER.filter(r => r[1] === t && r[2] === g).length}`).join('/')).join(' · '));
   // 4등급 밖 몬스터 등급 문자열이 코드·로스터에 남지 않았는지(아이템 등급 5단계의 '희귀'는 별개)
@@ -1146,14 +1149,14 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   check(rateProblems.length === 0, 'MONSTER_GRADE_DROP이 MONSTER_GRADE_WEIGHTS(dropRate·bump)에서 파생', rateProblems.join(' / '));
   check(ORDER.map(g => `${Math.round(rates[g].equip * 1000) / 10}%`).join(' → ') === '6.5% → 8.1% → 10.1% → 13%', '등급별 장비 드랍률 6.5% → 8.1% → 10.1% → 13%(상한 15% 이내)', ORDER.map(g => `${Math.round(rates[g].equip * 1000) / 10}%`).join(' → '));
 
-  // (d) 4등급 등급별 수치 단조 — 320개체 같은 레벨에서 상위 등급이 하위 등급을 앞선다(전수, 등급 내 개체 제외)
+  // (d) 4등급 등급별 수치 단조 — 0.5.29부터 외관 특성(trait)이 곱해지므로 같은 trait·같은 레벨 안에서 상위 등급이 앞선다(전수)
   const byLevel = {};
-  for (const m of Object.values(W.monsters)) (byLevel[m.level] ||= []).push(m);
+  for (const m of Object.values(W.monsters)) (byLevel[m.trait + '|' + m.level] ||= []).push(m);
   const inv4 = [];
-  for (const [lv, arr] of Object.entries(byLevel))
+  for (const [key, arr] of Object.entries(byLevel))
     for (const a of arr) for (const b of arr)
-      if (a.gradeRank < b.gradeRank) for (const k of ['hp', 'attack', 'defense', 'xp']) if (a[k] > b[k]) inv4.push(`Lv${lv} ${a.name}(${a.gradeLabel}) ${k} ${a[k]} > ${b.name}(${b.gradeLabel}) ${b[k]}`);
-  check(inv4.length === 0, '4등급 통일 후 같은 레벨에서 상위 등급 > 하위 등급(HP·공격·방어·XP 역전 0)', inv4.slice(0, 4).join(' / '));
+      if (a.gradeRank < b.gradeRank) for (const k of ['hp', 'attack', 'defense', 'xp']) if (a[k] > b[k]) inv4.push(`Lv${key} ${a.name}(${a.gradeLabel}) ${k} ${a[k]} > ${b.name}(${b.gradeLabel}) ${b[k]}`);
+  check(inv4.length === 0, '4등급 통일 후 같은 외관 특성·같은 레벨에서 상위 등급 > 하위 등급(HP·공격·방어·XP 역전 0)', inv4.slice(0, 4).join(' / '));
 
   // (e) 세이브 호환 — 옛 '희귀' 등급·rare 키 정규화, isBoss 일치
   check(G.normalizeMonsterGradeLabel('희귀') === '정예' && G.normalizeMonsterGradeLabel('rare') === '정예' && G.normalizeMonsterGradeLabel('보스') === '보스' && G.normalizeMonsterGradeLabel('알 수 없음') === '', '옛 등급 문자열 정규화(희귀/rare → 정예)');
@@ -1363,17 +1366,17 @@ section('27) 0.5.24 — 후반 반복감 개선 4종(1~4막 보스 관문 · 후
   check(W.actForLevel(0).id === 1 && W.actForLevel(99).id === 4, '0.5.24 actForLevel 1~30 클램프');
   // (b) 후반 수하 12종 — Lv18~29 · 일반·강화·정예 · 보스 0 · 4티어 36종
   const lateNew = W.MONSTER_ROSTER.filter(r => r[1] === 4 && r[3] >= 18 && r[3] <= 29 && r[2] !== '보스');
-  check(lateNew.length === 12, '0.5.24 4티어 Lv18~29 수하 12종 추가(로스터 104종 · 4티어 36종)', String(lateNew.length));
+  check(lateNew.length === 17, '0.5.24 4티어 Lv18~29 수하 12종 + 0.5.29 변종 5종(로스터 118종 · 4티어 48종)', String(lateNew.length));
   check(['일반', '강화', '정예'].every(g => lateNew.some(r => r[2] === g)) && lateNew.every(r => r[5]?.length >= 3), '0.5.24 신규 수하가 일반·강화·정예 3등급 + 지형 태그 보유');
   const newNames = lateNew.map(r => r[0]);
-  check(newNames.every(n => Object.values(W.monsters).some(m => m.name === n)), '0.5.24 신규 수하 12종 전원이 320개체에 등장', newNames.filter(n => !Object.values(W.monsters).some(m => m.name === n)).join(', '));
+  check(newNames.every(n => Object.values(W.monsters).some(m => m.name === n)), '0.5.24·0.5.29 4티어 수하 전원이 320개체에 등장', newNames.filter(n => !Object.values(W.monsters).some(m => m.name === n)).join(', '));
   const lateLevels = [...new Set(lateNew.map(r => r[3]))].sort((a, b) => a - b);
   check(lateLevels.join(',').includes('18') && lateLevels.includes(24) && lateLevels.includes(25) && lateLevels.includes(26), '0.5.24 신규 수하 레벨이 Lv24~26 공백 포함', lateLevels.join(','));
   // (c) 스폰 규칙 — Lv19+ ±3 · Lv18 이하 ±1 · 드래곤 Lv19+ · 클램프
   const testAllow = (m, L) => h.run(`window.CROWN_CAMPAIGN.api.monsterSpawnAllowed(${JSON.stringify(m)}, ${L})`);
   check(testAllow({ name: '시험', level: 21, tier: 4 }, 24) === true && testAllow({ name: '시험', level: 24, tier: 4 }, 21) === true && testAllow({ name: '시험', level: 20, tier: 4 }, 24) === false, '0.5.24 Lv19+ 스폰 허용 범위 ±3(4레벨 차 불가)');
   check(testAllow({ name: '시험', level: 11, tier: 3 }, 13) === false && testAllow({ name: '시험', level: 12, tier: 3 }, 13) === true && testAllow({ name: '시험', level: 17, tier: 4 }, 18) === true && testAllow({ name: '시험', level: 16, tier: 4 }, 18) === false && testAllow({ name: '시험', level: 17, tier: 4 }, 19) === true, '0.5.24 Lv18 이하 ±1 유지 · Lv19부터 ±3 확대');
-  check(testAllow({ name: '고대의 드래곤', level: 18, tier: 4 }, 18) === false && testAllow({ name: '고대의 드래곤', level: 19, tier: 4 }, 19) === true, '0.5.24 드래곤 Lv19+ 규칙 유지');
+  check(testAllow({ name: '고대의 드래곤', level: 23, tier: 4 }, 23) === false && testAllow({ name: '고대의 드래곤', level: 24, tier: 4 }, 24) === true, '0.5.29 진짜 용(드래곤·와이번) Lv24+(최종장) 규칙');
   check(testAllow({ name: '시험', level: 1, tier: 1 }, 0) === true && testAllow({ name: '시험', level: 30, tier: 4 }, 99) === true && testAllow(null, 10) === false, '0.5.24 스폰 레벨 클램프(0→1 · 99→30) 안전');
   // (d) Lv24~26 스폰 가능 종 수(±3 + 신규 수하 적용 후)
   const ids = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
@@ -1393,8 +1396,8 @@ section('27) 0.5.24 — 후반 반복감 개선 4종(1~4막 보스 관문 · 후
   const lore = dbg.DUNGEON_LORE, gim = dbg.DUNGEON_GIMMICKS;
   check(lore.cave.length === 10 && lore.crypt.length === 10 && lore.cave.every(l => l.length > 30) && lore.crypt.every(l => l.length > 30), '0.5.24 DUNGEON_LORE 동굴·왕릉 각 10줄(0.5.5의 5줄 + 심층 단서 5줄)', `${lore.cave.length}+${lore.crypt.length}`);
   check(['잿빛 심장', '나르벨', '모데우스'].every(k => [...lore.cave, ...lore.crypt].some(l => l.includes(k))) && lore.cave.slice(5).some(l => l.includes('용화염 문')) && lore.crypt.slice(5).some(l => l.includes('거울의 속삭임')), '0.5.24 심층 DUNGEON_LORE 후반 단서(나르벨·모데우스·용화염 문·거울의 속삭임)');
-  check(gim.cave.length === 5 && gim.crypt.length === 5 && new Set([...gim.cave, ...gim.crypt].map(g => g.id)).size === 10 && [...gim.cave, ...gim.crypt].every(g => g.name && g.desc && g.line && (g.enemyHpMult || g.enemyAttackMult || g.enemyDefenseMult || g.restHpBonus || g.restMpBonus || g.entryHeal || g.goldMult || g.xpMult)), '0.5.24 던전 5층×2 환경 기믹 10종(능력치·휴식·진입 회복·은화·경험치 효과)');
-  check(campSrc.includes('function dungeonGimmickFor(d)') && campSrc.includes('gimmick?.enemyHpMult') && campSrc.includes('gimmick?.restHpBonus') && campSrc.includes('g?.entryHeal') && campSrc.includes('gimmick?.goldMult'), '0.5.24 층 기믹이 전투 능력치·휴식·진입 회복·은화 보상에 연결됨');
+  check(gim.cave.length === 5 && gim.crypt.length === 5 && new Set([...gim.cave, ...gim.crypt].map(g => g.id)).size === 10 && [...gim.cave, ...gim.crypt].every(g => g.name && g.line && ['enemyHpMult','enemyAttackMult','enemyDefenseMult','restHpBonus','restMpBonus','restAmbushDelta','entryHeal','goldMult','xpMult'].every(k => !(k in g))), '0.5.29 던전 5층×2 환경 서사 10종(수치 보정 완전 제거 · 이름+분위기 한 줄)');
+  check(campSrc.includes('function dungeonGimmickFor(d)') && campSrc.includes('g.line') && campSrc.includes('restHpRate = 0.1,') && !campSrc.includes('gimmick?.enemyHpMult') && !campSrc.includes('gimmick?.restHpBonus') && !campSrc.includes('g?.entryHeal') && !campSrc.includes('gimmick?.goldMult'), '0.5.29 층 환경 서사가 전투 수치·휴식·진입 회복·은화 보상에 영향을 주지 않음');
   check(campSrc.includes('loreShift = actForStory(c).id >= 3 ? 5 : 0'), '0.5.24 3막 이후 던전에서 심층 DUNGEON_LORE(6~10번째 줄) 사용');
   // (f) 막 연동 세계 사건
   const ev = dbg.ACT_WORLD_EVENTS, actRumor = dbg.ACT_RUMOR_TEMPLATES;

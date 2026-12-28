@@ -37,26 +37,23 @@
       '가장 깊은 석실 너머로 왕도 지하로 이어지는 듯한 바람이 붑니다. 붉은 밤의 봉인이 다시 갈라지며 잿빛 심장의 고동이 이곳까지 울려 옵니다.'
     ]
   };
-  /* ===== 0.5.24 — 던전 5층 단위 환경 기믹 =====
-   * 층마다 기믹 하나가 깔리고, 실제 전투(괴물 능력치)·휴식 회복·층 진입 회복·은화 보상에 소폭 반영된다.
-   *   enemyHpMult/enemyAttackMult/enemyDefenseMult/xpMult — dungeonMonsterId가 괴물을 만들 때 곱한다
-   *   restHpBonus/restMpBonus/restAmbushDelta — 휴식 회복량·습격 확률 보정
-   *   entryHeal — 다음 층으로 내려설 때 생명력 비율 회복
-   *   goldMult — 괴물을 쓰러뜨릴 때 은화 보너스(1 이상일 때만) */
+  /* ===== 0.5.29 — 던전 층 환경 서사(수치 보정 없음) =====
+   * 0.5.24의 랜덤 층 기믹 10종(능력치·휴식·회복·은화 수치 보정)을 걷어 내고,
+   * 동굴·왕릉 두 핵심 던전의 5층마다 분위기만 살리는 환경 서사 한 줄을 남긴다. 전투 수치에는 어떤 영향도 주지 않는다. */
   const DUNGEON_GIMMICKS = {
     cave: [
-      { id: 'cave-moss', name: '축슴한 이끼 길', desc: '휴식 시 생명력 회복 +5%p', line: '천장에서 떨어진 물방울이 이끼 낀 바닥을 적십니다. 이끼가 스며든 공기 덕에 잠시 숨을 고르기 좋습니다.', restHpBonus: 0.05 },
-      { id: 'cave-ashfog', name: '잿빛 안개', desc: '안개에 시야를 잃은 괴물의 방어 −8%', line: '잿빛 안개가 무릎까지 끼어 있습니다. 발밑이 흐릿한 대신, 안개 너머의 괴물도 이쪽을 똑똑히 보지 못합니다.', enemyDefenseMult: 0.92 },
-      { id: 'cave-heat', name: '용암 열기', desc: '열기로 괴물의 공격 +8% · 쓰러뜨리면 은화 보너스', line: '바닥 틈으로 용암의 열기가 올라옵니다. 숨이 뜨거워지고 괴물들의 움직임도 거칠어졌습니다.', enemyAttackMult: 1.08, goldMult: 1.12 },
-      { id: 'cave-blessing', name: '고대의 축복', desc: '이 층에 들어설 때 생명력 8% 회복', line: '흰 이끼가 낀 제단에서 은은한 빛이 배어 나옵니다. 고대의 축복이 상처를 조금 덜어 갑니다.', entryHeal: 0.08 },
-      { id: 'cave-seal', name: '봉인의 압력', desc: '봉인의 무게로 괴물의 생명력 −10% · 경험치 +15%', line: '봉인의 압력이 공기를 짓누릅니다. 숨은 무겁지만, 이곳의 괴물들도 그 무게를 견디지 못합니다.', enemyHpMult: 0.9, xpMult: 1.15 }
+      { id: 'cave-moss', name: '축축한 이끼 길', line: '천장에서 떨어진 물방울이 이끼 낀 바닥을 적십니다. 축축한 공기 속에 오래된 돌 냄새가 배어 있습니다.' },
+      { id: 'cave-ashfog', name: '잿빛 안개', line: '잿빛 안개가 무릎까지 끼어 있습니다. 발밑이 흐릿하지만, 안개 너머로 물소리가 낮게 이어집니다.' },
+      { id: 'cave-heat', name: '용암 열기', line: '바닥 틈으로 용암의 열기가 올라옵니다. 숨이 뜨거워지고, 벽의 룬이 붉게 달아오릅니다.' },
+      { id: 'cave-blessing', name: '흰 이끼 제단', line: '흰 이끼가 낀 제단에서 은은한 빛이 배어 나옵니다. 누군가 오래전에 이곳에서 기도를 올린 듯합니다.' },
+      { id: 'cave-seal', name: '봉인의 압력', line: '봉인의 압력이 공기를 짓누릅니다. 숨은 무겁고, 발걸음 소리가 돌벽에 길게 울립니다.' }
     ],
     crypt: [
-      { id: 'crypt-candle', name: '촛불의 온기', desc: '휴식 시 마력 회복 +5%p', line: '꺼지지 않는 푸른 촛불이 석실을 지킵니다. 불빛 아래에서 마력의 숨이 조금씩 돌아옵니다.', restMpBonus: 0.05 },
-      { id: 'crypt-chill', name: '무덤의 한기', desc: '한기로 괴물의 공격 −6%', line: '무덤의 한기가 뼈까지 스뭅니다. 한기에 굳은 괴물들의 손끝이 둔해 보입니다.', enemyAttackMult: 0.94 },
-      { id: 'crypt-whisper', name: '망자의 속삭임', desc: '속삭임에 홀린 괴물의 공격 +6% · 은화 보너스', line: '벽 너머의 속삭임이 괴물들을 흥분시킵니다. 대신 그들이 흘린 은화도 그만큼 많습니다.', enemyAttackMult: 1.06, goldMult: 1.12 },
-      { id: 'crypt-grace', name: '고대 왕의 가호', desc: '이 층에 들어설 때 생명력 8% 회복', line: '무너진 관 앞에 놓인 호구에서 따뜻한 빛이 번집니다. 고대 왕의 가호가 상처를 감싸 줍니다.', entryHeal: 0.08 },
-      { id: 'crypt-rift', name: '봉인의 균열', desc: '균열로 괴물의 방어 −10% · 경험치 +15%', line: '봉인의 틈으로 붉은 빛이 스며듭니다. 균열은 괴물의 껍질을 갉아먹었지만, 그 안의 경험은 더 깊어졌습니다.', enemyDefenseMult: 0.9, xpMult: 1.15 }
+      { id: 'crypt-candle', name: '꺼지지 않는 촛불', line: '꺼지지 않는 푸른 촛불이 석실을 지킵니다. 촛농은 오백 년을 흘러내린 듯 굳어 있습니다.' },
+      { id: 'crypt-chill', name: '무덤의 한기', line: '무덤의 한기가 뼈까지 스밉니다. 석관 뚜껑에 성에 같은 결정이 내려앉았습니다.' },
+      { id: 'crypt-whisper', name: '망자의 속삭임', line: '벽 너머의 속삭임이 낮게 흐릅니다. 무슨 말인지는 들리지 않지만, 오래된 이름 하나가 스쳐 갑니다.' },
+      { id: 'crypt-grace', name: '무너진 관 앞의 빛', line: '무너진 관 앞에 놓인 호구에서 따뜻한 빛이 번집니다. 고대 왕의 가호가 남은 자리입니다.' },
+      { id: 'crypt-rift', name: '봉인의 균열', line: '봉인의 틈으로 붉은 빛이 스며듭니다. 석실 벽의 부조가 고통스러운 듯 일그러져 있습니다.' }
     ]
   };
   function dungeonGimmickFor(d) {
@@ -66,7 +63,7 @@
   }
   function dungeonGimmickSummary(d) {
     const g = dungeonGimmickFor(d);
-    return g ? `${g.name} — ${g.desc}` : '';
+    return g ? `${g.name} — ${g.line}` : '';
   }
   // ===== 몬스터 등급·구간 스폰 규칙 =====
   // 0.5.24 — Lv 19 이상 후반부는 허용 레벨 차이를 ±3으로 넓힌다(그 아래는 기존 ±1). 티어는 현재 레벨의 티어를 넘지 못한다.
@@ -76,8 +73,8 @@
   function monsterSpawnAllowed(m, level) {
     if (!m) return false;
     const L = Math.max(1, Math.min(30, Math.round(Number(level) || 1)));
-    // 드래곤 계열은 레벨 19 이상의 후반부에서만 출현한다(허용 범위 경계 포함).
-    if (/드래곤/.test(m.name || '') && L < 19) return false;
+    // 0.5.29 — 진짜 용 외관(드래곤·와이번)은 최종장(4막 후반, Lv 24~30)에서만 출현한다.
+    if (/드래곤|와이번/.test(m.name || '') && L < 24) return false;
     const lv = Math.max(1, Math.min(30, m.level || 1)),
       tier = m.tier || monsterTierForLevel(lv),
       cap = monsterTierForLevel(L),
@@ -290,8 +287,8 @@
   // 0.5.0 — 1~5등급 장비 ID(family-g1..g5)
   const gearId = (family, grade) => `${family}-g${Math.max(1, Math.min(5, Number(grade) || 1))}`;
   function randomFieldCount() {
-    // 0.5.28 — 16마을·15구간 단일 노선: 구간당 4~6필드(평균 5) → 총 75필드 안팎
-    return 4 + Math.floor(Math.random() * 3);
+    // 0.5.29 — 16마을·15구간마다 고정 5길목(총 75곳). 랜덤 흩뿌리기를 없애 같은 여정은 늘 같은 길을 걷는다.
+    return (W.FIELDS_PER_LEG || 5);
   }
   function ensureCampaign() {
     if (!game.campaign) game.campaign = { completed: {}, visitedFields: 0, completedFieldKeys: [] };
@@ -331,6 +328,9 @@
       game.campaign.actGates = gates;
     }
     if (typeof game.campaign.actFinalRewardClaimed !== 'boolean') game.campaign.actFinalRewardClaimed = false;
+    // 0.5.29 — 마을별 고유 사연 완료 기록 · 대장간 벼리기(남은 전투 수)
+    if (!game.campaign.townUnique || typeof game.campaign.townUnique !== 'object') game.campaign.townUnique = {};
+    if (!Number.isFinite(game.campaign.temperBattles)) game.campaign.temperBattles = 0;
     const c = game.campaign;
     /* 0.5.28 — 단일 왕국·16마을 직선 노선 이관: 옛 세이브(왕국 3곳·마을 32곳)의 현재/마지막 마을을 새 노선의 같은 이름 마을로 옮긴다.
      * 이름이 없으면 옛 레벨과 가장 가까운 새 마을로 보낸다. 길 위에서 저장된 옛 세이브는 마을 앞으로 돌려세운다. */
@@ -367,8 +367,6 @@
       // 옛 '완료한 왕국' 기록은 세 지방 신뢰 계산을 노선 진행도로 바꿨으므로 비운다
       c.completed = {};
     }
-    if (c.kingdom && c.currentTown && (!Number.isFinite(c.fieldTarget) || c.fieldTarget < 4 || c.fieldTarget > 6))
-      c.fieldTarget = randomFieldCount();
     return c;
   }
   function clear() {
@@ -402,6 +400,307 @@
     );
     return npcNames[(i + offset) % npcNames.length];
   }
+  /* ===== 0.5.29 — 마을 특화: 지방별 특화 시설 · 마을 고유 사연 · 특산품/한정 재료 · 마을별 시세 ===== */
+  const TOWN_SPECIAL_LIST = W.TOWN_SPECIALS || [];
+  const TOWN_TRADE_BIAS = [
+    { weapon: 1.0, goods: 0.92, sell: 1.0 },   // 강물나루
+    { weapon: 1.0, goods: 0.95, sell: 1.0 },   // 초안여울
+    { weapon: 0.96, goods: 0.88, sell: 1.05 }, // 메벤포구 — 포구 교역
+    { weapon: 1.08, goods: 1.08, sell: 1.05 }, // 세이룬 왕도 — 왕도 물가
+    { weapon: 1.0, goods: 0.9, sell: 1.03 },   // 은잎숲
+    { weapon: 1.0, goods: 0.86, sell: 1.05 },  // 마로스잎터 — 약초 산지
+    { weapon: 1.02, goods: 0.9, sell: 1.03 },  // 아르실라
+    { weapon: 1.0, goods: 0.92, sell: 1.02 },  // 카칸뜰
+    { weapon: 1.0, goods: 0.96, sell: 1.04 },  // 데벤울
+    { weapon: 1.02, goods: 1.04, sell: 1.06 }, // 옛 왕도 드라고니아 — 유물 상
+    { weapon: 0.86, goods: 1.0, sell: 1.05 },  // 돌심장 성도 — 대장간
+    { weapon: 0.9, goods: 0.98, sell: 1.04 },  // 포탄굴뚝
+    { weapon: 0.92, goods: 1.02, sell: 1.05 }, // 부빈광산촌
+    { weapon: 0.96, goods: 1.06, sell: 1.04 }, // 리온봉
+    { weapon: 1.02, goods: 1.12, sell: 1.06 }, // 무로스재
+    { weapon: 1.04, goods: 1.14, sell: 1.08 }  // 용화염 문·신들의 무덤 관문
+  ];
+  function townIndexFor(town) {
+    const i = town?.routeIndex ?? W.villages.findIndex(v => v.id === town?.id);
+    return Math.max(0, Math.min(TOWN_SPECIAL_LIST.length - 1, Number(i) || 0));
+  }
+  function townSpecialFor(town) {
+    const i = townIndexFor(town),
+      sp = TOWN_SPECIAL_LIST[i] || TOWN_SPECIAL_LIST[0];
+    return sp ? { ...sp, specialtyItem: DATA.items[sp.specialty.id], localMatItem: DATA.items[sp.localMat.id] } : null;
+  }
+  function townTradeBias(town) {
+    return TOWN_TRADE_BIAS[townIndexFor(town)] || { weapon: 1, goods: 1, sell: 1 };
+  }
+  function marketBuyMult(town, shop) {
+    const b = townTradeBias(town);
+    return shop === '무기점' ? b.weapon : b.goods;
+  }
+  function marketSellMult(town) {
+    return townTradeBias(town).sell;
+  }
+  /* 지방·지역별 특화 시설: 강 지방(나루터 정보상·교역소) · 은잎(약초 조제소·숲길 안내) · 돌숨(고급 대장간·세공) · 화산/변경(원정 보급소) */
+  function townFacility(town) {
+    const i = townIndexFor(town),
+      k = town?.kingdom || W.villages[i]?.kingdom;
+    if (i >= 12)
+      return { id: 'expedition', name: '원정 보급소', short: '보급소', subtitle: '화산·변경 원정대의 물자를 꾸리고 다음 길목을 정찰한다' };
+    if (k === 'leaf')
+      return { id: 'herbal', name: '약초 조제소·숲길 안내', short: '조제소', subtitle: '약초와 구간 한정 재료로 특산품을 빚고 숲길을 안내받는다' };
+    if (k === 'stone')
+      return { id: 'forge', name: '고급 대장간·세공', short: '대장간', subtitle: '구간 한정 재료로 특산품을 단련하고 무기를 벼린다' };
+    return { id: 'ferry', name: '나루터 정보상·교역소', short: '교역소', subtitle: '다음 길목의 정보를 사고 특산품과 한정 재료를 거래한다' };
+  }
+  /* 마을별 고유 의뢰/괴담 — 대표 마을마다 짧은 선택과 서사 보상이 있는 고유 사건 1개(16마을 전부). */
+  const TOWN_UNIQUE = [
+    { title: '나루의 첫 뱃삯', lead: '강물나루의 늙은 뱃사공이 나룻배 밧줄을 잡아 주며 말합니다. “왕도로 가는 첫 배에 오른 순례자는 삯 대신 나루의 옛 이야기를 하나 남겨야 하오.”',
+      options: [
+        { label: '나루의 옛 이야기를 직접 지어 들려준다', sub: '지혜 판정 · 나루 사람들의 기억에 남는다', stat: 'wisdom', dcMod: 0, success: { text: '뱃사공은 이야기를 듣고 껄껄 웃더니, 은화 두어 닢과 함께 강 건너 길목의 소문을 얹어 줍니다.', xp: l => 8 + l * 2, gold: l => 2 + Math.floor(l / 3) }, failure: { text: '이야기가 중간에 끊겼지만, 뱃사공은 괜찮다며 나루의 물길만 일러 줍니다.', xp: l => 3 + Math.floor(l / 2) } },
+        { label: '배를 직접 젓고 뱃삯을 번다', sub: '힘 판정 · 허리와 팔이 아프지만 확실한 수입', stat: 'might', dcMod: 1, success: { text: '노를 젓는 법을 금세 익혀 뱃삯을 두둑이 받았습니다. 뱃사공은 엄지를 치켜세웁니다.', xp: l => 7 + l * 2, gold: l => 4 + Math.floor(l / 2) }, failure: { text: '노가 물살에 밀려 배가 한참을 맴돌았습니다. 뱃삯은 동전 한 닢뿐이었습니다.', xp: l => 3 + Math.floor(l / 2), gold: () => 1 } }
+      ] },
+    { title: '갈대밭의 잃어버린 그물', lead: '초안여울의 어부가 갈대밭 사이에 걸린 그물을 찾으러 갑니다. “물살이 세니 그물을 끌어올리면 내 그물이 다 망가지고 말 거요.”',
+      options: [
+        { label: '민첩하게 갈대 사이로 들어가 그물을 건진다', sub: '민첩 판정 · 부러진 갈대에 베이지 않게 조심한다', stat: 'agility', dcMod: 0, success: { text: '가지를 헤치고 그물을 건져 올리자 어부가 약초 한 꾸러미를 답례로 건넵니다.', xp: l => 8 + l * 2, item: 'wildHerbs', gold: l => 1 + Math.floor(l / 4) }, failure: { text: '그물을 건졌지만 팔뚝이 갈대에 긁혔습니다. 어부가 붕대를 감아 줍니다.', xp: l => 3 + Math.floor(l / 2), item: 'bandage', hpLoss: 0.04 } },
+        { label: '어부에게 물살 흐름을 읽는 법을 알려준다', sub: '지력 판정 · 그물을 다른 곳에 던지게 한다', stat: 'intelligence', dcMod: 0, success: { text: '물살의 흐름을 짚어 주자 어부가 다른 자리에서 그물을 던져 고기를 잡았습니다.', xp: l => 8 + l * 2, item: 'bandage' }, failure: { text: '조언이 맞지 않았습니다. 어부는 고개를 갸웃하며 그물을 다시 던집니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '메벤포구의 소금 장부', lead: '메벤포구 교역소의 장부가 맞지 않습니다. “소금 자루가 열 자루나 어긋났소. 창고지기가 옮기다 실수한 것인지, 누가 슬쩍한 것인지 모르겠군.”',
+      options: [
+        { label: '장부와 창고를 직접 대조한다', sub: '지력 판정 · 자루 수와 장부를 하나씩 맞춘다', stat: 'intelligence', dcMod: 0, success: { text: '숨겨진 소금 자루 열 닢을 찾아냈습니다! 교역소 주인이 사례금과 포구 소문을 내줍니다.', xp: l => 9 + l * 2, gold: l => 5 + Math.floor(l / 2) }, failure: { text: '장부는 더 엉켰고 사례금은 없었습니다. 다만 소금 냄새를 실컷 맡았습니다.', xp: l => 3 + Math.floor(l / 2) } },
+        { label: '창고지기를 따라가 소금 자루를 나른다', sub: '체력 판정 · 묵직한 자루를 창고로 옮긴다', stat: 'vitality', dcMod: 0, success: { text: '자루를 나르다 버려진 소금 더미를 발견했습니다. 포구 사람들이 은화를 나눠 줍니다.', xp: l => 8 + l * 2, gold: l => 4 + Math.floor(l / 3), item: 'matPortSalt' }, failure: { text: '자루가 무거워 몇 번이나 내려놓았지만, 창고지기가 물 한 병을 건넵니다.', xp: l => 3 + Math.floor(l / 2), item: 'mpSmall' } }
+      ] },
+    { title: '왕도 성문의 봉랍', lead: '세이룬 왕도 성문 앞, 왕실 서기가 부러진 봉랍을 들고 한숨을 쉽니다. “오늘 붙일 왕명에 쓸 봉랍이 부족하오. 폐가 망가진 봉랍 조각이라도 좋으니 모아 오시오.”',
+      options: [
+        { label: '성 밖 폐장터에서 봉랍 조각을 모아 온다', sub: '민첩 판정 · 폐허 사이를 뒤진다', stat: 'agility', dcMod: 0, success: { text: '폐장터에서 쓸 만한 봉랍 조각을 찾았습니다. 서기가 은화와 함께 왕실 연대기의 소문을 들려줍니다.', xp: l => 9 + l * 2, gold: l => 5 + Math.floor(l / 2) }, failure: { text: '조각은 흙투성이여서 다시 녹여야 했습니다. 서기는 고맙다는 인사만 남겼습니다.', xp: l => 3 + Math.floor(l / 2) } },
+        { label: '서기를 도와 왕명을 직접 옮겨 적는다', sub: '지혜 판정 · 한 글자 한 글자 정성껏 쓴다', stat: 'wisdom', dcMod: 0, success: { text: '왕명을 깔끔히 옮겨 적자 서기가 크게 기뻐하며 수고비를 건넵니다.', xp: l => 8 + l * 2, gold: l => 4 + Math.floor(l / 3), item: 'matSealWax' }, failure: { text: '한 줄을 잘못 적어 다시 써야 했지만, 서기는 고맙다며 차 한 잔을 내줍니다.', xp: l => 3 + Math.floor(l / 2), item: 'mpSmall' } }
+      ] },
+    { title: '은잎숲의 잠든 나무', lead: '은잎숲의 사냥꾼이 잎 끝을 눌러 보며 말합니다. “요즘 큰키나무 하나가 잎을 펴지 않소. 뿌리에 무언가 걸린 모양인데, 다가가기가 겁나서요.”',
+      options: [
+        { label: '나무 뿌리를 살펴 걸린 것을 풀어 준다', sub: '민첩 판정 · 가시덩굴 사이로 손을 넣는다', stat: 'agility', dcMod: 0, success: { text: '뿌리에 박힌 쇠못을 뽑아내자 나무가 잎을 폈습니다. 사냥꾼이 은잎 이슬 한 병을 건넵니다.', xp: l => 9 + l * 2, item: 'specLeafDew' }, failure: { text: '가시덩굴에 손등이 베였지만, 나무의 잎이 조금씩 피어났습니다.', xp: l => 3 + Math.floor(l / 2), hpLoss: 0.04 } },
+        { label: '나무의 옛 노래로 달랜다', sub: '지혜 판정 · 뿌리 아래 전해지는 노래를 부른다', stat: 'wisdom', dcMod: 0, success: { text: '옛 노래를 낮게 부르자 나무가 잎을 도로 폈습니다. 사냥꾼이 고개를 숙이며 약초를 건넵니다.', xp: l => 9 + l * 2, item: 'wildHerbs', gold: l => 2 + Math.floor(l / 3) }, failure: { text: '노래가 어색했는지 나무는 잎을 편 채로 가만히 있었습니다. 사냥꾼은 격려의 말을 건넵니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '마로스잎터의 약초 도둑', lead: '마로스잎터의 약초밭에서 밤마다 약초가 뽑혀 나갑니다. “발자국이 작고 가볍소. 괴물인지 짐승인지 모르겠군.”',
+      options: [
+        { label: '밤새 약초밭을 지키며 흔적을 쫓는다', sub: '민첩 판정 · 발소리를 죽이고 기다린다', stat: 'agility', dcMod: 0, success: { text: '들고양이 한 마리가 약초를 물고 달아나는 것을 놓치지 않았습니다. 약초지기가 은화와 약초를 나눠 줍니다.', xp: l => 9 + l * 2, gold: l => 3 + Math.floor(l / 3), item: 'wildHerbs' }, failure: { text: '밤새 기다렸지만 범인은 보이지 않았습니다. 약초지기는 따뜻한 차를 내줍니다.', xp: l => 4 + Math.floor(l / 2), healMp: 0.06 } },
+        { label: '약초밭 둘레에 덫을 놓는다', sub: '지력 판정 · 발자국을 읽어 덫을 배치한다', stat: 'intelligence', dcMod: 0, success: { text: '덫에 들고양이가 걸려 발목을 잡혔습니다. 풀어 주자 약초밭은 다시 조용해졌습니다.', xp: l => 8 + l * 2, item: 'matHerbRoot' }, failure: { text: '덫이 잘못 놓여 약초 몇 포기가 밟혔습니다. 약초지기는 웃으며 괜찮다고 했습니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '아르실라의 달빛 샘', lead: '아르실라 성소의 샘물이 흐려졌습니다. 수호자가 물동이를 들고 서 있습니다. “샘 바닥에 검은 이끼가 끼었소. 정화하지 않으면 성소의 물이 상할 것이오.”',
+      options: [
+        { label: '샘물 속으로 들어가 이끼를 걷어 낸다', sub: '체력 판정 · 차가운 샘물을 견딘다', stat: 'vitality', dcMod: 0, success: { text: '샘물을 헤치고 이끼를 걷어 내자 물이 다시 맑아졌습니다. 수호자가 달빛 샘물을 건넵니다.', xp: l => 9 + l * 2, item: 'specMoonWater' }, failure: { text: '물이 너무 차서 몸이 굳었지만, 수호자가 곁에서 이끼를 대신 걷어 냈습니다.', xp: l => 3 + Math.floor(l / 2), hpLoss: 0.04 } },
+        { label: '성소의 옛 기도로 이끼를 잠재운다', sub: '지혜 판정 · 뿌리 아래 기도를 읊는다', stat: 'wisdom', dcMod: 0, success: { text: '고요한 기도가 샘물에 번지자 검은 이끼가 스스로 가라앉았습니다. 수호자가 은잎 이슬을 건넵니다.', xp: l => 9 + l * 2, item: 'matSanctuaryMoss', gold: l => 3 + Math.floor(l / 3) }, failure: { text: '이끼는 그대로 남았습니다. 수호자는 기도를 기억해 두겠다고 말합니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '카칸뜰의 늪꽃 벌집', lead: '카칸뜰의 농부가 늪가를 걱정스레 바라봅니다. “늪꽃에 벌집이 생겼는데, 꿀이 아까워도 손을 못 대겠소. 벌들이 요즘 사납소.”',
+      options: [
+        { label: '연기를 피워 꿀을 모은다', sub: '지력 판정 · 젖은 이끼로 연기를 만든다', stat: 'intelligence', dcMod: 0, success: { text: '연기에 벌들이 가라앉자 꿀을 한 되 떴습니다. 농부가 늪꽃 꿀을 나눠 줍니다.', xp: l => 9 + l * 2, item: 'specMarshHoney' }, failure: { text: '벌들이 달려들어 도망치느라 꿀은 포기했습니다. 농부가 붕대를 건넵니다.', xp: l => 3 + Math.floor(l / 2), item: 'bandage', hpLoss: 0.04 } },
+        { label: '벌집을 건드리지 않고 늪꽃을 가꿔 준다', sub: '체력 판정 · 늪의 풀을 베어 길을 낸다', stat: 'vitality', dcMod: 0, success: { text: '늪풀을 정리해 길을 내자 벌들이 잔잔해졌습니다. 농부가 꽃잎과 꿀을 조금 나눠 줍니다.', xp: l => 8 + l * 2, item: 'matMarshFlower' }, failure: { text: '진흙에 발이 빠져 고생했지만, 농부가 웃으며 손을 잡아 뺐습니다.', xp: l => 3 + Math.floor(l / 2), hpLoss: 0.03 } }
+      ] },
+    { title: '데벤울의 무너진 돌문', lead: '데벤울 아이들이 무너진 돌문 안에서 이상한 먹물을 주웠다며 가져옵니다. “이거 만지면 손이 검게 물들어요!”',
+      options: [
+        { label: '먹물의 성분을 살펴 안전한지 확인한다', sub: '지력 판정 · 유적 벽먹의 기록을 읽는다', stat: 'intelligence', dcMod: 0, success: { text: '유적 벽먹으로 갈아 만든 귀한 먹물이었습니다. 아이들에게 작은 은화를 주고 먹물을 받았습니다.', xp: l => 9 + l * 2, item: 'specRuinInk' }, failure: { text: '먹물이 손에 번져 지워지지 않았습니다. 그래도 아이들은 신기해하며 웃었습니다.', xp: l => 3 + Math.floor(l / 2) } },
+        { label: '아이들과 함께 돌문 안을 살핀다', sub: '민첩 판정 · 무너진 돌 틈을 조심히 살핀다', stat: 'agility', dcMod: 0, success: { text: '돌문 안에서 룬 파편을 찾았습니다. 아이들이 환호하며 마을 장로에게 자랑하러 갑니다.', xp: l => 8 + l * 2, item: 'matRuinShard' }, failure: { text: '돌문 안은 어두웠고 아무것도 찾지 못했습니다. 아이들과 돌아와 장로에게 알렸습니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '옛 왕도 드라고니아의 발굴꾼', lead: '폐허의 발굴꾼이 흙먼지를 털며 말합니다. “지하 석실에 숙성주가 묻혀 있다는 소문이 있소. 함께 들어가 주겠소? 돌은 무거워서 혼자서는 못 들어가겠소.”',
+      options: [
+        { label: '발굴꾼과 함께 무거운 돌을 들어 올린다', sub: '힘 판정 · 무너진 석실 입구를 연다', stat: 'might', dcMod: 0, success: { text: '돌문을 들어 올리자 숙성주 한 병이 고스란히 남아 있었습니다. 발굴꾼이 병을 당신에게 건넵니다.', xp: l => 10 + l * 2, item: 'specOldCrownWine' }, failure: { text: '돌이 미끄러져 입구가 더 무너졌습니다. 발굴꾼은 다음에 다시 오자며 은화를 나눠 줍니다.', xp: l => 4 + Math.floor(l / 2), gold: l => 2 + Math.floor(l / 3) } },
+        { label: '지하 석실의 구조를 살펴 안전한 길을 찾는다', sub: '지력 판정 · 무너짐을 피할 길을 짚는다', stat: 'intelligence', dcMod: 0, success: { text: '석실 구조를 읽고 안전한 길을 열었습니다. 발굴꾼이 검은 유리 조각을 건넵니다.', xp: l => 9 + l * 2, item: 'matDragonGlass' }, failure: { text: '길은 쉽게 열리지 않았습니다. 발굴꾼은 수고했다며 물 한 병을 건넵니다.', xp: l => 3 + Math.floor(l / 2), item: 'mpSmall' } }
+      ] },
+    { title: '돌심장 성도의 멈춘 화덕', lead: '돌심장 성도의 화덕 하나가 불을 받지 않습니다. 대장장이 라그니가 망치를 든 채 고개를 저읍니다. “숯이 통째로 젖었소. 화덕의 불을 다시 살려야 하는데.”',
+      options: [
+        { label: '젖은 숯을 말려 화덕을 다시 지핀다', sub: '지력 판정 · 화덕의 룬 배열을 맞춘다', stat: 'intelligence', dcMod: 0, success: { text: '룬의 순서를 맞추자 화덕에 푸른 불이 살아났습니다. 라그니가 흑철 숫돌을 건넵니다.', xp: l => 10 + l * 2, item: 'specBlackIronWhet' }, failure: { text: '불은 살아나지 않았지만, 라그니가 다른 화덕의 숯을 나눠 줍니다.', xp: l => 3 + Math.floor(l / 2), item: 'matForgeCinder' } },
+        { label: '옆 화덕에서 숯을 옮겨 불을 지킨다', sub: '체력 판정 · 무거운 숯 자루를 나른다', stat: 'vitality', dcMod: 0, success: { text: '숯 자루를 옮겨 불을 지켰습니다. 라그니가 수고비와 화덕 숯검정을 줍니다.', xp: l => 9 + l * 2, gold: l => 4 + Math.floor(l / 3), item: 'matForgeCinder' }, failure: { text: '숯이 무거워 몇 번 쉬었지만, 화덕의 불은 꺼지지 않았습니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '포탄굴뚝의 사라진 굴뚝 연기', lead: '포탄굴뚝의 한 집 굴뚝에서 연기가 나오지 않습니다. 집주인이 굴뚝을 올려다보며 걱정합니다. “굴뚝이 막혔는지 불이 안 들어요.”',
+      options: [
+        { label: '굴뚝에 올라 막힌 것을 치운다', sub: '민첩 판정 · 가파른 지붕을 조심히 오른다', stat: 'agility', dcMod: 0, success: { text: '굴뚝에 낀 재와 수리혈을 치워 내자 연기가 다시 피어올랐습니다. 집주인이 화덕 빵을 건넵니다.', xp: l => 9 + l * 2, item: 'specCinderBread' }, failure: { text: '지붕에서 미끄러질 뻔해 굴뚝을 다 치우지 못했습니다. 집주인이 붕대를 건넵니다.', xp: l => 3 + Math.floor(l / 2), item: 'bandage', hpLoss: 0.04 } },
+        { label: '집주인과 함께 아궁이 불을 다시 땐다', sub: '체력 판정 · 젖은 장작을 말려 불을 붙인다', stat: 'vitality', dcMod: 0, success: { text: '마른 장작으로 불을 다시 피우자 집 안에 온기가 돌았습니다. 집주인이 굴뚝 재가루를 나눠 줍니다.', xp: l => 8 + l * 2, item: 'matChimneyAsh' }, failure: { text: '연기가 집 안에 차서 눈물이 났지만, 불은 결국 붙었습니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '부빈광산촌의 무너진 갱도', lead: '부빈광산촌의 광부가 갱도 입구를 가리킵니다. “갱도가 일부 무너져 동료 하나가 안에 갇혔소. 등불이 꺼져 가고 있어.”',
+      options: [
+        { label: '무너진 돌을 치우고 동료를 구한다', sub: '힘 판정 · 버티는 돌을 밀어낸다', stat: 'might', dcMod: 0, success: { text: '돌을 밀어내자 광부가 기어 나왔습니다. 감사한 광부들이 갱도 수정과 은화를 건넵니다.', xp: l => 10 + l * 2, item: 'matMineCrystal', gold: l => 3 + Math.floor(l / 3) }, failure: { text: '돌이 무거워 직접 들어갈 수 없었지만, 다른 광부들과 힘을 합쳐 길을 열었습니다.', xp: l => 4 + Math.floor(l / 2) } },
+        { label: '갱도 구조를 살펴 안전한 통로를 찾는다', sub: '지력 판정 · 무너진 방향을 읽는다', stat: 'intelligence', dcMod: 0, success: { text: '옆 갱도로 이어지는 통로를 찾아 광부를 구해 냈습니다. 광부들이 심맥 광석을 나눠 줍니다.', xp: l => 10 + l * 2, item: 'specDeepVeinOre' }, failure: { text: '통로를 찾지 못해 다른 광부들의 도움을 불러 왔습니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '리온봉의 화산 고추밭', lead: '리온봉의 농부가 밭을 가리키며 말합니다. “화산 고추가 잘 익었는데, 밤마다 멧돼지가 밭을 뒤집고 가요.”',
+      options: [
+        { label: '밭둑을 지키며 멧돼지를 쫓는다', sub: '힘 판정 · 횃불을 들고 밭을 지킨다', stat: 'might', dcMod: 0, success: { text: '횃불을 흔들자 멧돼지가 달아났습니다. 농부가 화산 고추를 한 뭉치 건넵니다.', xp: l => 9 + l * 2, item: 'specVolcanoPepper' }, failure: { text: '멧돼지가 기세 좋게 달려들어 밭 몇 이랑을 밟았습니다. 농부가 붕대를 건넵니다.', xp: l => 3 + Math.floor(l / 2), item: 'bandage', hpLoss: 0.04 } },
+        { label: '멧돼지가 싫어하는 냄새로 밭을 감싼다', sub: '지력 판정 · 용암 유황과 약초를 섞는다', stat: 'intelligence', dcMod: 0, success: { text: '유황 섞은 연기가 밭을 감싸자 멧돼지가 코를 막고 달아났습니다. 농부가 고추를 건넵니다.', xp: l => 9 + l * 2, item: 'matLavaSulfur', gold: l => 2 + Math.floor(l / 3) }, failure: { text: '냄새가 너무 독해 농부와 당신이 함께 기침했습니다. 고추 한 개를 받았습니다.', xp: l => 3 + Math.floor(l / 2), item: 'specVolcanoPepper' } }
+      ] },
+    { title: '무로스재의 재꽃', lead: '무로스재의 순례자가 설산 사면을 바라봅니다. “재꽃이 피면 길이 열린다고 하오. 그런데 요즘 재가 너무 짙게 내려 꽃이 잘 보이지 않소.”',
+      options: [
+        { label: '설산 사면에서 재꽃을 찾아 꺾어 온다', sub: '민첩 판정 · 재 속에서 꽃을 가려낸다', stat: 'agility', dcMod: 0, success: { text: '재 속에서 하얀 재꽃을 찾았습니다. 순례자가 재내음 차를 건넵니다.', xp: l => 10 + l * 2, item: 'specAshTea' }, failure: { text: '재가 너무 짙어 길을 잃었고, 얼굴이 재투성이가 되었습니다.', xp: l => 3 + Math.floor(l / 2), hpLoss: 0.04 } },
+        { label: '재의 방향을 읽어 꽃 필 자리를 짚는다', sub: '지력 판정 · 바람과 재의 결을 살핀다', stat: 'intelligence', dcMod: 0, success: { text: '바람이 스치는 바위 그늘에서 재꽃을 찾았습니다. 순례자가 감탄하며 꽃잎을 나눠 줍니다.', xp: l => 10 + l * 2, item: 'matAshBlossom' }, failure: { text: '짚은 자리는 비어 있었습니다. 순례자는 다음 날 다시 찾아보자고 했습니다.', xp: l => 3 + Math.floor(l / 2) } }
+      ] },
+    { title: '관문의 마지막 횃불', lead: '용화염 문·신들의 무덤 관문의 횃불이 바람에 꺼져 가고 있습니다. 관문지기가 성벽 위에서 소리칩니다. “마지막 원정대가 오기 전에 횃불을 지켜야 하오!”',
+      options: [
+        { label: '성벽에 올라 횃불을 다시 지핀다', sub: '체력 판정 · 거센 바람을 맞으며 불을 지킨다', stat: 'vitality', dcMod: 0, success: { text: '바람을 등지고 횃불을 지폈습니다. 관문지기가 관문 성물을 꺼내 건넵니다.', xp: l => 12 + l * 2, item: 'specGraveRelic' }, failure: { text: '바람에 불이 자꾸 꺼졌지만, 관문지기와 함께 끝내 불을 지켜 냈습니다.', xp: l => 4 + Math.floor(l / 2), item: 'matGraveEmber' } },
+        { label: '관문의 봉인틀을 살펴 약한 곳을 보강한다', sub: '지력 판정 · 무너진 봉인 석을 살핀다', stat: 'intelligence', dcMod: 0, success: { text: '금 간 봉인 석을 다시 맞물리게 하자 횃불이 흔들리지 않았습니다. 관문지기가 무덤 불씨를 건넵니다.', xp: l => 11 + l * 2, item: 'matGraveEmber', gold: l => 3 + Math.floor(l / 3) }, failure: { text: '봉인 석은 쉽게 잠기지 않았습니다. 관문지기는 수고했다며 물 한 병을 건넵니다.', xp: l => 4 + Math.floor(l / 2), item: 'mpSmall' } }
+      ] }
+  ];
+  function showTownUnique(town, note = '') {
+    const c = ensureCampaign(),
+      i = townIndexFor(town),
+      u = TOWN_UNIQUE[i];
+    if (!u) return showTown(note);
+    game.location = town.name + ' · 마을의 사연';
+    clear();
+    $('#story-title').textContent = u.title;
+    $('#location-kicker').textContent = `${town.name}의 고유 사연`;
+    render();
+    log(u.lead);
+    if (note) log(note, 'system');
+    const level = Math.max(1, storyLevel(c) || 1),
+      raceBonus = town.kingdom === homeKingdom() ? 1 : 0;
+    u.options.forEach((opt, idx) => {
+      const dc = Math.max(7, 9 + Math.floor(level * 0.5) + (opt.dcMod || 0));
+      button(
+        opt.label,
+        opt.sub + (raceBonus ? ' · 고향 지방의 혈통 +1' : ''),
+        () => {
+          const r = roll(opt.stat, dc, raceBonus);
+          c.townUnique[town.id] = idx;
+          const outcome = r.success ? opt.success : opt.failure,
+            gained = applyFieldOutcome(outcome, { region: { level } });
+          render();
+          clear();
+          $('#story-title').textContent = u.title;
+          $('#location-kicker').textContent = `${town.name}의 고유 사연`;
+          log(outcome.text);
+          log(`${rollOutcomeLine(r, u.title)}${gained ? ' · ' + gained : ''}`, 'system');
+          button('마을로 돌아간다', '여관·상점·광장으로', () => showTown());
+        }
+      );
+    });
+    button('다음에 들르기로 한다', '마을로 돌아간다', () => showTown());
+  }
+  /* 특산품 조달 비용: 시설에서 구간 한정 재료 2개 + 은화로 특산품 1개를 만든다. */
+  function specialtyCraftFee(level) {
+    return Math.max(6, 4 + Math.round((Number(level) || 1) * 0.8));
+  }
+  function showTownFacility(town, note = '') {
+    const c = ensureCampaign(),
+      fac = townFacility(town),
+      spo = townSpecialFor(town),
+      level = Math.max(1, storyLevel(c) || 1);
+    if (!fac || !spo) return showTown(note);
+    const spec = spo.specialtyItem,
+      mat = spo.localMatItem,
+      craftFee = specialtyCraftFee(level),
+      matHave = ownedCount(spo.localMat.id),
+      specCost = buyCost(spec, town, '잡화점'),
+      matSell = Math.max(1, Math.round(sellValue(mat, town) * 1.5));
+    game.location = `${town.name} · ${fac.name}`;
+    clear();
+    $('#story-title').textContent = fac.name;
+    $('#location-kicker').textContent = `${town.name} · 특화 시설 · 보유 은화 ${game.gold}닢`;
+    render();
+    const facilityIntro = {
+      ferry: `나루터 정보상 ${josa(npcFor(town, 2), '이/가')} 강 건너에서 들어온 소식을 정리하고 있습니다. “다음 길목의 사정을 미리 알면 발이 덜 무겁지요. 이 마을 특산품 ${spec.name}도 여기서만 팝니다.”`,
+      herbal: `약초 조제소의 약초지기가 절구를 두드립니다. “이 구간에서만 나는 ${mat.name} 2개와 은화 ${craftFee}닢을 가져오시면 ${josa(spec.name, '을/를')} 빚어 드리죠. 숲길 안내도 해 드립니다.”`,
+      forge: `고급 대장간의 명장이 모루를 가리킵니다. “${mat.name} 2개와 은화 ${craftFee}닢이면 이 마을 특산품 ${josa(spec.name, '을/를')} 단련해 드리지요. 무기를 벼려 다음 세 전투를 나서게도 할 수 있소.”`,
+      expedition: `원정 보급소의 관리자가 화산재 묻은 장부를 폅니다. “관문 너머로 가는 원정대라면 준비를 아끼면 안 되지요. ${mat.name} 2개와 은화 ${craftFee}닢으로 ${josa(spec.name, '을/를')} 확보해 드립니다.”`
+    }[fac.id];
+    log(facilityIntro);
+    if (note) log(note, 'system');
+    log(`이 마을 특산품 — ${spec.name}: ${spec.description} · 한정 재료 ${mat.name} 보유 ${matHave}개`, 'system');
+    // 1) 특산품 구입
+    button(`특산품 구입 · ${spec.name} ${specCost}닢`, `${spec.description} · 보유 ${ownedCount(spo.specialty.id)}개`, () => {
+      if (game.gold < specCost) return showTownFacility(town, '은화가 부족합니다.');
+      if (spec.heal && ownedCount(spo.specialty.id) >= 10)
+        return showTownFacility(town, `${josa(spec.name, '은/는')} 최대 10개까지만 보관할 수 있습니다.`);
+      game.gold -= specCost;
+      addItem(spo.specialty.id);
+      render();
+      showTownFacility(town, `${josa(spec.name, '을/를')} ${specCost}닢에 샀습니다.`);
+    }, shopArtOpts(spec, spo.specialty.id));
+    // 2) 한정 재료 2개 + 수수료 → 특산품
+    button(
+      `구간 한정 재료로 조달 · ${mat.name} 2개 + ${craftFee}닢 → ${spec.name}`,
+      `보유 ${matHave}개${matHave < 2 ? ' · 재료 부족' : ''}${game.gold < craftFee ? ` · 은화 부족(필요 ${craftFee}닢)` : ''} — 이 구간 필드·던전에서만 나오는 재료`,
+      () => {
+        if (ownedCount(spo.localMat.id) < 2) return showTownFacility(town, `${josa(mat.name, '이/가')} 부족합니다. 이 마을 구간의 필드와 던전에서 모아 오세요.`);
+        if (game.gold < craftFee) return showTownFacility(town, '은화가 부족합니다.');
+        if (spec.heal && ownedCount(spo.specialty.id) >= 10)
+          return showTownFacility(town, `${josa(spec.name, '은/는')} 최대 10개까지만 보관할 수 있습니다.`);
+        for (let i = 0; i < 2; i++) removeInventoryItem(spo.localMat.id);
+        game.gold -= craftFee;
+        addItem(spo.specialty.id);
+        render();
+        showTownFacility(town, `${mat.name} 2개와 은화 ${craftFee}닢으로 ${josa(spec.name, '을/를')} 얻었습니다.`);
+      },
+      { disabled: matHave < 2 || game.gold < craftFee, art: itemArtUrl(mat, spo.localMat.id) }
+    );
+    // 3) 시설 고유 서비스
+    const nextFieldsInfo = () => {
+      const idx = townIndexFor(c),
+        fields = W.routeLegFields?.(idx) || [],
+        start = Math.max(0, Math.min(fields.length - 1, Number(c.fieldStep) || 0));
+      return fields.slice(start, start + 2).map((f, k) => {
+        const lv = fieldLevel(c, start + k),
+          ids = filterSpawnableMonsters(f.monsters || [], lv),
+          mon = ids.length ? DATA.monsters[ids[0]]?.name : null;
+        return `『${f.name}』(${f.terrain}${mon ? ' — ' + mon + ' 출몰' : ''})`;
+      });
+    };
+    if (fac.id === 'ferry') {
+      const fee = 4 + Math.floor(level / 2);
+      button('정보상에게 다음 두 길목을 묻는다', `은화 ${fee}닢 · 다음 길목 이름과 출몰 괴물, 전리품 소문을 얻는다`, () => {
+        if (game.gold < fee) return showTownFacility(town, '은화가 부족합니다.');
+        game.gold -= fee;
+        const info = nextFieldsInfo();
+        const o = previewNextField(c);
+        c.rumor = { ...rumorFor(o), branch: 'path' };
+        gainXp(2 + level);
+        render();
+        showTownFacility(town, `정보상이 지도를 두드리며 일러 줍니다 — ${info.join(' · ')}. 다음 길 소문도 함께 얻었습니다.`);
+      });
+    } else if (fac.id === 'herbal') {
+      const fee = 5 + Math.floor(level / 3);
+      button('숲길 안내를 받는다', `은화 ${fee}닢 · 다음 두 길목을 안내받고 생명력·마력 15% 회복`, () => {
+        if (game.gold < fee) return showTownFacility(town, '은화가 부족합니다.');
+        game.gold -= fee;
+        const info = nextFieldsInfo(),
+          hp = Math.min(Math.ceil(game.maxHp * 0.15), game.maxHp - game.hp),
+          mp = Math.min(Math.ceil(game.maxMp * 0.15), game.maxMp - game.mp);
+        game.hp += hp;
+        game.mp += mp;
+        const o = previewNextField(c);
+        c.rumor = { ...rumorFor(o), branch: 'path' };
+        render();
+        showTownFacility(town, `숲길 안내자가 앞장섭니다 — ${info.join(' · ')}. 안내를 받으며 생명력 ${hp}, 마력 ${mp}를 회복했습니다.`);
+      });
+    } else if (fac.id === 'forge') {
+      const fee = 8 + Math.floor(level / 2);
+      button('무기를 벼린다 — 다음 3전투 공격 +2', `은화 ${fee}닢 · ${c.temperBattles > 0 ? `벼리기 ${c.temperBattles}전투 남음` : '대장간의 명장이 무기를 벼려 준다'}`, () => {
+        if (game.gold < fee) return showTownFacility(town, '은화가 부족합니다.');
+        game.gold -= fee;
+        c.temperBattles = 3;
+        render();
+        showTownFacility(town, `명장이 모루 위에서 무기를 벼려 냈습니다. 다음 3전투 동안 공격력이 2 오릅니다.`);
+      });
+    } else {
+      const cost = Math.max(1, Math.round((price(DATA.items.hpPotion) + price(DATA.items.mpPotion)) * 0.8 * marketBuyMult(town, '잡화점')));
+      button('원정 보급품 꾸리기', `은화 ${cost}닢 · 생명력 회복제 + 마력 회복제 + 생명력·마력 10% 회복`, () => {
+        if (game.gold < cost) return showTownFacility(town, '은화가 부족합니다.');
+        if (ownedCount('hpPotion') >= 10 || ownedCount('mpPotion') >= 10)
+          return showTownFacility(town, '회복제는 종류마다 최대 10개까지만 보관할 수 있습니다.');
+        game.gold -= cost;
+        addItem('hpPotion', 'mpPotion');
+        const hp = Math.min(Math.ceil(game.maxHp * 0.1), game.maxHp - game.hp),
+          mp = Math.min(Math.ceil(game.maxMp * 0.1), game.maxMp - game.mp);
+        game.hp += hp;
+        game.mp += mp;
+        render();
+        showTownFacility(town, `원정 보급소에서 회복제 두 병을 챙기고, 몸을 추스르며 생명력 ${hp}·마력 ${mp}를 회복했습니다.`);
+      });
+    }
+    // 4) 한정 재료 판매
+    if (matHave > 0)
+      button(`지역 한정 재료 판매 · ${mat.name} 한 개 ${matSell}닢`, `보유 ${matHave}개 · 이 마을에서만 시세를 쳐 준다`, () => {
+        removeInventoryItem(spo.localMat.id);
+        game.gold += matSell;
+        render();
+        showTownFacility(town, `${josa(mat.name, '을/를')} ${matSell}닢에 팔았습니다.`);
+      }, shopArtOpts(mat, spo.localMat.id));
+    button('마을 선택지로 돌아간다', '여관·상점·광장 보기', () => showTown());
+  }
   function openCampaign() {
     const c = ensureCampaign();
     clear();
@@ -409,7 +708,7 @@
     $('#story-title').textContent = '세이룬 왕국과 세 지방';
     $('#location-kicker').textContent = '세이룬력 843년 · 세 지방의 여정';
     log(
-      '엘데란 3세의 왕관 아래, 세이룬 왕국은 강 지방 · 은잎 숲지방 · 돌숨 산지방 세 지방으로 나뉘어 있습니다. 여정은 강 지방의 작은 나루 마을 강물나루에서 시작해, 열여섯 마을을 차례로 지나 용화염 문과 신들의 무덤 앞에 닿습니다.'
+      '세이룬 왕국은 하나의 왕관입니다. 500년 전 ‘붉은 밤’에 에하드의 유물을 두고 등을 돌렸던 강 지방·은잎 숲지방·돌숨 산지방은 오랜 재앙과 협약 끝에 엘데란 3세의 왕관 아래 모였습니다. 그러나 세 지방의 옛 노래는 아직 서로 다른 범인을 지목하며 앙금을 남기고, 사람들은 하나의 왕관 아래 다시 이어질 새 시대를 기대합니다. 여정은 강 지방의 작은 나루 마을 강물나루에서 시작해, 열여섯 마을을 차례로 지나 용화염 문과 신들의 무덤 앞에 닿습니다.'
     );
     const card = el('div', '');
     card.innerHTML = buildWorldMap();
@@ -465,6 +764,31 @@
     const lastIdx = Math.max(...towns.map(v => v.routeIndex));
     return townRouteIndex(c) >= lastIdx;
   }
+  /* 0.5.29 — 세 혈통이 다른 두 지방을 바라보는 시선: 마을에 처음 들어설 때 지방·혈통별 반응 한 줄. */
+  function raceTownReaction(town) {
+    const race = game.race || 'human',
+      home = homeKingdom(),
+      same = town.kingdom === home,
+      lines = {
+        human: {
+          river: `${town.name}의 사람들은 강 지방의 젊은 순례자를 반갑게 맞습니다. 뱃사공들이 나루의 밧줄을 잡아 주며 강 건너 소식을 일러 줍니다.`,
+          leaf: `${town.name}의 요정들은 강 지방에서 온 순례자를 조용히 살핍니다. 500년 전 국왕이 유물을 왕도로 옮기려 했다는 옛 노래가 그들의 입가에 맴돌지만, 하나의 왕관 아래 온 길손에게 문을 닫지는 않습니다.`,
+          stone: `${town.name}의 드워프들은 당신의 손목 고리를 힐끗 보고는 망치질을 이어 갑니다. ‘땅을 깊이 판 자들이 먼저였다’는 옛 맹세 탓에 말수는 적지만, 하나의 왕관 아래 온 길손을 내치지는 않습니다.`
+        },
+        elf: {
+          leaf: `${town.name}의 잎사귀들이 낯익은 은잎 문양을 알아보고 바람처럼 흔들립니다. 숲의 자식이 지나가는 길에는 이끼가 길을 비켜 줍니다.`,
+          river: `${town.name}의 사람들은 은잎에서 온 순례자를 반기면서도, 500년 전 사냥꾼들이 먼저 유물을 실어 갔다는 옛 노래를 지우지 못합니다. 그래도 하나의 왕관 아래 온 길손에게 나루는 활짝 열려 있습니다.`,
+          stone: `${town.name}의 드워프들은 요정을 ‘먼저 망치를 들었다’는 노래 속의 얼굴로 기억합니다. 은잎에서 온 당신을 오래 들여다보더니, 하나의 왕관 아래 온 길손이라며 자리를 내줍니다.`
+        },
+        dwarf: {
+          stone: `${town.name}의 화덕들이 낯익은 돌숨의 숨결을 알아보고 불꽃을 한 번 크게 피웁니다. 대장장이들이 망치를 들어 인사를 대신합니다.`,
+          river: `${town.name}의 사람들은 드워프를 ‘땅을 깊이 판 자들’이라 부르던 옛 노래를 아직 기억합니다. 돌숨에서 온 당신을 경계하지만, 왕관의 인장 앞에서는 길을 비켜 줍니다.`,
+          leaf: `${town.name}의 요정들은 500년 전 먼저 망치를 들었다고 부르는 노래 속의 드워프를 눈앞에서 만납니다. 잎사귀 뒤로 숨은 시선이 낯설지만, 하나의 왕국이 된 뒤로 숲길은 당신에게도 열려 있습니다.`
+        }
+      };
+    const set = lines[race] || lines.human;
+    return set[town.kingdom] || set[same ? home : 'river'] || '';
+  }
   function showTown(note = '') {
     if (typeof note !== 'string') note = '';
     const c = ensureCampaign(),
@@ -472,7 +796,8 @@
       k = W.kingdoms.find(x => x.id === c.kingdom) || W.kingdoms[0],
       dest = getLegDestinations(c);
     c.lastTown = town;
-    if (!c.visitedTowns.includes(town.id)) c.visitedTowns.push(town.id);
+    const firstVisit = !c.visitedTowns.includes(town.id);
+    if (firstVisit) c.visitedTowns.push(town.id);
     window.autoSave?.();
     game.location = town.name;
     clear();
@@ -480,10 +805,14 @@
     $('#location-kicker').textContent = `${W.kingdom.name} · ${k.name} · ${town.kind}`;
     render();
     log(
-      `${town.description} 여관과 무기점, 잡화점, 광장을 오갈 수 있습니다.${
+      `${town.description} 여관과 무기점, 잡화점, 광장${townFacility(town) ? '과 ' + townFacility(town).name : ''}${josa(townFacility(town)?.name || '광장', '을/를').slice((townFacility(town)?.name || '광장').length)} 오갈 수 있습니다.${
         dest ? ` 다음 마을 ${dest.name}까지는 ${c.fieldTarget}곳의 필드를 지나야 합니다.` : ' 이곳은 여정의 마지막 관문입니다.'
       }`
     );
+    if (firstVisit) {
+      const reaction = raceTownReaction(town);
+      if (reaction) log(reaction, 'system');
+    }
     const townAct = actForStory(c),
       townActEvent = actEvent(c);
     if (!note && townActEvent?.town?.length) log(actAtmosphere(c, 'town', townOrder(town)), 'system');
@@ -497,6 +826,13 @@
     button('잡화점 · 길손의 보따리', `약제사 ${npcFor(town, 5)} · 물약·재료 구입·판매`, () =>
       showShop(town, '잡화점')
     );
+    const fac = townFacility(town),
+      uniqueStory = TOWN_UNIQUE[townIndexFor(town)],
+      uniqueDone = c.townUnique?.[town.id] !== undefined;
+    if (fac)
+      button(`${fac.name}`, `${fac.subtitle}`, () => showTownFacility(town));
+    if (uniqueStory && !uniqueDone)
+      button(`◆ ${town.name}의 사연 · ${uniqueStory.title}`, '이 마을에만 전해지는 짧은 선택과 서사 보상', () => showTownUnique(town));
     button('광장 · 왕실 공고판', `${npcFor(town, 6)} 촌장과 주민들에게 주변 필드 소문을 듣는다`, () =>
       showSquare(town, '', Math.random() < 0.05)
     );
@@ -817,54 +1153,6 @@
     });
     button('마을 거리로 나간다', '상점과 광장 보기', showTown);
   }
-  function showSaveSlots(town, note = '') {
-    window.autoSave?.();
-    const saves = window.CROWN_SAVES?.list?.() || [],
-      format = window.CROWN_SAVES?.formatTime || (s => s || '');
-    game.location = `${town.name} · 은촛불 여관`;
-    clear();
-    $('#story-title').textContent = '여관 · 저장 슬롯';
-    $('#location-kicker').textContent = `${town.name} · 저장 슬롯 1개`;
-    render();
-    log(
-      '여관 주인이 낡은 장부를 펼칩니다. 여정은 하나의 장부에만 기록됩니다. 마을에 닿으면 자동으로도 기록되며, 저장·불러오기·내보내기는 모두 이 장부 하나에서 합니다.'
-    );
-    if (note) log(note, 'system');
-    for (const slot of saves) {
-      const meta = slot.exists
-        ? `${slot.name} · Lv ${slot.level}${slot.town ? ' · ' + slot.town : ''} · ${format(slot.savedAt)}`
-        : '아직 저장된 게임이 없습니다';
-      button(
-        `${slot.label}${slot.exists ? '에 덮어쓰기 저장' : '에 저장'}`,
-        meta,
-        () => {
-          const ok = window.CROWN_SAVES?.writeSlot?.(slot.id);
-          showSaveSlots(
-            town,
-            ok
-              ? `${slot.label}에 여정을 저장했습니다. 이 화면에서 불러오기와 내보내기도 할 수 있습니다.`
-              : '저장에 실패했습니다. 브라우저의 저장 공간을 확인해 주세요.'
-          );
-        }
-      );
-      if (slot.exists) {
-        button(`${slot.label} 불러오기`, `이 슬롯에서 이어 간다 · ${meta}`, () => {
-          window.CROWN_SAVES?.loadSlot?.(slot.id);
-        });
-        button(`${slot.label} 내보내기`, '이 슬롯의 진행을 JSON 파일로 내려받는다', () => {
-          const ok = window.CROWN_SAVES?.exportSlot?.(slot.id);
-          showSaveSlots(
-            town,
-            ok
-              ? `${slot.label}의 저장 파일을 내려받았습니다. 첫 화면의 “저장 파일 가져오기”로 불러올 수 있습니다.`
-              : '내보내기에 실패했습니다.'
-          );
-        });
-      }
-    }
-    button('여관으로 돌아간다', '숙박과 대화 선택지로', () => showInn(town));
-    button('마을 선택지로 돌아간다', '여관·무기점·잡화점·광장 보기', () => showTown());
-  }
   function innCost() {
     return 3 + Math.floor(game.level * 0.8);
   }
@@ -920,8 +1208,14 @@
       'dragonScale',
       'bandage'
     ];
-    // 잡화점은 생명력 회복제(생명력 25%)·마력 회복제(마력 25%) 단일 제품 2종 + 현재 구간 재료만 판다.
-    return ['hpPotion', 'mpPotion', mats[Math.min(mats.length - 1, Math.max(0, g - 1))]];
+    // 잡화점은 생명력 회복제(생명력 25%)·마력 회복제(마력 25%) 단일 제품 2종 + 현재 구간 재료 + 이 마을 전용 특산품.
+    const sp = townSpecialFor(town);
+    return [
+      'hpPotion',
+      'mpPotion',
+      mats[Math.min(mats.length - 1, Math.max(0, g - 1))],
+      ...(sp ? [sp.specialty.id] : [])
+    ];
   }
   function cindex(town) {
     return Math.floor(W.villages.findIndex(x => x.id === town.id) / 3) % 3;
@@ -936,16 +1230,24 @@
       ? item.value || Math.max(2, Math.ceil((item.heal.hp || item.heal.mp) * 0.18))
       : item.value || Math.max(3, (item.tier || item.levelReq || 1) * 3);
   function price(item) {
+    /* 0.5.29 — 특산품은 지정 가격(price)을 그대로 쓴다. */
+    if (Number.isFinite(item?.price)) return item.price;
     if (item.heal) return rawValue(item);
     return Math.max(1, Math.round(rawValue(item) * SHOP_PRICE_MULT));
   }
   /* 0.5.19(#2351) — 쓰러진 상인의 수레를 도와준 사례(cartGoodwill)가 다음 마을에 닿으면 그 마을 상점 구매가 5% 우대된다. */
-  const buyCost = item =>
+  const buyCost = (item, town = null, shop = '잡화점') =>
       Math.max(
         1,
-        Math.round(price(item) * (game.flags.trust ? 0.9 : 1) * (game.campaign?.townGoodwill ? 0.95 : 1))
+        Math.round(
+          price(item) *
+            (game.flags.trust ? 0.9 : 1) *
+            (game.campaign?.townGoodwill ? 0.95 : 1) *
+            (town ? marketBuyMult(town, shop) : 1)
+        )
       ),
-    sellValue = item => Math.max(1, Math.floor(rawValue(item) * (game.flags.trust ? 0.6 : 0.55)));
+    sellValue = (item, town = null) =>
+      Math.max(1, Math.floor(rawValue(item) * (game.flags.trust ? 0.6 : 0.55) * (town ? marketSellMult(town) : 1)));
   const ownedCount = id => game.inventory.filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
   const lootStacks = () =>
     game.inventory.filter(stack => ['전리품', '재료'].includes((DATA.items[stack.id] || stack).group));
@@ -1204,6 +1506,15 @@
       const shopLine = actAtmosphere(ensureCampaign(), 'shop', townOrder(town) + (shop === '무기점' ? 0 : 1));
       if (shopLine) log(`${seller}: “${shopLine}”`);
     }
+    const biasNow = townTradeBias(town);
+    if (!note) {
+      const biasLine = [
+        biasNow.weapon < 1 ? `무기점 시세 −${Math.round((1 - biasNow.weapon) * 100)}%` : biasNow.weapon > 1 ? `무기점 시세 +${Math.round((biasNow.weapon - 1) * 100)}%` : '',
+        biasNow.goods < 1 ? `잡화 시세 −${Math.round((1 - biasNow.goods) * 100)}%` : biasNow.goods > 1 ? `잡화 시세 +${Math.round((biasNow.goods - 1) * 100)}%` : '',
+        biasNow.sell > 1 ? `판매 시세 +${Math.round((biasNow.sell - 1) * 100)}%` : ''
+      ].filter(Boolean);
+      log(`${town.name} 시세 — ${biasLine.length ? biasLine.join(' · ') : '평시'}.`, 'system');
+    }
     if (game.flags.trust && !note)
       log('마을 사람들과 쌓은 신뢰가 상인에게도 전해져, 물건을 조금 더 싸게 사고 조금 더 비싸게 팔 수 있습니다.', 'system');
     if (game.campaign?.townGoodwill && !note)
@@ -1211,7 +1522,7 @@
     if (mode === 'buy') {
       for (const id of storeItems(town, shop)) {
         const item = DATA.items[id],
-          cost = buyCost(item);
+          cost = buyCost(item, town, shop);
         button(`${item.name} · ${cost}닢`, inventoryEffect(item), () => {
           if (game.gold < cost) {
             log('은화가 부족합니다.', 'system');
@@ -1253,7 +1564,7 @@
       const pageItems = sellable.slice(pageStart, pageStart + SHOP_SELL_PAGE_SIZE);
       for (const stack of pageItems) {
         const item = DATA.items[stack.id] || stack,
-          cost = sellValue(item);
+          cost = sellValue(item, town);
         button(`${item.name} · 한 개 ${cost}닢 (보유 ${stack.count})`, inventoryEffect(item), () => {
           removeInventoryItem(stack.id);
           game.gold += cost;
@@ -1310,48 +1621,44 @@
     return W.routeFieldLevel(idx, destIdx, stage, c.fieldTarget || 5);
   }
   function nextRegion(c, stage = c.fieldStep) {
-    const level = fieldLevel(c, stage),
-      idx = townRouteIndex(c),
-      destIdx = Math.min(W.villages.length - 1, idx + 1),
-      destProvince = W.villages[destIdx]?.kingdom || c.kingdom,
-      all = W.regions.filter(r => r.monsters?.length),
-      withSpawn = r => ({ ...r, monsters: filterSpawnableMonsters(r.monsters, level) }),
-      eligible = all.map(withSpawn).filter(r => r.monsters.length),
-      nearest = eligible
-        .map(r => ({ r, gap: Math.abs((r.level || 1) - level) + (r.kingdom === destProvince ? 0 : 1.5) }))
-        .sort((a, b) => a.gap - b.gap || a.r.id.localeCompare(b.r.id))
-        .map(x => x.r),
-      nearPool = nearest.filter(r => Math.abs((r.level || 1) - level) <= 1),
-      pool = (nearPool.length >= 3 ? nearPool : nearest).slice(0, 8),
-      index = pool.length ? (idx * 5 + (stage || 0) * 3 + Math.floor(storyLevel(c) || 1)) % pool.length : 0,
-      selected = pool[index] || {
-        id: 'road-' + c.kingdom + '-' + stage,
-        name: '왕도 옛길',
-        kingdom: c.kingdom,
-        kingdomName: W.kingdoms.find(k => k.id === c.kingdom)?.name,
-        biome: '평원',
-        level,
-        monsters: spawnableMonsterIds(level).slice(0, 4)
-      };
+    // 0.5.29 — 고정 길목: 현재 마을 구간(15구간×5곳)의 해당 단계 길목을 그대로 쓴다.
+    const idx = townRouteIndex(c),
+      fields = W.routeLegFields?.(idx) || [],
+      st = Math.max(0, Math.min(Math.max(0, fields.length - 1), Math.round(Number(stage) || 0))),
+      fixed = fields[st],
+      level = fieldLevel(c, stage),
+      spawnAll = spawnableMonsterIds(level),
+      local = fixed ? filterSpawnableMonsters(fixed.monsters || [], level) : [],
+      monsters = local.length >= 2 ? local : spawnAll.slice(0, 8);
+    const selected = fixed
+      ? { ...fixed, monsters }
+      : {
+          id: 'road-' + c.kingdom + '-' + stage,
+          name: '왕도 옛길',
+          terrain: '길',
+          terrainClass: 'road',
+          kingdom: c.kingdom,
+          kingdomName: W.kingdoms.find(k => k.id === c.kingdom)?.name,
+          biome: '평원',
+          level,
+          monsters
+        };
     return {
       ...selected,
       level,
-      monsters: selected.monsters?.length ? selected.monsters : spawnableMonsterIds(level).slice(0, 4)
+      monsters: selected.monsters?.length ? selected.monsters : spawnAll.slice(0, 8)
     };
+  }
+  // 0.5.29 — 고정 길목 이름: 현재 마을 구간에서 지금 걸을 길목 하나를 그대로 돌려준다.
+  function takePlace(c) {
+    const idx = townRouteIndex(c),
+      fields = W.routeLegFields?.(idx) || [],
+      st = Math.max(0, Math.min(Math.max(0, fields.length - 1), Math.round(Number(c.fieldStep) || 0))),
+      f = fields[st];
+    if (!f) return { name: '왕도 옛길', terrain: '길', terrainClass: 'road' };
+    return { name: f.name, terrain: f.terrain, terrainClass: f.terrainClass };
   }
   // 지방마다 360개의 고유 지명이 있고, 한 번 지나친 이름은 같은 여정에서 다시 나오지 않는다.
-  function takePlace(c) {
-    c.placeCursor ||= {};
-    const list = W.placeNames?.[c.kingdom] || [],
-      i = c.placeCursor[c.kingdom] || 0;
-    c.placeCursor[c.kingdom] = i + 1;
-    const place = list[i % Math.max(1, list.length)] || {
-      name: '왕도 옛길',
-      terrain: '길',
-      terrainClass: 'road'
-    };
-    return i < list.length ? place : { ...place, name: `${place.name} 너머` };
-  }
   /* 0.5.28 — 두 갈래 길 제거: 스텝마다 명확한 단일 전진.
    *   nextField(c)는 지금 걸을 한 곳(지명 + 지형 + 지역)만 돌려준다.
    *   continueJourney(note)는 그 길로 바로 들어서고, 마지막 필드를 마쳤으면 다음 마을에 닿는다. */
@@ -1371,7 +1678,7 @@
   function previewNextField(c = ensureCampaign()) {
     const region = nextRegion(c),
       level = fieldLevel(c);
-    return { id: 'path', name: region.name, terrain: region.kind || '길', terrainClass: '', region: { ...region, level } };
+    return { id: 'path', name: region.name, terrain: region.terrain || '길', terrainClass: region.terrainClass || '', region: { ...region, level } };
   }
   function arriveTown(dest) {
     const c = ensureCampaign();
@@ -1401,7 +1708,7 @@
       arriveTown(dest);
       return;
     }
-    window.autoSave?.();
+    /* 0.5.29 — 저장은 마을에 들어설 때만 조용히 자동 저장한다(길 위 임시 저장 없음). */
     if (note) log(note, 'system');
     enterField(nextField(c));
   }
@@ -1679,6 +1986,13 @@
         out.push(
           `${town.name} 광장의 공고판 앞, 왕실 문장이 새겨진 외투를 입은 사내가 고개를 숙입니다. “세이룬 왕실 서기관 세리안이라고 합니다. 엘데란 3세 폐하께서는 변경의 소식을 직접 기록에 남기라 하셨지요.”`
         );
+        out.push(
+          {
+            human: '세리안은 당신의 등에 멘 낡은 등불을 알아보고 고개를 끄덕입니다. “강 지방의 사람이 직접 왕도의 길을 걷고 계시니 든든합니다. 하나의 왕관을 지탱하는 것은 결국 강가의 손이니까요.”',
+            elf: '세리안은 잠시 말을 고릅니다. “은잎에서 오셨군요. 솔직히 말씀드리면 500년 전 기록에는 강과 숲 사이의 오해가 아직 남아 있습니다. 폐하께서는 그 대목을 지우지 말고 함께 적으라 하셨습니다.”',
+            dwarf: '세리안은 당신의 어깨에 걸린 망치를 힐끗 봅니다. “돌숨의 사람이 오셨군요. <닫힌 문의 맹세>의 그늘을 왕실 연대기에 어떻게 적을지, 당신과 함께 생각해 보고 싶습니다.”'
+          }[game.race] || ''
+        );
         if (ev.dragon === 'outwit')
           out.push(
             '“세이룬 왕도에서 재비늘 용의 사슬을 풀어 주셨다지요. 폐하께서 그 일을 옛 왕도 드라고니아의 전승과 함께 연대기에 적어 두라 하셨습니다.”'
@@ -1691,9 +2005,9 @@
           out.push(
             '“왕도에는 ‘새끼 용의 둥지’라 불리는 사건이 남아 있습니다. 펠쿠노스의 옛 불꽃이 아직 잠들지 않았다고들 하지요.”'
           );
-        if (game.flags.map)
+        if (game.flags.waystone)
           out.push(
-            '“어린 시절 별자리 지도에서 ‘에하드의 눈’을 읽으셨다지요? 왕실 서고의 옛 별자리 장과 겹쳐 보겠습니다 — 드라고니아가 페르소스로 이름을 바꾸기 전의 기록입니다.”'
+            '“성년의 날 국경의 옛 경계석에 손을 얹으셨다지요? 왕실 서고의 옛 맹약 장과 겹쳐 보겠습니다 — 세 지방이 하나의 왕관이 되기 전, 드라고니아가 페르소스로 이름을 바꾸기 전의 기록입니다.”'
           );
         if (game.flags.dragon)
           out.push(
@@ -1701,7 +2015,7 @@
           );
         if (game.flags.goblins)
           out.push(
-            '“돌문에서 찾은 고블린 표식의 기록도 남겨 두셨군요. 왕실 지도에 그만큼 정확한 표시는 드뭅니다.”'
+            '“국경 길목에서 읽어 낸 고블린 표식의 기록도 남겨 두셨군요. 왕실 지도에 그만큼 정확한 표시는 드뭅니다.”'
           );
         out.push(
           '“드라고니아 — 페르소스 — 세이룬 왕도로 이어진 이름의 역사를 폐하께서 직접 정리하라 하셨습니다. 칼루소스 핸드릭의 213년, 그가 길들인 펠쿠노스, 그리고 모데우스의 타락까지 한 권에 담기게 됩니다.”'
@@ -1729,6 +2043,13 @@
         out.push(
           `${town.name} 광장 벤치에 앉아 있던 잎사귀로 얼굴을 가린 인물이 일어섭니다. “아르실라 사원의 수호자 아를렌입니다. 지방 대표 아엘리온께서 사원 뿌리의 일을 숲 너머 마을에도 전하라 하셨지요.”`
         );
+        out.push(
+          {
+            human: '아를렌은 잎사귀 뒤의 눈을 가늘게 뜹니다. “강 지방에서 오셨군요. 500년 전 국왕이 유물을 왕도로 옮기려 했다는 노래를 아직 우리는 부릅니다. 그래도 하나의 왕관 아래 온 길손에게 숲은 적대하지 않습니다.”',
+            elf: '아를렌은 당신의 은잎 문양을 보고 반갑게 눈을 굽힙니다. “은잎의 자식이군요. 뿌리 아래의 노래가 오늘은 조금 더 맑게 들리는 것 같습니다.”',
+            dwarf: '아를렌은 조용히 고개를 숙입니다. “돌숨에서 오셨군요. 500년 전 먼저 망치를 들었다고 우리 노래는 부르지만, 하나의 왕국이 된 뒤로 숲은 그 노래를 다시 쓰고 있습니다.”'
+          }[game.race] || ''
+        );
         if (ev.forest === 'outwit')
           out.push(
             '“아르실라 사원 아래 통로로 봉인 조각을 먼저 빼냈다지요. 여왕께서는 그 영리함을 은잎의 노래로 남기라 하셨습니다.”'
@@ -1747,9 +2068,9 @@
           out.push(
             '“고블린 표식을 지닌 순례자라니, 굴착대의 약점을 꿰뚫고 있겠군요. 숲의 사냥꾼들이 당신의 이름을 기억할 것입니다.”'
           );
-        if (game.flags.map)
+        if (game.flags.waystone)
           out.push(
-            '“별자리 지도 가장자리의 은빛 문양 — 숲의 옛 기록에도 같은 결이 남아 있습니다. ‘에하드의 눈’이라 불렀지요.”'
+            '“국경의 옛 경계석에 손을 얹어 세 갈래 맹약을 읽으셨군요 — 숲의 옛 기록에도 같은 결이 남아 있습니다. ‘에하드의 눈’이라 불렀지요.”'
           );
         out.push(
           '“은잎의 <잃어버린 뿌리의 노래>는 500년 전 인간의 국왕이 유물을 왕도로 옮기려 했고, 돌숨의 망치가 먼저 들렸다고 부릅니다. 세이룬의 <붉은 밤의 장>과는 두 대목이 정반대이지요. 그런데 마지막 구절만은 똑같습니다 — 그 밤 유물은 어느 왕국의 손에도 남지 않았다고요.”'
@@ -1770,6 +2091,13 @@
           out = [];
         out.push(
           `${town.name} 광장의 대장간 앞, 그을린 앞치마를 두른 드워프가 망치를 내려놓습니다. “돌심장 성도의 라그니요. 지방 대표 브로간께서 산맥의 화덕마다 소식을 옮기라 하셨지요.”`
+        );
+        out.push(
+          {
+            human: '라그니는 망치를 내려놓고 팔짱을 낍니다. “인간이 오셨군요. ‘땅을 깊이 판 자들이 먼저였다’는 인간의 노래는 알고 있소. 그래도 하나의 왕관 아래 온 길손이면 화덕 곁 자리는 내어 드리지.”',
+            elf: '라그니는 당신을 한참 살핍니다. “요정이 오셨군요. 먼저 망치를 들었다는 <닫힌 문의 맹세>의 한 구절이 아직 우리를 찌르오. 그래도 왕관이 하나인 이상, 숲의 길손에게 문을 걸지는 않소.”',
+            dwarf: '라그니는 당신의 망치를 보고 호탕하게 웃습니다. “돌숨의 형제가 먼 길을 왔군. 화덕 곁에 앉아 숯 냄새나 좀 쐬고 가시오.”'
+          }[game.race] || ''
         );
         if (ev.forge === 'outwit')
           out.push(
@@ -1827,24 +2155,24 @@
   // 마을마다 한 번씩 겪을 수 있고, 완료한 마을은 game.campaign.townEncounters에 기록된다(옛 세이브 호환).
   const TOWN_ENCOUNTERS = [
     {
-      id: 'encounter-map',
-      title: '별을 읽던 아이',
-      subtitle: '어릴 적 별자리 지도를 함께 본 아이가 순례 소문을 듣고 찾아온다',
-      requires: flags => Boolean(flags.map),
-      stat: 'intelligence',
-      checkLabel: '별자리 지도 맞춰 보기',
-      action: '아이와 함께 지도를 펼쳐 다음 길을 살핀다',
+      id: 'encounter-waystone',
+      title: '옛 경계석의 서약',
+      subtitle: '성년의 날 만졌던 국경의 경계석을 기억하는 순례자가 찾아온다',
+      requires: flags => Boolean(flags.waystone),
+      stat: 'wisdom',
+      checkLabel: '옛 경계석의 맹약 풀어 보기',
+      action: '순례자와 함께 경계석의 옛 맹약을 되새긴다',
       text: town =>
-        `${town.name} 광장에서 어른이 된 아이 하나가 당신을 알아봅니다. “어릴 때 별자리 지도를 같이 봐 주셨죠? 순례 소문을 듣고 여기까지 왔어요.” 아이는 낡은 지도의 사본을 펼쳐 보이며 다음 길의 별자리를 짚어 줍니다. “이 가장자리의 은빛 문양은 에하드의 눈 — 마안이래요. 옛 이야기꾼들이 그렇게 부르더군요.”`,
-      bonus: flags => (flags.map ? 2 : 0),
+        `${town.name} 광장에서 낡은 지팡이를 짚은 순례자가 당신의 손목 고리를 보고 멈춰 섭니다. “성년의 날 국경의 옛 경계석에 손을 얹었다지요? 세 지방이 하나의 왕관 아래 모이기 전, 그 돌에는 강·은잎·돌숨의 세 갈래 맹약이 새겨져 있었습니다. 하나의 왕국이 된 지금도 그 서약을 기억하는 이는 드뭅니다.”`,
+      bonus: flags => (flags.waystone ? 2 : 0),
       success: {
-        text: '지도의 가장자리와 하늘의 별을 맞춰 보니 다음 길의 윤곽이 또렷해졌습니다. 아이는 붕대를 건네고 웃으며 돌아갑니다.',
+        text: '순례자와 함께 맹약의 구절을 맞춰 보니 다음 길의 윤곽이 또렷해졌습니다. 순례자는 붕대를 건네고 웃으며 돌아갑니다.',
         xp: level => 9 + level * 2,
         item: 'bandage',
         rumor: true
       },
       failure: {
-        text: '아이도 기억이 가물가물한지 지도가 잘 맞지 않았습니다. 그래도 밤하늘을 함께 올려다본 시간이 작은 위로가 됩니다.',
+        text: '순례자의 기억도 흐릿해 맹약의 구절이 잘 맞지 않았습니다. 그래도 옛 서약을 함께 되새긴 시간이 작은 위로가 됩니다.',
         xp: level => 3 + Math.floor(level / 2)
       }
     },
@@ -1895,14 +2223,14 @@
     },
     {
       id: 'encounter-villagers',
-      title: '남쪽 마을의 정찰꾼',
-      subtitle: '남쪽 농가를 지켜 냈던 정찰꾼이 이 마을에서 다시 만난다',
+      title: '나루의 정찰꾼',
+      subtitle: '나루의 사람들을 지켜 냈던 정찰꾼이 이 마을에서 다시 만난다',
       requires: flags => Boolean(flags.villagers),
       stat: 'agility',
       checkLabel: '정찰꾼과 지형 익히기',
       action: '정찰꾼과 함께 주변 지형을 익힌다',
       text: town =>
-        `${town.name} 광장에서 낯익은 얼굴이 손을 흔듭니다. 남쪽 농가에서 함께 대피했던 정찰꾼입니다. “그때 받은 부적 덕에 마을이 살았습니다. 이 길목 지형은 제가 잘 알아요.” 정찰꾼은 보급품 가방을 엽니다.`,
+        `${town.name} 광장에서 낯익은 얼굴이 손을 흔듭니다. 나루에서 함께 사람들을 대피시켰던 정찰꾼입니다. “그때 받은 부적 덕에 마을이 살았습니다. 이 길목 지형은 제가 잘 알아요.” 정찰꾼은 보급품 가방을 엽니다.`,
       bonus: flags => (flags.villagers ? 2 : 0),
       success: {
         text: '정찰꾼과 지형을 익히고 보급품을 나눠 받았습니다. 다음 길의 소문도 귀띔받았습니다.',
@@ -1963,37 +2291,37 @@
     },
     {
       id: 'encounter-route-explore',
-      title: '돌문의 옛 벗',
-      subtitle: '돌문 아래에서 읽어 낸 별의 기록을 나눌 학자가 기다린다',
+      title: '국경의 옛 벗',
+      subtitle: '국경 길목에서 함께 고블린 흔적을 쫓았던 사냥꾼이 기다린다',
       requires: (flags, route) => route === 'explore',
       stat: 'intelligence',
-      checkLabel: '별의 기록 나누기',
-      action: '당신이 읽은 별의 기록을 풀어 놓는다',
+      checkLabel: '국경의 흔적 나누기',
+      action: '국경에서 읽어 낸 괴물의 흔적을 풀어 놓는다',
       text: town =>
-        `${town.name} 광장에서 낯선 학자가 말을 겁니다. “북쪽 돌문 아래에서 별의 기록을 읽고 나온 순례자가 있다더군요. 그 기록을 조금만 나눠 주시겠습니까?”`,
+        `${town.name} 광장에서 낯선 사냥꾼이 말을 겁니다. “국경 길목에서 고블린 척후의 흔적을 읽고 나온 순례자가 있다더군요. 그 흔적을 조금만 나눠 주시겠습니까?”`,
       bonus: () => 2,
       success: {
-        text: '학자는 기록의 한 구절을 해석해 주고, 답례로 약초와 붕대를 건넵니다. 다음 길의 소문도 함께 들었습니다.',
+        text: '사냥꾼은 흔적의 한 구절을 해석해 주고, 답례로 약초와 붕대를 건넵니다. 다음 길의 소문도 함께 들었습니다.',
         xp: level => 8 + level * 2,
         items: ['wildHerbs', 'bandage'],
         rumor: true
       },
       failure: {
-        text: '학자는 고개를 갸웃하며 기록을 되돌려 주었습니다. 기억을 더듬느라 마력이 조금 빠졌습니다.',
+        text: '사냥꾼은 고개를 갸웃하며 흔적을 되돌려 주었습니다. 기억을 더듬느라 마력이 조금 빠졌습니다.',
         xp: level => 3 + Math.floor(level / 2),
         mpLoss: 0.04
       }
     },
     {
       id: 'encounter-route-guard',
-      title: '남쪽 농가의 부름',
-      subtitle: '남쪽 농가를 지켜 냈던 기억이 이 마을에서도 통한다',
+      title: '나루 사람들의 부름',
+      subtitle: '나루의 사람들을 지켜 냈던 기억이 이 마을에서도 통한다',
       requires: (flags, route) => route === 'guard',
       stat: 'might',
       checkLabel: '짐 나르기',
       action: '마을의 무거운 짐을 함께 나른다',
       text: town =>
-        `${town.name} 광장에서 농부 하나가 당신을 알아보고 반갑게 맞습니다. “남쪽 길에서 농가를 지켜 냈다는 이야기는 여기까지 닿았소. 오늘은 우리가 보답할 차례이지요.”`,
+        `${town.name} 광장에서 농부 하나가 당신을 알아보고 반갑게 맞습니다. “나루에서 사람들을 지켜 냈다는 이야기는 여기까지 닿았소. 오늘은 우리가 보답할 차례이지요.”`,
       bonus: () => 2,
       success: {
         text: '농부들의 보따리를 옮겨 주자, 고맙다며 회복 물약과 은화를 건넵니다.',
@@ -2336,19 +2664,11 @@
     d.betweenWaves = false;
     d.bossRolled = false;
   }
-  /* 0.5.24 — 다음 층으로 내려가기: 층 기믹의 entryHeal(진입 회복)을 여기서 딱 한 번 적용한다. */
+  /* 0.5.29 — 다음 층으로 내려가기: 수치 보정 없이 환경 서사만 새 층과 함께 보여 준다. */
   function descendDungeonFloor(d) {
     d.floor = Math.max(1, Math.min(5, (d.floor || 1) + 1));
     resetDungeonFloor(d);
-    const g = dungeonGimmickFor(d);
-    let healNote = '';
-    if (g?.entryHeal && game.hp < game.maxHp) {
-      const gain = Math.min(Math.ceil(game.maxHp * g.entryHeal), game.maxHp - game.hp);
-      game.hp += gain;
-      healNote = `고대의 가호가 상처를 감싸 생명력 ${gain}을 회복했습니다.`;
-      render();
-    }
-    showDungeonFloor(healNote);
+    showDungeonFloor();
   }
   function dungeonMonsterPool(d) {
     const local = filterSpawnableMonsters(d.field.region.monsters, d.field.region.level || 1),
@@ -2380,14 +2700,13 @@
       scaledTier = normalizedGrade === '보스' ? source.tier || monsterTierForLevel(scaledLevel) : monsterTierForLevel(scaledLevel),
       scaledGrade = normalizedGrade || MONSTER_TIER_DEFAULT_GRADE[scaledTier] || '일반',
       tierInfo = monsterTierInfo(scaledTier),
-      // 0.5.24 — 층 기믹(잿빛 안개·용암 열기·봉인의 압력 등)을 괴물 능력치에 소폭 반영
-      gimmick = dungeonGimmickFor(d);
+      gimmick = dungeonGimmickFor(d); // 환경 서사(수치 보정 없음)
     DATA.monsters[scaledId] = {
       ...source,
-      hp: Math.ceil(source.hp * scale * (gimmick?.enemyHpMult || 1)),
-      attack: Math.ceil(source.attack * (1 + (floor - 1) * 0.06) * (gimmick?.enemyAttackMult || 1)),
-      defense: Math.ceil((source.defense || 0) * (1 + (floor - 1) * 0.06) * (gimmick?.enemyDefenseMult || 1)),
-      xp: Math.ceil(source.xp * (1 + (floor - 1) * 0.15) * (gimmick?.xpMult || 1)),
+      hp: Math.ceil(source.hp * scale),
+      attack: Math.ceil(source.attack * (1 + (floor - 1) * 0.06)),
+      defense: Math.ceil((source.defense || 0) * (1 + (floor - 1) * 0.06)),
+      xp: Math.ceil(source.xp * (1 + (floor - 1) * 0.15)),
       level: scaledLevel,
       tier: scaledTier,
       gradeLabel: scaledGrade,
@@ -2442,9 +2761,9 @@
       log(loreLine);
       if (gimmick) log(`${gimmick.line}`);
     }
-    const restHpRate = 0.1 + (gimmick?.restHpBonus || 0),
-      restMpRate = 0.05 + (gimmick?.restMpBonus || 0),
-      ambushRate = Math.max(0.1, Math.min(0.85, 0.4 + (gimmick?.restAmbushDelta || 0)));
+    const restHpRate = 0.1,
+      restMpRate = 0.05,
+      ambushRate = 0.4;
     const restInCave = () =>
       button('잠시 휴식한다', '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
         if (Math.random() < ambushRate) {
@@ -2747,49 +3066,8 @@
       return;
     }
     if (!field.monsterDefeated) {
-      if (!field.tactic) {
-        button(
-          '매복을 설치해 괴물을 기습한다',
-          '몸을 낮추고 기회를 엿본다 — 성공하면 적의 기세를 꺾고 첫 일격을 크게 넣는다',
-          () => {
-            const dc = 9 + Math.floor(o.region.level * 0.5);
-            const r = roll('agility', dc);
-            resultLine(r, '매복 준비');
-            field.tactic = r.success ? 'ambush' : 'spotted';
-            showField(
-              field,
-              r.success
-                ? '매복에 성공했습니다. 첫 공격이 유리한 위치에서 시작됩니다.'
-                : '발소리에 괴물이 눈치를 챘습니다. 매복은 들키고 전투는 정상적으로 시작됩니다.'
-            );
-          }
-        );
-        button(
-          '발자국과 흔적을 추적한다',
-          '흔적을 읽어 괴물의 습성을 살핀다 — 성공하면 전리품을 더 챙긴다',
-          () => {
-            const dc = 8 + Math.floor(o.region.level * 0.45);
-            const r = roll('intelligence', dc);
-            resultLine(r, '괴물 흔적 추적');
-            field.tactic = r.success ? 'track' : 'lost';
-            showField(
-              field,
-              r.success
-                ? '흔적의 방향을 읽었습니다. 적의 습성을 알아내 전리품 보너스 기회를 얻습니다.'
-                : '흐릿한 흔적을 따랐지만 적의 위치는 잡지 못했습니다.'
-            );
-          }
-        );
-      }
-      button(
-        '괴물의 흔적을 따라 정면으로 사냥한다',
-        field.tactic === 'ambush'
-          ? '매복이 통했다 — 첫 일격이 괴물의 기세를 꺾는다'
-          : field.tactic === 'track'
-            ? '추적이 통했다 — 전리품을 더 챙길 수 있다'
-            : '괴물과 맞선 뒤 이 지역에 머문다',
-        () => fightField(field)
-      );
+      /* 0.5.29 — 전투 전에만 보이던 죽은 매복·추적 선택지 제거: 괴물과 정면으로 맞선다. */
+      button('괴물과 정면으로 맞선다', '이 길목을 지키는 괴물과 맞서 싸운다', () => fightField(field));
     } else {
       log('이 지역을 더 살펴보거나, 잠시 숨을 돌리거나, 다음 길로 이어 갈 수 있습니다.')
       if (!field.explored)
@@ -3773,8 +4051,8 @@
     const event = pickFieldEvent(terrainClassOf(field)),
       level = field.region.level || 1,
       dc = Math.max(6, 9 + Math.floor(level * 0.5) + (event.dcMod || 0)),
-      mapBonus = game.flags.map ? 2 : 0,
-      bonus = mapBonus,
+      waystoneBonus = game.flags.waystone ? 2 : 0,
+      bonus = waystoneBonus,
       statLabel = DATA.stats[event.stat] || event.stat;
     clear();
     game.location = field.name;
@@ -3784,7 +4062,7 @@
     log(event.text);
     log(
       `${event.terrainNote || field.terrain + ' 지형의 사건이 기다립니다.'} ${statLabel} 솜씨가 통하면 보상을, 통하지 않으면 작은 대가를 치릅니다.` +
-        (mapBonus ? ' 어린 시절 별자리 지도의 기억이 길잡이가 됩니다.' : ''),
+        (waystoneBonus ? ' 성년의 날 경계석에서 읽은 옛 맹약이 길잡이가 됩니다.' : ''),
       'system'
     );
     button(
@@ -3813,13 +4091,7 @@
       advanceField();
       return;
     }
-    const opening =
-      field.tactic === 'ambush'
-        ? { damage: 0.25, text: '매복이 성공해 적의 허점을 찔렀습니다.' }
-        : field.tactic === 'track'
-          ? { loot: true }
-        : null;
-    startCombat(id, DATA.monsters[id].name, 'field-won', opening);
+    startCombat(id, DATA.monsters[id].name, 'field-won');
   }
   function scoutField(field) {
     exploreField(field);
@@ -4275,7 +4547,7 @@
           scaledId = dungeonMonsterId(dungeon, sourceId),
           source = DATA.monsters[scaledId],
           level = source.level || 1;
-        const k = adaptiveScale(level),
+        const k = 1,
           ofScale = v => Math.max(1, Math.ceil(v * k));
         members.push(
           shrink({
@@ -4409,6 +4681,18 @@
   HOOKS.gainMonsterLoot = function (monster) {
     const names = baseLoot(monster),
       field = game.campaign?.currentField;
+    /* 0.5.29 — 그 마을 구간(필드·던전)에서만 나오는 한정 재료: 현재 마을의 구간에서 20% 확률로 떨어진다. */
+    const campNow = game.campaign,
+      townNow = campNow?.currentTown,
+      regionNow = campNow?.currentRegion;
+    if (townNow && regionNow && regionNow.legIndex === townRouteIndex(campNow)) {
+      const spNow = townSpecialFor(townNow);
+      if (spNow && Math.random() < 0.2) {
+        const matId = spNow.localMat.id,
+          matName = DATA.items[matId]?.name || matId;
+        if (!names.includes(matName) && addItem(matId)) names.push(matName);
+      }
+    }
     // 0.5.16(#2065) — 나무상자에서 튀어나온 몬스터를 물리쳤을 때(승리 보상 지급 시에만 불린다)
     if (monster?.chestAmbush && game.campaign) game.campaign.fieldChestWon = true;
     if (field?.rumor && !field.rumorUsed) {
@@ -4509,16 +4793,8 @@
       d.event = null;
       d.betweenWaves = d.encounters < d.encounterTarget;
       d.cleared = d.encounters >= d.encounterTarget;
-      // 0.5.24 — 용암 열기·망자의 속삭임 같은 층 기믹은 은화 보너스로도 반영된다.
-      const gimmick = dungeonGimmickFor(d);
-      let bonusNote = '';
-      if (gimmick?.goldMult && gimmick.goldMult > 1) {
-        const bonus = Math.max(1, Math.round((4 + (d.field?.region?.level || 1)) * (gimmick.goldMult - 1) * 2));
-        game.gold += bonus;
-        bonusNote = ` 이 층의 기운 덕에 은화 ${bonus}닢을 더 얻었습니다.`;
-      }
       showDungeonFloor(
-        '동굴 괴물을 물리쳤습니다. 이 층 조우 ' + d.encounters + '/' + d.encounterTarget + '회.' + bonusNote
+        '동굴 괴물을 물리쳤습니다. 이 층 조우 ' + d.encounters + '/' + d.encounterTarget + '회.'
       );
       return;
     }
@@ -4527,15 +4803,8 @@
       d.cleared = true;
       d.bossDefeated = true;
       d.event = 'boss';
-      const gimmick = dungeonGimmickFor(d);
-      let bonusNote = '';
-      if (gimmick?.goldMult && gimmick.goldMult > 1) {
-        const bonus = Math.max(1, Math.round((8 + (d.field?.region?.level || 1)) * (gimmick.goldMult - 1) * 2));
-        game.gold += bonus;
-        bonusNote = ` 이 층의 기운 덕에 은화 ${bonus}닢을 더 얻었습니다.`;
-      }
       showDungeonFloor(
-        '지하 5층의 우두머리가 쓰러졌습니다. 우두머리는 봉인 궤짝과 귀한 장비, 별의 유물을 훨씬 자주 남깁니다.' + bonusNote
+        '지하 5층의 우두머리가 쓰러졌습니다. 우두머리는 봉인 궤짝과 귀한 장비, 별의 유물을 훨씬 자주 남깁니다.'
       );
       return;
     }
@@ -4624,7 +4893,14 @@
       dungeonGimmickFor,
       dungeonGimmickSummary,
       descendDungeonFloor,
-      DUNGEON_GIMMICKS
+      DUNGEON_GIMMICKS,
+      townSpecialFor,
+      townFacility,
+      townTradeBias,
+      showTownFacility,
+      showTownUnique,
+      TOWN_SPECIAL_LIST,
+      TOWN_UNIQUE
     },
     // 자동 점검 도구용 읽기 전용 참조(게임 플레이에는 쓰지 않는다)
     debug: {
@@ -4639,6 +4915,15 @@
       ACT_RUMOR_TEMPLATES,
       DUNGEON_LORE,
       DUNGEON_GIMMICKS,
+      TOWN_SPECIAL_LIST,
+      townSpecialFor,
+      townFacility,
+      townTradeBias,
+      TOWN_TRADE_BIAS,
+      TOWN_UNIQUE,
+      showTownFacility,
+      showTownUnique,
+      specialtyCraftFee,
       actProgress,
       actClearedCount,
       actForStory,

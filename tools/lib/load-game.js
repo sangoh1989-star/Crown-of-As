@@ -464,7 +464,7 @@ function loadGame() {
     v44FieldScene, v44TerrainClassOf, FIELD_SCENE_RULES, V43_SCENES,
     characterArtFile, characterArtSrc, characterArtFiles, updateCreationShowcase,
     syncEquipmentVitals, derivedStats, totalStat, accuracyVs, monsterStatsForLevel, xpForLevel,
-    tierForLevel, adaptiveScale, referencePower, combatPower, referenceGame, withGame,
+    tierForLevel, referencePower, combatPower, referenceGame, withGame,
     equipmentComparison, equipmentComparisonHtml, renderInventory, renderEquipment,
     v43StandingFor, v43RelicStates, v43Objective, v43RefreshQuest, combatArtFor,
     setCompactCombatLog, compactCombatLines, syncRepeatActionButton,
