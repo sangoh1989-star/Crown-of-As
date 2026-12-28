@@ -11,7 +11,7 @@
 
   /* ---------- 붉은 봉랍(연대기 인장) ---------- */
   const SEALS = {
-    oath: { name: '성년의 서약', mark: '⚜' },
+    oath: { name: '첫 길의 서약', mark: '⚜' },
     sanctuary: { name: '성소의 봉인', mark: '✦' },
     dragon: { name: '용의 결전', mark: '♛' },
     slay: { name: '우두머리 토벌', mark: '⚔' },
@@ -358,17 +358,16 @@
   const camp = () => ensure(api.ensureCampaign());
 
   /* ---------- 연대기 기록 ---------- */
-  function record(seal, { title = '', choice = '', place = '', date = '' } = {}) {
+  function record(seal, { title = '', choice = '', place = '' } = {}) {
     const c = camp();
     if (!c) return null;
     const key = SEALS[seal] ? seal : 'oath';
-    const cal = game?.calendar || { year: 860, month: 1 };
+    /* 0.5.32 — 나이·연도 시스템 제거: 봉랍 기록은 사건 순서와 장소만 남긴다. */
     const entry = {
       seal: key,
       title,
       choice,
-      place: place || game?.location || c.currentTown?.name || '세이룬 왕국',
-      date: date || `세이룬력 ${cal.year}년 ${cal.month}월`
+      place: place || game?.location || c.currentTown?.name || '세이룬 왕국'
     };
     c.chronicle.push(entry);
     if (c.chronicle.length > 60) c.chronicle.splice(0, c.chronicle.length - 60);
@@ -385,7 +384,7 @@
       route === 'guard'
         ? '나루의 사람들을 지키며 수호의 길로 나섰다'
         : '국경 길목의 괴물 흔적을 쫓아 개척의 길로 나섰다';
-    return record('oath', { title: '성년, 첫 길목', choice, place: c.currentTown?.name || game.location });
+    return record('oath', { title: '첫 길목', choice, place: c.currentTown?.name || game.location });
   }
   function recordSanctuary(key, how) {
     const titles = window.V43_EVENT_TITLES || { forest: '잎새 아래의 문', forge: '산의 심장', dragon: '새끼 용의 둥지' };
@@ -747,7 +746,7 @@
       log(`이 구간에서만 나는 ${spo.localMat.name}: ${spo.localMat.description} 특화 시설에서 ${josa(spo.specialty.name, '을/를')} 빚거나 단련할 수 있습니다.`, 'system');
     }
     log(`난롯가의 길손들이 다음 구간에 대해 수군거립니다 — ${roamHint(level)}`, 'system');
-    c.innRumor = { townId: town.id, at: `${game.calendar.year}-${game.calendar.month}` };
+    c.innRumor = { townId: town.id, at: game.location || town.name };
     render();
     button('여관으로 돌아간다', '숙박 · 장비 손질', () => api.showInn(town));
   }
@@ -1174,7 +1173,7 @@
     seal.className = 'chronicle-seal';
     seal.setAttribute('aria-hidden', 'true');
     const img = document.createElement('img');
-    img.setAttribute('src', 'assets/ui/wax_seal_blank.png');
+    img.setAttribute('src', 'assets/ui/wax_seal_burgundy.png');
     img.alt = '';
     img.setAttribute('draggable', 'false');
     seal.append(img);
@@ -1186,7 +1185,7 @@
     copy.className = 'chronicle-copy';
     const date = document.createElement('small');
     date.className = 'chronicle-date';
-    date.textContent = `${e.date || ''} · ${e.place || ''}`;
+    date.textContent = `${index != null ? `제${index + 1}장` : '기록'}${e.place ? ` · ${e.place}` : ''}`;
     const title = document.createElement('strong');
     title.className = 'chronicle-title';
     title.textContent = e.title || '이름 없는 기록';
@@ -1200,26 +1199,183 @@
     li.append(seal, copy);
     return li;
   }
-  function renderChronicle(host) {
-    if (!host) return;
-    const c = camp();
+  /* ---------- 0.5.32 — 큰 한 페이지 + 장 넘김(◀ 이전 장 / 다음 장 ▶) 뷰어 ----------
+   * 가운데 접힘선 없는 한 장짜리 양피지(parchment_sheet_spread)에 한 장씩 크게 담고,
+   * 페이지 높이를 실제로 재어(측정 불가 환경·높이 0이면 한 장에 모두) 블록을 장으로 나눈다. */
+  let pageReaderCleanup = [];
+  function clearPageReaders() {
+    pageReaderCleanup.forEach(fn => {
+      try {
+        fn();
+      } catch (error) {
+        /* 정리 실패는 무시 */
+      }
+    });
+    pageReaderCleanup = [];
+  }
+  function paginateBlocks(blocks, pageEl) {
+    const cs = typeof getComputedStyle === 'function' ? getComputedStyle(pageEl) : null;
+    const px = v => (v && v !== 'auto' ? parseFloat(v) || 0 : 0);
+    const padX = cs ? px(cs.paddingLeft) + px(cs.paddingRight) : 0;
+    const padY = cs ? px(cs.paddingTop) + px(cs.paddingBottom) : 0;
+    const w = (pageEl.clientWidth || 0) - padX;
+    const h = (pageEl.clientHeight || 0) - padY;
+    if (!(w > 80) || !(h > 60)) return [blocks.slice()];
+    const probe = document.createElement('div');
+    probe.className = 'page-reader-probe';
+    probe.style.cssText = `position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;width:${w}px;`;
+    pageEl.append(probe);
+    const pages = [];
+    let cur = [],
+      used = 0;
+    const gap = 6;
+    for (const b of blocks) {
+      const clone = b.cloneNode(true);
+      probe.append(clone);
+      const bh = clone.getBoundingClientRect().height || 0;
+      clone.remove();
+      if (cur.length && used + bh + gap > h - 6) {
+        pages.push(cur);
+        cur = [];
+        used = 0;
+      }
+      cur.push(b);
+      used += bh + gap;
+    }
+    if (cur.length) pages.push(cur);
+    probe.remove();
+    /* 장 머리말만 페이지 끝에 홀로 남으면 다음 장 첫머리로 넘긴다. */
+    for (let i = 0; i < pages.length - 1; i++) {
+      while (pages[i].length > 1) {
+        const last = pages[i][pages[i].length - 1];
+        if (last.classList && (last.classList.contains('page-reader-chapter') || last.classList.contains('chronicle-heading'))) {
+          pages[i].pop();
+          pages[i + 1].unshift(last);
+        } else break;
+      }
+    }
+    return pages.length ? pages : [blocks.slice()];
+  }
+  function buildPageReader(host, { blocks = [], heading = '', emptyText = '', mode = 'quest' } = {}) {
     host.replaceChildren();
+    if (!blocks.length) {
+      const spread = document.createElement('div');
+      spread.className = 'chronicle-spread';
+      spread.setAttribute('aria-hidden', 'true');
+      host.append(spread);
+      const empty = document.createElement('p');
+      empty.className = 'chronicle-empty';
+      empty.textContent = emptyText || '아직 기록이 없습니다.';
+      host.append(empty);
+      return null;
+    }
+    const reader = document.createElement('div');
+    reader.className = `page-reader page-reader-${mode}`;
+    if (heading) {
+      const h = document.createElement('h3');
+      h.className = 'page-reader-heading chronicle-heading';
+      h.textContent = heading;
+      reader.append(h);
+    }
     const spread = document.createElement('div');
     spread.className = 'chronicle-spread';
     spread.setAttribute('aria-hidden', 'true');
-    host.append(spread);
-    if (!c.chronicle.length) {
-      const empty = document.createElement('p');
-      empty.className = 'chronicle-empty';
-      empty.textContent = '아직 붉은 봉랍이 찍힐 만한 일이 없습니다. 성년의 길을 나서고 성소와 유산을 지나면 이 책에 한 장씩 쌓입니다.';
-      host.append(empty);
-      return;
+    reader.append(spread);
+    const page = document.createElement('div');
+    page.className = 'page-reader-page';
+    page.tabIndex = 0;
+    reader.append(page);
+    const nav = document.createElement('div');
+    nav.className = 'page-reader-nav';
+    const prev = document.createElement('button');
+    prev.type = 'button';
+    prev.className = 'page-reader-btn page-reader-prev';
+    prev.textContent = '◀ 이전 장';
+    const ind = document.createElement('span');
+    ind.className = 'page-reader-indicator';
+    ind.setAttribute('aria-live', 'polite');
+    ind.textContent = '1 / 1';
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'page-reader-btn page-reader-next';
+    next.textContent = '다음 장 ▶';
+    nav.append(prev, ind, next);
+    reader.append(nav);
+    host.append(reader);
+
+    let pageList = null,
+      idx = 0;
+    function renderPage() {
+      pageList = paginateBlocks(blocks, page);
+      if (idx > pageList.length - 1) idx = pageList.length - 1;
+      if (idx < 0) idx = 0;
+      const pageBlock = pageList[idx];
+      page.replaceChildren();
+      if (mode === 'ending') {
+        /* 결말: 봉랍 기록은 한 권(.ending-chronicle > .chronicle-list) 안에 담고, 후일담 글은 그대로 페이지에 얹는다. */
+        let ol = null;
+        for (const b of pageBlock) {
+          if (b.classList && b.classList.contains('chronicle-entry')) {
+            if (!ol) {
+              const sec = document.createElement('section');
+              sec.className = 'chronicle-book ending-chronicle';
+              ol = document.createElement('ol');
+              ol.className = 'chronicle-list';
+              sec.append(ol);
+              page.append(sec);
+            }
+            ol.append(b);
+          } else {
+            ol = null;
+            page.append(b);
+          }
+        }
+      } else {
+        const ol = document.createElement('ol');
+        ol.className = 'chronicle-list';
+        for (const b of pageBlock) ol.append(b);
+        page.append(ol);
+      }
+      ind.textContent = `${idx + 1} / ${pageList.length}`;
+      prev.disabled = idx === 0;
+      next.disabled = idx >= pageList.length - 1;
+      page.scrollTop = 0;
     }
-    const list = document.createElement('ol');
-    list.className = 'chronicle-list';
-    for (const e of c.chronicle) list.append(chronicleEntryNode(e));
-    host.append(list);
-    host.scrollTop = host.scrollHeight;
+    prev.addEventListener('click', () => {
+      if (idx > 0) {
+        idx -= 1;
+        renderPage();
+      }
+    });
+    next.addEventListener('click', () => {
+      if (pageList && idx < pageList.length - 1) {
+        idx += 1;
+        renderPage();
+      }
+    });
+    renderPage();
+    let resizeTimer = null;
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(renderPage, 140);
+    };
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('resize', onResize);
+      pageReaderCleanup.push(() => window.removeEventListener('resize', onResize));
+      pageReaderCleanup.push(() => clearTimeout(resizeTimer));
+    }
+    return reader;
+  }
+  function renderChronicle(host) {
+    if (!host) return;
+    clearPageReaders();
+    const c = camp();
+    const blocks = (c?.chronicle || []).map((e, i) => chronicleEntryNode(e, i));
+    buildPageReader(host, {
+      blocks,
+      mode: 'quest',
+      emptyText: '아직 붉은 봉랍이 찍힐 만한 일이 없습니다. 첫 길을 나서고 성소와 유산을 지나면 이 책에 한 장씩 쌓입니다.'
+    });
   }
   function appendEndingBook(host) {
     if (!host) return;
@@ -1235,7 +1391,7 @@
     sec.append(heading, spread);
     const list = document.createElement('ol');
     list.className = 'chronicle-list';
-    for (const e of c.chronicle) list.append(chronicleEntryNode(e));
+    (c.chronicle || []).forEach((e, i) => list.append(chronicleEntryNode(e, i)));
     if (!c.chronicle.length) {
       const empty = document.createElement('p');
       empty.className = 'chronicle-empty';
@@ -1243,6 +1399,33 @@
       sec.append(empty);
     } else sec.append(list);
     host.append(sec);
+  }
+  /* 결말 화면: 지금까지 쌓인 후일담 글과 붉은 봉랍 연대기를 한 페이지씩 넘겨 보는 뷰어로 바꾼다. */
+  function mountEndingReader(host) {
+    if (!host) return;
+    clearPageReaders();
+    const blocks = [];
+    for (const node of Array.from(host.children)) {
+      if (node.classList && node.classList.contains('ending-chronicle')) {
+        const heading = node.querySelector('.chronicle-heading');
+        if (heading) {
+          const title = document.createElement('h3');
+          title.className = 'page-reader-chapter chronicle-heading';
+          title.textContent = heading.textContent;
+          blocks.push(title);
+        }
+        node.querySelectorAll('.chronicle-entry').forEach(li => blocks.push(li));
+        if (node.querySelector('.chronicle-empty')) {
+          const empty = document.createElement('p');
+          empty.className = 'chronicle-empty';
+          empty.textContent = '남은 봉랍이 없습니다.';
+          blocks.push(empty);
+        }
+      } else {
+        blocks.push(node);
+      }
+    }
+    buildPageReader(host, { blocks, mode: 'ending' });
   }
   function renderCompanionCard(host) {
     if (!host) return;
@@ -1346,6 +1529,7 @@
     endingLabel,
     renderChronicle,
     appendEndingBook,
+    mountEndingReader,
     renderCompanionCard,
     nextFieldHints
   };

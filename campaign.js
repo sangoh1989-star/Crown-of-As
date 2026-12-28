@@ -751,7 +751,7 @@
     clear();
     game.location = '세이룬 대륙도';
     $('#story-title').textContent = '세이룬 왕국과 세 지방';
-    $('#location-kicker').textContent = '세이룬력 843년 · 세 지방의 여정';
+    $('#location-kicker').textContent = '세 지방의 여정';
     log(
       '세이룬 왕국은 하나의 왕관입니다. 500년 전 ‘붉은 밤’에 에하드의 유물을 두고 등을 돌렸던 강 지방·은잎 숲지방·돌숨 산지방은 오랜 재앙과 협약 끝에 엘데란 3세의 왕관 아래 모였습니다. 그러나 세 지방의 옛 노래는 아직 서로 다른 범인을 지목하며 앙금을 남기고, 사람들은 하나의 왕관 아래 다시 이어질 새 시대를 기대합니다. 여정은 강 지방의 작은 나루 마을 강물나루에서 시작해, 열여섯 마을을 차례로 지나 용화염 문과 신들의 무덤 앞에 닿습니다.'
     );
@@ -967,22 +967,29 @@
       ]
     ]
   };
-  /* ===== 0.5.16(#2152) 세계지도 마을·지형 아이콘(SVG) — 0.5.28 성소·관문 아이콘 추가 ===== */
+  /* ===== 0.5.32 — 세계지도 마을·지형 아이콘: 손그림 세피아·황동 미니어처 PNG 7종 =====
+   * 새파란 원형 배지·까만 남색 네모 라벨을 걷어 내고 고지도 펜화에 녹아드는 미니어처(assets/ui/map/pm_icon_*.png)로 통일했다. */
+  const PM_ICON_SRC = {
+    village: 'assets/ui/map/pm_icon_village.png',
+    frontier: 'assets/ui/map/pm_icon_frontier.png',
+    capital: 'assets/ui/map/pm_icon_capital.png',
+    sanctuary: 'assets/ui/map/pm_icon_sanctuary.png',
+    ruin: 'assets/ui/map/pm_icon_ruin.png',
+    gate: 'assets/ui/map/pm_icon_gate.png',
+    grave: 'assets/ui/map/pm_icon_grave.png'
+  };
+  function pmIconImg(kind) {
+    const key = PM_ICON_SRC[kind] ? kind : 'village';
+    return `<img class="pm-icon-img pm-icon-${key}" src="${PM_ICON_SRC[key]}?v=0.5.32" alt="" aria-hidden="true" draggable="false" decoding="async" />`;
+  }
   const PM_ICON_SVG = {
-    village:
-      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.6 11.8 12 4.2l9.4 7.6"/><path d="M5.2 10.6V19.6h13.6v-9"/><path class="pm-ico-fill" d="M10.1 19.6v-5h3.8v5z"/></svg>',
-    frontier:
-      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.6 11.8 12 4.2l9.4 7.6"/><path d="M5.2 10.6V19.6h13.6v-9"/><path class="pm-ico-fill" d="M10.1 19.6v-5h3.8v5z"/><path d="M19.2 4.2V11"/><path class="pm-ico-flag" d="M19.2 4.6h4l-1.1 1.6 1.1 1.6h-4"/></svg>',
-    capital:
-      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 19.8V10h3.8V6.4h2.5V10h4.2V6.4h2.5V10h3.8v9.8z"/><path class="pm-ico-fill" d="M10.2 19.8v-4.2h3.6v4.2z"/><path d="M2.2 19.8h19.6"/><path d="M7.4 10V8M16.6 10V8M12 10V8"/></svg>',
-    sanctuary:
-      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.4 20.2V11l8.6-5.6 8.6 5.6v9.2"/><path d="M8.6 20.2v-5.4a3.4 3.4 0 0 1 6.8 0v5.4"/><path d="M2 20.2h20"/><path class="pm-ico-fill" d="M12 6.6 13.3 9h-2.6z"/></svg>',
-    ruin:
-      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.4 20.2V9.4l3-2.2v13"/><path d="M9.4 20.2V6.2l3.4-2.4v16.4"/><path d="M16.4 20.2V10.4l3.4-2.4v12.2"/><path d="M2 20.2h20"/></svg>',
-    gate:
-      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.6 20.2V9.4a8.4 8.4 0 0 1 16.8 0v10.8"/><path d="M8 20.2v-8.4a4 4 0 0 1 8 0v8.4"/><path d="M2 20.2h20"/></svg>',
-    grave:
-      '<svg class="pm-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 20.2 12 5.2l9.5 15"/><path d="M8.4 20.2 12 13.8l3.6 6.4"/><path class="pm-ico-fill" d="M11 9.2c.7 0 1.2.5 1.2 1.2 0 .9-1.2 2-1.2 2s-1.2-1.1-1.2-2c0-.7.5-1.2 1.2-1.2z"/></svg>'
+    village: pmIconImg('village'),
+    frontier: pmIconImg('frontier'),
+    capital: pmIconImg('capital'),
+    sanctuary: pmIconImg('sanctuary'),
+    ruin: pmIconImg('ruin'),
+    gate: pmIconImg('gate'),
+    grave: pmIconImg('grave')
   };
   function mapTownCurrentId() {
     const c = game.campaign || {},
@@ -2056,7 +2063,7 @@
           );
         if (game.flags.waystone)
           out.push(
-            '“성년의 날 국경의 옛 경계석에 손을 얹으셨다지요? 왕실 서고의 옛 맹약 장과 겹쳐 보겠습니다 — 세 지방이 하나의 왕관이 되기 전, 드라고니아가 페르소스로 이름을 바꾸기 전의 기록입니다.”'
+            '“첫 길에 오른 날 국경의 옛 경계석에 손을 얹으셨다지요? 왕실 서고의 옛 맹약 장과 겹쳐 보겠습니다 — 세 지방이 하나의 왕관이 되기 전, 드라고니아가 페르소스로 이름을 바꾸기 전의 기록입니다.”'
           );
         if (game.flags.dragon)
           out.push(
@@ -2200,19 +2207,19 @@
     button('마을 선택지로 돌아간다', '여관·무기점·잡화점 보기', showTown);
   }
   // ===== 마을 광장의 재회 사건 =====
-  // 어린 시절·성년의 출발·성소 사건에서 남긴 선택(flags·route)이 중간 마을 광장에서 NPC 재등장으로 되돌아온다.
+  // 첫 길의 출발·성소 사건에서 남긴 선택(flags·route)이 중간 마을 광장에서 NPC 재등장으로 되돌아온다.
   // 마을마다 한 번씩 겪을 수 있고, 완료한 마을은 game.campaign.townEncounters에 기록된다(옛 세이브 호환).
   const TOWN_ENCOUNTERS = [
     {
       id: 'encounter-waystone',
       title: '옛 경계석의 서약',
-      subtitle: '성년의 날 만졌던 국경의 경계석을 기억하는 순례자가 찾아온다',
+      subtitle: '첫 길에 오른 날 만졌던 국경의 경계석을 기억하는 순례자가 찾아온다',
       requires: flags => Boolean(flags.waystone),
       stat: 'wisdom',
       checkLabel: '옛 경계석의 맹약 풀어 보기',
       action: '순례자와 함께 경계석의 옛 맹약을 되새긴다',
       text: town =>
-        `${town.name} 광장에서 낡은 지팡이를 짚은 순례자가 당신의 손목 고리를 보고 멈춰 섭니다. “성년의 날 국경의 옛 경계석에 손을 얹었다지요? 세 지방이 하나의 왕관 아래 모이기 전, 그 돌에는 강·은잎·돌숨의 세 갈래 맹약이 새겨져 있었습니다. 하나의 왕국이 된 지금도 그 서약을 기억하는 이는 드뭅니다.”`,
+        `${town.name} 광장에서 낡은 지팡이를 짚은 순례자가 당신의 손목 고리를 보고 멈춰 섭니다. “첫 길에 오른 날 국경의 옛 경계석에 손을 얹었다지요? 세 지방이 하나의 왕관 아래 모이기 전, 그 돌에는 강·은잎·돌숨의 세 갈래 맹약이 새겨져 있었습니다. 하나의 왕국이 된 지금도 그 서약을 기억하는 이는 드뭅니다.”`,
       bonus: flags => (flags.waystone ? 2 : 0),
       success: {
         text: '순례자와 함께 맹약의 구절을 맞춰 보니 다음 길의 윤곽이 또렷해졌습니다. 순례자는 붕대를 건네고 웃으며 돌아갑니다.',
@@ -2699,7 +2706,6 @@
       };
     c.currentField = field;
     c.currentRegion = o.region;
-    advanceMonth();
     showField(field, '이 길은 다음 마을 ' + dest.name + ' 방향으로 이어집니다.');
     const id = field.monsterId;
     startCombat(id, DATA.monsters[id].name, 'field-won');
@@ -4113,7 +4119,7 @@
     log(event.text);
     log(
       `${event.terrainNote || field.terrain + ' 지형의 사건이 기다립니다.'} ${statLabel} 솜씨가 통하면 보상을, 통하지 않으면 작은 대가를 치릅니다.` +
-        (waystoneBonus ? ' 성년의 날 경계석에서 읽은 옛 맹약이 길잡이가 됩니다.' : ''),
+        (waystoneBonus ? ' 첫 길에 오른 날 경계석에서 읽은 옛 맹약이 길잡이가 됩니다.' : ''),
       'system'
     );
     button(

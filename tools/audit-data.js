@@ -419,9 +419,10 @@ check(mapHtml.includes('성소의 사건 3/3'), '지도 성소의 사건 집계'
 check(mapHtml.includes('map-event-mark'), '지도 수도 사건 완료 표시');
 /* 0.5.16(#2152) — 숫자 마커 → 아이콘, 지도 위 이름 라벨, 아래 목록 제거, 스크롤 캔버스 */
 const pmIcons = dbg.PM_ICON_SVG || {};
-const pmIconCount = (mapHtml.match(/class="pm-svg"/g) || []).length;
+const pmIconCount = (mapHtml.match(/class="pm-icon-img/g) || []).length;
 const pmNameCount = (mapHtml.match(/class="pm-name/g) || []).length;
-check(['village', 'frontier', 'capital', 'sanctuary', 'grave', 'ruin', 'gate'].every(k => pmIcons[k] && pmIcons[k].includes('<svg')) && pmIconCount === W.villages.length + 1, '#2152 지도 아이콘 SVG · 마커 17개(마을 16 + 신들의 무덤) 모두 아이콘', String(pmIconCount));
+/* 0.5.32 — 세계지도 아이콘: SVG 라인 아이콘 → 손그림 세피아·황동 미니어처 PNG 7종(assets/ui/map/pm_icon_*.png) */
+check(['village', 'frontier', 'capital', 'sanctuary', 'grave', 'ruin', 'gate'].every(k => pmIcons[k] && pmIcons[k].includes('pm-icon-img') && pmIcons[k].includes(`assets/ui/map/pm_icon_${k}.png`)) && pmIconCount === W.villages.length + 1, '#2152/0.5.32 지도 미니어처 PNG 아이콘 · 마커 17개(마을 16 + 신들의 무덤) 모두 아이콘', String(pmIconCount));
 check(!/<span class="pm-dot">\s*(?:\d+|★)/.test(mapHtml), '#2152 지도 마커에 숫자·★ 글자 잔존 0');
 check(pmNameCount === 16 && W.villages.every(v => mapHtml.includes(`>${v.name}</span>`)), '#2152 마을 16곳 이름 전부 지도 위 라벨로 표시', String(pmNameCount));
 check(!mapHtml.includes('map-kingdom-lists') && !mapHtml.includes('map-kingdom-list'), '#2152 지도 아래 숫자↔이름 목록 제거');
