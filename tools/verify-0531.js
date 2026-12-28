@@ -287,6 +287,7 @@ for (const race of RACES) {
   const g = GG.getGame();
   const rows = [];
   const issues = [];
+  const legStats0 = { combats: 0, turns: [], deaths: 0 };
   const seenLines = new Map();
   const feedLines = [];
   let deaths = 0;
@@ -407,6 +408,43 @@ for (const race of RACES) {
       captureFeed();
       legacyDone = Boolean(g.campaign.legacyQuests && Object.keys(g.campaign.legacyQuests).length);
       findChoice(doc, '마을로 돌아간다')?.click();
+    }
+
+    // 지방 성소 주요 사건 — 수도의 봉인 사건(지혜/민첩으로 풀고, 실패하면 전투)
+    let storyDone = false;
+    if (findChoice(doc, '주요 사건 ·')) {
+      findChoice(doc, '주요 사건 ·').click();
+      captureFeed();
+      const pref = ['통로로 잠입', '룬을 직접 읽는다', '사슬의 룬을 풀어준다'].find(k => findChoice(doc, k));
+      if (!pref) issues.push(`${town.name}: 주요 사건 선택지 없음`);
+      else {
+        findChoice(doc, pref).click();
+        captureFeed();
+        let sg = 0;
+        while (sg++ < 400) {
+          if (GG.getCombat()) {
+            const turns = resolveCombatSmart(hh);
+            captureFeed();
+            legStats0.combats++; legStats0.turns.push(turns); totalCombats++;
+            if (g.hp === 1 && choiceLabels(doc).some(l => l.includes('하룻밤 묵는다'))) {
+              legStats0.deaths++; deaths++;
+              findChoice(doc, '하룻밤 묵는다')?.click();
+              findChoice(doc, '마을 거리로 나간다')?.click();
+              break;
+            }
+            continue;
+          }
+          if (g.campaign.currentTown.id === town.id && choiceLabels(doc).some(l => l.includes('길목으로 나간다'))) {
+            storyDone = true;
+            break;
+          }
+          if (findChoice(doc, '지금은 지나친다')) {
+            findChoice(doc, '지금은 지나친다').click();
+            break;
+          }
+          break;
+        }
+      }
     }
 
     // 마을 선택지에서 길목으로 출발 (마지막 관문 마을은 '신들의 무덤으로 향한다')
@@ -590,6 +628,10 @@ for (const race of RACES) {
       issues.push(`${town.name}: 다음 마을에 닿지 못함`);
       break;
     }
+    legStats.combats += legStats0.combats;
+    legStats.turns.push(...legStats0.turns);
+    legStats.deaths += legStats0.deaths;
+    legStats0.combats = 0; legStats0.turns = []; legStats0.deaths = 0;
 
     const avgTurns = legStats.turns.length ? legStats.turns.reduce((a, b) => a + b, 0) / legStats.turns.length : 0;
     const avgHpLoss = legStats.hpLoss.length ? (legStats.hpLoss.reduce((a, b) => a + b, 0) / legStats.hpLoss.length) * 100 : 0;
@@ -605,6 +647,7 @@ for (const race of RACES) {
       deaths: legStats.deaths,
       inn: innOk ? 'O' : 'X',
       legacy: legacyDone ? 'O' : '',
+      story: storyDone ? 'O' : '',
       companion: g.campaign.companion ? `${L.COMPANION_BY_ID[g.campaign.companion.id].name}` : '—',
       chronicle: g.campaign.chronicle.length
     });
