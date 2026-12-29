@@ -379,7 +379,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=50', 'story-events.js?v=15', 'world-content.js?v=34']; /* 0.5.28에서 campaign 47 · story-events 13 · world-content 32로 올림 */
+const v059Cache = ['campaign.js?v=51', 'story-events.js?v=15', 'world-content.js?v=34']; /* 0.5.28에서 campaign 47 · story-events 13 · world-content 32로 올림 */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -1264,7 +1264,7 @@ const cl523 = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
 if (cl523.includes('## 0.5.23') && cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes('itemArtUrl') && ['assets/armor/', 'assets/potions/', 'assets/loot/', 'assets/items/'].every(k => cl523.slice(cl523.indexOf('## 0.5.23'), cl523.indexOf('## 0.5.22')).includes(k)))
   ok('CHANGELOG 0.5.23에 itemArtUrl·4개 그림 폴더 기재');
 else fail('CHANGELOG 0.5.23 핵심 키 누락');
-if (['style.css?v=72', 'game.js?v=77', 'campaign.js?v=50'].every(k => html.includes(k)))
+if (['style.css?v=72', 'game.js?v=77', 'campaign.js?v=51'].every(k => html.includes(k)))
   ok('0.5.23 캐시 버스팅(style 61 · game 67 · campaign 44 — 0.5.25에서 올림)');
 else fail('0.5.23 캐시 버스팅 누락');
 
@@ -1342,7 +1342,7 @@ const missingV0524 = [];
 for (const [group, keys] of Object.entries(v0524Keys)) for (const k of keys) if (!v0524Src[group].includes(k)) missingV0524.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0524.length) ok('0.5.24 로직·문구 키 전부 존재(1~4막 WORLD_ACTS·보스 관문·±3 스폰·신규 수하 12종 매핑·층 기믹·심층 로어·막 연동 세계 사건·결전 관문)');
 else fail('0.5.24 로직/문구 누락', missingV0524.join(' | '));
-if (html.includes('id="quest-conquest"') && html.includes('style.css?v=72') && html.includes('game.js?v=77') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=50'))
+if (html.includes('id="quest-conquest"') && html.includes('style.css?v=72') && html.includes('game.js?v=77') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=51'))
   ok('0.5.24 index.html — 결전 관문 컨테이너 · 캐시 버스팅(style 61 · game 67 · world-content 30 · campaign 44 — 0.5.25에서 올림)');
 else fail('0.5.24 index.html 캐시 버스팅/컨테이너 누락');
 const v0524CssKeys = ['.map-act-strip {', '.map-act-chip {', '.map-act-chip.is-cleared', '.map-act-chip.is-open', '.map-act-chip.is-locked', '.conquest-meter {', '.conquest-acts {', '.ms-flag'];
@@ -1453,7 +1453,7 @@ const missingV0525 = [];
 for (const [group, keys] of Object.entries(v0525Keys)) for (const k of keys) if (!v0525Src[group].includes(k)) missingV0525.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0525.length) ok('0.5.25 로직·문구 키 전부 존재(17계열 액티브 17 + 전용 패시브 17 · 전투 훅 17종 · UI 배지 · 유물·세이브 백필)');
 else fail('0.5.25 로직/문구 누락', missingV0525.join(' | '));
-if (html.includes('style.css?v=72') && html.includes('game.js?v=77') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=50'))
+if (html.includes('style.css?v=72') && html.includes('game.js?v=77') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=51'))
   ok('0.5.25 index.html 캐시 버스팅(style 63 · game 69 · world-content 31 · campaign 46 — 0.5.27에서 올림)');
 else fail('0.5.25 index.html 캐시 버스팅 누락');
 const v0525CssKeys = ['.passive-badge {', '.inventory-passive,', '.combat-passive-note {', '.status-chip.passive-chip', '.status-chip.debuff-chip', '.status-chip.counter-chip'];
@@ -1489,7 +1489,7 @@ const missingV0526Css = v0526CssKeys.filter(k => !css.includes(k));
 if (!missingV0526Css.length && !css.includes('@media (min-width: 900px) {\n  .game-layout .combat-strip .combat-head {'))
   ok('0.5.26 style.css — 헤드 폭 결속 해제(높이 ≤900px 전체 폭 한 줄 · nowrap) · 몬스터 설명 여백 축소');
 else fail('0.5.26 style.css 누락', missingV0526Css.join(' | ') || '옛 무제한 헤드 폭 결속 규칙 잔존');
-if (html.includes('style.css?v=72') && html.includes('game.js?v=77') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=50'))
+if (html.includes('style.css?v=72') && html.includes('game.js?v=77') && html.includes('world-content.js?v=34') && html.includes('campaign.js?v=51'))
   ok('0.5.26 index.html 캐시 버스팅(style 63 · game 69 · world-content 31 · campaign 46 — 0.5.27에서 올림)');
 else fail('0.5.26 index.html 캐시 버스팅 누락');
 const v0526Keys = {
@@ -1597,7 +1597,7 @@ const missingCssLight = cssLightKeys.filter(k => !css.includes(k));
 if (!missingCssLight.length) ok('style.css — .hero-lightning(무대 그림 영역에 겹침 · 주인공 모션 동기) · .weapon-lightning(아이콘 +3px 번짐)');
 else fail('style.css 번개 스타일 누락', missingCssLight.join(' | '));
 if (html.indexOf('lightning.js?v=3') < 0) fail('index.html lightning.js?v=3 로드 누락');
-else if (html.indexOf('lightning.js?v=3') < html.indexOf('game.js?v=77') && html.includes('style.css?v=72') && html.includes('campaign.js?v=50'))
+else if (html.indexOf('lightning.js?v=3') < html.indexOf('game.js?v=77') && html.includes('style.css?v=72') && html.includes('campaign.js?v=51'))
   ok('index.html — lightning.js?v=3이 game.js보다 먼저 로드 · style 64 · game 70 · campaign 47');
 else fail('index.html lightning.js 로드 순서/캐시 버스팅 오류');
 if (lightningJs.includes("addEventListener('resize'") && lightningJs.includes('reducedMotion') && lightningJs.includes('clearRect') && lightningJs.includes('ResizeObserver'))
@@ -1790,7 +1790,7 @@ const v0532Legacy = ['function paginateBlocks(', 'function buildPageReader(', 'f
 const missing532Legacy = v0532Legacy.filter(k => !legacyJs.includes(k));
 if (!missing532Legacy.length) ok('legacy.js — 큰 한 페이지 + 장 넘김(◀ 이전 장 / 다음 장 ▶) 뷰어 · 버건디 봉랍 · 제N장 표기');
 else fail('legacy.js 0.5.32 누락', missing532Legacy.join(' | '));
-const v0532Html = ['assets/ui/title_logo_crown_ink.png', 'tome-title-logo', 'data-dock="status"', 'data-dock="codex"', 'quest-chronicle-wide', 'silver_ring_medal.png', 'style.css?v=72', 'game.js?v=77', 'campaign.js?v=50', 'legacy.js?v=2'];
+const v0532Html = ['assets/ui/title_logo_crown_ink.png', 'tome-title-logo', 'data-dock="status"', 'data-dock="codex"', 'quest-chronicle-wide', 'silver_ring_medal.png', 'style.css?v=72', 'game.js?v=77', 'campaign.js?v=51', 'legacy.js?v=2'];
 const missing532Html = v0532Html.filter(k => !html.includes(k));
 if (!missing532Html.length) ok('index.html — 잉글 로고 · data-dock 6종 · 전폭 연대기 · 은빛 고리 메달 · 캐시 갱신');
 else fail('index.html 0.5.32 누락', missing532Html.join(' | '));

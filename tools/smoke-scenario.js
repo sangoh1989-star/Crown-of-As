@@ -147,11 +147,54 @@ for (const race of ['human', 'elf', 'dwarf']) {
     actionBtn.click();
     assert(doc.querySelector('#story-title').textContent === field.name, '조사 후 필드로 돌아오지 않음');
     assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '조사 판정에 심안 문구 잔존');
-    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없이 바로 다음 길목 전투로 이어진다
+    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.35: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
     clickChoice(doc, '길을 이어간다');
-    assert(Boolean(G.getCombat()) || doc.querySelector('#story-title').textContent.includes('나무상자') || doc.querySelector('#story-feed').textContent.includes('행상') || doc.querySelector('#story-feed').textContent.includes('수레'), '다음 길목으로 넘어가지 않음');
+    const nextEnc = G.getGame().campaign.currentField?.encounter,
+      nextLabels = choiceLabels(doc);
+    assert(
+      Boolean(G.getCombat()) ||
+        nextEnc === 'tracks' ||
+        nextEnc === 'quiet' ||
+        nextLabels.some(l => l.includes('흔적을 쫓아') || l.includes('길을 이어간다')) ||
+        doc.querySelector('#story-title').textContent.includes('나무상자') ||
+        doc.querySelector('#story-feed').textContent.includes('행상') ||
+        doc.querySelector('#story-feed').textContent.includes('수레'),
+      '다음 길목으로 넘어가지 않음'
+    );
     if (G.getCombat()) resolveCombat(h);
     assert(!G.getGame().campaign.forkOptions, '두 갈래 길 상태(forkOptions)가 남음');
+  });
+
+  test(`${race}: 0.5.35 길목 유형 3종(괴물·흔적·조용) · 도망 성공 후 재전투 강요 없음 · 이전 마을 귀환`, () => {
+    const g0 = G.getGame(),
+      c0 = g0.campaign;
+    // 흔적 길목: 쫓아 사냥 / 피해 가기 두 선택지가 모두 열린다
+    c0.currentField = { ...c0.currentField, encounter: 'tracks', monsterDefeated: false, fled: false, explored: true };
+    h.run('window.CROWN_CAMPAIGN.debug.showField(game.campaign.currentField, "")');
+    let labels = choiceLabels(doc);
+    assert(labels.some(l => l.includes('흔적을 쫓아')), '흔적 길목에 사냥 선택지 없음');
+    assert(labels.some(l => l.includes('피해 길을 서두른다')), '흔적 길목에 회피 선택지 없음');
+    // 조용한 길목: 전투 없이 휴식·이동 선택지가 바로 열린다
+    c0.currentField = { ...c0.currentField, encounter: 'quiet', monsterDefeated: true, fled: false };
+    h.run('window.CROWN_CAMPAIGN.debug.showField(game.campaign.currentField, "")');
+    labels = choiceLabels(doc);
+    assert(labels.some(l => l.includes('휴식')) && labels.some(l => l.includes('길을 이어간다')), '조용한 길목에 휴식·이동 선택지 없음');
+    assert(!labels.some(l => l.includes('정면으로 맞선다')), '조용한 길목에 전투 강요 선택지 잔존');
+    // 도망 성공: 다시 싸우지 않아도 휴식·이동·귀환을 고를 수 있다
+    c0.currentField = { ...c0.currentField, encounter: 'guard', monsterDefeated: false, fled: true };
+    h.run('window.CROWN_CAMPAIGN.debug.showField(game.campaign.currentField, "")');
+    labels = choiceLabels(doc);
+    assert(labels.some(l => l.includes('휴식')), '도망 후 휴식 선택지 없음');
+    assert(labels.some(l => l.includes('길을 이어간다')), '도망 후 이동 선택지 없음');
+    assert(labels.some(l => l.includes('다시 맞선다')), '도망 후 재도전 선택지 없음');
+    assert(labels.some(l => l.includes('이전 마을로 돌아간다')), '이전 마을 귀환 선택지 없음');
+    // 이전 마을로 돌아가면 구간 진행이 처음부터 다시 시작된다
+    const beforeTown = c0.currentTown?.name;
+    clickChoice(doc, '이전 마을로 돌아간다');
+    assert(G.getGame().campaign.fieldStep === 0 && !G.getGame().campaign.currentField, '이전 마을 귀환 후 구간이 초기화되지 않음');
+    assert(doc.querySelector('#story-title').textContent === beforeTown, '이전 마을 화면으로 돌아가지 않음');
+    clickChoice(doc, '길목으로 나간다');
+    if (G.getCombat()) resolveCombat(h);
   });
 
   test(`${race}: 전투 이전 행동 다시 · 간략 로그 · 방문 지도(주인공 심안 없음)`, () => {

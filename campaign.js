@@ -2704,9 +2704,34 @@
         dungeonType: Math.random() < 0.5 ? 'cave' : 'crypt',
         dungeonVisited: false
       };
+    /* 0.5.35 — 길목마다 무조건 전투가 시작되던 단조로움을 깬다.
+     * guard  — 괴물이 길목을 막아선다(즉시 전투). 마을을 나서는 첫 길목은 항상 이쪽이다.
+     * tracks — 흔적만 남아 있다(쫓아 사냥할지, 피해 갈지 고른다. 쫓으면 보상이 더 크다).
+     * quiet  — 조용한 길목(전투 없음. 지형 조사·휴식·던전·이동을 바로 고른다). */
+    const encRoll = Math.random();
+    field.encounter =
+      (c.fieldStep || 0) === 0 || !field.monsterId
+        ? 'guard'
+        : encRoll < 0.55
+          ? 'guard'
+          : encRoll < 0.8
+            ? 'tracks'
+            : 'quiet';
+    if (field.encounter === 'quiet') field.monsterDefeated = true;
     c.currentField = field;
     c.currentRegion = o.region;
-    showField(field, '이 길은 다음 마을 ' + dest.name + ' 방향으로 이어집니다.');
+    const arrivalNote =
+      field.encounter === 'guard'
+        ? '이 길은 다음 마을 ' + dest.name + ' 방향으로 이어집니다.'
+        : field.encounter === 'tracks'
+          ? '이 길은 다음 마을 ' +
+            dest.name +
+            ' 방향으로 이어집니다. 길섶에 ' +
+            josa(DATA.monsters[field.monsterId]?.name || '괴물', '의/의') +
+            ' 발자국이 선명하게 남아 있습니다.'
+          : '이 길은 다음 마을 ' + dest.name + ' 방향으로 이어집니다. 드물게도 괴물의 기척이 없습니다.';
+    showField(field, arrivalNote);
+    if (field.encounter !== 'guard') return;
     const id = field.monsterId;
     startCombat(id, DATA.monsters[id].name, 'field-won');
   }
@@ -3014,6 +3039,21 @@
     showInn(town, '쓰러진 당신은 마지막으로 머문 마을 여관에서 깨어났습니다. 생명력은 1입니다.');
     render();
   }
+  /* 0.5.35 — 길 위에서 출발했던 마을로 되돌아간다. 구간 진행만 초기화한다(다음 마을 호의는 남겨 둔다). */
+  function returnToPreviousTown() {
+    const c = ensureCampaign(),
+      town = c.currentTown;
+    if (!town) return;
+    c.fieldStep = 0;
+    c.fieldTarget = randomFieldCount();
+    c.rumor = null;
+    c.routeBase = null;
+    c.forkOptions = null;
+    c.currentField = null;
+    c.currentRegion = null;
+    c.dungeon = null;
+    showTown(`왔던 길을 되짚어 ${town.name}에 돌아왔습니다.`);
+  }
   function showField(field, note = '') {
     const c = ensureCampaign(),
       dest = getLegDestinations(c),
@@ -3120,12 +3160,39 @@
       }
       return;
     }
-    if (!field.monsterDefeated) {
+    if (field.encounter === 'tracks' && !field.monsterDefeated && !field.fled) {
+      /* 0.5.35 — 흔적만 남은 길목: 쫓아 사냥할지, 피해 갈지 고른다. */
+      log('발자국을 따라가면 괴물과 맞붙게 되지만, 조용히 지나가면 싸우지 않고 길을 벌 수 있습니다.');
+      button('흔적을 쫓아 괴물을 사냥한다', '먼저 덮치는 만큼 경험과 은화를 더 얻는다', () => {
+        field.trackBonus = true;
+        fightField(field);
+      });
+      button(
+        '괴물을 피해 길을 서두른다',
+        dest ? `싸우지 않고 ${dest.name} 방면 다음 길목으로 나아간다` : '싸우지 않고 여정을 계속한다',
+        () => {
+          field.avoided = true;
+          advanceField();
+        }
+      );
+      if (c.currentTown)
+        button(
+          `이전 마을로 돌아간다 · ${c.currentTown.name}`,
+          '이번 구간의 진행은 처음부터 다시 걷게 된다',
+          returnToPreviousTown
+        );
+    } else if (!field.monsterDefeated && !field.fled) {
       /* 0.5.29 — 전투 전에만 보이던 죽은 매복·추적 선택지 제거: 괴물과 정면으로 맞선다. */
       button('괴물과 정면으로 맞선다', '이 길목을 지키는 괴물과 맞서 싸운다', () => fightField(field));
     } else {
-      log('이 지역을 더 살펴보거나, 잠시 숨을 돌리거나, 다음 길로 이어 갈 수 있습니다.')
-      if (!field.explored)
+      const slipped = !field.monsterDefeated;
+      log(
+        slipped
+          ? '괴물은 아직 근처에 있습니다. 숨을 돌리거나 길을 서두를 수 있습니다.'
+          : '이 지역을 더 살펴보거나, 잠시 숨을 돌리거나, 다음 길로 이어 갈 수 있습니다.'
+      );
+      if (slipped) button('괴물에게 다시 맞선다', '따돌린 괴물과 다시 싸운다', () => fightField(field));
+      if (!slipped && !field.explored)
         button(
           '현재 지역을 더 깊게 조사한다',
           '이 지역을 더 살핀다 — 예상 못 한 강적이 숨어 있을지 모른다',
@@ -3157,7 +3224,7 @@
           '몬스터를 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + mp + '를 회복했습니다.'
         );
       });
-      if (field.dungeonAvailable && !field.dungeonVisited)
+      if (!slipped && field.dungeonAvailable && !field.dungeonVisited)
         button(
           (field.dungeonType === 'crypt' ? '잊힌 왕릉' : '수상한 동굴') + ' 입구를 살핀다',
           '필드에서 발견한 던전 — 아래로 갈수록 위험하다',
@@ -3168,6 +3235,12 @@
         dest ? `${dest.name} 방면 다음 길목으로 나아간다` : '구간을 마치고 여정을 계속한다',
         advanceField
       );
+      if (c.currentTown)
+        button(
+          `이전 마을로 돌아간다 · ${c.currentTown.name}`,
+          '이번 구간의 진행은 처음부터 다시 걷게 된다',
+          returnToPreviousTown
+        );
     }
     button('세계 지도 펼쳐보기', '현재 필드와 마을 위치 확인', showWorldMap);
   }
@@ -4786,10 +4859,14 @@
     }
     if (id === 'field-fled') {
       const f = game.campaign.currentField;
-      if (f) f.monsterDefeated = false;
+      /* 0.5.35 — 도망에 성공하면 다시 싸우지 않아도 휴식·이동·귀환을 고를 수 있다. */
+      if (f) {
+        f.monsterDefeated = false;
+        f.fled = true;
+      }
       showField(
         f,
-        '전투에서 빠져나왔습니다. 아직 이 필드를 지나지 않았으므로 다시 사냥하거나 이동을 시도할 수 있습니다.'
+        '전투에서 빠져나왔습니다. 잠시 숨을 돌리거나, 괴물을 피해 다음 길로 가거나, 마을로 돌아갈 수 있습니다.'
       );
       return;
     }
@@ -4811,6 +4888,21 @@
     }
     if (id === 'field-won' || id === 'field-stay') {
       game.campaign.currentField.monsterDefeated = true;
+      /* 0.5.35 — 흔적을 먼저 쫓아 덮친 사냥은 경험·은화를 더 준다(길목당 1회). */
+      const trackField = game.campaign.currentField;
+      if (trackField?.trackBonus) {
+        trackField.trackBonus = false;
+        const lv = Math.max(1, trackField.region?.level || game.level || 1),
+          bonusXp = 4 + lv * 2,
+          bonusGold = 2 + Math.floor(lv * 0.8);
+        gainXp(bonusXp);
+        game.gold += bonusGold;
+        log(
+          `먼저 덮친 덕에 괴물이 달아날 틈이 없었습니다. 경험 ${bonusXp}과 은화 ${bonusGold}닢을 더 얻었습니다.`,
+          'system'
+        );
+        render();
+      }
       showField(
         game.campaign.currentField,
         id === 'field-won'
@@ -5016,6 +5108,7 @@
       showTown,
       showSquare,
       showField,
+      returnToPreviousTown,
       showFork,
       showKingdomContact,
       showInn,
