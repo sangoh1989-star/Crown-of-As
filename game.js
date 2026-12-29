@@ -5291,7 +5291,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.39';
+const V43_APP_VERSION = '0.5.40';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5655,6 +5655,17 @@ function v43Objective() {
     else lines.push(`『${town.name}』 앞에서 마지막 문이 기다립니다. 신들의 무덤으로 향할 준비를 하십시오.`);
     const evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length;
     lines.push(`세 지방 성소의 사건 ${evDone}곳을 풀었습니다.`);
+    const api = window.CROWN_CAMPAIGN?.debug,
+      quests = api?.activeQuests ? api.activeQuests(c) : [];
+    if (quests.length) {
+      const ready = quests.filter(q => api.questProgress(q).ready);
+      lines.push(
+        `맡은 의뢰 ${quests.length}건` +
+          (ready.length
+            ? ` — ${ready.map(q => `${q.giver.townName}의 ${q.giver.name}에게 보고 (${q.title})`).join(' · ')}`
+            : ` — ${quests.map(q => api.questGoalText(q)).join(' · ')}`)
+      );
+    }
     if (c.request) {
       const item = DATA.items[c.request.itemId],
         need = Math.max(1, c.request.count || 1),
@@ -5797,44 +5808,50 @@ function v43RefreshQuest() {
       conquestHost.innerHTML = html;
     }
   }
+  /* 0.5.40 — 맡은 의뢰: 누구에게 받았고, 무엇이 남았고, 어디로 보고하는지 한 장에 보인다. */
   const reqHost = $('#quest-requests');
   if (reqHost) {
     reqHost.replaceChildren();
     const c = game.campaign || {},
-      active = c.request,
-      offer = c.requestOffer;
-    const itemName = id => DATA.items?.[id]?.name || id;
-    if (active) {
-      const need = Math.max(1, active.count || 1),
-        owned = (game.inventory || [])
-          .filter(s => s.id === active.itemId)
-          .reduce((n, s) => n + s.count, 0),
-        ready = owned >= need,
-        monster = window.CROWN_WORLD?.monsters?.[active.monsterId],
-        reward = [];
-      if (active.rewardGold) reward.push(`은화 ${active.rewardGold}닢`);
-      if (active.rewardXp) reward.push(`경험 ${active.rewardXp}`);
-      reward.push('세 지방의 신뢰');
-      if (active.rewardId && DATA.items?.[active.rewardId]) reward.push('장비 ' + itemName(active.rewardId));
-      const card = el('article', 'quest-card current-objective delivery-card' + (ready ? ' done' : ''));
-      card.append(el('strong', 'quest-objective-title', `납품 의뢰 · ${itemName(active.itemId)} ${owned}/${need}`));
-      card.append(el('p', '', `의뢰인 ${active.requester || '주민'} · 출처 ${monster?.name || '괴물'}`));
-      card.append(el('p', '', `보상: ${reward.join(' · ')}`));
+      api = window.CROWN_CAMPAIGN?.debug,
+      quests = api?.activeQuests ? api.activeQuests(c) : [],
+      limit = api?.QUEST_LIMIT || 3;
+    if (!quests.length)
+      reqHost.append(
+        el('p', 'inventory-empty', '맡은 의뢰가 없습니다. 마을 광장의 공고판 앞에서 사람들에게 일을 받으세요.')
+      );
+    for (const q of quests) {
+      const p = api.questProgress(q),
+        card = el('article', 'quest-card delivery-card' + (p.ready ? ' done' : ''));
+      card.append(el('strong', 'quest-objective-title', q.title));
+      card.append(el('p', '', `${q.giver.title} ${q.giver.name} · ${q.giver.townName}`));
+      card.append(el('p', '', api.questGoalText(q)));
+      const track = el('div', 'quest-track');
+      const fill = el('i');
+      fill.style.width = `${Math.round((Math.min(p.have, p.need) / p.need) * 100)}%`;
+      track.append(fill);
+      card.append(track);
       card.append(
-        el('small', '', ready ? '납품할 수 있습니다 — 마을 광장에서 건네주세요.' : `${need - owned}개 더 모아야 합니다.`)
+        el(
+          'small',
+          '',
+          p.ready
+            ? `끝났습니다 — ${q.giver.townName}의 ${q.giver.name}에게 보고하세요.`
+            : `보상: ${[`은화 ${q.rewardGold}닢`, `경험 ${q.rewardXp}`].join(' · ')}`
+        )
       );
       reqHost.append(card);
-    } else if (offer) {
-      const card = el('article', 'quest-card current-objective delivery-card');
-      card.append(el('strong', 'quest-objective-title', `공고판 의뢰 (미수락) · ${itemName(offer.itemId)} ${offer.count}개`));
-      card.append(el('p', '', `의뢰인 ${offer.requester || '주민'} · 출처 ${window.CROWN_WORLD?.monsters?.[offer.monsterId]?.name || '괴물'}`));
-      card.append(
-        el('p', '', `보상: 은화 ${offer.rewardGold || 0}닢 · 경험 ${offer.rewardXp || 0} · 세 지방의 신뢰 · 장비 ${itemName(offer.rewardId)}`)
-      );
-      card.append(el('small', '', '마을 광장의 공고판에서 수락할 수 있습니다.'));
+    }
+    if (quests.length)
+      reqHost.append(el('p', 'pane-note', `맡은 일 ${quests.length} / ${limit}건 · 끝낸 일 ${c.questsDone || 0}건`));
+    /* 옛 세이브에 남은 단일 납품 의뢰도 끝까지 낼 수 있게 함께 보인다. */
+    if (c.request) {
+      const need = Math.max(1, c.request.count || 1),
+        owned = (game.inventory || []).filter(s => s.id === c.request.itemId).reduce((n, s) => n + s.count, 0),
+        card = el('article', 'quest-card delivery-card' + (owned >= need ? ' done' : ''));
+      card.append(el('strong', 'quest-objective-title', `지난 납품 의뢰 · ${DATA.items?.[c.request.itemId]?.name || ''} ${owned}/${need}`));
+      card.append(el('small', '', '마을 광장에서 마저 건넬 수 있습니다.'));
       reqHost.append(card);
-    } else {
-      reqHost.append(el('p', 'inventory-empty', '진행 중인 납품 의뢰가 없습니다. 마을 광장의 공고판에서 의뢰를 받으세요.'));
     }
   }
   const flagHost = $('#quest-flags');
@@ -6030,6 +6047,38 @@ function v44RefreshCodex() {
       loreHost.append(card);
     }
   }
+  /* 0.5.40 — 무리 도감: 아홉 무리마다 마주친 종 수와 지금 지닌 재료를 함께 보여 준다. */
+  const clanHost = $('#codex-clans');
+  if (clanHost && window.CROWN_WORLD?.MATERIAL_GROUPS) {
+    clanHost.replaceChildren();
+    const W = window.CROWN_WORLD,
+      seenByCat = {};
+    for (const beast of v44Codex.beasts) seenByCat[beast.category] = (seenByCat[beast.category] || 0) + 1;
+    for (const [key, def] of Object.entries(W.MATERIAL_GROUPS)) {
+      const seen = def.categories.reduce((n, cat) => n + (seenByCat[cat] || 0), 0),
+        held = W.MATERIAL_TIERS.map(t => ({
+          tier: t.tier,
+          name: DATA.items[`mat-${key}-${t.tier}`]?.name || '',
+          n: (game.inventory || []).filter(s => s.id === `mat-${key}-${t.tier}`).reduce((x, s) => x + s.count, 0)
+        })),
+        total = held.reduce((n, h) => n + h.n, 0),
+        card = el('article', 'codex-clan' + (seen ? '' : ' locked'));
+      const head = el('div', 'codex-clan-head');
+      head.append(el('strong', '', `${def.name} 무리`), el('b', '', seen ? `${seen}종 기록` : '미기록'));
+      card.append(head);
+      card.append(el('p', '', `${def.categories.join(' · ')} — 남기는 재료: ${def.part}`));
+      const bar = el('div', 'codex-clan-mats');
+      for (const h of held) {
+        const chip = el('span', 'clan-mat' + (h.n ? ' on' : ''));
+        chip.append(el('b', '', `${h.tier}등급`), el('i', '', String(h.n)));
+        chip.title = h.name;
+        bar.append(chip);
+      }
+      card.append(bar);
+      card.append(el('small', '', total ? `지닌 재료 ${total}개 — 대장간 제련 · 조제 · 납품에 쓴다` : '아직 지닌 재료가 없습니다'));
+      clanHost.append(card);
+    }
+  }
   const beastHost = $('#codex-beasts');
   if (beastHost) {
     beastHost.replaceChildren();
@@ -6079,6 +6128,7 @@ function v44RefreshCodex() {
       ['걸어온 필드', `${c.visitedFields || 0}곳`],
       ['걸어온 마을', `${(c.visitedTowns || []).length} / ${window.CROWN_WORLD?.villages?.length || 16}`],
       ['도감에 남긴 괴물', `${v44Codex.beasts.length}종`],
+      ['끝낸 의뢰', `${(game.campaign || {}).questsDone || 0}건`],
       ['현재 위치', game.location || '—'],
       ['연대기', document.body.dataset.actLabel || '—']
     ];
@@ -6214,7 +6264,8 @@ function v43InitChoices(root) {
       const title = btn.querySelector('.sc-body strong')?.textContent?.trim() || '';
       const sub = btn.querySelector('.sc-body small')?.textContent?.trim() || '';
       btn.setAttribute('aria-label', `${i + 1}. ${title}${sub ? ' — ' + sub : ''}`);
-      btn.title = `${title}${sub ? '\n' + sub : ''}`;
+      /* 0.5.40 — 상세 설명 카드가 있는 줄은 브라우저 기본 말풍선을 겹쳐 띄우지 않는다. */
+      btn.title = btn.classList.contains('has-tip') ? '' : `${title}${sub ? '\n' + sub : ''}`;
     });
     root.classList.toggle('is-empty', !buttons.length);
     root.classList.toggle('is-many', buttons.length >= 5);

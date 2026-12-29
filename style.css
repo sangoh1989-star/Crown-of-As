@@ -19231,7 +19231,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-die-img {
   min-height: 0;
 }
 .overlay .quest-chronicle-wide { grid-column: 1 / -1; min-width: 0; }
-.quest-layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); }
+.quest-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .page-reader { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .page-reader-heading {
   margin: 0 4px 2px;
@@ -19780,3 +19780,68 @@ html body .game-layout .game-hud .hud-id-row .hud-level {
   flex: 0 0 auto; height: auto; min-height: 0; margin: 0 0 0 6px; padding: 0 7px;
   font-size: 12px; line-height: 18px; white-space: nowrap;
 }
+
+/* ===== 0.5.40 — 맡은 의뢰 · 무리 도감 ===== */
+.quest-track {
+  position: relative; height: 6px; margin: 7px 0 2px;
+  border: 1px solid rgba(24, 16, 10, 0.72);
+  border-radius: 999px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(14, 10, 7, 0.9), rgba(30, 22, 15, 0.82));
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.quest-track > i {
+  display: block; height: 100%; min-width: 2px;
+  background: linear-gradient(90deg, #6d4a1d, #b98838 62%, #e3c179);
+  box-shadow: 0 0 7px rgba(205, 155, 70, 0.4);
+  transition: width 0.3s ease;
+}
+.quest-card.delivery-card.done .quest-track > i {
+  background: linear-gradient(90deg, #4b6a2a, #8fae4c 60%, #cfe09a);
+  box-shadow: 0 0 8px rgba(150, 185, 90, 0.42);
+}
+.codex-clans { display: grid; gap: 8px; }
+.codex-clan {
+  padding: 9px 11px; border: 1px solid rgba(94, 72, 44, 0.54); border-radius: 7px;
+  background: linear-gradient(180deg, rgba(36, 27, 18, 0.86), rgba(22, 16, 11, 0.9));
+  box-shadow: inset 0 1px 0 rgba(216, 186, 128, 0.07);
+}
+.codex-clan.locked { opacity: 0.52; }
+.codex-clan-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.codex-clan-head strong { font-size: 14px; color: #e4cfa4; letter-spacing: 0.02em; }
+.codex-clan-head b { font-size: 12px; color: #a98f61; font-weight: 500; }
+.codex-clan p { margin: 4px 0 7px; font-size: 12px; color: #a08b66; }
+.codex-clan small { display: block; margin-top: 6px; font-size: 12px; color: #8d7753; }
+.codex-clan-mats { display: flex; gap: 5px; flex-wrap: wrap; }
+.clan-mat {
+  display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 7px;
+  border: 1px solid rgba(88, 68, 42, 0.6); border-radius: 999px;
+  background: rgba(16, 11, 8, 0.66); font-size: 12px; color: #806c4c;
+}
+.clan-mat.on { border-color: rgba(176, 134, 62, 0.72); background: rgba(58, 42, 22, 0.76); color: #e0c48d; }
+.clan-mat b { font-weight: 600; font-size: 12px; }
+.clan-mat i { font-style: normal; font-weight: 700; }
+
+/* ===== 0.5.40 — 마우스를 올리면 펼쳐지는 양피지 설명(세공대) ===== */
+.story-choice-line .sc-tip { display: none; }
+@media (hover: hover) {
+  .story-choice-line.has-tip:hover .sc-tip,
+  .story-choice-line.has-tip:focus-visible .sc-tip {
+    display: flex; flex-direction: column; gap: 3px;
+    position: fixed; z-index: 1200; left: 50%; top: 84px; transform: translateX(-50%);
+    width: min(440px, 92vw); max-height: 52vh; overflow: hidden; pointer-events: none;
+    padding: 14px 18px; text-align: left;
+    color: #2c1d0e; background: linear-gradient(180deg, #ecdcb4, #d9c18c);
+    border: 2px solid #5c4022; border-radius: 6px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.72), inset 0 0 26px rgba(110, 74, 34, 0.36);
+  }
+}
+/* 손가락 화면에는 마우스 올리기가 없으므로 줄 아래에 작게 펼쳐 둔다. */
+@media (hover: none) {
+  .story-choice-line.has-tip { flex-wrap: wrap; }
+  .story-choice-line .sc-tip {
+    display: flex; flex-flow: row wrap; gap: 2px 10px; flex-basis: 100%;
+    font-size: 12px; color: #b9a47c; text-align: left;
+  }
+}
+.story-choice-line .sc-tip b { font-size: 14px; font-weight: 700; }
+.story-choice-line .sc-tip i { font-style: normal; font-size: 13px; line-height: 1.5; }

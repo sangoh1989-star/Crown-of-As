@@ -547,6 +547,7 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     dbg2.showForge(town2);
     btn = findChoice(doc2, '→');
     assert(btn && !btn.disabled, '재료가 충분한데 세공 버튼이 비활성');
+    h2.run('Math.random = () => 0.01');
     const needText = btn.innerHTML;
     assert(needText.includes('필요 재료:') && recipe.needs.every(n => needText.includes(n.label)), '필요 재료 이름/수량 표시 누락');
     btn.click();
@@ -620,7 +621,7 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     G2.v43RefreshQuest();
     const reqBox = doc2.querySelector('#quest-requests').textContent;
     assert(reqBox.includes(D[offer.itemId].name) && reqBox.includes(`0/${need}`), '퀘스트 일지 납품 의뢰 카드 누락');
-    assert(reqBox.includes('신뢰') && reqBox.includes('은화'), '퀘스트 일지 보상 표시 누락');
+    assert(reqBox.includes('마을 광장'), '퀘스트 일지 납품 의뢰 안내 누락');
     // need-1개만: 여전히 납품 불가
     for (let i = 0; i < need - 1; i++) G2.addItem(offer.itemId);
     dbg2.showSquare(town2);
@@ -852,7 +853,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.39/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.39/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.40/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.40/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1193,7 +1194,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.39/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.40/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1271,7 +1272,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.39/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.40/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2862,6 +2863,104 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 
   const cnt31 = id => (G31.getGame().inventory || []).filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
+  test('0.5.40 사람에게 받는 의뢰 — 다섯 의뢰인 · 세 건 동시 · 처치 추적 · 보고', () => {
+    const g = setup31(12, 'human');
+    const dbg = h31.window.CROWN_CAMPAIGN.debug;
+    const c = g.campaign;
+    c.quests = [];
+    c.questSerial = 0;
+    c.questsDone = 0;
+    const town = c.currentTown;
+    // 마을마다 다섯 의뢰인이 있고, 같은 마을·직분은 늘 같은 사람이다
+    const givers = dbg.questGiversOf(town);
+    assert(givers.length === 5 && new Set(givers.map(x => x.role)).size === 5, '의뢰인 다섯 직분이 아님');
+    assert(dbg.questGiver(town, 'smith').name === dbg.questGiver(town, 'smith').name, '같은 의뢰인이 매번 달라짐');
+    // 공고판에 다섯 사람이 선다
+    dbg.showQuestBoard(town);
+    assert(givers.every(x => choiceLabels(doc31).some(l => l.includes(x.name))), '공고판에 의뢰인이 모두 없음');
+    // 사냥 의뢰 — 그 레벨대에 실제로 나오는 무리만
+    const hunt = dbg.makeQuest(town, dbg.questGiver(town, 'innkeep'), 0, c);
+    assert(hunt && hunt.kind === 'hunt' && hunt.need >= 1, '사냥 의뢰 구성 오류');
+    assert(W31.MATERIAL_GROUPS[hunt.group], `무리 키 오류: ${hunt.group}`);
+    const spawnable = dbg.spawnableMonsterIds ? null : null;
+    assert(dbg.acceptQuest(hunt, c) && dbg.activeQuests(c).length === 1, '의뢰 수락 실패');
+    assert(!dbg.acceptQuest(hunt, c), '같은 의뢰를 두 번 맡음');
+    // 그 무리를 잡으면 진행도가 오르고, 다른 무리는 오르지 않는다
+    const cat = W31.MATERIAL_GROUPS[hunt.group].categories[0];
+    const prey = Object.values(W31.monsters).find(m => m.category === cat);
+    const other = Object.values(W31.monsters).find(m => !W31.MATERIAL_GROUPS[hunt.group].categories.includes(m.category));
+    dbg.advanceHuntQuests(other);
+    assert(dbg.questProgress(dbg.activeQuests(c)[0]).have === 0, '다른 무리를 잡았는데 진행도가 오름');
+    for (let i = 0; i < hunt.need; i++) dbg.advanceHuntQuests(prey);
+    const after = dbg.activeQuests(c)[0];
+    assert(dbg.questProgress(after).ready, `사냥 진행도 미달: ${dbg.questGoalText(after)}`);
+    assert(after.done === hunt.need, '진행도가 목표를 넘겨 쌓임');
+    // 보고는 그 의뢰인 앞에서
+    dbg.showGiver(town, 'innkeep');
+    const report = findChoice(doc31, '보고한다');
+    assert(report, '보고 선택지 없음');
+    const gold = g.gold, xp = g.xp;
+    report.click();
+    assert(dbg.activeQuests(c).length === 0 && c.questsDone === 1, '보고 후 의뢰가 닫히지 않음');
+    assert(G31.getGame().gold > gold, `보고 보상 미지급: 은화 ${gold}→${G31.getGame().gold} · 경험 ${xp}→${G31.getGame().xp}`);
+    // 납품 의뢰 — 재료를 정확히 소모한다
+    const gather = dbg.makeQuest(town, dbg.questGiver(town, 'smith'), 1, c);
+    assert(gather.kind === 'gather' && G31.DATA.items[gather.matId], '납품 의뢰 구성 오류');
+    dbg.acceptQuest(gather, c);
+    g.inventory = [{ id: gather.matId, count: gather.need, ...G31.DATA.items[gather.matId] }, { id: 'hpPotion', count: 1, ...G31.DATA.items.hpPotion }];
+    assert(dbg.questProgress(dbg.activeQuests(c)[0]).ready, '재료를 채웠는데 납품 불가');
+    assert(dbg.completeQuest(gather.id, c), '납품 보고 실패');
+    assert(cnt31(gather.matId) === 0 && cnt31('hpPotion') === 1, '납품 재료 소모 오류');
+    // 동시 세 건 한도
+    c.quests = [];
+    const roles = ['guard', 'smith', 'herbalist', 'innkeep'];
+    let taken = 0;
+    for (let i = 0; i < roles.length; i++) {
+      const q = dbg.makeQuest(town, dbg.questGiver(town, roles[i]), 10 + i, c);
+      if (q && dbg.acceptQuest(q, c)) taken++;
+    }
+    assert(taken === dbg.QUEST_LIMIT && dbg.activeQuests(c).length === dbg.QUEST_LIMIT, `동시 의뢰 한도 오류: ${taken}`);
+    // 포기하면 자리가 난다
+    dbg.abandonQuest(dbg.activeQuests(c)[0].id, c);
+    assert(dbg.activeQuests(c).length === dbg.QUEST_LIMIT - 1, '의뢰 포기 실패');
+    // 일지에 의뢰인·목표·진행 막대가 보인다
+    G31.v43RefreshQuest();
+    const box = doc31.querySelector('#quest-requests');
+    assert(box.textContent.includes(dbg.activeQuests(c)[0].giver.name), '일지에 의뢰인 이름 없음');
+    assert(box.querySelector('.quest-track'), '일지에 진행 막대 없음');
+    assert(G31.v43Objective().lines.some(l => l.includes('맡은 의뢰')), '목표 줄에 의뢰 요약 없음');
+    // 도감에 무리별 기록·재료가 보인다
+    h31.run('v44RefreshCodex()');
+    const clans = doc31.querySelector('#codex-clans');
+    assert(clans && clans.querySelectorAll('.codex-clan').length === 9, '무리 도감 9무리가 아님');
+  });
+
+  test('0.5.40 구간을 따라가는 상점 장비 · 세공 성공 확률(실패해도 장비 보존)', () => {
+    const g = setup31(13, 'human');
+    g.level = 21;
+    const dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items;
+    const list = dbg.storeItems(g.campaign.currentTown, '무기점');
+    assert(list.length >= 4 && list.every(id => D[id].grade <= 2), `상점이 고급보다 높은 장비를 팜: ${list}`);
+    assert(list.every(id => /^supply-/.test(id) && D[id].levelReq >= 12), `20레벨대에 낮은 장비 진열: ${list.map(id => id + ':' + D[id].levelReq)}`);
+    assert(list.every(id => g.customItems[id]), '보강 장비가 세이브에 남지 않음');
+    const w = list.find(id => D[id].slot === 'weapon'), family = w.split('-')[1];
+    assert(D[w].attack > D[`${family}-g2`].attack && D[w].attack < D[`${family}-g4`].attack, '보강 장비 성능 범위 오류');
+    g.level = 6;
+    // 성공률: 등급이 높을수록 낮고, 재료를 얹으면 오른다
+    assert(dbg.forgeChance(1) > dbg.forgeChance(4), '성공률 등급 역전');
+    assert(dbg.forgeChance(4, 3) === dbg.forgeChance(4) + 30 && dbg.forgeChance(1, 3) <= 95, '성공률 보정 오류');
+    const recipe = dbg.forgeRecipe(D['longsword-g1'], 'longsword-g2', 1);
+    g.inventory = [{ id: 'longsword-g1', count: 1, ...D['longsword-g1'] }, { id: 'mat-beast-1', count: 1, ...D['mat-beast-1'] }];
+    g.gold = 500;
+    dbg.showForge(g.campaign.currentTown);
+    const btn = findChoice(doc31, '→');
+    assert(btn.querySelector('.sc-tip') || btn.innerHTML.includes('sc-tip'), '세공 줄에 상세 설명이 없음');
+    h31.run('Math.random = () => 0.999');
+    btn.click();
+    assert(cnt31('longsword-g1') === 1 && cnt31('longsword-g2') === 0, '실패했는데 장비가 바뀜');
+    assert(cnt31('mat-beast-1') === 0 && g.gold === 500 - recipe.fee, '실패 시 재료·삯 소모 오류');
+  });
+
   test('0.5.39 무리 공용 전리품 — 같은 무리는 같은 재료 · 옛 세이브 합침 · 재료 맞바꾸기', () => {
     const g = setup31(12, 'human');
     const dbg = h31.window.CROWN_CAMPAIGN.debug;

@@ -484,7 +484,7 @@
     const r = gearAgeReport(level);
     if (!r.behind.length) return '';
     const names = r.behind.map(x => `${x.label}(${x.grade ? x.grade + '등급' : '없음'})`).join(' · ');
-    return `지금 레벨에 맞는 장비는 ${r.want}등급입니다. 뒤처진 자리 — ${names}. 무기점에서 손보는 편이 안전합니다.`;
+    return `지금 레벨에 맞는 장비는 ${r.want}등급입니다. 뒤처진 자리 — ${names}. ${r.want >= 3 ? '현상 사냥이나 대장간 세공으로 끌어올리는' : '무기점에서 손보는'} 편이 안전합니다.`;
   }
   /* ===== 0.5.36 — 관문 전력 안내 =====
    * 선택 전투인 보스 관문에 아무 정보 없이 뛰어들던 것을 고친다.
@@ -723,6 +723,14 @@
       game.campaign.deliveries = {};
     if (!Number.isFinite(game.campaign.deliverySerial)) game.campaign.deliverySerial = 0;
     if (game.campaign.requestOffer === undefined) game.campaign.requestOffer = null;
+    /* 0.5.40 — 사람에게 받는 의뢰. 옛 세이브의 단일 납품 의뢰는 그대로 두고(광장에서 마저 낼 수 있다) 목록만 새로 만든다. */
+    if (!Array.isArray(game.campaign.quests)) game.campaign.quests = [];
+    if (!Number.isFinite(game.campaign.questSerial)) game.campaign.questSerial = 0;
+    if (!Number.isFinite(game.campaign.questsDone)) game.campaign.questsDone = game.campaign.deliveries
+      ? Object.values(game.campaign.deliveries).reduce((n, v) => n + (Number(v) || 0), 0)
+      : 0;
+    if (!game.campaign.questsByGiver || typeof game.campaign.questsByGiver !== 'object')
+      game.campaign.questsByGiver = {};
     // 0.5.16(#2065) — 필드 이동 중 나무상자 이벤트 쿨다운(남은 필드 이동 수). 옛 세이브에는 없으므로 0으로 채운다.
     if (!Number.isFinite(game.campaign.fieldChestCooldown)) game.campaign.fieldChestCooldown = 0;
     if (typeof game.campaign.fieldChestWon !== 'boolean') game.campaign.fieldChestWon = false;
@@ -800,7 +808,11 @@
     const art = opts.art
       ? `<span class="sc-art"><img src="${opts.art}" alt="" aria-hidden="true" draggable="false" decoding="async" />${lit}</span>`
       : '';
-    b.innerHTML = `<span class="sc-num">✧</span>${art}<span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>`;
+    const tip = opts.tip
+      ? `<span class="sc-tip" role="note">${opts.tip}</span>`
+      : '';
+    b.innerHTML = `<span class="sc-num">✧</span>${art}<span class="sc-body"><strong>${label}</strong><small>${sub || ''}</small></span>${tip}`;
+    if (tip) b.classList.add('has-tip');
     if (lit) crownLightningAttach(b);
     if (opts.disabled) {
       b.disabled = true;
@@ -1730,6 +1742,35 @@
     // 0.5.0 — 상점 등급은 진행도(스토리 챕터·레벨)로만 정한다: 초반 1등급 → 중반 2등급 → 중후반 3등급 → 후반 4~5등급.
     return itemGradeForLevel(progress);
   }
+  /* ===== 0.5.40 — 구간을 따라가는 상점 장비 =====
+   * 상점은 고급(2등급)까지만 판다. 그런데 고급은 요구 레벨 6짜리라, 괴물이 20레벨대인 곳에서도
+   * 6레벨 장비가 진열돼 있었다. 등급(고급)은 그대로 두고, 영웅·전설 구간의 상점은
+   * '그 구간보다 한 단계 아래 장비의 9할' 성능으로 보강한 고급 장비를 판다.
+   * 사냥·세공으로 얻는 희귀 이상은 여전히 더 낫다. */
+  const SHOP_SUPPLY_RATIO = 0.9;
+  const SHOP_SUPPLY_PREFIX = { 4: '보강된', 5: '담금질한' };
+  const SHOP_SUPPLY_STATS = ['attack', 'defense', 'hpBonus', 'mpBonus', 'magicPower'];
+  function supplyItemId(id, tier) {
+    const m = /^([a-z]+)-g2$/.exec(id);
+    if (!m || !SHOP_SUPPLY_PREFIX[tier]) return id;
+    const base = DATA.items[id],
+      source = DATA.items[`${m[1]}-g${tier - 1}`];
+    if (!base || !source) return id;
+    const supplyId = `supply-${m[1]}-t${tier}`;
+    if (!DATA.items[supplyId] || !game.customItems?.[supplyId]) {
+      const item = {
+        ...base,
+        name: `${SHOP_SUPPLY_PREFIX[tier]} ${base.name}`,
+        levelReq: source.levelReq,
+        value: Math.round((source.value || base.value) * SHOP_SUPPLY_RATIO)
+      };
+      for (const key of SHOP_SUPPLY_STATS)
+        if (source[key]) item[key] = Math.max(base[key] || 0, Math.round(source[key] * SHOP_SUPPLY_RATIO));
+      item.description = `원정로의 대장간이 이 구간에 맞춰 벼린 고급 장비 · 요구 레벨 ${item.levelReq}`;
+      registerCustomItem(supplyId, item);
+    }
+    return supplyId;
+  }
   function storeItems(town, shop) {
     const g = shopTier(town);
     if (shop === '무기점') {
@@ -1756,7 +1797,9 @@
         ids.push(
           `${weapons[(weaponStart + i * 3) % weapons.length]}-g${i === 3 ? higherGrade : shopGrade}`
         );
-      return [...new Set(ids)].filter(
+      /* 낮은 등급 칸(1등급)은 영웅·전설 구간에서 쓸모가 없으므로 보강 고급으로 올린다. */
+      const stocked = g >= 4 ? ids.map(id => supplyItemId(id.replace(/-g1$/, '-g2'), g)) : ids;
+      return [...new Set(stocked)].filter(
         id => DATA.items[id] && !DATA.items[id].quality && !DATA.items[id].specialSkill
       );
     }
@@ -1827,7 +1870,7 @@
     const ids = [];
     for (let tier = minTier; tier <= 4; tier++) for (const g of groups) ids.push(`mat-${g}-${tier}`);
     const names = groups.map(g => W.MATERIAL_GROUPS[g].name).join('·');
-    return { id: ids[0], alts: ids.slice(1), count, label: `${names} 재료${minTier > 1 ? `(${minTier}등급↑)` : ''}` };
+    return { id: ids[0], alts: ids.slice(1), count, label: `${names}${minTier > 1 ? ` ${minTier}등급↑` : ''}` };
   }
   function forgeGroup(item) {
     if (item.family === 'staff' || item.family === 'wand') return 'magic';
@@ -1897,13 +1940,71 @@
     }
     return true;
   }
-  function showForge(town, note = '') {
+  /* ===== 0.5.40 — 세공은 확률이 붙은 도박이 되었다 =====
+   * 그전에는 줄 하나에 재료·수수료·능력치를 모두 적어 글자가 넘쳐 읽기 어려웠다.
+   * 이제 줄에는 '무엇이 무엇이 되는가 · 재료 · 성공률'만 적고, 마우스를 올리면 능력치 변동을 펼쳐 보인다.
+   * 등급이 높아질수록 성공률이 낮아지고, 재료를 더 얹어 성공률을 올릴 수 있다. */
+  const FORGE_BASE_CHANCE = [0, 95, 80, 65, 50];
+  const FORGE_BOOST_STEP = 10;
+  const FORGE_BOOST_MAX = 3;
+  const FORGE_CHANCE_CAP = 95;
+  function forgeChance(stage, boost = 0) {
+    const st = Math.max(1, Math.min(4, Number(stage) || 1));
+    return Math.min(FORGE_CHANCE_CAP, FORGE_BASE_CHANCE[st] + Math.max(0, Math.min(FORGE_BOOST_MAX, boost)) * FORGE_BOOST_STEP);
+  }
+  /* 성공률을 올리려고 얹는 재료는 주 재료와 같은 무리에서 한 단계씩 더 받는다. */
+  function boostedRecipe(recipe, boost = 0) {
+    if (!boost) return recipe;
+    const needs = recipe.needs.map((n, i) => (i === 0 ? { ...n, count: n.count + boost } : { ...n }));
+    return { ...recipe, needs };
+  }
+  /* 등급이 오르며 실제로 달라지는 수치만 모아 보여 준다. */
+  const FORGE_STAT_ROWS = [
+    ['attack', '공격력'],
+    ['defense', '방어력'],
+    ['hpBonus', '생명력'],
+    ['mpBonus', '마력'],
+    ['magicPower', '마력 위력'],
+    ['accuracyBonus', '명중', '%'],
+    ['critBonus', '치명', '%'],
+    ['armorPen', '방어 관통'],
+    ['evasionBonus', '회피', '%']
+  ];
+  function forgeDeltaTip(from, to) {
+    const rows = [];
+    for (const [key, label, unit = ''] of FORGE_STAT_ROWS) {
+      const a = Number(from?.[key]) || 0,
+        b = Number(to?.[key]) || 0;
+      if (a === b) continue;
+      const diff = b - a;
+      rows.push(`${label} ${a}${unit} → ${b}${unit} (${diff > 0 ? '+' : ''}${diff}${unit})`);
+    }
+    for (const [key, label] of Object.entries(DATA.stats || {})) {
+      const a = Number(from?.statBonus?.[key]) || 0,
+        bb = Number(to?.statBonus?.[key]) || 0;
+      if (a !== bb) rows.push(`${label} ${a} → ${bb} (${bb - a > 0 ? '+' : ''}${bb - a})`);
+    }
+    if ((to?.levelReq || 0) !== (from?.levelReq || 0))
+      rows.push(`요구 레벨 ${from?.levelReq || 1} → ${to?.levelReq || 1}`);
+    if (to?.setName && to.setName !== from?.setName) rows.push(`세트 ${from?.setName || '없음'} → ${to.setName}`);
+    if ((to?.skills || []).length !== (from?.skills || []).length)
+      rows.push(`스킬 ${(from?.skills || []).length}개 → ${(to.skills || []).length}개`);
+    if (to?.passive && !from?.passive) rows.push(`패시브 ${to.passive.name}`);
+    const head = `<b>${from?.name || ''} → ${to?.name || ''}</b>`;
+    return `${head}${rows.length ? rows.map(r => `<i>${r}</i>`).join('') : '<i>능력치 변동 없음</i>'}`;
+  }
+  function showForge(town, note = '', boost = 0) {
+    const bst = Math.max(0, Math.min(FORGE_BOOST_MAX, Number(boost) || 0));
     game.location = `${town.name} · 대장간 세공`;
     clear();
     $('#story-title').textContent = '대장장이의 세공대';
     $('#location-kicker').textContent = `${town.name} · 세공 · 보유 은화 ${game.gold}닢`;
     log(
-      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “장비 부위와 등급에 맞는 전리품을 가져오시면 한 등급 올려 드리죠. 일반→고급은 주 전리품 1개, 그 위로는 등급에 맞는 주·보조 전리품과 은화 수수료가 듭니다. 적힌 재료가 없으면 같은 계열의 **더 좋은 전리품**으로 대신해도 됩니다. 가방에 든 장비만 가능해요.”`
+      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “등급을 올리는 건 불과 운에 맡기는 일이오. 재료를 더 얹으면 그만큼 손이 덜 떨리지요. 실패하면 재료와 삯은 사라지지만, 물건은 그대로 돌려드리리다.”`
+    );
+    log(
+      `지금 얹는 재료: 기본${bst ? ` + ${bst}개` : ''} · 성공률 보정 ${bst ? `+${bst * FORGE_BOOST_STEP}%` : '없음'} · 줄에 마우스를 올리면 능력치 변동이 보입니다.`,
+      'system'
     );
     if (note) log(note, 'system');
     const options = [];
@@ -1915,41 +2016,53 @@
     if (!options.length) log('세공할 수 있는 장비가 없습니다. 가방에 전설 미만 등급 장비를 넣어 오세요.');
     for (const o of options.slice(0, 10)) {
       const result = DATA.items[o.target],
-        recipe = forgeRecipe(o.item, o.target, o.stage),
+        recipe = boostedRecipe(forgeRecipe(o.item, o.target, o.stage), bst),
         status = recipeStatus(recipe),
         missing = status.filter(n => !n.ok),
         affordable = game.gold >= recipe.fee,
         ready = !missing.length && affordable,
-        shortage = missing.length
-          ? '부족: ' + missing.map(n => `${n.name} ${n.count - n.have}개`).join(', ')
-          : affordable
-            ? ''
-            : `은화 부족(필요 ${recipe.fee}닢)`;
+        chance = forgeChance(o.stage, bst);
       button(
         `${o.item.name} → ${result.name}`,
-        `필요 재료: ${recipeText(recipe)} · 은화 ${recipe.fee}닢${ready ? '' : ' · ' + shortage} · ${inventoryEffect(result)}`,
+        `필요 재료: ${recipeText(recipe)} · 성공 ${chance}%${ready ? '' : missing.length ? ' · 부족' : ' · 은화 부족'}`,
         () => {
-          if (game.gold < recipe.fee) return showForge(town, '은화가 모자랍니다.');
-          const lack = recipeStatus(recipe).filter(n => !n.ok);
-          if (lack.length)
+          if (game.gold < recipe.fee) return showForge(town, '은화가 모자랍니다.', bst);
+          if (recipeStatus(recipe).some(n => !n.ok)) return showForge(town, '세공 재료가 부족합니다.', bst);
+          if (!spendRecipe(recipe)) return showForge(town, '세공에 실패했습니다.', bst);
+          game.gold -= recipe.fee;
+          /* 실패해도 물건은 돌려준다 — 사라지는 것은 재료와 삯뿐이다. */
+          if (Math.random() * 100 >= chance) {
+            render();
             return showForge(
               town,
-              `세공 재료가 부족합니다: ${lack.map(n => `${n.name} ${n.have}/${n.count}`).join(', ')}`
+              `불이 고르지 못했습니다. ${josa(o.item.name, '은/는')} 그대로지만 재료와 은화 ${recipe.fee}닢을 잃었습니다. (성공률 ${chance}%)`,
+              bst
             );
-          if (!spendRecipe(recipe) || !removeInventoryItem(o.stack.id))
-            return showForge(town, '세공에 실패했습니다.');
-          game.gold -= recipe.fee;
+          }
+          if (!removeInventoryItem(o.stack.id)) return showForge(town, '세공에 실패했습니다.', bst);
           addItem(o.target);
           render();
-          showForge(
-            town,
-            `${result.name}(으)로 세공했습니다. ${status.map(n => `${n.name} ${n.count}개`).join(', ')}와 은화 ${recipe.fee}닢을 썼습니다.`
-          );
+          showForge(town, `${result.name}(으)로 세공했습니다. (성공률 ${chance}%)`, bst);
         },
-        { disabled: !ready, art: itemArtUrl(o.item, o.stack.id), ...lightningOpts(o.item) }
+        {
+          disabled: !ready,
+          art: itemArtUrl(o.item, o.stack.id),
+          tip: `${forgeDeltaTip(o.item, result)}<i>필요 재료 ${status.map(n => `${n.name} ${n.have}/${n.count}`).join(' · ')}</i><i>수수료 은화 ${recipe.fee}닢 · 성공률 ${chance}%</i>`,
+          ...lightningOpts(o.item)
+        }
       );
     }
+    if (options.length) {
+      if (bst < FORGE_BOOST_MAX)
+        button(
+          '재료를 더 얹는다',
+          `주 재료 +1개마다 성공률 +${FORGE_BOOST_STEP}% · 지금 +${bst}개 (최대 +${FORGE_BOOST_MAX}개 · 상한 ${FORGE_CHANCE_CAP}%)`,
+          () => showForge(town, '', bst + 1)
+        );
+      if (bst > 0) button('얹은 재료를 덜어낸다', `지금 +${bst}개`, () => showForge(town, '', bst - 1));
+    }
     button('무기점으로 돌아간다', '진열대를 다시 본다', () => showShop(town, '무기점'));
+    button('마을 선택지로 돌아간다', '여관·무기점·잡화점·광장 선택지 보기', () => showTown());
   }
   /* ===== 잡화점 조제(연금) =====
    * 약초·붕대와 무리 공용 재료 2개 + 소액 은화로 회복제를 조제한다. 회복제는 종류마다 최대 10개. */
@@ -2531,6 +2644,282 @@
     (a, reward) => `${a.town} 광장에 소문이 퍼집니다 — ${a.who}의 의뢰를 해결했다고요. ${reward}`,
     (a, reward) => `${a.who}: “${josa(a.itemName, '을/를')} 살펴보니 틀림없군요. 약속대로 보답하겠습니다.” ${reward}`
   ];
+  /* ===== 0.5.40 — 사람에게 받고 사람에게 보고하는 의뢰 =====
+   * 그전까지 의뢰는 '광장 공고판' 하나에서 한 건만 받을 수 있었고, 의뢰인은 이름뿐이었다.
+   * 이제 마을마다 정해진 다섯 사람과 길 위의 길잡이가 저마다 다른 종류의 의뢰를 건네고,
+   * 끝내면 그 사람을 다시 찾아가 보고한다. 동시에 세 건까지 지닌다. */
+  const QUEST_LIMIT = 3;
+  /* 마을의 의뢰인 — 직분마다 맡는 의뢰가 다르다. 이름은 마을 순번에서 정해져 늘 같은 사람이다. */
+  const QUEST_GIVERS = [
+    { role: 'guard', title: '경비대장', offset: 6, kinds: ['hunt', 'slay'], line: '길목이 시끄럽소. 사람 손이 모자라오.' },
+    { role: 'smith', title: '대장장이', offset: 3, kinds: ['gather'], line: '모루에 올릴 것이 떨어졌소.' },
+    { role: 'herbalist', title: '약제사', offset: 5, kinds: ['gather'], line: '약을 빚을 것이 모자랍니다.' },
+    { role: 'innkeep', title: '여관 주인', offset: 4, kinds: ['hunt'], line: '손님들이 길이 무섭다고들 해요.' },
+    { role: 'scribe', title: '서기', offset: 1, kinds: ['slay', 'delve'], line: '기록에 남길 일이 있습니다.' }
+  ];
+  function questGiver(town, role) {
+    const def = QUEST_GIVERS.find(g => g.role === role) || QUEST_GIVERS[0];
+    return { role: def.role, title: def.title, name: npcFor(town, def.offset), townId: town.id, townName: town.name };
+  }
+  function questGiversOf(town) {
+    return QUEST_GIVERS.map(def => questGiver(town, def.role));
+  }
+  const QUEST_KIND_LABELS = { hunt: '사냥', gather: '납품', slay: '토벌', delve: '탐굴' };
+  function matGroupName(group) {
+    return W.MATERIAL_GROUPS[group]?.name || '무리';
+  }
+  function matTierOf(level) {
+    return (W.MATERIAL_TIERS.find(t => level <= t.maxLevel) || W.MATERIAL_TIERS[3]).tier;
+  }
+  /* 그 레벨대에 실제로 나오는 무리만 의뢰로 건다 — 잡을 수 없는 것을 시키지 않는다. */
+  function huntableGroups(level) {
+    const seen = new Set();
+    for (const id of spawnableMonsterIds(level)) {
+      const m = W.monsters[id],
+        g = Object.keys(W.MATERIAL_GROUPS).find(k => W.MATERIAL_GROUPS[k].categories.includes(m.category));
+      if (g) seen.add(g);
+    }
+    return [...seen];
+  }
+  function questReward(level, weight) {
+    return {
+      rewardGold: Math.round((20 + level * 6) * weight * currentTownMood().request),
+      rewardXp: Math.round((14 + level * 5) * weight)
+    };
+  }
+  /* 의뢰 한 건을 짓는다. serial·마을 순번에서 정해지므로 같은 상황이면 같은 의뢰가 걸린다(난수 소비 없음). */
+  function makeQuest(town, giver, serial, c = ensureCampaign()) {
+    const level = Math.max(1, Math.min(30, storyLevel(c) || 1)),
+      def = QUEST_GIVERS.find(g => g.role === giver.role) || QUEST_GIVERS[0],
+      groups = huntableGroups(level);
+    if (!groups.length) return null;
+    const kind = def.kinds[(serial + townOrder(town)) % def.kinds.length],
+      group = groups[(serial * 3 + townOrder(town) + def.offset) % groups.length],
+      tier = matTierOf(level),
+      base = {
+        id: `${town.id}:${giver.role}:${serial}`,
+        kind,
+        giver,
+        level,
+        serial,
+        group,
+        done: 0,
+        rewardId: gearId(GEAR_FAMILIES[(townOrder(town) + serial + def.offset) % GEAR_FAMILIES.length], itemGradeForLevel(level))
+      };
+    if (kind === 'hunt')
+      return { ...base, need: 4 + (serial % 3), ...questReward(level, 1), title: `${matGroupName(group)} 무리 사냥` };
+    if (kind === 'gather')
+      return {
+        ...base,
+        matId: `mat-${group}-${tier}`,
+        matTier: tier,
+        need: 2 + (serial % 3),
+        ...questReward(level, 1.1),
+        title: `${matGroupName(group)} 재료 납품`
+      };
+    if (kind === 'slay')
+      return { ...base, need: 1, ...questReward(level, 1.6), title: `${matGroupName(group)} 우두머리 토벌` };
+    return { ...base, need: 3, ...questReward(level, 1.35), title: '지하 세 층 탐굴' };
+  }
+  /* 진행도 — 납품은 가방을 세고, 나머지는 쌓아 둔 횟수를 쓴다. */
+  function questProgress(q) {
+    if (!q) return { have: 0, need: 1, ready: false };
+    const need = Math.max(1, q.need || 1);
+    if (q.kind === 'gather') {
+      const ids = [];
+      for (let t = q.matTier || 1; t <= 4; t++) ids.push(`mat-${q.group}-${t}`);
+      return { have: ids.reduce((n, id) => n + ownedCount(id), 0), need, ready: ids.reduce((n, id) => n + ownedCount(id), 0) >= need, ids };
+    }
+    return { have: Math.min(need, q.done || 0), need, ready: (q.done || 0) >= need };
+  }
+  function questGoalText(q) {
+    const p = questProgress(q);
+    if (q.kind === 'hunt') return `${matGroupName(q.group)} 무리 ${p.have}/${p.need}마리 처치`;
+    if (q.kind === 'gather') return `${DATA.items[q.matId]?.name || '재료'} ${p.have}/${p.need}개 (상위 등급도 가능)`;
+    if (q.kind === 'slay') return `${matGroupName(q.group)} 무리의 정예 이상 ${p.have}/${p.need}마리 처치`;
+    return `던전 ${p.have}/${p.need}층 정리`;
+  }
+  function questRewardText(q) {
+    const parts = [`은화 ${q.rewardGold}닢`, `경험 ${q.rewardXp}`];
+    if (q.rewardId && DATA.items[q.rewardId]) parts.push(DATA.items[q.rewardId].name);
+    parts.push('지방의 신뢰');
+    return parts.join(' · ');
+  }
+  function activeQuests(c = ensureCampaign()) {
+    return (c.quests || []).filter(Boolean);
+  }
+  function questOf(id, c = ensureCampaign()) {
+    return activeQuests(c).find(q => q.id === id) || null;
+  }
+  /* 괴물을 쓰러뜨릴 때 사냥·토벌 의뢰의 진행도를 올린다(승리 시에만 불린다). */
+  function advanceHuntQuests(monster) {
+    const c = game.campaign;
+    if (!c || !monster) return;
+    const group = Object.keys(W.MATERIAL_GROUPS).find(k =>
+      W.MATERIAL_GROUPS[k].categories.includes(monster.category)
+    );
+    if (!group) return;
+    const elite = ['정예', '보스'].includes(monsterGradeLabelOf(monster));
+    for (const q of activeQuests(c)) {
+      if (q.group !== group) continue;
+      if (q.kind === 'hunt' || (q.kind === 'slay' && elite)) {
+        if ((q.done || 0) >= q.need) continue;
+        q.done = (q.done || 0) + 1;
+        const p = questProgress(q);
+        log(
+          p.ready
+            ? `의뢰를 마쳤습니다 — ${q.title}. ${q.giver.townName}의 ${q.giver.title} ${q.giver.name}에게 보고하십시오.`
+            : `의뢰 진행 — ${q.title} ${p.have}/${p.need}`,
+          'system'
+        );
+      }
+    }
+  }
+  function advanceDelveQuests(floor) {
+    const c = game.campaign;
+    if (!c) return;
+    for (const q of activeQuests(c)) {
+      if (q.kind !== 'delve' || (q.done || 0) >= q.need) continue;
+      q.done = (q.done || 0) + 1;
+      const p = questProgress(q);
+      log(
+        p.ready
+          ? `의뢰를 마쳤습니다 — ${q.title}. ${q.giver.townName}의 ${q.giver.title} ${q.giver.name}에게 보고하십시오.`
+          : `의뢰 진행 — ${q.title} ${p.have}/${p.need}`,
+        'system'
+      );
+    }
+  }
+  function acceptQuest(quest, c = ensureCampaign()) {
+    if (!quest) return false;
+    c.quests = activeQuests(c);
+    if (c.quests.length >= QUEST_LIMIT || c.quests.some(q => q.id === quest.id)) return false;
+    c.quests.push(quest);
+    return true;
+  }
+  function abandonQuest(id, c = ensureCampaign()) {
+    c.quests = activeQuests(c).filter(q => q.id !== id);
+    c.questSerial = (c.questSerial || 0) + 1;
+  }
+  /* 보고 — 그 의뢰를 준 사람 앞에서만 받는다. */
+  function completeQuest(id, c = ensureCampaign()) {
+    const q = questOf(id, c),
+      p = questProgress(q);
+    if (!q || !p.ready) return null;
+    if (q.kind === 'gather') {
+      let left = p.need;
+      for (const matId of p.ids)
+        while (left > 0 && ownedCount(matId) > 0) {
+          if (!removeInventoryItem(matId)) return null;
+          left--;
+        }
+      if (left > 0) return null;
+    }
+    c.quests = activeQuests(c).filter(x => x.id !== id);
+    c.questSerial = (c.questSerial || 0) + 1;
+    c.questsDone = (c.questsDone || 0) + 1;
+    c.questsByGiver = c.questsByGiver || {};
+    const key = `${q.giver.townId}:${q.giver.role}`;
+    c.questsByGiver[key] = (c.questsByGiver[key] || 0) + 1;
+    const town = W.villages.find(v => v.id === q.giver.townId);
+    if (town) {
+      c.deliveries = c.deliveries || {};
+      c.deliveries[town.kingdom] = (c.deliveries[town.kingdom] || 0) + 1;
+    }
+    const gold = raceRewardAmount(q.rewardGold || 0),
+      xp = raceRewardAmount(q.rewardXp || 0),
+      parts = [];
+    if (gold) {
+      game.gold += gold;
+      parts.push(`은화 ${gold}닢`);
+    }
+    if (xp) {
+      gainXp(xp);
+      parts.push(`경험 ${xp}`);
+    }
+    if (q.rewardId && DATA.items[q.rewardId] && addItem(q.rewardId)) parts.push(DATA.items[q.rewardId].name);
+    parts.push('지방의 신뢰 +2');
+    render();
+    return `${q.giver.title} ${josa(q.giver.name, '이/가')} 고개를 숙입니다 — ${q.title}. 보상으로 ${parts.join(' · ')}를 받았습니다.`;
+  }
+  /* 의뢰인 한 사람 앞 화면 — 받기 · 진행 확인 · 보고 · 포기 */
+  function showGiver(town, role, note = '') {
+    const c = ensureCampaign(),
+      giver = questGiver(town, role),
+      def = QUEST_GIVERS.find(g => g.role === role) || QUEST_GIVERS[0],
+      mine = activeQuests(c).filter(q => q.giver.townId === town.id && q.giver.role === role),
+      done = c.questsByGiver?.[`${town.id}:${role}`] || 0;
+    game.location = `${town.name} · ${giver.title}`;
+    clear();
+    $('#story-title').textContent = `${giver.title} ${giver.name}`;
+    $('#location-kicker').textContent = `${town.name} · 맡긴 일 ${mine.length}건 · 끝낸 일 ${done}건`;
+    render();
+    log(`${giver.title} ${josa(giver.name, '이/가')} 말합니다. “${def.line}”`);
+    if (note) log(note, 'system');
+    for (const q of mine) {
+      const p = questProgress(q);
+      log(`${QUEST_KIND_LABELS[q.kind]} · ${q.title} — ${questGoalText(q)}`, 'system');
+      if (p.ready)
+        button(`보고한다 · ${q.title}`, `보상 ${questRewardText(q)}`, () => {
+          const msg = completeQuest(q.id, c);
+          showGiver(town, role, msg || '아직 조건을 채우지 못했습니다.');
+        });
+      else
+        button(`의뢰를 돌려준다 · ${q.title}`, `${questGoalText(q)} · 포기하면 다른 의뢰를 받을 수 있다`, () => {
+          abandonQuest(q.id, c);
+          showGiver(town, role, '맡은 일을 돌려주었습니다.');
+        });
+    }
+    const serial = (c.questSerial || 0) + mine.length,
+      offer = mine.length ? null : makeQuest(town, giver, serial, c);
+    if (offer && !activeQuests(c).some(q => q.id === offer.id)) {
+      const full = activeQuests(c).length >= QUEST_LIMIT;
+      button(
+        `일을 맡는다 · ${offer.title}`,
+        `${QUEST_KIND_LABELS[offer.kind]} · ${questGoalText(offer)} · 보상 ${questRewardText(offer)}${full ? ` · 이미 ${QUEST_LIMIT}건을 맡고 있다` : ''}`,
+        () => {
+          showGiver(
+            town,
+            role,
+            acceptQuest(offer, c)
+              ? `${offer.title} — 일을 맡았습니다. ${questGoalText(offer)}`
+              : '더 맡을 수 없습니다.'
+          );
+        },
+        { disabled: full }
+      );
+    }
+    button('물러난다', `${town.name} 광장으로`, () => showSquare(town));
+  }
+  /* 광장의 의뢰인 명단 */
+  function showQuestBoard(town, note = '') {
+    const c = ensureCampaign();
+    game.location = `${town.name} · 공고판`;
+    clear();
+    $('#story-title').textContent = `${town.name} 공고판 앞`;
+    $('#location-kicker').textContent = `${town.name} · 맡은 일 ${activeQuests(c).length}/${QUEST_LIMIT}건 · 끝낸 일 ${c.questsDone || 0}건`;
+    render();
+    log('공고판 둘레에 사람들이 서 있습니다. 저마다 맡기고 싶은 일이 다릅니다.');
+    if (note) log(note, 'system');
+    for (const giver of questGiversOf(town)) {
+      const mine = activeQuests(c).filter(q => q.giver.townId === town.id && q.giver.role === giver.role),
+        ready = mine.some(q => questProgress(q).ready);
+      button(
+        `${giver.title} ${giver.name}${ready ? ' · 보고할 일이 있다' : mine.length ? ' · 맡은 일 진행 중' : ''}`,
+        mine.length ? mine.map(q => questGoalText(q)).join(' · ') : '맡길 일이 있는지 물어본다',
+        () => showGiver(town, giver.role)
+      );
+    }
+    const away = activeQuests(c).filter(q => q.giver.townId !== town.id);
+    for (const q of away) {
+      const p = questProgress(q);
+      log(
+        `${q.giver.townName}의 ${q.giver.title} ${q.giver.name}에게 맡은 일 — ${questGoalText(q)}${p.ready ? ' · 보고하러 가야 한다' : ''}`,
+        'system'
+      );
+    }
+    button('광장으로 돌아간다', `${town.name} 광장`, () => showSquare(town));
+  }
   /* ===== 0.4.9 전리품 납품 의뢰(퀘스트) =====
    * 마을 광장 공고판에 현재 진행도에서 실제로 드롭되는 특정 전리품(monster.lootId)을 요구하는 의뢰를 건다.
    * 수락(→ c.request)하면 목표 전리품·보유 수량·보상을 퀘스트/일지에 보여 주고,
@@ -3024,7 +3413,7 @@
     $('#story-title').textContent = town.name + ' 광장 · 왕실 공고판';
     $('#location-kicker').textContent = town.name + ' · 소문과 주민들의 이야기';
     const options = routeOptions();
-    log('주민들과 이야기를 나눕니다. 주변 필드의 소문을 듣거나 괴물 전리품 의뢰를 받을 수 있습니다.');
+    log('주민들과 이야기를 나눕니다. 주변 필드의 소문을 듣거나 마을 사람들의 일을 맡을 수 있습니다.');
     if (!note) {
       const omenIndex =
         (Math.max(0, W.villages.findIndex(v => v.id === town.id)) + Math.floor(storyLevel(c) / 5)) %
@@ -3096,6 +3485,17 @@
         squareEncounter.subtitle || '낯익은 얼굴을 찾아간다',
         () => showTownEncounter(town)
       );
+    /* 0.5.40 — 의뢰는 사람에게 받는다. 공고판 둘레의 다섯 사람에게로. */
+    {
+      const mine = activeQuests(c),
+        hereReady = mine.filter(q => q.giver.townId === town.id && questProgress(q).ready).length,
+        anyReady = mine.filter(q => questProgress(q).ready).length;
+      button(
+        `공고판 앞 사람들을 만난다${hereReady ? ` · 보고할 일 ${hereReady}건` : ''}`,
+        `맡은 일 ${mine.length}/${QUEST_LIMIT}건${anyReady ? ` · 끝난 일 ${anyReady}건` : ''} · 끝낸 일 ${c.questsDone || 0}건`,
+        () => showQuestBoard(town)
+      );
+    }
     const kingdomContact = KINGDOM_CONTACTS[town.kingdom];
     if (kingdomContact && !c.townContacts?.[town.id])
       button(
@@ -3765,6 +4165,31 @@
           : '')
     );
     if (note) log(note, 'system');
+    /* 0.5.40 — 길 위의 길잡이도 일을 맡긴다. 그가 선 자리에서 받고, 가까운 마을에서 보고한다. */
+    {
+      const guideTown = c.currentTown || W.villages[0],
+        guide = { role: 'guide', title: '길잡이', name: npc, townId: guideTown.id, townName: guideTown.name },
+        mine = activeQuests(c).filter(q => q.giver.role === 'guide'),
+        offer = mine.length
+          ? null
+          : makeQuest(guideTown, guide, (c.questSerial || 0) + c.visitedFields, c);
+      for (const q of mine) {
+        const p = questProgress(q);
+        log(`길잡이에게 맡은 일 — ${questGoalText(q)}${p.ready ? ' · 마을에서 보고하면 된다' : ''}`, 'system');
+      }
+      if (offer) {
+        const full = activeQuests(c).length >= QUEST_LIMIT;
+        button(
+          `길잡이의 부탁을 듣는다 · ${offer.title}`,
+          `${QUEST_KIND_LABELS[offer.kind]} · ${questGoalText(offer)} · 보상 ${questRewardText(offer)}${full ? ` · 이미 ${QUEST_LIMIT}건을 맡고 있다` : ''}`,
+          () => {
+            const ok = acceptQuest({ ...offer, giver: guide, id: `guide:${offer.id}` }, c);
+            showField(field, ok ? `길잡이의 부탁을 맡았습니다. ${questGoalText(offer)}` : '더 맡을 수 없습니다.');
+          },
+          { disabled: full }
+        );
+      }
+    }
     if (field.monsterDefeated && !field.specialEventRolled) {
       field.specialEventRolled = true;
       if (Math.random() < 0.05)
@@ -5491,6 +5916,7 @@
     return name;
   }
   HOOKS.gainMonsterLoot = function (monster) {
+    advanceHuntQuests(monster);
     const names = baseLoot(monster),
       field = game.campaign?.currentField;
     /* 0.5.29 — 그 마을 구간(필드·던전)에서만 나오는 한정 재료: 현재 마을의 구간에서 20% 확률로 떨어진다. */
@@ -5631,6 +6057,10 @@
       d.event = null;
       d.betweenWaves = d.encounters < d.encounterTarget;
       d.cleared = d.encounters >= d.encounterTarget;
+      if (d.cleared && !d.questCounted) {
+        d.questCounted = true;
+        advanceDelveQuests(d.floor);
+      }
       showDungeonFloor(
         '동굴 괴물을 물리쳤습니다. 이 층 조우 ' + d.encounters + '/' + d.encounterTarget + '회.'
       );
@@ -5815,6 +6245,24 @@
       travelToVisitedTown,
       showPastTowns,
       mergeLegacyLoot,
+      supplyItemId,
+      forgeChance,
+      boostedRecipe,
+      forgeDeltaTip,
+      questGiver,
+      questGiversOf,
+      makeQuest,
+      questProgress,
+      questGoalText,
+      acceptQuest,
+      abandonQuest,
+      completeQuest,
+      activeQuests,
+      advanceHuntQuests,
+      advanceDelveQuests,
+      showGiver,
+      showQuestBoard,
+      QUEST_LIMIT,
       brewRecipe,
       exchangeMaterials,
       showExchange,

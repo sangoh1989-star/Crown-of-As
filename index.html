@@ -12,7 +12,7 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <link rel="stylesheet" href="style.css?v=72" />
+    <link rel="stylesheet" href="style.css?v=73" />
     <link rel="preload" href="assets/audio/battle_bgm.mp3" as="audio" type="audio/mpeg" />
   </head>
   <body>
@@ -436,22 +436,23 @@
 
             <section class="overlay-pane hidden" data-pane="quest">
               <div class="quest-layout">
-                <section class="quest-chronicle-wide">
-                  <h4 class="block-title">붉은 봉랍의 연대기 <span>SEALED CHRONICLE</span></h4>
-                  <div id="quest-chronicle" class="chronicle-book"></div>
-                </section>
                 <section class="quest-col">
                   <h4 class="block-title">지금의 목표 <span>CURRENT OBJECTIVE</span></h4>
                   <article class="quest-card current-objective" id="quest-objective"></article>
-                  <div class="quest-conquest" id="quest-conquest"></div>
-                  <h4 class="block-title">전리품 납품 의뢰 <span>DELIVERY REQUESTS</span></h4>
+                  <h4 class="block-title">맡은 의뢰 <span>COMMISSIONS</span></h4>
                   <div class="quest-requests" id="quest-requests"></div>
+                </section>
+                <section class="quest-col">
+                  <h4 class="block-title">잿빛 심장으로 가는 길 <span>THE ROAD</span></h4>
+                  <div class="quest-conquest" id="quest-conquest"></div>
                   <h4 class="block-title">세 지방 성소의 사건 <span>SANCTUARY EVENTS</span></h4>
                   <div class="quest-events" id="quest-events"></div>
                   <h4 class="block-title">남긴 인연 <span>THREADS</span></h4>
                   <div class="flag-grid" id="quest-flags"></div>
                 </section>
                 <section class="quest-col">
+                  <h4 class="block-title">붉은 봉랍의 연대기 <span>SEALED CHRONICLE</span></h4>
+                  <div id="quest-chronicle" class="chronicle-book"></div>
                   <h4 class="block-title">최근 기록 <span>CHRONICLE LOG</span></h4>
                   <ol class="quest-log" id="quest-log"></ol>
                 </section>
@@ -473,6 +474,8 @@
                   <div class="codex-lore" id="codex-lore"></div>
                 </section>
                 <section class="codex-col">
+                  <h4 class="block-title">무리와 재료 <span>CLANS & MATERIALS</span></h4>
+                  <div class="codex-clans" id="codex-clans"></div>
                   <h4 class="block-title">마주친 괴물 <span>BESTIARY</span></h4>
                   <div class="codex-beasts" id="codex-beasts"></div>
                   <h4 class="block-title">세 지방 안내 <span>PROVINCES</span></h4>
@@ -566,9 +569,9 @@
     </div>
     <script src="lightning.js?v=3"></script>
     <script src="audio.js?v=4"></script>
-    <script src="game.js?v=79"></script>
+    <script src="game.js?v=80"></script>
     <script src="world-content.js?v=35"></script>
-    <script src="campaign.js?v=55"></script>
+    <script src="campaign.js?v=56"></script>
     <script src="story-events.js?v=15"></script>
     <script src="legacy.js?v=2"></script>
   </body>
