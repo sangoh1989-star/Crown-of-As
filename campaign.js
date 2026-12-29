@@ -2731,6 +2731,8 @@
             ' 발자국이 선명하게 남아 있습니다.'
           : '이 길은 다음 마을 ' + dest.name + ' 방향으로 이어집니다. 드물게도 괴물의 기척이 없습니다.';
     showField(field, arrivalNote);
+    if (field.encounter === 'quiet')
+      awardPassageXp(field, 0.55, '기척 없는 길을 지나며 지형과 물길을 눈에 익혔습니다.');
     if (field.encounter !== 'guard') return;
     const id = field.monsterId;
     startCombat(id, DATA.monsters[id].name, 'field-won');
@@ -3039,6 +3041,16 @@
     showInn(town, '쓰러진 당신은 마지막으로 머문 마을 여관에서 깨어났습니다. 생명력은 1입니다.');
     render();
   }
+  /* 0.5.35 — 싸우지 않고 지나간 길목도 경험을 남긴다.
+   * 전투를 피할 수 있게 되면서 레벨이 뒤처져 후반 전투가 길어지던 것을 메운다.
+   * 전리품·은화는 주지 않으므로 싸워서 얻는 쪽이 여전히 낫다. */
+  function awardPassageXp(field, ratio, line) {
+    const lv = Math.max(1, field?.region?.level || fieldLevel() || 1),
+      xp = Math.max(1, Math.round((8 + 5 * lv) * ratio));
+    gainXp(xp);
+    log(`${line} 경험 ${xp}을 얻었습니다.`, 'system');
+    render();
+  }
   /* 0.5.35 — 길 위에서 출발했던 마을로 되돌아간다. 구간 진행만 초기화한다(다음 마을 호의는 남겨 둔다). */
   function returnToPreviousTown() {
     const c = ensureCampaign(),
@@ -3172,6 +3184,7 @@
         dest ? `싸우지 않고 ${dest.name} 방면 다음 길목으로 나아간다` : '싸우지 않고 여정을 계속한다',
         () => {
           field.avoided = true;
+          awardPassageXp(field, 0.6, '발자국의 방향을 읽어 괴물과 마주치지 않고 길을 벌었습니다.');
           advanceField();
         }
       );
