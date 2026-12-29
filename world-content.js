@@ -488,6 +488,41 @@
     ['하이에나 무리장', 4, '정예', 19, '동물형', ['desert', 'plain', 'rock', 'road']],
     ['늪의 거대 악어 왕', 4, '정예', 20, '동물형', ['water', 'marsh', 'plain']]
   ];
+  /* ===== 0.6.7 — 후반(3·4막) 몬스터 28종 =====
+   * [이름, 티어, 등급, 레벨, 분류, 서식 지형, 전용 그림 파일, 그림이 없을 때 쓰는 기존 그림]
+   * 전용 그림은 assets/combat/ 아래에 적힌 이름(960×540 JPG)으로 넣으면 다음 실행부터 저절로 쓰인다.
+   * 13레벨부터는 일반·강화 종이 거의 없어 정예만 되풀이되던 구간을 메운다. */
+  const LATE_ROSTER = [
+    ['무덤지기 해골 창병', 4, '일반', 13, '언데드형', ['graveyard', 'crypt', 'ruin', 'road'], 'late_skeleton_spearman.jpg', 'undead.jpg'],
+    ['잿빛 들늑대', 4, '일반', 13, '동물형', ['forest', 'hill', 'plain', 'ravine'], 'late_ashen_wolf.jpg', 'wolf_hound.jpg'],
+    ['도굴꾼 패거리', 4, '일반', 14, '인간형', ['ruin', 'underground', 'mine', 'road'], 'late_tomb_raiders.jpg', 'rogue.jpg'],
+    ['돌이 된 파수병', 4, '강화', 14, '구성체', ['ruin', 'rock', 'mountain'], 'late_stone_sentinel.jpg', 'construct.jpg'],
+    ['피에 젖은 까마귀 떼', 4, '일반', 15, '동물형', ['graveyard', 'plain', 'road', 'hill'], 'late_blood_crows.jpg', 'bird_harpy.jpg'],
+    ['왕릉의 미라 근위병', 4, '강화', 15, '언데드형', ['crypt', 'ruin', 'desert'], 'late_royal_mummy.jpg', 'mummy.jpg'],
+    ['붉은 봉랍의 광신도', 4, '일반', 16, '인간형', ['crypt', 'ruin', 'road'], 'late_seal_cultist.jpg', 'cultist_knight.jpg'],
+    ['늪그늘 마녀', 4, '강화', 16, '인간형', ['marsh', 'forest', 'water'], 'late_marsh_witch.jpg', 'necromancer.jpg'],
+    ['뿔 달린 유황견', 4, '일반', 17, '악마형', ['volcano', 'crypt', 'underground'], 'late_horned_hound.jpg', 'hellhound.jpg'],
+    ['녹슨 갑옷의 망령', 4, '강화', 18, '언데드형', ['crypt', 'graveyard', 'road'], 'late_rusted_revenant.jpg', 'lich_wraith.jpg'],
+    ['동굴 포식충', 4, '일반', 18, '동물형', ['cave', 'mine', 'underground'], 'late_cave_devourer.jpg', 'spider_insect.jpg'],
+    ['심문관의 추적견', 4, '강화', 19, '동물형', ['road', 'ruin', 'plain'], 'late_inquisitor_hound.jpg', 'beast.jpg'],
+    ['재먼지 도깨비불', 4, '일반', 20, '정령형', ['volcano', 'graveyard', 'marsh'], 'late_ash_wisp.jpg', 'ash_spirit.jpg'],
+    ['용암굴 리자드 전사', 4, '강화', 20, '용족', ['volcano', 'cave', 'rock'], 'late_lava_lizardman.jpg', 'lizardman.jpg'],
+    ['검은모래 전갈병', 4, '일반', 21, '동물형', ['desert', 'rock'], 'late_blacksand_scorpion.jpg', 'scorpion.jpg'],
+    ['서릿발 창기병', 4, '강화', 21, '인간형', ['snow', 'mountain', 'road'], 'late_frost_lancer.jpg', 'mercenary.jpg'],
+    ['속박된 화염 하인', 4, '일반', 22, '정령형', ['volcano', 'ruin'], 'late_bound_flame.jpg', 'fire_elemental.jpg'],
+    ['무너진 성벽의 거인', 4, '강화', 22, '거인형', ['ruin', 'mountain', 'hill'], 'late_wall_giant.jpg', 'giant.jpg'],
+    ['잿빛 심장 숭배자', 4, '일반', 23, '인간형', ['ruin', 'crypt', 'underground', 'road'], 'late_ashheart_cultist.jpg', 'cultist_knight.jpg'],
+    ['눈보라 속의 순례자', 4, '일반', 24, '언데드형', ['snow', 'mountain', 'road'], 'late_frozen_pilgrim.jpg', 'zombie.jpg'],
+    ['용교단 방패병', 4, '강화', 24, '인간형', ['road', 'ruin', 'volcano'], 'late_dragoncult_guard.jpg', 'bandit.jpg'],
+    ['뼈날개 가고일', 4, '강화', 25, '구성체', ['ruin', 'crypt', 'mountain'], 'late_bonewing_gargoyle.jpg', 'gargoyle.jpg'],
+    ['심연의 눈알 괴물', 4, '일반', 26, '악마형', ['cave', 'underground', 'crypt'], 'late_abyss_eye.jpg', 'tentacle_abyss.jpg'],
+    ['용이빨 병사', 4, '강화', 27, '언데드형', ['volcano', 'ruin', 'plain'], 'late_dragonfang_soldier.jpg', 'ghoul_warrior.jpg'],
+    ['유황 날개 마귀', 4, '일반', 28, '악마형', ['volcano', 'mountain', 'ravine'], 'late_sulfur_fiend.jpg', 'imp.jpg'],
+    ['재가 된 기사단', 4, '강화', 28, '언데드형', ['ruin', 'graveyard', 'road', 'volcano'], 'late_ashen_knights.jpg', 'death_knight.jpg'],
+    ['신들의 무덤 파수꾼', 4, '강화', 29, '구성체', ['crypt', 'ruin', 'mountain'], 'late_godgrave_warden.jpg', 'rune_guardian.jpg'],
+    ['나르벨의 사도', 4, '강화', 30, '악마형', ['crypt', 'ruin', 'underground', 'volcano'], 'late_narbel_apostle.jpg', 'demon_lord.jpg']
+  ];
+  const LATE_PER_SPECIES = 4;
   // 사용자 목록에서 제외한 몬스터(중복 정리·세계관/톤 불일치) — 문서·검증용 기록
   const MONSTER_EXCLUDED = [
     { name: '날뛰는 슬라임', reason: '캐주얼 RPG 인상, 중세 다크 판타지 생태와 겉돎' },
@@ -585,6 +620,29 @@
     3: { hp: 1.06, attack: 1.05, defense: 1.08, xp: 1.08 },
     4: { hp: 1.12, attack: 1.1, defense: 1.15, xp: 1.16 }
   };
+  /* 0.6.7 — 후반 난이도: 후반 장비의 방어·재생이 앞질러 길목 전투에서 생명력을 거의 잃지 않던 것을 바로잡는다.
+   * 생명력은 13레벨부터 레벨당 +1%(최대 10%). 공격 상승은 [레벨, 상승폭] 표를 따른다.
+   * 다음 등급 장비를 얻기 직전인 19~23레벨은 완만하게 두어 벽이 되지 않게 했다. */
+  const LATE_ATTACK_STEPS = [[12, 0], [14, 0.32], [17, 0.42], [19, 0.36], [23, 0.27], [26, 0.42], [30, 0.56]];
+  function lateAttackRise(level) {
+    for (let i = 1; i < LATE_ATTACK_STEPS.length; i++) {
+      const [l0, v0] = LATE_ATTACK_STEPS[i - 1],
+        [l1, v1] = LATE_ATTACK_STEPS[i];
+      if (level <= l1) return level <= l0 ? v0 : v0 + ((v1 - v0) * (level - l0)) / (l1 - l0);
+    }
+    return LATE_ATTACK_STEPS[LATE_ATTACK_STEPS.length - 1][1];
+  }
+  function lateMonsterMult(level, grade) {
+    const over = Math.max(0, level - 12),
+      // 정예·보스 등급은 이미 배율이 높고 홀로 나오므로 생명력은 그대로, 공격은 70%만 올린다.
+      elite = grade === '정예' || grade === '보스',
+      attack = lateAttackRise(level);
+    return {
+      hp: elite ? 1 : 1 + Math.min(0.1, over * 0.01),
+      attack: 1 + attack * (elite ? 0.7 : 1),
+      xp: 1 + Math.min(0.15, over * 0.01)
+    };
+  }
   function combineMonsterMult(...parts) {
     const out = {};
     for (const part of parts)
@@ -672,7 +730,7 @@
     };
     monsters[`bestiary-${String(i + 1).padStart(3, '0')}`] = {
       name,
-      ...monsterStatsForLevel(level, combineMonsterMult(CATEGORY_STATS[category] || {}, TIER_STATS[tier], gradeInfo.mult, monsterTraitFor(name, category).stats)),
+      ...monsterStatsForLevel(level, combineMonsterMult(CATEGORY_STATS[category] || {}, TIER_STATS[tier], gradeInfo.mult, monsterTraitFor(name, category).stats, lateMonsterMult(level, sp.grade))),
       loot: lootId,
       lootId,
       drops,
@@ -747,6 +805,59 @@
     DATA.items[monster.lootId].mergedInto = matId;
     monster.loot = monster.lootId = matId;
   }
+
+  /* 0.6.7 — 후반 28종을 종마다 네 마리씩(제 레벨에서 +0~+2) 지형과 레벨이 맞는 길목에 배치한다. */
+  LATE_ROSTER.forEach(([name, tier, grade, baseLevel, category, biomes], s) => {
+    const gradeInfo = MONSTER_GRADE_INFO[grade],
+      trait = monsterTraitFor(name, category),
+      homes = regions
+        .filter(r => r.level >= 13)
+        .map(r => ({ r, d: Math.abs(r.level - baseLevel) + (biomes.includes(r.terrainClass) ? 0 : 4) }))
+        .sort((a, b) => a.d - b.d);
+    for (let n = 0; n < LATE_PER_SPECIES; n++) {
+      const level = Math.min(30, baseLevel + (n % 3)),
+        tierInfo = MONSTER_TIERS[tier],
+        region = homes[Math.min(homes.length - 1, n)].r,
+        i = s * LATE_PER_SPECIES + n,
+        dropGrade = expectedDropGrade(level, grade),
+        lootId = materialIdFor(category, level),
+        size = level < 16 ? 'Medium' : level < 24 ? 'Large' : 'Huge';
+      monsters[`late-${String(i + 1).padStart(3, '0')}`] = {
+        name,
+        ...monsterStatsForLevel(level, combineMonsterMult({ ...(CATEGORY_STATS[category] || {}), defense: 1 }, TIER_STATS[tier], gradeInfo.mult, trait.stats, lateMonsterMult(level, grade))),
+        loot: lootId,
+        lootId,
+        drops: [
+          `${WEAPON_FAMILY_IDS[(i * 5 + 1) % WEAPON_FAMILY_IDS.length]}-g${dropGrade}`,
+          `${ARMOR_PIECE_IDS[(i * 3 + 2) % ARMOR_PIECE_IDS.length]}-g${dropGrade}`,
+          `hp${size}`,
+          `mp${size}`
+        ],
+        level,
+        tier,
+        gradeLabel: grade,
+        gradeKey: gradeInfo.key,
+        gradeRank: gradeInfo.rank,
+        isBoss: false,
+        special: null,
+        tierName: tierInfo.title,
+        minLevel: tierInfo.minLevel,
+        maxLevel: tierInfo.maxLevel,
+        stage: tierInfo.stage,
+        stageLabel: tierInfo.stageLabel,
+        ecology: category,
+        category,
+        biomes,
+        biomeKey: biomes[0],
+        trait: trait.id,
+        traitLabel: trait.label,
+        evasionBonus: trait.evasionBonus || 0,
+        species: name,
+        regionId: region.id,
+        description: `${region.name} 부근 ${region.kingdomName}의 ${region.biome} 지대에 깃든 ${name}. ${TIER_DESCRIPTIONS[tier]}`
+      };
+    }
+  });
 
   // ===== 0.5.29 — 마을별 전용 특산품 24종 + 그 마을 구간 한정 재료 24종 =====
   //   특산품은 그 마을에서만 살 수 있고, 구간 한정 재료는 그 마을에서 다음 마을로 가는 필드·던전에서만 나온다.
@@ -1586,6 +1697,7 @@
     MONSTER_GRADE_ORDER,
     MONSTER_GRADE_INFO,
     MONSTER_ROSTER,
+    LATE_ROSTER,
     MONSTER_EXCLUDED,
     WORLD_ACTS,
     ACT_FINAL_REWARD,

@@ -20293,3 +20293,12 @@ html body .grade-badge.grade-boss { color: #ffdf96 !important; background: #6113
   animation: none !important;
   mix-blend-mode: screen;
 }
+
+/* ===== 0.6.6 — 우두머리 세트 · 옵션 ===== */
+.overlay .inventory-options { display: block; margin-top: 3px; color: #7a3b12; font-weight: 700; }
+.overlay [data-lineage] { --lin: #8a5a1c; box-shadow: inset 3px 0 0 var(--lin); }
+.overlay [data-lineage='lin-raider'] { --lin: #a5341f; }
+.overlay [data-lineage='lin-scale'] { --lin: #2f6f4a; }
+.overlay [data-lineage='lin-infernal'] { --lin: #6b2f86; }
+.overlay [data-lineage='lin-crown'] { --lin: #2f5688; }
+.overlay [data-lineage='lin-ash'] { --lin: #55504a; }

@@ -129,7 +129,7 @@ check(new Set(rosterNames).size === 118, '로스터 이름 고유', String(new S
 const tierRosterCounts = [1, 2, 3, 4].map(t => W.MONSTER_ROSTER.filter(r => r[1] === t).length);
 check(tierRosterCounts.join(',') === '21,23,26,48', '티어별 로스터 21·23·26·48종(0.5.29 변종 14종 재배치)', tierRosterCounts.join(' · '));
 const monsterNames = [...new Set(Object.values(W.monsters).map(m => m.name))];
-check(monsterNames.length === 118 && monsterNames.every(n => rosterNames.includes(n)), '320개체가 118종 고정 이름만 사용', String(monsterNames.length));
+check(monsterNames.length === 146 && monsterNames.every(n => rosterNames.includes(n) || W.LATE_ROSTER.some(r => r[0] === n)), '개체가 고정 118종 + 후반 28종 이름만 사용', String(monsterNames.length));
 check(rosterNames.every(n => monsterNames.includes(n)), '로스터 118종 전원이 320개체에 최소 1번씩 등장');
 check(!monsterNames.some(n => W.MONSTER_EXCLUDED.some(e => !/\(\d+\)$/.test(e.name) && e.name === n)), '제외 몬스터가 등장하지 않음');
 check(monsterNames.includes('고대의 드래곤') && !monsterNames.includes('고대의 드레곤'), '고대의 드래곤 오타 교정');
@@ -427,7 +427,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   // (a) 고정 로스터 59종 전부가 실제 존재하는 assets/combat/*.jpg로 매핑되는지 전수 확인
   const combatArtFor = h.run('combatArtFor');
   const combatDir = path.join(__dirname, '..', 'assets', 'combat');
-  const artFiles = new Set(fs.readdirSync(combatDir).filter(f => f.endsWith('.jpg')));
+  const artFiles = new Set(fs.readdirSync(combatDir).filter(f => f.endsWith('.jpg') && !f.startsWith('late_')));
   const rosterArt = {}, missingArt = [];
   for (const row of W.MONSTER_ROSTER) {
     const name = row[0];
@@ -438,6 +438,9 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     if (!artFiles.has(art)) missingArt.push(`${name}→${art}`);
   }
   check(missingArt.length === 0, '로스터 118종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
+  /* 0.6.7 — 후반 28종은 전용 그림이 없어도 대신 쓸 기존 그림이 반드시 있어야 한다. */
+  check(W.LATE_ROSTER.length === 28 && new Set(W.LATE_ROSTER.map(r => r[6])).size === 28 && W.LATE_ROSTER.every(r => /^late_[a-z_]+\.jpg$/.test(r[6]) && artFiles.has(r[7])), '후반 28종 전용 그림 이름 고유 · 대신 쓸 그림 존재');
+  check(W.LATE_ROSTER.every(r => combatArtFor({ species: r[0], name: r[0], category: r[4] }, r[4], r[1], r[2]) === r[6]), '후반 28종이 자기 그림으로 이어짐');
   check(artFiles.size === 114, '전투 일러스트 114종(0.5.0 45 + 0.5.1 추가 36 + 0.5.17 추가 33 · 0.5.24는 기존 미사용 그림 재사용)', String(artFiles.size));
   check(new Set(Object.values(rosterArt)).size === 105 && Object.keys(rosterArt).length === 118, '로스터 118종 전부 기존 전투 일러스트로 매핑(변종 14종은 기존 그림 재사용 · 105장)', `${Object.keys(rosterArt).length}종/${new Set(Object.values(rosterArt)).size}장`);
   check(rosterArt['사나운 늑대'] === 'dire_wolf.jpg' && rosterArt['흉포한 들개'] === 'feral_dog.jpg' && rosterArt['사나운 하이에나'] === 'hyena.jpg', '늑대·들개·하이에나 → 각자 전용');
@@ -818,7 +821,7 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
 {
   const combatArtFor = h.run('combatArtFor');
   const combatDir = path.join(__dirname, '..', 'assets', 'combat');
-  const artFiles = new Set(fs.readdirSync(combatDir).filter(f => f.endsWith('.jpg')));
+  const artFiles = new Set(fs.readdirSync(combatDir).filter(f => f.endsWith('.jpg') && !f.startsWith('late_')));
   const scenes = h.run('COMBAT_ART_SCENES');
   const preload = h.run('COMBAT_ART_PRELOAD_FILES');
   const rules = h.run('COMBAT_ART_NAME_RULES');
@@ -1106,7 +1109,7 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   check(W.MONSTER_ROSTER.every(r => ORDER.includes(r[2])), '로스터 118종 등급이 4단계(일반·강화·정예·보스) 밖으로 벗어남 0건', W.MONSTER_ROSTER.filter(r => !ORDER.includes(r[2])).slice(0, 4).map(r => `${r[0]}:${r[2]}`).join(', '));
   check(Object.values(W.monsters).every(m => ORDER.includes(m.gradeLabel) && m.gradeKey === G.MONSTER_GRADE_KEYS[m.gradeLabel]), '320개체 등급·gradeKey가 4단계와 일치(희귀 0건)');
   check(Object.entries(rosterCount).every(([, n]) => n > 0) && rosterCount.일반 + rosterCount.강화 + rosterCount.정예 + rosterCount.보스 === 118, '로스터 118종 4등급 모두 존재', ORDER.map(g => `${g} ${rosterCount[g]}`).join(' · '));
-  check(Object.entries(indivCount).every(([, n]) => n > 0) && indivCount.일반 + indivCount.강화 + indivCount.정예 + indivCount.보스 === 320, '개체 320마리 4등급 모두 존재', ORDER.map(g => `${g} ${indivCount[g]}`).join(' · '));
+  check(Object.entries(indivCount).every(([, n]) => n > 0) && indivCount.일반 + indivCount.강화 + indivCount.정예 + indivCount.보스 === 432, '개체 432마리 4등급 모두 존재', ORDER.map(g => `${g} ${indivCount[g]}`).join(' · '));
   check(Object.keys(W.MONSTER_GRADE_INFO).join(',') === ORDER.join(','), 'MONSTER_GRADE_INFO 키 = 4단계', Object.keys(W.MONSTER_GRADE_INFO).join(','));
   console.log('  · 로스터 118종 등급 분포: ' + ORDER.map(g => `${g} ${rosterCount[g]}종(${((rosterCount[g] / 118) * 100).toFixed(1)}%)`).join(' · '));
   console.log('  · 개체 320마리 등급 분포: ' + ORDER.map(g => `${g} ${indivCount[g]}마리(${((indivCount[g] / 320) * 100).toFixed(1)}%)`).join(' · '));

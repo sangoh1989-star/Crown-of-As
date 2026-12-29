@@ -176,7 +176,8 @@ function resolveCombatSmart(hh) {
   let turns = 0;
   const start = GG.getCombat();
   lastCombatInfo = start
-    ? { name: start.name, level: start.level, grade: start.gradeLabel, category: start.category, hp: start.hp, atk: start.attack, def: start.defense, playerHp: g.hp, playerMax: g.maxHp, playerAtk: GG.derivedStats().attack, playerDef: GG.derivedStats().defense, potions: (g.inventory || []).filter(s => s.id === 'hpPotion').reduce((n, s) => n + s.count, 0), gold: g.gold, multi: Boolean(start.pack) }
+    ? { pack: start.pack?.map(e => `${e.name}/${e.gradeLabel}/Lv${e.level}/${e.hp}/${e.attack}`),
+        name: start.name, level: start.level, grade: start.gradeLabel, category: start.category, hp: start.hp, atk: start.attack, def: start.defense, playerHp: g.hp, playerMax: g.maxHp, playerAtk: GG.derivedStats().attack, playerDef: GG.derivedStats().defense, potions: (g.inventory || []).filter(s => s.id === 'hpPotion').reduce((n, s) => n + s.count, 0), gold: g.gold, multi: Boolean(start.pack) }
     : null;
   while (GG.getCombat() && turns++ < 200) {
     const c = GG.getCombat();
@@ -260,7 +261,8 @@ function upgradeToBaseline(GG, level) {
 const pacingReports = {};
 for (const race of RACES) {
   const hh = loadGame();
-  seedRandom(hh, 20261231 + race.length * 17);
+  /* SEED=n 환경 변수로 다른 난수열을 돌려 볼 수 있다. */
+  seedRandom(hh, 20261231 + race.length * 17 + (Number(process.env.SEED) || 0) * 7919);
   const GG = hh.exports, doc = hh.document, hw = hh.window;
   GG.setBuild({ race });
   GG.begin();

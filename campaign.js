@@ -389,6 +389,8 @@
   function pickFieldMonster(region, level, terrainClass) {
     const pool = filterSpawnableMonsters(region?.monsters, level);
     let base = pool.length ? pool : spawnableMonsterIds(level);
+    /* 0.6.7 — 13레벨부터는 그 길목에 배치된 몇 마리만 되풀이되지 않게, 레벨이 맞는 종 전체를 함께 후보로 둔다(지형 우선은 아래에서 그대로). */
+    if (region && level >= 13) base = [...new Set([...base, ...spawnableMonsterIds(level)])].filter(id => (W.monsters[id].level || 1) <= level + 1);
     if (region) {
       if (!standardGradeIds(base).length) {
         const near = nearestStandardMonsterIds(level);
@@ -609,6 +611,8 @@
       const r = act.reward || { gold: 0, xp: 0 };
       if (r.gold) game.gold += r.gold;
       if (r.xp) gainXp(r.xp);
+      const piece = DATA.items[dropLineage(LINEAGE_SETS[act.id - 1].id, act.gate.level)];
+      note += ` ${josa(piece.name, '을/를')} 손에 넣었습니다(${gearOptionsText(piece)}).`;
       note += ` 전리품으로 은화 ${r.gold}닢과 경험 ${r.xp}을 얻었습니다.`;
       const total = (W.WORLD_ACTS || []).length,
         clearedCount = actClearedCount(c);
@@ -662,7 +666,7 @@
       'system'
     );
     log(`판정 — ${v.label}. ${v.line}`, 'system');
-    log(`이기면 은화 ${r.gold}닢과 전설 장비 하나${r.relic ? ', 별의 유물 하나' : ''}를 얻습니다. 져도 단계는 줄지 않습니다.`, 'system');
+    log(`이기면 은화 ${r.gold}닢, 별의 조각 4개, 「${LINEAGE_SETS[(rank - 1) % LINEAGE_SETS.length].prefix}」 전설 부위 하나${r.relic ? ', 별의 유물 하나' : ''}를 얻습니다. 져도 단계는 줄지 않습니다.`, 'system');
     log(BOSS_ADVICE, 'system');
     button(`${foe.gate.name}에게 도전한다`, `${v.label} — ${v.line}`, () => {
       const tier = monsterTierForLevel(foe.level),
@@ -696,12 +700,13 @@
       got = [];
     glow.rank = rank;
     game.gold += r.gold;
-    const id = rollEquipDropId({ level: 30, gradeLabel: '보스', isBoss: true }, 5);
-    if (id && addItem(id)) got.push(DATA.items[id].name);
+    const piece = DATA.items[dropLineage(LINEAGE_SETS[(rank - 1) % LINEAGE_SETS.length].id, 30)];
+    got.push(`${piece.name}(${gearOptionsText(piece)})`);
+    gainShards(4);
     if (r.relic) got.push(createStarRelic(foe.level));
     render();
     showTown(
-      `되살아난 메아리 ${rank}단계를 잠재웠습니다. 은화 ${r.gold}닢${got.length ? ` · ${got.join(' · ')}` : ''}. 다음에는 ${josa(echoFoe(rank + 1).gate.name, '이/가')} 기다립니다.`
+      `되살아난 메아리 ${rank}단계를 잠재웠습니다. 은화 ${r.gold}닢 · 별의 조각 4개 · ${got.join(' · ')}. 다음에는 ${josa(echoFoe(rank + 1).gate.name, '이/가')} 기다립니다.`
     );
   }
   function actStripHtml(c = ensureCampaign()) {
@@ -1536,6 +1541,7 @@
     button('무기점 · 모루와 별', `대장장이 ${npcFor(town, 3)} · 무기와 갑옷 구입·판매`, () =>
       showShop(town, '무기점')
     );
+    button('세트 공방 · 별의 모루', `우두머리 세트 맞추기 · 옵션 다듬기 · 별의 조각 ${shardCount()}개`, () => showSetWorkshop(town));
     button('잡화점 · 길손의 보따리', `약제사 ${npcFor(town, 5)} · 물약·재료 구입·판매`, () =>
       showShop(town, '잡화점')
     );
@@ -1591,7 +1597,7 @@
     if (game.afterglow)
       button(
         `⚔ ${echoFoe(openAfterglow().rank + 1).gate.name}`,
-        `되살아난 메아리 ${game.afterglow.rank + 1}단계 · 전설 장비 확정`,
+        `되살아난 메아리 ${game.afterglow.rank + 1}단계 · 전설 세트 부위 확정`,
         () => showEchoBriefing()
       );
     if (dest)
@@ -2190,6 +2196,144 @@
     if (to?.passive && !from?.passive) rows.push(`패시브 ${to.passive.name}`);
     const head = `<b>${from?.name || ''} → ${to?.name || ''}</b>`;
     return `${head}${rows.length ? rows.map(r => `<i>${r}</i>`).join('') : '<i>능력치 변동 없음</i>'}`;
+  }
+  /* ===== 0.6.6 — 세트 공방 =====
+   * 쓰지 않는 장비를 별의 조각으로 바꾸고, 그 조각으로 원하는 세트 부위를 만들거나 옵션을 다시 굴리고 등급을 올린다.
+   * 떨어지기만 기다리지 않아도 원하는 짝을 끝까지 맞출 수 있게 한다. */
+  const SHARD = 'starShard',
+    SHARD_FROM = { 2: 2, 3: 3, 4: 5, 5: 9 },
+    CRAFT_COST = { 2: 8, 3: 15, 4: 28, 5: 48 },
+    RAISE_COST = { 2: 9, 3: 16, 4: 26 },
+    REROLL_COST = { 2: 1, 3: 2, 4: 3, 5: 5 };
+  const shardCount = () => ownedCount(SHARD);
+  function gainShards(n) {
+    for (let i = 0; i < n; i++) addItem(SHARD);
+  }
+  function spendShards(n) {
+    if (shardCount() < n) return false;
+    for (let i = 0; i < n; i++) removeInventoryItem(SHARD);
+    return true;
+  }
+  /* 가게에서 살 수 있는 1·2등급 보통 장비는 분해할 수 없다 — 은화로 조각을 사들이는 길을 막는다. */
+  function shardsFrom(item) {
+    if (!item?.slot || (!item.lineage && (item.grade || 1) < 3)) return 0;
+    return SHARD_FROM[item.grade] || 0;
+  }
+  function workshopHead(town, title, note) {
+    game.location = `${town.name} · 세트 공방`;
+    clear();
+    $('#story-title').textContent = title;
+    $('#location-kicker').textContent = `${town.name} · 별의 조각 ${shardCount()}개`;
+    render();
+    if (note) log(note, 'system');
+  }
+  function showSetWorkshop(town, note = '') {
+    workshopHead(town, '별의 모루 세트 공방', note);
+    log('우두머리가 남긴 다섯 갈래의 세트를 맞추는 곳입니다. 등급이 달라도 같은 세트로 치고, 두 세트를 섞으면 두 효과가 함께 납니다.');
+    log('남는 장비를 분해해 별의 조각을 모으면 원하는 부위를 직접 만들고, 마음에 들지 않는 옵션만 골라 다시 굴릴 수 있습니다.', 'system');
+    for (const set of LINEAGE_SETS) {
+      const owned = ownedLineage(set.id),
+        have = Object.keys(owned).length;
+      button(
+        `${set.prefix} · ${have}/5${have === 5 ? ' ✦' : ''}`,
+        `${set.style} · ${Object.entries(LINEAGE_NOUNS).map(([slot, noun]) => `${owned[slot] ? '◆' : '◇'}${noun}`).join(' ')}`,
+        () => showSetDetail(town, set)
+      );
+    }
+    const tunable = ownedGearIds().filter(id => DATA.items[id].opts?.length).length;
+    if (tunable) button('옵션을 다듬는다', `옵션이 붙은 장비 ${tunable}점 · 원하는 줄만 다시 굴린다`, () => showTuneList(town));
+    button('장비를 분해한다', '희귀 이상 장비와 세트 부위를 별의 조각으로 바꾼다', () => showDismantle(town));
+    button('공방을 나선다', '마을 선택지로 돌아간다', () => showTown());
+  }
+  function showSetDetail(town, set, note = '') {
+    const owned = ownedLineage(set.id),
+      grade = Math.max(2, itemGradeForLevel(game.level)),
+      cost = CRAFT_COST[grade];
+    workshopHead(town, set.name, note);
+    log(`${set.style}의 세트입니다. 얻는 곳 — ${set.source}.`);
+    for (const need of [2, 3, 5]) log(`${need}세트 — ${setBonusLabel(set.bonuses[need])}`, 'system');
+    for (const [slot, noun] of Object.entries(LINEAGE_NOUNS)) {
+      const id = owned[slot],
+        item = id && DATA.items[id];
+      if (item)
+        button(`${noun} · ${item.gradeLabel}`, gearOptionsText(item) || '옵션 없음', () => showTune(town, id), { art: itemArtUrl(item, id) });
+      else
+        button(`${noun} 만들기`, `별의 조각 ${cost}개 · ${DATA.items[`${slot}-g${grade}`].gradeLabel} 등급 · 옵션은 무작위`, () => {
+          if (!spendShards(cost)) return showSetDetail(town, set, `별의 조각이 모자랍니다. ${shardCount()}/${cost}개`);
+          const made = DATA.items[gainLineageItem(set, slot, grade)];
+          window.autoSave?.();
+          showSetDetail(town, set, `${josa(made.name, '을/를')} 만들었습니다 — ${gearOptionsText(made)}`);
+        }, { disabled: shardCount() < cost, art: itemArtUrl({ slot, grade }, '') });
+    }
+    button('다른 세트를 본다', '공방으로 돌아간다', () => showSetWorkshop(town));
+  }
+  function showTuneList(town) {
+    workshopHead(town, '옵션을 다듬는다');
+    const seen = new Set();
+    for (const id of ownedGearIds()) {
+      const item = DATA.items[id];
+      if (!item.opts?.length || seen.has(id)) continue;
+      seen.add(id);
+      button(`${item.name} · ${item.gradeLabel}${Object.values(game.equipment).includes(id) ? ' · 착용 중' : ''}`, gearOptionsText(item), () => showTune(town, id), {
+        art: itemArtUrl(item, id)
+      });
+    }
+    button('공방으로 돌아간다', '세트 목록을 본다', () => showSetWorkshop(town));
+  }
+  function showTune(town, id, note = '') {
+    const item = DATA.items[id],
+      grade = item.grade,
+      cost = REROLL_COST[grade],
+      raise = item.lineage && grade < 5 ? RAISE_COST[grade] : 0;
+    workshopHead(town, `${item.name} · ${item.gradeLabel}`, note);
+    log(`한 줄을 다시 굴리면 옵션의 종류와 수치가 함께 바뀌고 나머지 줄은 그대로 남습니다. ★은 이 등급에서 나올 수 있는 최고치입니다.`);
+    item.opts.forEach((opt, i) =>
+      button(`${gearOptionText(opt, grade)} — 다시 굴린다`, `별의 조각 ${cost}개 · 이 옵션의 최고치 ${gearOptionMax(opt.k, grade)}`, () => {
+        if (!spendShards(cost)) return showTune(town, id, '별의 조각이 모자랍니다.');
+        const opts = item.opts.slice();
+        opts[i] = rollGearOption(grade, opts.map(o => o.k));
+        patchGear(id, { opts });
+        window.autoSave?.();
+        showTune(town, id, `${gearOptionText(opt, grade)} → ${gearOptionText(opts[i], grade)}`);
+      }, { disabled: shardCount() < cost })
+    );
+    if (raise) {
+      const next = DATA.items[`${item.slot}-g${grade + 1}`],
+        early = game.level < next.levelReq;
+      button(`${next.gradeLabel} 등급으로 올린다`, early ? `레벨 ${next.levelReq}부터 올릴 수 있다` : `별의 조각 ${raise}개 · 방어력 ${item.defense} → ${next.defense} · 옵션도 함께 자란다`, () => {
+        if (!spendShards(raise)) return showTune(town, id, '별의 조각이 모자랍니다.');
+        const g = grade + 1,
+          opts = item.opts.map(o => ({ k: o.k, v: Math.max(1, Math.round((gearOptionMax(o.k, g) * o.v) / gearOptionMax(o.k, grade))) }));
+        while (opts.length < GEAR_OPTION_COUNT[g]) opts.push(rollGearOption(g, opts.map(o => o.k)));
+        patchGear(id, { regenHp: 0, lifesteal: 0, ...buildLineageItem(LINEAGE_SETS.find(s => s.id === item.setId), item.slot, g, opts) });
+        window.autoSave?.();
+        showTune(town, id, `${next.gradeLabel} 등급으로 올렸습니다.`);
+      }, { disabled: early || shardCount() < raise });
+    }
+    button('다른 장비를 고른다', '옵션이 붙은 장비 목록', () => showTuneList(town));
+    button('공방으로 돌아간다', '세트 목록을 본다', () => showSetWorkshop(town));
+  }
+  function showDismantle(town, note = '', page = 0) {
+    workshopHead(town, '장비를 분해한다', note);
+    const list = game.inventory.filter(s => shardsFrom(DATA.items[s.id]) > 0),
+      size = 8,
+      last = Math.max(0, Math.ceil(list.length / size) - 1),
+      at = Math.min(page, last);
+    log(list.length ? '가방에 든 장비만 나옵니다. 분해한 장비는 되돌릴 수 없습니다.' : '분해할 장비가 가방에 없습니다. 희귀 이상 장비나 세트 부위만 분해할 수 있습니다.');
+    for (const stack of list.slice(at * size, (at + 1) * size)) {
+      const item = DATA.items[stack.id],
+        n = shardsFrom(item);
+      button(`${item.name} · ${item.gradeLabel}${stack.count > 1 ? ` (${stack.count})` : ''}`, `별의 조각 ${n}개${item.opts?.length ? ` · ${gearOptionsText(item)}` : ''}`, () => {
+        if (!removeInventoryItem(stack.id)) return showDismantle(town, '', at);
+        /* 하나뿐인 장비는 저장 자료에서도 지운다. */
+        if (game.customItems?.[stack.id]) delete game.customItems[stack.id];
+        gainShards(n);
+        window.autoSave?.();
+        showDismantle(town, `${josa(item.name, '을/를')} 분해해 별의 조각 ${n}개를 얻었습니다.`, at);
+      }, { art: itemArtUrl(item, stack.id) });
+    }
+    if (last) button('다른 장비를 더 본다', `${at + 1}/${last + 1}쪽`, () => showDismantle(town, '', at >= last ? 0 : at + 1));
+    button('공방으로 돌아간다', '세트 목록을 본다', () => showSetWorkshop(town));
   }
   function showForge(town, note = '', boost = 0) {
     const bst = Math.max(0, Math.min(FORGE_BOOST_MAX, Number(boost) || 0));
@@ -5951,6 +6095,45 @@
     return [o.name, r.monster];
   }
   // GAME_HOOKS를 통해 기본 전투 구현을 감싼다. opening(매복 선제 피해 · 추적 전리품 보너스)을 그대로 넘긴다.
+  /* ===== 0.6.7 — 무리 =====
+   * 예전에는 던전에서만 2~3마리가 함께 나왔다. 3막(13레벨)부터는 길목에서도 무리를 만나고,
+   * 20레벨부터 더 자주, 24레벨부터는 네 마리까지 늘어난다. 정예·우두머리가 이끄는 자리는 길목에서는 홀로 나온다. */
+  const PACK_SCALE = {
+    2: { hp: 0.54, attack: 0.82, xp: 0.65 },
+    3: { hp: 0.39, attack: 0.72, xp: 0.5 },
+    4: { hp: 0.31, attack: 0.64, xp: 0.42 }
+  };
+  function packOdds(level, inDungeon) {
+    if (level >= 24) return { chance: inDungeon ? 0.7 : 0.6, counts: [2, 2, 3, 3, 4] };
+    if (level >= 20) return { chance: inDungeon ? 0.6 : 0.5, counts: [2, 2, 3] };
+    if (level >= 13) return { chance: inDungeon ? 0.55 : 0.4, counts: [2, 2, 3] };
+    return { chance: inDungeon ? 0.45 : 0, counts: [2, 3] };
+  }
+  function packPlan(id, after, field, dungeon) {
+    const inDungeon = Boolean(dungeon && after === 'dungeon-floor');
+    if (!inDungeon && !(field && !dungeon && after === 'field-won')) return null;
+    const lead = DATA.monsters[id] || W.monsters[id];
+    if (!inDungeon && (!lead || ['정예', '보스'].includes(lead.gradeLabel))) return null;
+    const level = (inDungeon ? dungeon.field : field)?.region?.level || lead?.level || 1;
+    // 길목 권장 레벨보다 높은 괴물은 그 자체로 버거우므로 홀로 나온다.
+    if (!inDungeon && (lead.level || 1) > level) return null;
+    const odds = packOdds(level, inDungeon);
+    if (Math.random() >= odds.chance) return null;
+    let pool;
+    if (inDungeon) pool = dungeonMonsterPool(dungeon);
+    else {
+      /* 강화 등급은 이끄는 한 마리뿐이고, 따르는 쪽은 길목 레벨을 넘지 않는 일반 등급이다.
+       * 같은 분류를 먼저 고르고, 없으면 그 길목 지형에 사는 종, 그것도 없으면 레벨이 맞는 일반 종을 쓴다. */
+      const cls = normalizeTerrainClass(field.terrainClass || field.region?.terrainClass),
+        common = spawnableMonsterIds(level).filter(
+          x => W.monsters[x].gradeLabel === '일반' && (W.monsters[x].level || 1) <= level
+        ),
+        kin = common.filter(x => W.monsters[x].category === lead.category);
+      pool = kin.length ? kin : cls && filterBiomeMonsters(common, cls).length ? filterBiomeMonsters(common, cls) : common;
+      if (!pool.length) return null;
+    }
+    return { inDungeon, pool, count: odds.counts[Math.floor(Math.random() * odds.counts.length)] };
+  }
   HOOKS.startCombat = function (id, label, after, opening = null) {
     const field = game.campaign?.currentField,
       dungeon = game.campaign?.dungeon,
@@ -5959,22 +6142,25 @@
     if (!combat) return;
     if (field) $('#story-choices').replaceChildren();
     /* 0.5.28 — 몬스터 설명은 무대 상단 헤더(#stage-desc)가 세계관 문구만으로 보여 준다. */
-    if (dungeon && after === 'dungeon-floor' && Math.random() < 0.45) {
+    const pack = packPlan(id, after, field, dungeon);
+    if (pack) {
       // 무리 전투: 마릿수가 늘어난 만큼 개체를 약하게 하여 한 번에 감당 못 할 난이도가 되지 않게 한다
-      const pool = dungeonMonsterPool(dungeon),
-        count = Math.random() < 0.5 ? 2 : 3,
-        scale = count === 2 ? { hp: 0.6, attack: 0.75 } : { hp: 0.45, attack: 0.65 },
+      const pool = pack.pool,
+        count = pack.count,
+        scale = PACK_SCALE[count],
         members = [];
       const shrink = enemy => ({
         ...enemy,
         hp: Math.ceil(enemy.hp * scale.hp),
         maxHp: Math.ceil(enemy.hp * scale.hp),
-        attack: Math.max(1, Math.round(enemy.attack * scale.attack))
+        attack: Math.max(1, Math.round(enemy.attack * scale.attack)),
+        // 길목 무리는 자주 나오므로 경험치를 줄인다. 던전 무리는 예전 그대로 준다.
+        xp: pack.inDungeon ? enemy.xp : Math.max(1, Math.round(enemy.xp * scale.xp))
       });
       members.push(shrink({ ...combat }));
       for (let i = 1; i < count; i++) {
         const sourceId = pool[Math.floor(Math.random() * pool.length)],
-          scaledId = dungeonMonsterId(dungeon, sourceId),
+          scaledId = pack.inDungeon ? dungeonMonsterId(dungeon, sourceId) : sourceId,
           source = DATA.monsters[scaledId],
           level = source.level || 1;
         const k = 1,
@@ -6068,6 +6254,7 @@
           passive: base.passive ? { ...base.passive, effects: { ...(base.passive.effects || {}) } } : null,
           levelReq: base.levelReq,
           specialSkill: { name: '재의 파동', chance: 20, bonus: 0.3 },
+          opts: rollGearOptions(base.grade),
           description:
             `오래된 별의 유산을 품은 무기. 이따금 재의 파동이 터져 나와 추가 피해를 줍니다.` +
             (base.skills?.length ? ` · 스킬 ${base.skills.map(s => s.name).join(' / ')}` : '') +
@@ -6101,6 +6288,7 @@
         regenHp: hp ? regen : 0,
         regenMp: hp ? 0 : regen,
         ...(base.lifesteal ? { lifesteal: base.lifesteal } : {}),
+        opts: rollGearOptions(base.grade),
         levelReq: base.levelReq,
         description: `일반 갑옷보다 방어력이 30% 높습니다. 전투 매 턴 ${hp ? '생명력' : '마력'} ${regen} 회복합니다.${base.lifesteal ? ` 흡혈 ${base.lifesteal}%.` : ''}`
       };
@@ -6155,6 +6343,8 @@
         if (id && addItem(id)) got.push(DATA.items[id].name);
       }
       if (Math.random() < (deep ? 0.35 : 0.15)) got.push(createStarRelic(monster.level));
+      /* 0.6.6 — 막마다 다른 우두머리 세트: 5층은 반드시, 그 위층은 절반 */
+      if (deep || Math.random() < 0.5) got.push(DATA.items[dropLineage(LINEAGE_SETS[W.actForLevel(monster.level).id - 1].id, monster.level)].name);
       names.push(...got);
       if (game.campaign?.dungeon) game.campaign.dungeon.lairLoot = got;
       return names;
@@ -6163,6 +6353,10 @@
       const id = huntRewardId(monster);
       if (id && addItem(id)) {
         names.push(DATA.items[id].name);
+        if (monster.isBoss && Math.random() < 0.5) {
+          const piece = DATA.items[dropLineage(LINEAGE_SETS[W.actForLevel(monster.level).id - 1].id, monster.level)];
+          names.push(piece.name);
+        }
         if (game.campaign) game.campaign.huntNote = `현상 사냥을 마쳤습니다. ${josa(DATA.items[id].name, '을/를')} 손에 넣었습니다.`;
       }
     }
@@ -6429,6 +6623,13 @@
     },
     // 자동 점검 도구용 읽기 전용 참조(게임 플레이에는 쓰지 않는다)
     debug: {
+      packPlan,
+      packOdds,
+      PACK_SCALE,
+      showSetWorkshop,
+      showSetDetail,
+      showTune,
+      showDismantle,
       echoFoe,
       showEchoBriefing,
       bossOutlook,

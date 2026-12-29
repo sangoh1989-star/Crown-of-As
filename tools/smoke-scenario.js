@@ -672,7 +672,7 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
   test('고정 몬스터 118종·4티어 배치·진짜 용 Lv.24+(최종장)', () => {
     assert(W3.MONSTER_ROSTER.length === 118, `로스터 수 ${W3.MONSTER_ROSTER.length}`);
     const names = [...new Set(Object.values(W3.monsters).map(m => m.name))];
-    assert(names.length === 118, `고유 이름 ${names.length}`);
+    assert(names.length === 146, `고유 이름 ${names.length}`);
     const byTier = [1, 2, 3, 4].map(t => W3.MONSTER_ROSTER.filter(r => r[1] === t).length);
     assert(byTier.join(',') === '21,23,26,48', `티어별 로스터 수 ${byTier.join('/')}`);
     const banned = ['날뛰는 슬라임', '사악한 다크 엘프', '심연의 크라켄', '천둥의 썬더버드', '신화의 피닉스', '천상의 세라핌', '타락한 아크엔젤', '멸망의 월드 이터', '태초의 신룡', '고대의 드레곤'];
@@ -860,7 +860,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.6\.5/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.6\.5/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.6\.7/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.6\.7/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -944,7 +944,7 @@ console.log('\n[0.5.17] #2177 몬스터 92종 확장 · #2188 지형별 생태 �
     const byTier = [1, 2, 3, 4].map(t => rows.filter(r => r[1] === t).length);
     assert(rows.length === 118 && byTier.join(',') === '21,23,26,48', `로스터 ${rows.length} / 티어 ${byTier.join('/')}`);
     const names320 = new Set(Object.values(W5.monsters).filter(m => m.species).map(m => m.name));
-    assert(names320.size === 118 && rows.every(r => names320.has(r[0])), `320개체 종 수 ${names320.size}`);
+    assert(names320.size === 146 && rows.every(r => names320.has(r[0])), `320개체 종 수 ${names320.size}`);
     const t2New = ['늪지 익사자', '집게발 갑각 괴수', '떠돌이 용병단장', '리자드맨 창병', '그림자 표범', '가시덩굴 식인꽃', '서리 갈기 늑대', '불도마뱀 살라만더', '큰입 강아귀', '거대 사막 지네', '모래 골렘', '저주받은 가고일', '설산 예티', '재의 화염 정령'];
     assert(t2New.every(n => rows.some(r => r[0] === n && r[1] === 2)), '2티어 신규 14종 누락');
     const t1New = ['불룩한 늪 두꺼비', '성난 모래 도마뱀', '거대 거머리', '물가 물거미', '굶주린 늪 악어'];
@@ -1202,7 +1202,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.6\.5/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.6\.7/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1280,7 +1280,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.6\.5/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.6\.7/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -3122,6 +3122,88 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     h65.run('Math.random = () => 0.0');
     G.combatTurn('flee');
     assert(G.getGame().node === 'finale' && findChoice(doc, '봉인을 다시 묶는다') && findChoice(doc, '마을로 물러난다'), '도망 뒤 장면 오류');
+  });
+  /* ===== 0.6.6 · 0.6.7 ===== */
+  const D = G.DATA, C = h65.window.CROWN_CAMPAIGN.api.debug || h65.window.CROWN_CAMPAIGN.debug;
+  const lin = id => h65.run('LINEAGE_SETS').find(x => x.id === id);
+  const gain = (id, slot, grade, opts) => h65.run('gainLineageItem')(lin(id), slot, grade, opts);
+  const seedR = v => h65.run(`Math.random = () => ${v}`);
+  const town65 = W.villages[W.villages.length - 1];
+  test('0.6.6 세트 — 두 갈래를 섞으면 효과가 함께 나고 옵션이 능력치에 들어간다', () => {
+    const g = setup(30);
+    seedR(0.5);
+    for (const slot of ['armor', 'helmet']) g.equipment[slot] = gain('lin-raider', slot, 4, []);
+    for (const slot of ['gloves', 'boots', 'shield']) g.equipment[slot] = gain('lin-scale', slot, 4, []);
+    if (/활|bow/.test(g.equipment.weapon)) g.equipment.weapon = 'longsword-g4';
+    const state = h65.run('equippedSetState')();
+    assert(state.sets?.length === 2, `세트 ${state.sets?.length}갈래`);
+    const total = h65.run('gearBonusTotals')();
+    for (const [k, v] of Object.entries(lin('lin-raider').bonuses[2])) assert((total[k] || 0) >= v, `2세트 ${k} 빠짐`);
+    for (const need of [2, 3]) for (const [k, v] of Object.entries(lin('lin-scale').bonuses[need])) assert((total[k] || 0) >= v, `${need}세트 ${k} 빠짐`);
+    const before = G.derivedStats().attack;
+    h65.run('patchGear')(g.equipment.armor, { opts: [{ k: 'attack', v: 5 }] });
+    assert(G.derivedStats().attack >= before + 5, '공격 옵션이 반영되지 않음');
+  });
+  test('0.6.6 공방 — 만들기·다시 굴리기·올리기·분해가 조각 수와 맞는다', () => {
+    const g = setup(30);
+    seedR(0.4);
+    for (let i = 0; i < 60; i++) G.addItem('starShard');
+    const shards = () => g.inventory.filter(x => x.id === 'starShard').reduce((n, x) => n + (x.count || 1), 0);
+    const grade = Math.max(2, h65.run('itemGradeForLevel')(30)), cost = { 2: 8, 3: 15, 4: 28, 5: 48 }[grade];
+    C.showSetDetail(town65, lin('lin-crown'));
+    findChoice(doc, '투구 만들기').click();
+    assert(shards() === 60 - cost, `만들기 조각 ${shards()}`);
+    const own = Object.values(h65.run('ownedLineage')('lin-crown'));
+    assert(own.length === 1 && D.items[own[0]].slot === 'helmet', '투구가 생기지 않음');
+    const low = gain('lin-ash', 'boots', 3, [{ k: 'hp', v: 30 }, { k: 'attack', v: 3 }]);
+    for (let i = 0; i < 40; i++) G.addItem('starShard');
+    let n = shards();
+    C.showTune(town65, low);
+    findChoice(doc, '생명력').click();
+    assert(shards() === n - 2 && D.items[low].opts[1].k === 'attack' && D.items[low].opts[1].v === 3, '다시 굴리기가 다른 줄을 건드림');
+    n = shards();
+    findChoice(doc, '등급으로 올린다').click();
+    assert(D.items[low].grade === 4 && shards() === n - 16 && D.items[low].opts.find(o => o.k === 'attack').v === 5, '올리기 오류');
+    n = shards();
+    C.showDismantle(town65);
+    findChoice(doc, D.items[low].name).click();
+    assert(shards() === n + 5 && !g.inventory.some(x => x.id === low) && !g.customItems[low], '분해 오류');
+  });
+  test('0.6.6 세트 장비는 저장했다 불러와도 옵션·착용이 그대로다', () => {
+    const g = setup(30);
+    seedR(0.6);
+    const worn = gain('lin-infernal', 'armor', 4), bag = gain('lin-infernal', 'gloves', 3);
+    g.equipment.armor = worn;
+    const saved = JSON.parse(JSON.stringify(g)), want = [worn, bag].map(id => JSON.stringify(D.items[id].opts));
+    delete D.items[worn];
+    delete D.items[bag];
+    h65.run('registerCustomItems')(saved);
+    const back = h65.run('upgradeSavedCharacter')(saved);
+    G.setGame(back?.equipment ? back : saved);
+    assert([worn, bag].every((id, i) => JSON.stringify(D.items[id]?.opts) === want[i]), '불러온 뒤 옵션이 사라짐');
+    assert(G.getGame().equipment.armor === worn, '착용이 풀림');
+  });
+  test('0.6.7 후반 몬스터 28종 — 배치·등급·대신 쓸 그림', () => {
+    const late = Object.entries(W.monsters).filter(([id]) => id.startsWith('late-')).map(([, m]) => m);
+    assert(W.LATE_ROSTER.length === 28 && late.length === 112, `${W.LATE_ROSTER.length}종 ${late.length}마리`);
+    assert(late.every(m => m.level >= 13 && m.level <= 30 && ['일반', '강화'].includes(m.gradeLabel) && W.regions.some(r => r.id === m.regionId)), '배치 오류');
+    for (let lv = 13; lv <= 30; lv++) {
+      const kinds = new Set(Object.values(W.monsters).filter(m => ['일반', '강화'].includes(m.gradeLabel) && Math.abs(m.level - lv) <= 1).map(m => m.name));
+      assert(kinds.size >= 4, `Lv${lv} 일반·강화 ${kinds.size}종`);
+    }
+    const [name, , , , cat, , file, fallback] = W.LATE_ROSTER[0];
+    assert(h65.run('combatArtFor')({ name, species: name }, cat, 4, '일반') === file && h65.run('combatArtUrl')(file).includes(fallback), '그림이 없을 때 기존 그림을 쓰지 않음');
+  });
+  test('0.6.7 무리 — 13레벨 전에는 길목에서 홀로, 뒤로 갈수록 자주·많이, 정예는 홀로', () => {
+    setup(30);
+    seedR(0);
+    const pick = (lv, grade) => Object.keys(W.monsters).find(id => W.monsters[id].gradeLabel === grade && W.monsters[id].level === lv);
+    const field = lv => ({ region: W.regions.reduce((a, b) => (Math.abs(b.level - lv) < Math.abs(a.level - lv) ? b : a)) });
+    assert(!C.packPlan(pick(8, '일반'), 'field-won', field(8), null), '초반 길목에 무리가 나옴');
+    const plan = C.packPlan(pick(28, '일반'), 'field-won', field(29), null);
+    assert(plan && plan.count >= 2 && plan.pool.every(id => W.monsters[id].gradeLabel === '일반' && W.monsters[id].level <= 30), '후반 무리 오류');
+    assert(!C.packPlan(pick(26, '정예'), 'field-won', field(29), null), '정예가 무리를 이끎');
+    assert(C.packOdds(13).chance < C.packOdds(20).chance && C.packOdds(20).chance < C.packOdds(24).chance, '확률이 오르지 않음');
   });
 }
 

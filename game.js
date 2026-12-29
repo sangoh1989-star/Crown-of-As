@@ -107,6 +107,7 @@ const DATA = {
     elfBow: { name: '은잎 활', group: '무기', slot: 'weapon' },
     runeHammer: { name: '룬 망치', group: '무기', slot: 'weapon' },
     bandage: { name: '아마포 붕대', group: '재료' },
+    starShard: { name: '별의 조각', group: '재료', artKey: 'starFragment', value: 6, description: '장비를 분해해 얻는 조각 · 세트 공방에서 부위를 만들고 옵션을 다듬는 데 쓴다' },
     boots: { name: '기워 신은 장화', group: '신발', slot: 'boots' },
     wildHerbs: { name: '마른 약초', group: '재료' },
     starFragment: { name: '별자리 조각', group: '퀘스트' },
@@ -218,10 +219,10 @@ const BOSS_TUNING = {
   enrageTelegraphEvery: 2
 };
 /* late가 있는 던전 우두머리는 중반 장비의 방어·재생에 뒤지지 않도록 8레벨부터 레벨당 그만큼(최대 45%) 공격이 더 오른다.
- * 영웅 장비가 맞춰지는 14~22레벨에서는 재생과 방어가 앞서므로 모든 우두머리의 공격을 20% 더한다. */
+ * 영웅 장비가 맞춰지는 14~22레벨에서는 재생과 방어가 앞서므로 모든 우두머리의 공격을 28% 더한다. */
 function bossStatsFor(kind, level, grow = 1) {
   const t = BOSS_TUNING[kind],
-    late = (1 + Math.min(0.45, Math.max(0, level - 8) * (t.late || 0))) * (level >= 14 && level <= 22 ? 1.2 : 1);
+    late = (1 + Math.min(0.45, Math.max(0, level - 8) * (t.late || 0))) * (level >= 14 && level <= 22 ? (kind === 'gate' ? 1.24 : 1.34) : 1);
   return monsterStatsForLevel(level, { ...t, hp: t.hp * grow, attack: t.attack * late * grow });
 }
 function bossLevelFor(base, reach) {
@@ -528,7 +529,107 @@ function rollEquipDropId(monster, gradeOverride) {
   return DATA.items[id] ? id : null;
 }
 /* ===== 방어구 세트 효과 (같은 세트 2 / 3 / 5개 착용) ===== */
-const SET_STAGE_LABELS = { hp: '생명력', mp: '마력', attack: '공격력', defense: '방어력', critical: '치명타', evasion: '회피', damageReduction: '피해 감소' };
+const SET_STAGE_LABELS = {
+  hp: '생명력', mp: '마력', attack: '공격력', defense: '방어력', critical: '치명타', evasion: '회피', damageReduction: '피해 감소',
+  attackPct: '공격력', defensePct: '방어력', hpPct: '생명력', critDamage: '치명 피해', lifesteal: '흡혈', regenHp: '턴마다 생명력',
+  regenPct: '턴마다 생명력', skillPct: '스킬 피해', bossPct: '우두머리에게 주는 피해', guardPct: '방어 뒤 첫 공격'
+};
+const PERCENT_BONUS_KEYS = new Set(['critical', 'evasion', 'damageReduction', 'attackPct', 'defensePct', 'hpPct', 'critDamage', 'lifesteal', 'regenPct', 'skillPct', 'bossPct', 'guardPct']);
+/* ===== 0.6.6 — 우두머리 세트 =====
+ * 등급마다 하나뿐이던 세트에 더해, 우두머리마다 싸우는 방식이 다른 세트를 남긴다.
+ * 2~5등급이 있고 등급이 달라도 같은 세트로 친다. 서로 다른 세트를 두 부위·세 부위로 섞어도 효과가 함께 난다. */
+const LINEAGE_SETS = [
+  { id: 'lin-raider', name: '약탈왕의 발톱 세트', prefix: '약탈왕의 발톱', act: 1, style: '급소를 노리는 사냥꾼', source: '1막 던전 우두머리 · 되살아난 약탈왕', bonuses: { 2: { attackPct: 12 }, 3: { critical: 12 }, 5: { critDamage: 60 } } },
+  { id: 'lin-scale', name: '비늘 군주의 허물 세트', prefix: '비늘 군주의 허물', act: 2, style: '피를 되찾으며 버티는 전사', source: '2막 던전 우두머리 · 되살아난 비늘 군주', bonuses: { 2: { hpPct: 12 }, 3: { regenPct: 2 }, 5: { lifesteal: 8, defensePct: 10 } } },
+  { id: 'lin-infernal', name: '타락한 심장 세트', prefix: '타락한 심장', act: 3, style: '스킬과 마법을 몰아치는 술사', source: '3막 던전 우두머리 · 되살아난 대악마', bonuses: { 2: { skillPct: 12 }, 3: { mp: 20, attackPct: 8 }, 5: { skillPct: 30 } } },
+  { id: 'lin-crown', name: '잔영의 왕관 세트', prefix: '잔영의 왕관', act: 4, style: '막아 내고 되받아치는 수호자', source: '4막 던전 우두머리 · 되살아난 모데우스의 잔영', bonuses: { 2: { defensePct: 12 }, 3: { damageReduction: 8 }, 5: { guardPct: 80 } } },
+  { id: 'lin-ash', name: '문지기의 재 세트', prefix: '문지기의 재', act: 5, style: '우두머리를 쓰러뜨리는 도전자', source: '나르벨 · 되살아난 나르벨', bonuses: { 2: { bossPct: 8 }, 3: { attackPct: 10 }, 5: { bossPct: 25 } } }
+];
+const LINEAGE_NOUNS = { armor: '갑옷', helmet: '투구', gloves: '장갑', boots: '신발', shield: '방패' };
+/* 옵션 — 우두머리 세트와 별의 유물 무기에 붙는다. max는 [2등급, 3등급, 4등급, 5등급]의 최고치이며 70~100% 사이에서 굴린다. */
+const GEAR_OPTIONS = {
+  attack: [1, 3, 5, 8], defense: [3, 7, 12, 18], hp: [15, 30, 55, 85], critical: [2, 3, 4, 5], critDamage: [6, 9, 12, 16],
+  evasion: [1, 2, 3, 4], lifesteal: [1, 1, 2, 3], regenHp: [1, 2, 3, 5], skillPct: [4, 6, 8, 11], bossPct: [3, 5, 7, 9],
+  might: [1, 2, 3, 4], agility: [1, 2, 3, 4], intelligence: [1, 2, 3, 4], vitality: [1, 2, 3, 4]
+};
+const GEAR_OPTION_COUNT = { 2: 1, 3: 2, 4: 2, 5: 3 };
+function gearOptionMax(key, grade) {
+  return GEAR_OPTIONS[key]?.[Math.max(2, Math.min(5, grade)) - 2] || 0;
+}
+/* 한 장비에 같은 옵션은 두 번 붙지 않는다. */
+function rollGearOption(grade, taken = []) {
+  const keys = Object.keys(GEAR_OPTIONS).filter(k => !taken.includes(k)),
+    k = keys[Math.floor(Math.random() * keys.length)],
+    max = gearOptionMax(k, grade);
+  return { k, v: Math.max(1, Math.round(max * (0.7 + Math.random() * 0.3))) };
+}
+function rollGearOptions(grade) {
+  const out = [];
+  while (out.length < (GEAR_OPTION_COUNT[grade] || 0)) out.push(rollGearOption(grade, out.map(o => o.k)));
+  return out;
+}
+function gearOptionText(opt, grade) {
+  const label = SET_STAGE_LABELS[opt.k] || DATA.stats[opt.k] || opt.k;
+  return `${label} +${opt.v}${PERCENT_BONUS_KEYS.has(opt.k) ? '%' : ''}${opt.v >= gearOptionMax(opt.k, grade) ? '★' : ''}`;
+}
+function gearOptionsText(item) {
+  return item?.opts?.length ? item.opts.map(o => gearOptionText(o, item.grade)).join(' · ') : '';
+}
+function newGearId() {
+  let id;
+  do id = `gear-${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+  while (DATA.items[id]);
+  return id;
+}
+function buildLineageItem(set, slot, grade, opts = rollGearOptions(grade)) {
+  const base = DATA.items[`${slot}-g${grade}`];
+  return {
+    ...base,
+    statBonus: { ...(base.statBonus || {}) },
+    name: `${set.prefix} ${LINEAGE_NOUNS[slot]}`,
+    setId: set.id,
+    setName: set.name,
+    lineage: true,
+    opts,
+    description: `${set.name} · ${set.style}`
+  };
+}
+function gainLineageItem(set, slot, grade, opts) {
+  const id = newGearId();
+  registerCustomItem(id, buildLineageItem(set, slot, grade, opts));
+  addItem(id);
+  return id;
+}
+/* 가진 물건의 속성을 바꾼다 — 등록된 정의와 가방 속 사본을 함께 고친다. */
+function patchGear(id, next) {
+  Object.assign(DATA.items[id], next);
+  if (game.customItems?.[id]) game.customItems[id] = DATA.items[id];
+  const stack = game.inventory.find(x => x.id === id);
+  if (stack) Object.assign(stack, next);
+  syncEquipmentVitals();
+}
+function ownedGearIds() {
+  return [...Object.values(game.equipment || {}), ...game.inventory.map(x => x.id)].filter(id => DATA.items[id]?.slot);
+}
+function ownedLineage(setId) {
+  const best = {};
+  for (const id of ownedGearIds()) {
+    const it = DATA.items[id];
+    if (it.setId === setId && it.lineage && (!best[it.slot] || it.grade > DATA.items[best[it.slot]].grade)) best[it.slot] = id;
+  }
+  return best;
+}
+/* 우두머리가 남기는 세트 부위 — 아직 없거나 등급이 낮은 부위가 더 잘 나온다. */
+function dropLineage(setId, level) {
+  const set = LINEAGE_SETS.find(s => s.id === setId),
+    grade = Math.max(2, itemGradeForLevel(level)),
+    owned = ownedLineage(setId),
+    slots = Object.keys(LINEAGE_NOUNS),
+    want = slots.filter(s => !owned[s] || DATA.items[owned[s]].grade < grade),
+    pool = want.length && Math.random() < 0.7 ? want : slots,
+    slot = pool[Math.floor(Math.random() * pool.length)];
+  return gainLineageItem(set, slot, grade);
+}
 /* 두 손으로 쓰는 무기 — 활 계열과 양손 무기를 들면 방패를 낄 수 없다. */
 const TWO_HANDED_FAMILIES = ['bow', 'longbow', 'crossbow', 'greatsword', 'scythe', 'warhammer', 'battlemace', 'poleaxe', 'dualsword', 'staff'];
 function isTwoHanded(item) {
@@ -540,33 +641,42 @@ function withoutBlockedShield(equipment) {
   return { ...equipment, shield: '비어 있음' };
 }
 function equippedSetState() {
-  const pieces = (window.CROWN_WORLD?.ARMOR_SETS || []);
-  const counts = {};
+  const defs = [...(window.CROWN_WORLD?.ARMOR_SETS || []), ...LINEAGE_SETS],
+    counts = {};
   for (const slot of ['armor', 'helmet', 'gloves', 'boots', 'shield']) {
     const item = equippedItem(slot);
     if (item?.setId) counts[item.setId] = (counts[item.setId] || 0) + 1;
   }
-  let best = null;
+  const bonuses = {},
+    twoHanded = isTwoHanded(equippedItem('weapon')),
+    sets = [];
   for (const [setId, count] of Object.entries(counts)) {
-    const def = pieces.find(s => s.id === setId);
+    const def = defs.find(s => s.id === setId);
     if (!def) continue;
-    if (!best || count > best.count) best = { def, count };
+    /* 양손 무기는 방패 칸을 쓸 수 없으므로 나머지 네 부위를 모두 갖추면 5세트로 친다. */
+    const worth = count === 4 && twoHanded ? 5 : count,
+      stages = [2, 3, 5].map(need => {
+        const active = worth >= need,
+          bonus = def.bonuses?.[need] || {};
+        if (active) for (const [key, value] of Object.entries(bonus)) bonuses[key] = (bonuses[key] || 0) + value;
+        return { need, active, bonus };
+      });
+    sets.push({ def, count, stages });
   }
-  if (!best) return { count: 0, def: null, bonuses: {}, stages: [] };
-  /* 양손 무기는 방패 칸을 쓸 수 없으므로 나머지 네 부위를 모두 갖추면 5세트로 친다. */
-  const worth = best.count === 4 && isTwoHanded(equippedItem('weapon')) ? 5 : best.count;
-  const bonuses = {};
-  const stages = [2, 3, 5].map(need => {
-    const active = worth >= need,
-      bonus = best.def.bonuses?.[need] || {};
-    if (active) for (const [key, value] of Object.entries(bonus)) bonuses[key] = (bonuses[key] || 0) + value;
-    return { need, active, bonus };
-  });
-  return { count: best.count, def: best.def, bonuses, stages };
+  sets.sort((x, y) => y.count - x.count);
+  /* 0.6.6 — 서로 다른 세트의 효과가 함께 난다. def·count·stages는 가장 많이 갖춘 세트다. */
+  return { count: sets[0]?.count || 0, def: sets[0]?.def || null, bonuses, stages: sets[0]?.stages || [], sets };
+}
+/* 세트 효과와 장비 옵션을 합친 값 */
+function gearBonusTotals(set = equippedSetState()) {
+  const sum = { ...set.bonuses };
+  for (const ref of Object.values(game.equipment || {}))
+    for (const o of resolveItem(ref)?.opts || []) if (!STAT_KEYS.includes(o.k)) sum[o.k] = (sum[o.k] || 0) + o.v;
+  return sum;
 }
 function setBonusLabel(bonus) {
   return Object.entries(bonus)
-    .map(([key, value]) => `${SET_STAGE_LABELS[key] || key} +${value}${key === 'critical' || key === 'evasion' || key === 'damageReduction' ? '%' : ''}`)
+    .map(([key, value]) => `${SET_STAGE_LABELS[key] || key} +${value}${PERCENT_BONUS_KEYS.has(key) ? '%' : ''}`)
     .join(' · ');
 }
 /* 레벨 차에 따른 경험치 배율.
@@ -938,6 +1048,7 @@ function equipmentBonuses() {
     (sum, name) => {
       const item = resolveItem(name) || {};
       for (const key of STAT_KEYS) sum[key] += item.statBonus?.[key] || item[key + 'Bonus'] || 0;
+      for (const o of item.opts || []) if (o.k in sum) sum[o.k] += o.v;
       return sum;
     },
     Object.fromEntries(STAT_KEYS.map(key => [key, 0]))
@@ -956,20 +1067,20 @@ function derivedStats() {
   const gear = equipmentBonuses(),
     stat = key => Math.min(99, (game.stats[key] || 0) + (gear[key] || 0)),
     set = equippedSetState(),
-    setBonus = set.bonuses || {},
+    setBonus = gearBonusTotals(set),
     armor =
       Object.values(game.equipment || {}).reduce((n, ref) => n + (resolveItem(ref)?.defense || 0), 0) +
       (setBonus.defense || 0),
-    defense = armor + Math.floor(stat('vitality') / 5),
+    defense = Math.round(armor * (1 + (setBonus.defensePct || 0) / 100)) + Math.floor(stat('vitality') / 5),
     weapon = equippedItem('weapon') || {},
     /* 0.5.25 — 전설 무기 패시브: 그림자 보법(회피 +8%) · 매의 눈(명중 +10%)을 파생 능력치에 반영 */
     weaponPassiveFx = weaponPassiveOf(weapon)?.effects || {},
     /* 0.5.26 — 종족 기질 수치와 방어구 재생·흡혈 합계(0.5.26: 4등급 영웅 세트 regenHp 합 14 · 5등급 전설 세트 lifesteal 합 14%) */
     raceFx = racePassiveEffects(),
     equippedArmors = ['armor', 'helmet', 'gloves', 'boots', 'shield'].map(equippedItem).filter(Boolean),
-    gearRegenHp = equippedArmors.reduce((n, it) => n + (it.regenHp || 0), 0),
+    gearRegenHp = equippedArmors.reduce((n, it) => n + (it.regenHp || 0), 0) + (setBonus.regenHp || 0) + Math.round((game.maxHp * (setBonus.regenPct || 0)) / 100),
     gearRegenMp = equippedArmors.reduce((n, it) => n + (it.regenMp || 0), 0),
-    gearLifesteal = equippedArmors.reduce((n, it) => n + (it.lifesteal || 0), 0),
+    gearLifesteal = equippedArmors.reduce((n, it) => n + (it.lifesteal || 0), 0) + (setBonus.lifesteal || 0),
     /* 0.5.20 — 무기 설명의 "관련 능력치"(weaponStat: 힘·민첩·지력)를 공격력 계산에도 실제로 반영한다.
      * (0.5.19까지는 설명에만 적히고 공격력은 늘 힘을 썼다.) */
     weaponStatKey = STAT_KEYS.includes(weapon.weaponStat) ? weapon.weaponStat : 'might',
@@ -977,7 +1088,7 @@ function derivedStats() {
     perm = game?.permanent || {},
     temperAtk = (game?.campaign?.temperBattles || 0) > 0 ? 2 : 0;
   return {
-    attack: Math.max(1, Math.floor(stat(weaponStatKey) / 3) + (weapon.attack || 2) + (setBonus.attack || 0) + (perm.attack || 0) + temperAtk),
+    attack: Math.max(1, Math.round((Math.floor(stat(weaponStatKey) / 3) + (weapon.attack || 2) + (setBonus.attack || 0) + (perm.attack || 0) + temperAtk) * (1 + (setBonus.attackPct || 0) / 100))),
     defense: defense + (perm.defense || 0),
     magicAttack: Math.max(0, Math.round((stat('intelligence') + Math.floor(weapon.magicPower || 0)) * (1 + (raceFx.magicPower || 0)))),
     /* 동레벨 기준 명중률 — 전투 중 실제 명중률은 accuracyVs(적 레벨)에 레벨 차이 보정이 더해진다. */
@@ -1009,6 +1120,10 @@ function derivedStats() {
     gearRegenHp,
     gearRegenMp,
     lifesteal: Math.min(100, gearLifesteal),
+    critDamage: setBonus.critDamage || 0,
+    skillPct: setBonus.skillPct || 0,
+    bossPct: setBonus.bossPct || 0,
+    guardPct: setBonus.guardPct || 0,
     race: raceFx,
     set,
     gear
@@ -1189,8 +1304,8 @@ function syncEquipmentVitals() {
     },
     { hp: 0, mp: 0 }
   );
-  const setBonus = equippedSetState().bonuses || {};
-  game.maxHp = (game.baseMaxHp ?? game.maxHp) + totalStat('vitality') * 5 + bonus.hp + (setBonus.hp || 0);
+  const setBonus = gearBonusTotals();
+  game.maxHp = Math.round(((game.baseMaxHp ?? game.maxHp) + totalStat('vitality') * 5 + bonus.hp + (setBonus.hp || 0)) * (1 + (setBonus.hpPct || 0) / 100));
   game.maxMp = (game.baseMaxMp ?? game.maxMp) + totalStat('wisdom') * 3 + bonus.mp + (setBonus.mp || 0);
   game.hp = Math.min(game.hp, game.maxHp);
   game.mp = Math.min(game.mp, game.maxMp);
@@ -1459,6 +1574,7 @@ function renderInventory() {
       subgroup = category + (item.group && item.group !== category ? ' · ' + item.group : '');
     /* 0.5.8 — 아이템 카테고리 아이콘(색상 포인트)은 이 data 속성으로 고른다. */
     row.dataset.category = category;
+    if (item.lineage) row.dataset.lineage = item.setId;
     /* 0.5.23 — 모든 아이템(무기·방어구·회복제·전리품·잡화)에 자기 일러스트(인벤토리 카드).
      * 0.5.20의 무기 카드(.inventory-weapon-art)를 .inventory-item-art로 넓혔다. */
     const artUrl = itemArtUrl(item, stack.id);
@@ -1481,6 +1597,7 @@ function renderInventory() {
       el('small', 'inventory-count', '수량 ' + stack.count),
       el('small', 'inventory-effect', inventoryEffect(item))
     );
+    if (item.opts?.length) detail.append(el('small', 'inventory-options', `옵션 · ${gearOptionsText(item)}`));
     /* 0.5.25 — 전설(5등급) 무기 전용 패시브를 카드에 이름 · 배지 · 짧은 효과로 보여 준다 */
     if (item.passive) detail.append(passiveCardHtml(item.passive, 'inventory-passive'));
     if (item.slot) {
@@ -1531,6 +1648,7 @@ function renderEquipment() {
     ...slots.map(([key, label]) => {
       const card = el('div', 'gear-slot');
       card.classList.add('gear-slot-' + key);
+      if (equippedItem(key)?.lineage) card.dataset.lineage = equippedItem(key).setId;
       const icon = document.createElement('div');
       icon.className = 'gear-icon';
       icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
@@ -1580,6 +1698,7 @@ function renderEquipment() {
         if (item.regenMp) effects.push(`전투 턴마다 마력 +${item.regenMp}`);
         if (item.lifesteal) effects.push(`흡혈 ${item.lifesteal}%`);
         if (item.specialSkill) effects.push(`특수 기술 ${item.specialSkill.name}`);
+        if (item.opts?.length) effects.push(`옵션 ${gearOptionsText(item)}`);
       }
       card.append(
         icon,
@@ -1596,18 +1715,21 @@ function renderEquipment() {
     bonusHost.replaceChildren();
     const setState = equippedSetState();
     if (setState.def) {
-      bonusHost.append(
-        el('strong', 'set-bonus-title', `${setState.def.name} · ${setState.count}/5`),
-        el('span', 'set-bonus-summary', `착용 ${setState.count}부위 — 2 / 3 / 5세트 효과${isTwoHanded(equippedItem('weapon')) ? ' · 양손 무기는 네 부위면 5세트' : ''}`)
-      );
-      for (const stage of setState.stages)
+      for (const set of setState.sets) {
+        const next = set.stages.find(s => !s.active);
         bonusHost.append(
+          el('strong', 'set-bonus-title', `${set.def.name} · ${set.count}/5`),
           el(
             'span',
-            'set-bonus-stage' + (stage.active ? ' active' : ''),
-            `${stage.active ? '✦' : '○'} ${stage.need}세트 ${setBonusLabel(stage.bonus)}`
+            'set-bonus-summary',
+            next && set.count < next.need ? `${next.need - set.count}부위를 더 갖추면 ${setBonusLabel(next.bonus)}` : '모든 세트 효과가 깨어났습니다'
           )
         );
+        for (const stage of set.stages)
+          bonusHost.append(
+            el('span', 'set-bonus-stage' + (stage.active ? ' active' : ''), `${stage.active ? '✦' : '○'} ${stage.need}세트 ${setBonusLabel(stage.bonus)}`)
+          );
+      }
       if (Object.keys(setState.bonuses).length)
         bonusHost.append(el('small', 'set-bonus-total', `적용 중 · ${setBonusLabel(setState.bonuses)}`));
     } else {
@@ -1998,7 +2120,23 @@ const COMBAT_ART_VER = '0.5.17';
 /* 0.5.4 — 일러스트가 몬스터 단독 그림으로 바뀌어 브라우저 캐시를 우회한다.
  * 0.5.10 — 81종 JPEG에서 양피지 테두리를 걷어 내고 다시 저장해 캐시를 갱신한다.
  * 0.5.17 — 신규 33종 일러스트를 더하고(총 114종) 캐시를 갱신한다. */
+/* 0.6.7 — 후반 몬스터 전용 그림. 파일이 실제로 있는 것만 쓰고, 없으면 정해 둔 기존 그림을 보여 준다. */
+const LATE_ART_READY = new Set();
+let lateArtProbed = false;
+function lateArtRow(match) {
+  return (window.CROWN_WORLD?.LATE_ROSTER || []).find(match);
+}
+function probeLateArt() {
+  if (lateArtProbed) return;
+  lateArtProbed = true;
+  for (const row of window.CROWN_WORLD?.LATE_ROSTER || []) {
+    const img = new Image();
+    img.onload = () => LATE_ART_READY.add(row[6]);
+    img.src = `${COMBAT_ART_DIR}${row[6]}?v=${COMBAT_ART_VER}`;
+  }
+}
 function combatArtUrl(file) {
+  if (/^late_/.test(file) && !LATE_ART_READY.has(file)) file = lateArtRow(r => r[6] === file)?.[7] || 'spirit.jpg';
   return `${COMBAT_ART_DIR}${file}?v=${COMBAT_ART_VER}`;
 }
 const COMBAT_ART_THEMES = {
@@ -2372,6 +2510,8 @@ function combatArtFor(enemy, category, tier, gradeLabel) {
   const text = `${enemy?.species || ''} ${enemy?.name || ''} ${enemy?.label || ''}`;
   // 최종 보스 나르벨은 마족 군주 일러스트
   if (enemy?.id === 'demon') return 'demon_boss.jpg';
+  const late = lateArtRow(r => r[0] === enemy?.species || r[0] === enemy?.name);
+  if (late) return late[6];
   // 1) 이름 기반 우선 매칭 — 몬스터 이름에 맞는 그림을 먼저 고른다
   for (const [pattern, file] of COMBAT_ART_NAME_RULES) {
     if (!pattern.test(text)) continue;
@@ -2765,7 +2905,7 @@ function enemyStageProfile(enemy) {
     gradeKey,
     isBoss,
     isRare,
-    art: { file: artFile, scene: COMBAT_ART_SCENES[artFile] || COMBAT_ART_SCENES['spirit.jpg'] }
+    art: { file: artFile, scene: COMBAT_ART_SCENES[artFile] || (/^late_/.test(artFile) ? `${enemy?.name || '괴물'}이 앞을 막아선다` : '') || COMBAT_ART_SCENES['spirit.jpg'] }
   };
 }
 function combatBackdropKey() {
@@ -3501,6 +3641,7 @@ function startCombatSequence(lead = 0) {
 function preloadCombatArt() {
   if (combatArtPreloaded) return;
   combatArtPreloaded = true;
+  probeLateArt();
   for (const file of COMBAT_ART_PRELOAD_FILES) {
     const img = new Image();
     img.src = combatArtUrl(file);
@@ -4055,7 +4196,7 @@ function combatTurn(action) {
   if (action !== 'defend' && hit) {
     const weapon = equippedItem('weapon'),
       passiveNow = weaponPassiveOf(weapon),
-      critMult = 1.5 + passiveEffectOf(passiveNow, 'critDamage'),
+      critMult = 1.5 + passiveEffectOf(passiveNow, 'critDamage') + derived.critDamage / 100,
       critical = Math.random() * 100 < derived.critical + (weaponSkill?.critBonus || 0) + firstCritBonus,
       base = spell
         ? Math.floor((derived.magicAttack + spell.power) * (spell.scale || 1)) +
@@ -4076,6 +4217,13 @@ function combatTurn(action) {
       raceNotes = [];
     let passiveMult = 1,
       raceMult = 1;
+    /* 0.6.6 — 세트·옵션: 스킬 피해 · 우두머리 피해 · 방어 뒤 첫 공격 */
+    if (derived.skillPct && (weaponSkill || spell)) passiveMult *= 1 + derived.skillPct / 100;
+    if (derived.bossPct && monsterIsBossOf(c)) passiveMult *= 1 + derived.bossPct / 100;
+    if (derived.guardPct && c.setGuard) {
+      passiveMult *= 1 + derived.guardPct / 100;
+      log('막아 낸 힘을 그대로 되돌려 줍니다.', 'system');
+    }
     if (highHpAt && hpRatioNow >= highHpAt) {
       const b = passiveEffectOf(passiveNow, 'highHpBonus');
       passiveMult *= 1 + b;
@@ -4218,6 +4366,7 @@ function combatTurn(action) {
   if (hadDefDownAtStart && c.debuffs?.defDown && c.debuffs.defDown.appliedTurn !== turnNo) consumeCombatDebuff(c, 'defDown');
   if (action !== 'defend') {
     c.firstAttackDone = true;
+    c.setGuard = false;
     c.passiveCounter = false;
     /* 0.5.26 — 인간 기질 방어 반격은 다음 공격·스킬 1회로 소모된다(빗나가도 소모). */
     if (c.raceGuardCounter) {
@@ -4374,6 +4523,7 @@ function combatTurn(action) {
       }
     }
   }
+  if (!won && action === 'defend' && derived.guardPct) c.setGuard = true;
   /* 0.5.25 — 기민한 반격: 방어하거나 적 공격을 회피한 턴 뒤 다음 공격 피해 +25% */
   if (!won && passiveEffectOf(passive, 'counterAfterGuard') > 0 && (action === 'defend' || didEvade)) {
     c.passiveCounter = true;
@@ -4479,6 +4629,9 @@ function combatTurn(action) {
           /* 0.6.5 — 나르벨을 쓰러뜨려도 이야기가 끝나지 않는다. 결말은 원할 때 고른다. */
           game.flags.narbelDown = won.after === 'ending-seal' ? 'seal' : 'dark';
           openAfterglow();
+          const first = !game.flags.narbelPiece;
+          game.flags.narbelPiece = true;
+          if (first) loot.push(DATA.items[dropLineage('lin-ash', 30)].name);
           scene('narbel-fallen');
         }
         else if (won.after) scene(won.after);
@@ -5560,7 +5713,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.6.5';
+const V43_APP_VERSION = '0.6.7';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
