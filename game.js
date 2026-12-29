@@ -5291,7 +5291,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.40';
+const V43_APP_VERSION = '0.5.41';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5445,7 +5445,27 @@ function v44FieldScene(field, kingdom = 'river') {
   const cls = v44TerrainClassOf(field);
   return FIELD_SCENE_BY_CLASS[cls] || v44SceneForTerrain(cls, kingdom);
 }
-function v44TownScene(kingdom = 'river', capital = false) {
+/* 0.5.41 — 마을마다 제 땅의 그림을 건다. 전에는 강 지방 마을이 모두 같은 그림이었다. */
+const TOWN_SCENES = {
+  강물나루: 'village_river',
+  초안여울: 'plains_road',
+  메벤포구: 'field_coast',
+  '세이룬 왕도': 'capital_human',
+  은잎숲: 'capital_elf',
+  마로스잎터: 'kingdom_leaf',
+  아르실라: 'ruins_chapel',
+  카칸뜰: 'field_meadow',
+  데벤울: 'forest_deep',
+  '옛 왕도 드라고니아': 'hero_ruins',
+  '돌심장 성도': 'kingdom_stone',
+  포탄굴뚝: 'field_rock_mountain',
+  부빈광산촌: 'field_mine',
+  리온봉: 'field_snow_mountain',
+  무로스재: 'mountain_pass',
+  '용화염 문·신들의 무덤 관문': 'finale_grave'
+};
+function v44TownScene(kingdom = 'river', capital = false, townName = '') {
+  if (TOWN_SCENES[townName]) return TOWN_SCENES[townName];
   if (capital)
     return kingdom === 'river' ? 'capital_human' : kingdom === 'leaf' ? 'capital_elf' : 'kingdom_stone';
   if (kingdom === 'river') return 'village_river';
@@ -5490,7 +5510,7 @@ function v43SceneForState() {
   // 마을 · 수도
   const town = c.currentTown;
   if (town && (loc === town.name || loc.startsWith(town.name + ' ·'))) {
-    return v44TownScene(town.kingdom || kingdom, Boolean(town.capital));
+    return v44TownScene(town.kingdom || kingdom, Boolean(town.capital), town.name);
   }
   // 현재 필드의 지형
   const field = c.currentField;
