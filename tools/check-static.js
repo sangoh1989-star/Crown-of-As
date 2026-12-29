@@ -190,7 +190,7 @@ else fail('서사·선택지 컬럼 확장 CSS 누락');
 if (css.includes('min-height: 220px;') && css.includes('min-height: 96px;'))
   ok('서사 창·서사 본문 세로 여유 확보(max-height 해제)');
 else fail('서사 창 세로 확장 CSS 누락');
-if (/const COMBAT_ART_VER = '0\.5\.(10|17)'/.test(gameJs) && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
+if (/const COMBAT_ART_VER = '(0\.5\.(10|17)|0\.6\.4)'/.test(gameJs) && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
   ok('전투 일러스트 캐시 버스팅(combatArtUrl ?v=)');
 else fail('전투 일러스트 캐시 버스팅 누락');
 if (css.includes('"}') || css.includes("}, {")) fail('CSS 깨진 구문 의심', 'gap: 10px;" 형태');
@@ -234,8 +234,8 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 if (gameJs.includes("const V43_APP_VERSION = '0.6.4'") && pkg.version === '0.6.4')
   ok('버전 0.6.4', `package.json ${pkg.version}`);
 else fail('버전 0.6.4 미반영', `package.json ${pkg.version}`);
-if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
-else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
+if (/const COMBAT_ART_VER = '0\.6\.4'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.6.4(0.5.29 신규 14종 전용 일러스트)');
+else fail('전투 일러스트 캐시 버전이 0.6.4가 아님');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -378,7 +378,7 @@ else fail('전승 마법사 배경 마안 lore 누락');
 if (designDoc.includes('눈금 차 × 8%') && designDoc.includes('+8%~+64%') && designDoc.includes('### 0.5.9 —') && designDoc.includes('마안은 전승 마법사들만의 유산'))
   ok('설계서 0.5.9 절·d9 +8%/최대 +64%·주인공 마안 제거 기록');
 else fail('설계서 0.5.9 갱신 누락');
-const v059Cache = ['campaign.js?v=58', 'story-events.js?v=15', 'world-content.js?v=37']; /* 0.5.28에서 campaign 47 · story-events 13 · world-content 32로 올림 */
+const v059Cache = ['campaign.js?v=58', 'story-events.js?v=15', 'world-content.js?v=38']; /* 0.5.28에서 campaign 47 · story-events 13 · world-content 32로 올림 */
 const missingV059Cache = v059Cache.filter(k => !html.includes(k));
 if (!missingV059Cache.length) ok('0.5.9 캐시 버스팅(campaign 36 · story-events 9 · world-content 25)', v059Cache.join(' · '));
 else fail('0.5.9 캐시 버스팅 누락', missingV059Cache.join(' | '));
@@ -413,7 +413,7 @@ const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
-if (combatJpgs.length === 114) ok('몬스터 일러스트 114종(0.5.1 81 + 0.5.17 신규 33)', `${combatJpgs.length}장`);
+if (combatJpgs.length === 128) ok('몬스터 일러스트 128종(0.5.1 81 + 0.5.17 신규 33 + 0.6.4 신규 14)', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
 
 console.log('13) 0.5.11 CK3형 3단 레이아웃 · 콜드 애쉬 팔레트 · 3단 폰트 · 숫자키 확인');
@@ -818,7 +818,7 @@ const v0517Keys = {
     "enemy.artFile ||= combatArtFor("
   ],
   game: [
-    "const COMBAT_ART_VER = '0.5.17';",
+    "const COMBAT_ART_VER = '0.6.4';",
     "artFile = enemy?.artFile || enemy?.lockedArtFile || combatArtFor(enemy, category, tier, gradeLabel);",
     "combat.artFile = combat.lockedArtFile = combatArtFor(",
     "main = combat?.pack?.length ? combat.pack[0] : enemies[0] || combat,",
@@ -1342,7 +1342,7 @@ const missingV0524 = [];
 for (const [group, keys] of Object.entries(v0524Keys)) for (const k of keys) if (!v0524Src[group].includes(k)) missingV0524.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0524.length) ok('0.5.24 로직·문구 키 전부 존재(1~4막 WORLD_ACTS·보스 관문·±3 스폰·신규 수하 12종 매핑·층 기믹·심층 로어·막 연동 세계 사건·결전 관문)');
 else fail('0.5.24 로직/문구 누락', missingV0524.join(' | '));
-if (html.includes('id="quest-conquest"') && html.includes('style.css?v=83') && html.includes('game.js?v=92') && html.includes('world-content.js?v=37') && html.includes('campaign.js?v=58'))
+if (html.includes('id="quest-conquest"') && html.includes('style.css?v=83') && html.includes('game.js?v=92') && html.includes('world-content.js?v=38') && html.includes('campaign.js?v=58'))
   ok('0.5.24 index.html — 결전 관문 컨테이너 · 캐시 버스팅(style 61 · game 67 · world-content 30 · campaign 44 — 0.5.25에서 올림)');
 else fail('0.5.24 index.html 캐시 버스팅/컨테이너 누락');
 const v0524CssKeys = ['.map-act-strip {', '.map-act-chip {', '.map-act-chip.is-cleared', '.map-act-chip.is-open', '.map-act-chip.is-locked', '.conquest-meter {', '.conquest-acts {', '.ms-flag'];
@@ -1453,7 +1453,7 @@ const missingV0525 = [];
 for (const [group, keys] of Object.entries(v0525Keys)) for (const k of keys) if (!v0525Src[group].includes(k)) missingV0525.push(`${group}: ${k.slice(0, 56)}`);
 if (!missingV0525.length) ok('0.5.25 로직·문구 키 전부 존재(17계열 액티브 17 + 전용 패시브 17 · 전투 훅 17종 · UI 배지 · 유물·세이브 백필)');
 else fail('0.5.25 로직/문구 누락', missingV0525.join(' | '));
-if (html.includes('style.css?v=83') && html.includes('game.js?v=92') && html.includes('world-content.js?v=37') && html.includes('campaign.js?v=58'))
+if (html.includes('style.css?v=83') && html.includes('game.js?v=92') && html.includes('world-content.js?v=38') && html.includes('campaign.js?v=58'))
   ok('0.5.25 index.html 캐시 버스팅(style 63 · game 69 · world-content 31 · campaign 46 — 0.5.27에서 올림)');
 else fail('0.5.25 index.html 캐시 버스팅 누락');
 const v0525CssKeys = ['.passive-badge {', '.inventory-passive,', '.combat-passive-note {', '.status-chip.passive-chip', '.status-chip.debuff-chip', '.status-chip.counter-chip'];
@@ -1489,7 +1489,7 @@ const missingV0526Css = v0526CssKeys.filter(k => !css.includes(k));
 if (!missingV0526Css.length && !css.includes('@media (min-width: 900px) {\n  .game-layout .combat-strip .combat-head {'))
   ok('0.5.26 style.css — 헤드 폭 결속 해제(높이 ≤900px 전체 폭 한 줄 · nowrap) · 몬스터 설명 여백 축소');
 else fail('0.5.26 style.css 누락', missingV0526Css.join(' | ') || '옛 무제한 헤드 폭 결속 규칙 잔존');
-if (html.includes('style.css?v=83') && html.includes('game.js?v=92') && html.includes('world-content.js?v=37') && html.includes('campaign.js?v=58'))
+if (html.includes('style.css?v=83') && html.includes('game.js?v=92') && html.includes('world-content.js?v=38') && html.includes('campaign.js?v=58'))
   ok('0.5.26 index.html 캐시 버스팅(style 63 · game 69 · world-content 31 · campaign 46 — 0.5.27에서 올림)');
 else fail('0.5.26 index.html 캐시 버스팅 누락');
 const v0526Keys = {

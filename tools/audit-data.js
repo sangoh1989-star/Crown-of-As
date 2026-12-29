@@ -438,8 +438,34 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     if (!artFiles.has(art)) missingArt.push(`${name}→${art}`);
   }
   check(missingArt.length === 0, '로스터 118종 전부 존재하는 전투 일러스트로 매핑', missingArt.slice(0, 5).join(', '));
-  check(artFiles.size === 114, '전투 일러스트 114종(0.5.0 45 + 0.5.1 추가 36 + 0.5.17 추가 33 · 0.5.24는 기존 미사용 그림 재사용)', String(artFiles.size));
-  check(new Set(Object.values(rosterArt)).size === 105 && Object.keys(rosterArt).length === 118, '로스터 118종 전부 기존 전투 일러스트로 매핑(변종 14종은 기존 그림 재사용 · 105장)', `${Object.keys(rosterArt).length}종/${new Set(Object.values(rosterArt)).size}장`);
+  check(artFiles.size === 128, '전투 일러스트 128종(0.5.0 45 + 0.5.1 추가 36 + 0.5.17 추가 33 + 0.6.4 추가 14 · 0.5.24는 기존 미사용 그림 재사용)', String(artFiles.size));
+  check(new Set(Object.values(rosterArt)).size === 118 && Object.keys(rosterArt).length === 118, '로스터 118종 전부 1:1 전용 전투 일러스트로 매핑(공유 0 · 118장)', `${Object.keys(rosterArt).length}종/${new Set(Object.values(rosterArt)).size}장`);
+  // 0.6.4 — 0.5.29 신규 14종(좀비·언데드 변종 6종 + 초반 몬스터 중·후반 변종 8종) 전용 일러스트 매핑
+  const NEW_0514_EXPECT = {
+    '역병 걸린 좀비 전사': 'plague_zombie_warrior.jpg',
+    '부패한 좀비 거수': 'rotten_zombie_brute.jpg',
+    '물에 부푼 익사 좀비': 'drowned_zombie.jpg',
+    '뼈를 감싼 좀비 기사': 'bone_zombie_knight.jpg',
+    '썩은 살의 좀비 왕': 'zombie_king.jpg',
+    '잿빛 좀비 무리장': 'ash_zombie_leader.jpg',
+    '거대한 역병 박쥐': 'giant_plague_bat.jpg',
+    '검은숲 늑대 우두머리': 'blackwood_alpha_wolf.jpg',
+    '무쇠 멧돼지': 'iron_boar.jpg',
+    '굴의 고블린 대장': 'cavern_goblin_chief.jpg',
+    '독의 여왕 거미': 'venom_queen_spider.jpg',
+    '초안의 들개 우두머리': 'wild_dog_alpha.jpg',
+    '하이에나 무리장': 'hyena_pack_leader.jpg',
+    '늪의 거대 악어 왕': 'swamp_croc_king.jpg'
+  };
+  check(
+    Object.entries(NEW_0514_EXPECT).every(([n, f]) => rosterArt[n] === f && artFiles.has(f)) && new Set(Object.values(NEW_0514_EXPECT)).size === 14,
+    '0.6.4 0.5.29 신규 14종 → 각자 전용 일러스트(14개 고유 파일)·넓은 규칙보다 먼저',
+    Object.entries(NEW_0514_EXPECT).filter(([n, f]) => rosterArt[n] !== f).map(([n, f]) => `${n}→${rosterArt[n]}(≠${f})`).join(', ')
+  );
+  check(
+    ['사나운 늑대', '흉포한 들개', '사나운 하이에나', '야생 멧돼지', '사나운 박쥐', '굶주린 고블린', '굶주린 좀비', '굶주린 늪 악어', '맹독의 거대 거미', '늪지 익사자'].every(n => rosterArt[n] && !Object.values(NEW_0514_EXPECT).includes(rosterArt[n])),
+    '기존 같은 계열 몬스터는 0.6.4 신규 그림을 빼앗기지 않음(기존 그림 유지)'
+  );
   check(rosterArt['사나운 늑대'] === 'dire_wolf.jpg' && rosterArt['흉포한 들개'] === 'feral_dog.jpg' && rosterArt['사나운 하이에나'] === 'hyena.jpg', '늑대·들개·하이에나 → 각자 전용');
   check(rosterArt['야생 멧돼지'] === 'wild_boar.jpg' && rosterArt['사나운 박쥐'] === 'giant_bat.jpg', '멧돼지·박쥐 → 전용');
   check(rosterArt['광폭한 늑대인간'] === 'werewolf.jpg', '늑대인간 → werewolf.jpg');
@@ -833,7 +859,7 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
     rosterArt[name] = combatArtFor({ species: name, name, category: monster.category }, monster.category, monster.tier, monster.gradeLabel);
   }
   const rosterFiles = new Set(Object.values(rosterArt));
-  check(Object.keys(rosterArt).length === 118 && rosterFiles.size === 105, '로스터 118종 일러스트 매칭(105장 · 변종은 기존 그림 재사용)', String(rosterFiles.size));
+  check(Object.keys(rosterArt).length === 118 && rosterFiles.size === 118, '로스터 118종 일러스트 1:1 매칭(118장 · 공유 0)', String(rosterFiles.size));
   check([...rosterFiles].every(f => artFiles.has(f)), '로스터 118종 매핑 파일 전부 디스크에 존재');
 
   // 이름 규칙·카테고리/티어 기본값·장면 설명·프리로드가 가리키는 파일이 전부 있고, 디스크 파일에는 장면 설명이 있다
@@ -843,7 +869,7 @@ section('9) 0.5.2 — 전투 일러스트 초기 프리로드 · 참조 정합')
   const missingRefs = [...new Set([...ruleFiles, ...fallbackFiles, ...sceneFiles, ...preload])].filter(f => !artFiles.has(f));
   check(missingRefs.length === 0, '이름 규칙·카테고리/티어 기본값·장면 설명·프리로드의 깨진 참조 0건', missingRefs.slice(0, 5).join(', '));
   const noScene = [...artFiles].filter(f => !scenes[f]);
-  check(noScene.length === 0, '전투 일러스트 114종 전부 장면 설명(alt) 등록', noScene.slice(0, 5).join(', '));
+  check(noScene.length === 0, '전투 일러스트 128종 전부 장면 설명(alt) 등록', noScene.slice(0, 5).join(', '));
   const sceneNoFile = sceneFiles.filter(f => !artFiles.has(f));
   check(sceneNoFile.length === 0, '장면 설명에만 있고 파일이 없는 항목 0건', sceneNoFile.slice(0, 5).join(', '));
 
