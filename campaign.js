@@ -1253,11 +1253,18 @@
     const idx = townRouteIndex(c);
     return W.villages[idx + 1] || null;
   }
+  /* 0.5.38 — 지금까지 가장 멀리 간 마을. 앞 구간으로 되돌아가도 진행 기록은 줄지 않는다. */
+  function frontierRouteIndex(c) {
+    return (c.visitedTowns || []).reduce(
+      (max, id) => Math.max(max, W.villages.findIndex(v => v.id === id)),
+      townRouteIndex(c)
+    );
+  }
   function provinceCleared(id, c = ensureCampaign()) {
     const towns = W.villages.filter(v => v.kingdom === id);
     if (!towns.length || !c.currentTown) return false;
     const lastIdx = Math.max(...towns.map(v => v.routeIndex));
-    return townRouteIndex(c) >= lastIdx;
+    return frontierRouteIndex(c) >= lastIdx;
   }
   /* 0.5.29 — 세 혈통이 다른 두 지방을 바라보는 시선: 마을에 처음 들어설 때 지방·혈통별 반응 한 줄. */
   function raceTownReaction(town) {
@@ -1351,6 +1358,23 @@
         () => showTownEncounter(town)
       );
     button('세계 지도 펼쳐보기', '현재 위치와 세 지방의 마을 배치 확인', showWorldMap);
+    /* 0.5.38 — 장비가 뒤처졌을 때 앞 구간으로 돌아가 세공 재료를 모을 수 있다 */
+    const earlierTowns = visitedEarlierTowns(c);
+    if (earlierTowns.length)
+      button(
+        '지나온 마을로 돌아간다',
+        `앞 구간 ${earlierTowns.length}곳 · 낮은 레벨 구간에서 세공 재료를 모은다`,
+        () => showPastTowns(town)
+      );
+    if (huntAvailable(town, c))
+      button('현상 게시판을 살핀다', `이름난 괴물 사냥 · 희귀 이상 장비 확정 · 추적비 ${huntFee(town)}닢`, () => showHunt(town));
+    const frontier = W.villages[frontierRouteIndex(c)];
+    if (frontier && W.villages.findIndex(v => v.id === town.id) < frontierRouteIndex(c))
+      button(
+        `${frontier.name}로 곧장 돌아간다`,
+        '가장 멀리 갔던 마을 · 이미 아는 길이라 바로 닿는다',
+        () => travelToVisitedTown(frontier, `아는 길을 따라 ${frontier.name}에 돌아왔습니다.`)
+      );
     const nextActGate = actProgress(c).find(a => a.challengeAvailable);
     if (nextActGate)
       button(
@@ -1791,6 +1815,18 @@
       .map(([id, item]) => ({ id, name: item.name, itemLevel: item.itemLevel || 1 }));
     return lootItemCache;
   }
+  /* 0.5.38 — 세공 재료를 '정확히 그 한 종'만 받던 것을 고친다.
+   * 등급마다 필요한 전리품이 딱 한 종(그 등급 요구 레벨의 몬스터)뿐이었고,
+   * 그 몬스터는 ±1레벨 안에서만 나오므로 구간을 지나치면 그 세공은 영영 불가능했다.
+   * 이제 기준 재료와 '그보다 상위(itemLevel이 같거나 높은) 같은 계열 재료'를 함께 받는다. */
+  function lootItemsForPattern(pattern, level) {
+    const primary = lootItemForPattern(pattern, level);
+    if (!primary) return [];
+    const alts = lootItems()
+      .filter(x => pattern.test(x.name) && x.id !== primary.id && x.itemLevel >= primary.itemLevel)
+      .sort((a, b) => a.itemLevel - b.itemLevel || a.id.localeCompare(b.id, undefined, { numeric: true }));
+    return [primary, ...alts];
+  }
   function lootItemForPattern(pattern, level) {
     const pool = lootItems().filter(x => pattern.test(x.name));
     if (!pool.length) return null;
@@ -1826,8 +1862,9 @@
       st = Math.max(1, Math.min(4, Number(stage) || 1)),
       primaryCount = FORGE_PRIMARY_COUNT[st],
       needs = [];
-    const primary = lootItemForPattern(primaryPattern, level);
-    if (primary) needs.push({ id: primary.id, count: primaryCount });
+    const primaryList = lootItemsForPattern(primaryPattern, level),
+      primary = primaryList[0];
+    if (primary) needs.push({ id: primary.id, count: primaryCount, alts: primaryList.slice(1).map(x => x.id) });
     else
       needs.push({
         id: group === 'armor' ? 'hareHide' : group === 'magic' ? 'wildHerbs' : 'wolfFang',
@@ -1835,8 +1872,10 @@
       });
     const secondaryCount = FORGE_SECONDARY_COUNT[st];
     if (secondaryCount) {
-      const secondary = lootItemForPattern(secondaryPattern, level);
-      if (secondary) needs.push({ id: secondary.id, count: secondaryCount });
+      const secondaryList = lootItemsForPattern(secondaryPattern, level),
+        secondary = secondaryList[0];
+      if (secondary)
+        needs.push({ id: secondary.id, count: secondaryCount, alts: secondaryList.slice(1).map(x => x.id) });
     }
     return {
       group,
@@ -1846,11 +1885,16 @@
   }
   function recipeStatus(recipe) {
     return recipe.needs.map(n => {
-      const have = ownedCount(n.id);
+      /* 기준 재료가 모자라면 상위 재료로 채운다(낮은 것부터 쓴다). */
+      const ids = [n.id, ...(n.alts || [])],
+        have = ids.reduce((sum, id) => sum + ownedCount(id), 0),
+        altHave = (n.alts || []).reduce((sum, id) => sum + ownedCount(id), 0);
       return {
         id: n.id,
+        ids,
         count: n.count,
         have,
+        altHave,
         name: DATA.items[n.id]?.name || n.id,
         ok: have >= n.count
       };
@@ -1858,14 +1902,23 @@
   }
   function recipeText(recipe) {
     return recipeStatus(recipe)
-      .map(n => `${n.name} ${n.have}/${n.count}`)
+      .map(n => `${n.name}${n.alts?.length || n.ids.length > 1 ? '(상위 재료 가능)' : ''} ${n.have}/${n.count}`)
       .join(' · ');
   }
   function spendRecipe(recipe) {
     const status = recipeStatus(recipe);
     if (status.some(n => !n.ok)) return false;
-    for (const n of status)
-      for (let i = 0; i < n.count; i++) if (!removeInventoryItem(n.id)) return false;
+    for (const n of status) {
+      let left = n.count;
+      for (const id of n.ids) {
+        while (left > 0 && ownedCount(id) > 0) {
+          if (!removeInventoryItem(id)) return false;
+          left--;
+        }
+        if (!left) break;
+      }
+      if (left > 0) return false;
+    }
     return true;
   }
   function showForge(town, note = '') {
@@ -1874,7 +1927,7 @@
     $('#story-title').textContent = '대장장이의 세공대';
     $('#location-kicker').textContent = `${town.name} · 세공 · 보유 은화 ${game.gold}닢`;
     log(
-      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “장비 부위와 등급에 맞는 전리품을 가져오시면 한 등급 올려 드리죠. 일반→고급은 주 전리품 1개, 그 위로는 등급에 맞는 주·보조 전리품과 은화 수수료가 듭니다. 가방에 든 장비만 가능해요.”`
+      `대장장이 ${josa(npcFor(town, 3), '이/가')} 숫돌을 돌리며 말합니다. “장비 부위와 등급에 맞는 전리품을 가져오시면 한 등급 올려 드리죠. 일반→고급은 주 전리품 1개, 그 위로는 등급에 맞는 주·보조 전리품과 은화 수수료가 듭니다. 적힌 재료가 없으면 같은 계열의 **더 좋은 전리품**으로 대신해도 됩니다. 가방에 든 장비만 가능해요.”`
     );
     if (note) log(note, 'system');
     const options = [];
@@ -3518,6 +3571,126 @@
     render();
   }
   /* 0.5.35 — 길 위에서 출발했던 마을로 되돌아간다. 구간 진행만 초기화한다(다음 마을 호의는 남겨 둔다). */
+  /* ===== 0.5.38 — 지나온 마을로 되돌아가기 =====
+   * 원정로는 앞으로만 나아갈 수 있었다. 그런데 상점은 고급(2등급)까지만 팔고,
+   * 희귀(3등급) 이상은 사냥과 세공으로만 얻는다. 한 구간에서 재료를 못 모은 채 다음 구간으로 넘어가면
+   * 괴물은 세지고 장비는 그대로라 되돌릴 길이 없었다.
+   * 이제 이미 들렀던 앞 구간 마을로 돌아가 그 구간을 다시 걸을 수 있다. */
+  function visitedEarlierTowns(c = ensureCampaign()) {
+    const cur = townRouteIndex(c);
+    return (c.visitedTowns || [])
+      .map(id => W.villages.find(v => v.id === id))
+      .filter(v => v && W.villages.findIndex(x => x.id === v.id) < cur)
+      .sort((a, b) => W.villages.findIndex(x => x.id === a.id) - W.villages.findIndex(x => x.id === b.id));
+  }
+  function travelToVisitedTown(dest, note) {
+    const c = ensureCampaign();
+    if (!dest) return showTown();
+    c.currentTown = dest;
+    c.kingdom = dest.kingdom;
+    c.kingdomIndex = W.kingdoms.findIndex(k => k.id === dest.kingdom);
+    c.townIndex = dest.routeIndex;
+    c.fieldStep = 0;
+    c.fieldTarget = randomFieldCount();
+    c.rumor = null;
+    c.currentField = null;
+    c.currentRegion = null;
+    c.dungeon = null;
+    rollTownMood(c, dest);
+    showTown(note);
+  }
+  /* ===== 0.5.38 — 이름난 괴물 사냥 =====
+   * 길목에는 우두머리가 나오지 않고 관문 수호자는 한 번뿐이라, 희귀 이상 장비를 노릴 길이 없었다.
+   * 희귀(3등급) 장비가 나올 수 있는 구간(권장 Lv10+)의 마을에서는 정예·우두머리를 골라 쫓을 수 있다.
+   * 쓰러뜨리면 희귀 이상 장비 하나가 반드시 나온다. 등급 상한은 그 구간 레벨을 따른다.
+   * 마을 방문마다 한 번, 추적비가 든다. */
+  const HUNT_MIN_GRADE = 3;
+  function huntFee(town) {
+    return 10 + (town?.level || 1) * 3;
+  }
+  function huntTargets(town) {
+    if (!town || dropGradeCap(town.level) < HUNT_MIN_GRADE) return [];
+    const pool = spawnableMonsterIds(town.level).filter(id => ['정예', '보스'].includes(W.monsters[id]?.gradeLabel));
+    if (!pool.length) return [];
+    const serial = ensureCampaign().moodSerial || 0;
+    const pick = list => (list.length ? list[(serial + town.routeIndex) % list.length] : null);
+    return [
+      pick(pool.filter(id => W.monsters[id].gradeLabel === '정예')),
+      pick(pool.filter(id => W.monsters[id].gradeLabel === '보스'))
+    ].filter(Boolean);
+  }
+  function huntKey(c, town) {
+    return `${town.id}:${c.moodSerial || 0}`;
+  }
+  function huntAvailable(town, c = ensureCampaign()) {
+    return c.lastHunt !== huntKey(c, town) && huntTargets(town).length > 0;
+  }
+  function huntRewardId(monster) {
+    const cap = dropGradeCap(monster.level || 1),
+      grade = Math.min(cap, Math.max(HUNT_MIN_GRADE, rollDropGrade(monster)));
+    return rollEquipDropId(monster, grade);
+  }
+  function startHunt(id) {
+    const c = ensureCampaign(),
+      town = c.currentTown,
+      fee = huntFee(town);
+    if (!huntAvailable(town, c)) return showTown('이 마을의 현상 수배는 이번에는 더 없습니다.');
+    if (game.gold < fee) return showHunt(town, `추적비 ${fee}닢이 모자랍니다.`);
+    game.gold -= fee;
+    c.lastHunt = huntKey(c, town);
+    c.currentRegion = null;
+    log(`길잡이에게 은화 ${fee}닢을 쥐여 주고 ${W.monsters[id].name}의 자취를 따라갑니다.`, 'system');
+    render();
+    startCombat(id, `현상 사냥 · ${W.monsters[id].name}`, 'hunt-won');
+  }
+  function showHunt(town, note = '') {
+    const targets = huntTargets(town);
+    if (!targets.length) return showTown(note);
+    game.location = `${town.name} · 현상 게시판`;
+    clear();
+    $('#story-title').textContent = '이름난 괴물 사냥';
+    $('#location-kicker').textContent = `${town.name} · 권장 레벨 ${town.level}`;
+    render();
+    if (note) log(note, 'system');
+    log('게시판에 못 박힌 양피지마다 이름난 괴물의 생김새가 적혀 있습니다. 평범한 길짐승이 아닙니다.');
+    log(
+      `쓰러뜨리면 희귀 등급 이상 장비 하나를 반드시 얻습니다. 추적비 ${huntFee(town)}닢 · 마을을 한 번 들를 때마다 한 번.`,
+      'system'
+    );
+    for (const id of targets) {
+      const m = W.monsters[id],
+        boss = m.gradeLabel === '보스';
+      button(
+        `${boss ? '우두머리' : '정예'} · ${josa(m.name, '을/를')} 쫓는다`,
+        `Lv ${m.level} · ${boss ? '몹시 위험 · 더 높은 등급이 잘 나온다' : '위험'} · 추적비 ${huntFee(town)}닢`,
+        () => startHunt(id)
+      );
+    }
+    button('게시판 앞을 떠난다', `${town.name}에 머문다`, () => showTown());
+  }
+  function showPastTowns(town) {
+    const c = ensureCampaign(),
+      earlier = visitedEarlierTowns(c);
+    game.location = `${town.name} · 왔던 길`;
+    clear();
+    $('#story-title').textContent = '왔던 길을 되짚는다';
+    $('#location-kicker').textContent = `${town.name} · 지나온 마을 ${earlier.length}곳`;
+    render();
+    log(
+      '지나온 마을로 돌아가 그 구간을 다시 걸을 수 있습니다. 괴물의 레벨이 낮아 전투는 수월하지만, 떨어지는 장비의 등급도 그 구간에 묶입니다.'
+    );
+    log(
+      '되돌아가는 값은 세공 재료입니다 — 앞 구간의 전리품으로 지금 장비를 한 등급 올릴 수 있습니다. 대장간은 적힌 재료보다 좋은 전리품도 받습니다.',
+      'system'
+    );
+    for (const v of earlier)
+      button(
+        `${v.name}로 돌아간다`,
+        `${v.kind} · 권장 레벨 ${v.level} 안팎 · 여기서부터 길을 다시 걷는다`,
+        () => travelToVisitedTown(v, `왔던 길을 되짚어 ${v.name}에 돌아왔습니다. 이 구간을 다시 걷습니다.`)
+      );
+    button('생각을 접는다', `${town.name}에 머문다`, () => showTown());
+  }
   function returnToPreviousTown() {
     const c = ensureCampaign(),
       town = c.currentTown;
@@ -5321,6 +5494,13 @@
         id = id0 ? bumpTier(id0, monsterGradeDropOf(monster).bump, cap) : null;
       if (id && addItem(id)) names.push(DATA.items[id].name);
     }
+    if (monster?.after === 'hunt-won') {
+      const id = huntRewardId(monster);
+      if (id && addItem(id)) {
+        names.push(DATA.items[id].name);
+        if (game.campaign) game.campaign.huntNote = `현상 사냥을 마쳤습니다. ${josa(DATA.items[id].name, '을/를')} 손에 넣었습니다.`;
+      }
+    }
     if (monster.isBoss && Math.random() < 0.15)
       names.push(createStarRelic(Math.max(region?.level || 1, monster.level || 1)));
     return names;
@@ -5435,6 +5615,16 @@
       showDungeonFloor(
         '지하 5층의 우두머리가 쓰러졌습니다. 우두머리는 봉인 궤짝과 귀한 장비, 별의 유물을 훨씬 자주 남깁니다.'
       );
+      return;
+    }
+    if (id === 'hunt-won') {
+      const c = ensureCampaign();
+      showTown(c.huntNote || '이름난 괴물을 쓰러뜨리고 마을로 돌아왔습니다.');
+      c.huntNote = '';
+      return;
+    }
+    if (id === 'hunt-fled') {
+      showTown('괴물을 놓치고 마을로 돌아왔습니다. 추적비는 돌려받지 못합니다.');
       return;
     }
     // 0.5.24 — 1~4막 보스 관문 전투 결과
@@ -5586,6 +5776,16 @@
       showSquare,
       showField,
       returnToPreviousTown,
+      visitedEarlierTowns,
+      frontierRouteIndex,
+      huntTargets,
+      huntAvailable,
+      huntRewardId,
+      showHunt,
+      startHunt,
+      travelToVisitedTown,
+      showPastTowns,
+      lootItemsForPattern,
       /* 0.5.36 — 마을의 하루 · 장비 노후 · 관문 전력 안내 */
       TOWN_MOODS,
       rollTownMood,

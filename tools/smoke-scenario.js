@@ -147,7 +147,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     actionBtn.click();
     assert(doc.querySelector('#story-title').textContent === field.name, '조사 후 필드로 돌아오지 않음');
     assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '조사 판정에 심안 문구 잔존');
-    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.37: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
+    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.38: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
     clickChoice(doc, '길을 이어간다');
     const nextEnc = G.getGame().campaign.currentField?.encounter,
       nextLabels = choiceLabels(doc);
@@ -165,7 +165,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(!G.getGame().campaign.forkOptions, '두 갈래 길 상태(forkOptions)가 남음');
   });
 
-  test(`${race}: 0.5.37 길목 유형 3종(괴물·흔적·조용) · 도망 성공 후 재전투 강요 없음 · 이전 마을 귀환`, () => {
+  test(`${race}: 0.5.38 길목 유형 3종(괴물·흔적·조용) · 도망 성공 후 재전투 강요 없음 · 이전 마을 귀환`, () => {
     const g0 = G.getGame(),
       c0 = g0.campaign;
     // 흔적 길목: 쫓아 사냥 / 피해 가기 두 선택지가 모두 열린다
@@ -197,7 +197,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     if (G.getCombat()) resolveCombat(h);
   });
 
-  test(`${race}: 0.5.37 던전 사건 풀 12종 · 깊은 층일수록 큰 보상 · 5층 우두머리 확정`, () => {
+  test(`${race}: 0.5.38 던전 사건 풀 12종 · 깊은 층일수록 큰 보상 · 5층 우두머리 확정`, () => {
     const dbg = h.window.CROWN_CAMPAIGN.debug,
       c = dbg.ensureCampaign();
     const pools = dbg.DUNGEON_EVENT_POOLS;
@@ -228,7 +228,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(dbg.dungeonEventField({ ...d, floor: 5 }).region.level === 9, '5층 보상 기준 레벨 미상승');
   });
 
-  test(`${race}: 0.5.37 마을의 하루 · 장비 노후 경고`, () => {
+  test(`${race}: 0.5.38 마을의 하루 · 장비 노후 경고`, () => {
     const dbg = h.window.CROWN_CAMPAIGN.debug,
       g = G.getGame(),
       c = dbg.ensureCampaign();
@@ -851,7 +851,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.37/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.37/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.38/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.38/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1192,7 +1192,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.37/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.38/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1270,7 +1270,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.37/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.38/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1766,7 +1766,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
       xp0 = g.xp,
       lv0 = g.level;
     gateBtn.click();
-    /* 0.5.37 — 도전 전 전력 안내를 한 번 거친다 */
+    /* 0.5.38 — 도전 전 전력 안내를 한 번 거친다 */
     const briefFeed = doc24.querySelector('#story-feed').textContent;
     assert(/전력 — 내 한 방/.test(briefFeed) && /판정 — /.test(briefFeed), '관문 전력 안내가 뜨지 않음');
     const briefBtn = findChoice(doc24, '에게 도전한다');
@@ -2858,6 +2858,39 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(choicesWithComp.length === 5 && choicesWithComp.some(c => c.kind === 'bonds'), `동행 결말 선택지 ${choicesWithComp.length}개`);
     g.campaign.companion = null;
     assert(L31.buildEndingChoices().length === 4, '동행 없을 때 결말 선택지 4개 아님');
+  });
+
+  test('0.5.38 지나온 마을 되돌아가기 · 현상 사냥으로 희귀 이상 확정', () => {
+    const g = setup31(12, 'human');
+    const far = W31.villages.findIndex(v => v.level >= 12);
+    g.campaign.visitedTowns = W31.villages.slice(0, far + 1).map(v => v.id);
+    g.campaign.currentTown = W31.villages[far];
+    g.gold = 500;
+    const earlier = api31.showTown && L31 && h31.window.CROWN_CAMPAIGN.debug.visitedEarlierTowns();
+    assert(earlier.length === far, `지나온 마을 ${earlier.length}곳`);
+    const dbg = h31.window.CROWN_CAMPAIGN.debug;
+    const zone = earlier.filter(v => v.level >= 10).pop();
+    dbg.travelToVisitedTown(zone, '되짚기');
+    assert(g.campaign.currentTown.id === zone.id, '되돌아가기 실패');
+    assert(dbg.frontierRouteIndex(g.campaign) === far, '진행 기록이 줄어듦');
+    const targets = dbg.huntTargets(zone);
+    assert(targets.length >= 1 && targets.every(id => ['정예', '보스'].includes(W31.monsters[id].gradeLabel)), '현상 대상 오류');
+    for (const roll of [0, 0.3, 0.999]) {
+      h31.run(`Math.random = () => ${roll}`);
+      const id = dbg.huntRewardId(W31.monsters[targets[0]]);
+      assert(id && Number(id.split('-g')[1]) >= 3, `사냥 보상 등급 오류: ${id}`);
+    }
+    h31.run('Math.random = () => 0.2');
+    const gold = g.gold, before = g.inventory.length;
+    dbg.startHunt(targets[0]);
+    assert(G31.getCombat() && g.gold < gold, '사냥 전투가 시작되지 않음');
+    G31.getCombat().hp = 1;
+    doc31.querySelector('#attack').click();
+    assert(!G31.getCombat(), '사냥 전투가 끝나지 않음');
+    const rare = g.inventory.length > before;
+    assert(rare && !dbg.huntAvailable(zone), '사냥 보상 지급 또는 방문당 1회 제한 오류');
+    assert(choiceLabels(doc31).some(l => l.includes(`${W31.villages[far].name}로 곧장 돌아간다`)), '곧장 복귀 선택지 없음');
+    assert(dbg.huntTargets(W31.villages[0]).length === 0, '저레벨 구간에 현상 수배가 생김');
   });
 
   test('0.5.31 밸런스 다듬기 — 길목 일반·강화 우선(우두머리 제외) · 고레벨 HP 완만 · 경험치 보정', () => {

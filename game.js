@@ -3650,6 +3650,8 @@ function combatTurn(action) {
             ? 'field-rest-fled'
             : c.after === 'dungeon-floor' || c.after === 'dungeon-boss'
               ? 'dungeon-fled'
+              : c.after === 'hunt-won'
+              ? 'hunt-fled'
               : c.after === 'act-gate'
                 ? 'act-gate-fled'
                 : String(c.after).startsWith('story:')
@@ -5289,7 +5291,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.37';
+const V43_APP_VERSION = '0.5.38';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
