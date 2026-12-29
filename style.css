@@ -20127,3 +20127,91 @@ html body .game-layout .combat-strip .combat-meter-label { line-height: 1.1 !imp
 /* ⑫ 전투 중 주인공·몬스터 일러스트 사이 중앙의 원형 교차 검(⚔) 문양 배지 숨김
    (가운데 칸(.combat-center)은 3열 그리드 자리를 지키도록 남기고 문양만 감춘다) */
 html body .game-layout #combat-panel .combat-center-crest { display: none !important; }
+
+/* ==========================================================================
+   0.5.46 — 몬스터 생명력바 구조 통일 · 상단 메달 글자 제거 · 양피지 안전 영역/글자 폭
+
+   ① 몬스터 생명력바 = 주인공 생명력 게이지와 같은 3열 구조(라벨 | 유리관 바 | 현재/최대)
+      · game.js가 몬스터 체력도 주인공과 같은 .cgauge.hp(생명력 라벨 · cgauge-track · b)로 그린다.
+      · .cgauge를 display: contents로 펼쳐 .combat-enemy-meter 그리드의 세 열을 그대로 쓰게 한다.
+      · 몬스터 박스도 주인공과 같은 좌우 패딩(왼 22 · 오른 12)을 써서 라벨·바 시작점·수치 열이
+        같은 오프셋에 온다. 오른쪽 모서리 구리 장식(clasp)과 이름/수치 줄이 겹치지 않게 그 줄만
+        오른쪽 안쪽 여유 10px를 더 둔다.
+   ② 상단 우측 메뉴 메달 6종 — 글자 라벨(.bn-label)과 점선 장식을 감추고 원형 메달만 남김
+   ③ 양피지 로그 창 위아래 — 밝은 크림 안전 영역(위 5.4% ~ 아래 90.1%)을 창 높이 비율로 계산한
+      --parch-pad-top/--parch-pad-bottom (game.js syncStoryWindowPadding)으로 외곽 .story-window가
+      패딩을 잡는다 → 스크롤되는 #story-feed의 클립 경계가 항상 크림 안쪽.
+   ④ 양피지 로그 창 좌우 — 코너 문양 끝(최대 12.2%) 바로 바깥 12.5%(기존 14.5%)로 글자 폭 확대.
+   ========================================================================== */
+
+/* ① 몬스터 생명력 게이지 — 주인공과 같은 그리드 열 공유 */
+html body .game-layout .combat-strip .combat-enemy-meter .cgauge { display: contents !important; }
+html body .game-layout .combat-strip .combat-enemy-meter .cgauge-label { min-width: 34px; }
+html body .game-layout .combat-strip .combat-enemy-meter .cgauge-track { min-width: 0; }
+html body .game-layout .combat-strip .combat-enemy-meter .cgauge b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* 두 박스 모두 위에서부터 쌓는다 — 몬스터 이름 줄·생명력 줄이 주인공 이름 줄·생명력 줄과 같은 높이에 온다 */
+html body .game-layout .combat-strip .combat-health-row .combat-player-vitals,
+html body .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+  align-content: start !important;
+}
+/* 수치 열의 최소 폭을 두 박스 같이 50px로 — 3자리/3자리(256/260)까지 같은 폭이라 바 길이가 일치한다.
+   무리 전투의 긴 문구("3마리 남음 · 256/260")는 auto 열이 늘어나 바가 그만큼 짧아진다(겹침 없음). */
+html body .game-layout .combat-strip .cgauge b { min-width: 50px !important; }
+/* 이름·Lv·공방 줄의 줄높이를 주인공 스탯 줄(1.15)과 같게 → 이름 top·height 정렬 일치 */
+html body .game-layout .combat-strip .combat-enemy-meter .combat-meter-label .meter-stats {
+  line-height: 1.15 !important;
+}
+@media (min-width: 900px) {
+  html body .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+    padding-left: 22px !important;
+    padding-right: 12px !important;
+  }
+  html body .game-layout .combat-strip .combat-enemy-meter .combat-meter-label { padding-right: 10px; }
+}
+@media (max-width: 899px) {
+  html body .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+    padding-left: 18px !important;
+    padding-right: 7px !important;
+  }
+  html body .game-layout .combat-strip .combat-enemy-meter .cgauge-label { min-width: 32px; }
+  html body .game-layout .combat-strip .combat-enemy-meter .combat-meter-label { gap: 0 4px; padding-right: 11px; }
+  html body .game-layout .combat-strip .combat-enemy-meter .combat-meter-label .meter-stats { line-height: normal !important; }
+}
+
+/* ② 상단 우측 메뉴 메달 — 라벨 글자·점선 장식 제거, 원형 메달만 남긴다 */
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn .bn-label { display: none !important; }
+html body .game-layout .game-hud .dock-bar .bottom-nav::before,
+html body .game-layout .game-hud .dock-bar .bottom-nav::after {
+  display: none !important;
+  content: none !important;
+}
+html body .game-layout .game-hud .dock-bar .bottom-nav { align-items: center; gap: 4px; }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn {
+  width: 44px !important;
+  min-width: 0 !important;
+  height: 44px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  align-items: center;
+  justify-content: center;
+}
+html body .game-layout .game-hud .dock-bar .bn-ico,
+html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 40px !important; height: 40px !important; }
+@media (min-width: 900px) and (max-width: 1199px) {
+  html body .game-layout .game-hud .dock-bar .bottom-nav-btn { width: 38px !important; }
+  html body .game-layout .game-hud .dock-bar .bn-ico,
+  html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 34px !important; height: 34px !important; }
+}
+
+/* ③④ 양피지 로그 창 — 위아래 크림 안전 영역 + 좌우 글자 폭 확대 */
+html body .game-layout .story-window,
+html body .game-layout.combat-active .story-window,
+html body .game-layout:not(.combat-active):not(.ending-view) .story-window {
+  padding-top: var(--parch-pad-top, 16px) !important;
+  padding-bottom: var(--parch-pad-bottom, 24px) !important;
+  padding-left: 12.5% !important;
+  padding-right: 12.5% !important;
+}
