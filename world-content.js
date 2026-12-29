@@ -677,6 +677,52 @@
     };
   }
 
+  /* ===== 0.5.39 — 무리 공용 전리품 =====
+   * 괴물마다 제 이름이 붙은 전리품(320종)은 가방만 채우고 쓸 곳이 거의 없었다.
+   * 이제 같은 무리의 괴물은 같은 재료를 남긴다: 무리 9 × 재료 등급 4.
+   * 재료 등급은 괴물 레벨(1~8 · 9~14 · 15~21 · 22~30)을 따르고, 대장간 승급 단계와 맞물린다.
+   * 옛 loot-N 정의는 세이브 호환을 위해 남기고 mergedInto로 새 재료를 가리킨다. */
+  const MATERIAL_GROUPS = {
+    beast: { name: '짐승', part: '송곳니', categories: ['동물형'] },
+    scale: { name: '용족', part: '비늘', categories: ['용족'] },
+    raider: { name: '약탈자', part: '전리품 주머니', categories: ['고블린형', '오크형', '인간형'] },
+    undead: { name: '망자', part: '뼛가루', categories: ['언데드형'] },
+    demon: { name: '마족', part: '유황 결정', categories: ['악마형'] },
+    spirit: { name: '정령', part: '정수', categories: ['정령형'] },
+    construct: { name: '석상', part: '핵', categories: ['구성체'] },
+    giant: { name: '거인', part: '관절석', categories: ['거인형'] },
+    plant: { name: '수목', part: '뿌리', categories: ['식물형'] }
+  };
+  const MATERIAL_TIERS = [
+    { tier: 1, maxLevel: 8, word: '거친', value: 5 },
+    { tier: 2, maxLevel: 14, word: '단단한', value: 10 },
+    { tier: 3, maxLevel: 21, word: '검게 절은', value: 18 },
+    { tier: 4, maxLevel: 30, word: '태고의', value: 30 }
+  ];
+  for (const [group, def] of Object.entries(MATERIAL_GROUPS))
+    for (const t of MATERIAL_TIERS)
+      DATA.items[`mat-${group}-${t.tier}`] = {
+        name: `${t.word} ${def.name} ${def.part}`,
+        group: '전리품',
+        value: t.value,
+        itemLevel: t.maxLevel,
+        matGroup: group,
+        matTier: t.tier,
+        description: `${def.name} 무리가 남기는 ${t.tier}등급 재료. 대장간 제련 · 잡화점 조제 · 의뢰 납품에 쓴다.`
+      };
+  function materialIdFor(category, level) {
+    const group =
+        Object.keys(MATERIAL_GROUPS).find(g => MATERIAL_GROUPS[g].categories.includes(category)) || 'raider',
+      tier = (MATERIAL_TIERS.find(t => level <= t.maxLevel) || MATERIAL_TIERS[3]).tier;
+    return `mat-${group}-${tier}`;
+  }
+  for (const monster of Object.values(monsters)) {
+    if (!/^loot-\d+$/.test(monster.lootId || '')) continue;
+    const matId = materialIdFor(monster.category, monster.level);
+    DATA.items[monster.lootId].mergedInto = matId;
+    monster.loot = monster.lootId = matId;
+  }
+
   // ===== 0.5.29 — 마을별 전용 특산품 16종 + 그 마을 구간 한정 재료 16종 =====
   //   특산품은 그 마을에서만 살 수 있고, 구간 한정 재료는 그 마을에서 다음 마을로 가는 필드·던전에서만 나온다.
   //   힐 특산품은 회복제 그림을, 영구 강화·재료는 기존 잡화 그림(artKey)을 재사용한다(새 그림 파일 0장).
@@ -1141,6 +1187,9 @@
     BIOME_KEYS.map(b => [b, MONSTER_ROSTER.filter(row => (row[5] || []).includes(b)).map(row => row[0])])
   );
   window.CROWN_WORLD = {
+    MATERIAL_GROUPS,
+    MATERIAL_TIERS,
+    materialIdFor,
     kingdom,
     kingdoms,
     provinces: kingdoms,

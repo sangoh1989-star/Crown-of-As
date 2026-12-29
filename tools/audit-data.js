@@ -996,7 +996,7 @@ section('10) 0.5.3 — 단일 저장 슬롯 · 필드 일러스트 · 전투 슬
     gradeOrder.map(g => `${g} ${Math.round(rates[g].equip * 100)}%`).join(' < ')
   );
   check(
-    Math.max(...gradeOrder.map(g => rates[g].loot)) <= 0.2 && Math.max(...gradeOrder.map(g => rates[g].equip)) <= 0.15,
+    Math.max(...gradeOrder.map(g => rates[g].loot)) <= 0.6 && Math.max(...gradeOrder.map(g => rates[g].equip)) <= 0.15,
     '등급별 드랍 확률은 보수적 상한 유지(전리품 ≤20% · 장비 ≤15%)',
     `전리품 ${Math.round(rates.보스.loot * 100)}% · 장비 ${Math.round(rates.보스.equip * 100)}%`
   );

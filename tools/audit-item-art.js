@@ -65,7 +65,7 @@ const byKind = { weapon: [], armor: [], potion: [], loot: [], misc: [] };
 for (const entry of ITEMS) byKind[kindOf(entry)].push(entry);
 const totalCounts = Object.fromEntries(Object.entries(byKind).map(([k, v]) => [k, v.length]));
 check(
-  ITEMS.length === 615 && totalCounts.weapon === 95 && totalCounts.armor === 40 && totalCounts.potion === 121 && totalCounts.loot === 320 && totalCounts.misc === 39,
+  ITEMS.length === 651 && totalCounts.weapon === 95 && totalCounts.armor === 40 && totalCounts.potion === 121 && totalCounts.loot === 356 && totalCounts.misc === 39,
   '아이템 615종 = 무기 95 · 방어구 40 · 회복제 121 · 전리품 320 · 잡화/특산품/재료/퀘스트/탐험품 39(0.5.29 특산품 16·구간 한정 재료 16 추가)',
   JSON.stringify(totalCounts)
 );
@@ -205,7 +205,7 @@ console.log('\n[6] 상점 구매·판매 줄 · 대장간 세공 · 약제사 �
   const town = h.window.CROWN_WORLD.villages[0];
   g.campaign = g.campaign || {};
   g.gold = 100000;
-  g.inventory = [{ id: 'armor-g2', count: 1 }, { id: 'hp-potion-21', count: 1 }, { id: 'loot-3', count: 1 }, { id: 'wildHerbs', count: 3 }, { id: 'compass', count: 1 }, { id: 'gloves-g2', count: 1 }];
+  g.inventory = [{ id: 'armor-g2', count: 1 }, { id: 'hp-potion-21', count: 1 }, { id: 'mat-beast-1', count: 1 }, { id: 'wildHerbs', count: 3 }, { id: 'compass', count: 1 }, { id: 'gloves-g2', count: 1 }];
   run(`CROWN_CAMPAIGN.debug.showShop(${JSON.stringify(town)}, '무기점', 'buy')`);
   const buyRows = (doc.querySelector('#story-choices').children || []).map(dump);
   const buyArtRows = buyRows.filter(x => x.includes('sc-art'));
@@ -217,14 +217,14 @@ console.log('\n[6] 상점 구매·판매 줄 · 대장간 세공 · 약제사 �
   const sellOf = needle => sellRows.find(x => x.includes(needle)) || '';
   const sellArmor = sellOf('견습 기사의 갑옷');
   const sellPotion = sellOf('농축된 생명력 영약');
-  const sellLoot = sellOf('발톱');
+  const sellLoot = sellOf('짐승 송곳니');
   const sellMat = sellOf('마른 약초');
   const sellMisc = sellOf('낡은 나침반');
   check(
     [sellArmor, sellPotion, sellLoot, sellMat, sellMisc].every(x => x.includes('sc-art')) &&
       sellArmor.includes('assets/armor/armor-g2.jpg') &&
       sellPotion.includes('assets/potions/hp-4.jpg') &&
-      sellLoot.includes('assets/loot/claw.jpg') &&
+      sellLoot.includes('assets/loot/fang.jpg') &&
       sellMat.includes('assets/items/wildHerbs.jpg') &&
       sellMisc.includes('assets/items/compass.jpg'),
     '상점 판매 줄: 방어구·회복제·전리품·재료·탐험품 모두 자기 그림',

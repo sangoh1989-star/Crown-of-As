@@ -458,7 +458,7 @@ const DROP_GRADE_TABLE = {
 /* 0.5.18 — 등급별 드랍 확률(절대 수치는 낮게 유지)과 '장비 등급 한 단계 상승' 확률.
  * MONSTER_GRADE_WEIGHTS의 dropRate·bump에서 파생한다(기본 확률 × dropRate).
  * loot: 전리품, equip: 장비 드랍, fieldEquip: 필드 추가 장비 드랍, bump: 드랍된 장비를 한 등급 위로 올릴 확률. */
-const MONSTER_DROP_BASE = { loot: 0.09, equip: 0.065, fieldEquip: 0.035 };
+const MONSTER_DROP_BASE = { loot: 0.3, equip: 0.065, fieldEquip: 0.035 };
 const roundDropRate = v => Math.round(v * 1e5) / 1e5;
 const MONSTER_GRADE_DROP = Object.fromEntries(
   MONSTER_GRADE_ORDER.map(label => {
@@ -475,7 +475,7 @@ const MONSTER_GRADE_DROP = Object.fromEntries(
   })
 );
 /* 드랍 확률 상한 — 등급·보정이 겹쳐도 지나치게 쏟아지지 않게 보수적으로 제한한다. */
-const DROP_CHANCE_CAP = { loot: 0.4, equip: 0.28, fieldEquip: 0.2 };
+const DROP_CHANCE_CAP = { loot: 0.75, equip: 0.28, fieldEquip: 0.2 };
 function monsterGradeDropOf(monster) {
   return MONSTER_GRADE_DROP[monsterGradeLabelOf(monster)] || MONSTER_GRADE_DROP.일반;
 }
@@ -5291,7 +5291,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.38';
+const V43_APP_VERSION = '0.5.39';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },

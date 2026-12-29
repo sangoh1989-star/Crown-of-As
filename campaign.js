@@ -688,6 +688,22 @@
     // 0.5.29 — 16마을·15구간마다 고정 5길목(총 75곳). 랜덤 흩뿌리기를 없애 같은 여정은 늘 같은 길을 걷는다.
     return (W.FIELDS_PER_LEG || 5);
   }
+  /* 0.5.39 — 옛 세이브의 괴물별 전리품(loot-N)을 무리 공용 재료로 바꿔 합친다. */
+  function mergeLegacyLoot(c) {
+    const merged = id => DATA.items[id]?.mergedInto;
+    for (const q of [c.request, c.requestOffer]) if (q && merged(q.itemId)) q.itemId = merged(q.itemId);
+    if (!(game.inventory || []).some(s => merged(s.id))) return;
+    const out = [];
+    for (const stack of game.inventory) {
+      const id = merged(stack.id) || stack.id,
+        same = out.find(x => x.id === id);
+      if (same && merged(stack.id)) same.count += stack.count;
+      else if (merged(stack.id)) out.push({ id, ...DATA.items[id], count: stack.count });
+      else if (same && id.startsWith('mat-')) same.count += stack.count;
+      else out.push(stack);
+    }
+    game.inventory = out;
+  }
   function ensureCampaign() {
     if (!game.campaign) game.campaign = { completed: {}, visitedFields: 0, completedFieldKeys: [] };
     if (!game.campaign.completed) game.campaign.completed = {};
@@ -730,6 +746,7 @@
     if (!game.campaign.townUnique || typeof game.campaign.townUnique !== 'object') game.campaign.townUnique = {};
     if (!Number.isFinite(game.campaign.temperBattles)) game.campaign.temperBattles = 0;
     const c = game.campaign;
+    mergeLegacyLoot(c);
     /* 0.5.28 — 단일 왕국·16마을 직선 노선 이관: 옛 세이브(왕국 3곳·마을 32곳)의 현재/마지막 마을을 새 노선의 같은 이름 마을로 옮긴다.
      * 이름이 없으면 옛 레벨과 가장 가까운 새 마을로 보낸다. 길 위에서 저장된 옛 세이브는 마을 앞으로 돌려세운다. */
     const fixTown = t => {
@@ -1796,46 +1813,21 @@
   const lootStacks = () =>
     game.inventory.filter(stack => ['전리품', '재료'].includes((DATA.items[stack.id] || stack).group));
   const lootTotal = () => lootStacks().reduce((n, stack) => n + stack.count, 0);
-  /* ===== 0.4.9 대장간 세공 — 부위·유형·단계별 특정 전리품 레시피 =====
-   * 예전에는 값싼 전리품을 개수만큼 무작위로 소모(spendLoot)했지만,
-   * 이제는 장비 부위·유형에 맞는 특정 전리품(실제로 드롭되는 loot-XXX)을 정해진 수량만큼 요구한다.
-   * 0.5.16(#2121): 하급/상급 품질 폐기 — 1~5등급 승급(g1→g2 주 1개, g2→g3 주 2+보조 1, g3→g4 주 3+보조 1, g4→g5 주 3+보조 2)
-   * 재료는 장비 요구 레벨에 가장 가까운 몬스터의 실제 전리품에서 고른다. */
-  const FORGE_LOOT_PATTERNS = {
-    weapon: [/(?:발톱|송곳니|어금니|뿔|힘줄|비늘)$/, /(?:금속 파편|룬 조각|핵)$/],
-    armor: [/(?:가죽|가죽 조각|비늘)$/, /(?:수의 조각|관절석|뼛가루|뼈|전투 문신 천)$/],
-    magic: [/(?:결정|영혼석 파편|룬 조각|핵)$/, /(?:뿌리|가시|포자|심장 조각)$/]
+  /* ===== 대장간 세공 =====
+   * 0.5.39 — 괴물 하나의 고유 전리품이 아니라 '무리 공용 재료'를 받는다.
+   * 부위마다 주 재료·보조 재료로 받는 무리가 정해져 있고, 필요한 등급 이상이면 어느 것이든 된다. */
+  const FORGE_MATERIALS = {
+    weapon: [['beast', 'scale', 'raider'], ['construct', 'spirit', 'demon']],
+    armor: [['beast', 'scale', 'raider'], ['undead', 'giant', 'construct']],
+    magic: [['spirit', 'demon', 'construct'], ['plant', 'undead']]
   };
   const FORGE_GROUP_LABELS = { weapon: '무기', armor: '방어구', magic: '마법 장비' };
-  let lootItemCache = null;
-  function lootItems() {
-    if (lootItemCache) return lootItemCache;
-    lootItemCache = Object.entries(DATA.items)
-      .filter(([id, item]) => /^loot-\d+$/.test(id) && item.group === '전리품')
-      .map(([id, item]) => ({ id, name: item.name, itemLevel: item.itemLevel || 1 }));
-    return lootItemCache;
-  }
-  /* 0.5.38 — 세공 재료를 '정확히 그 한 종'만 받던 것을 고친다.
-   * 등급마다 필요한 전리품이 딱 한 종(그 등급 요구 레벨의 몬스터)뿐이었고,
-   * 그 몬스터는 ±1레벨 안에서만 나오므로 구간을 지나치면 그 세공은 영영 불가능했다.
-   * 이제 기준 재료와 '그보다 상위(itemLevel이 같거나 높은) 같은 계열 재료'를 함께 받는다. */
-  function lootItemsForPattern(pattern, level) {
-    const primary = lootItemForPattern(pattern, level);
-    if (!primary) return [];
-    const alts = lootItems()
-      .filter(x => pattern.test(x.name) && x.id !== primary.id && x.itemLevel >= primary.itemLevel)
-      .sort((a, b) => a.itemLevel - b.itemLevel || a.id.localeCompare(b.id, undefined, { numeric: true }));
-    return [primary, ...alts];
-  }
-  function lootItemForPattern(pattern, level) {
-    const pool = lootItems().filter(x => pattern.test(x.name));
-    if (!pool.length) return null;
-    const lv = Math.max(1, Math.min(30, Number(level) || 1));
-    return pool.sort(
-      (a, b) =>
-        Math.abs(a.itemLevel - lv) - Math.abs(b.itemLevel - lv) ||
-        a.id.localeCompare(b.id, undefined, { numeric: true })
-    )[0];
+  /* 받는 재료 목록(낮은 등급부터 — 귀한 것은 아껴 쓴다)과 화면에 보일 이름 */
+  function materialNeed(groups, minTier, count) {
+    const ids = [];
+    for (let tier = minTier; tier <= 4; tier++) for (const g of groups) ids.push(`mat-${g}-${tier}`);
+    const names = groups.map(g => W.MATERIAL_GROUPS[g].name).join('·');
+    return { id: ids[0], alts: ids.slice(1), count, label: `${names} 재료${minTier > 1 ? `(${minTier}등급↑)` : ''}` };
   }
   function forgeGroup(item) {
     if (item.family === 'staff' || item.family === 'wand') return 'magic';
@@ -1852,31 +1844,15 @@
     const target = `${m[1]}-g${grade + 1}`;
     return DATA.items[target]?.slot ? { target, stage: grade } : null;
   }
-  const FORGE_PRIMARY_COUNT = [0, 1, 2, 3, 3];
-  const FORGE_SECONDARY_COUNT = [0, 0, 1, 1, 2];
+  const FORGE_PRIMARY_COUNT = [0, 1, 3, 4, 6];
+  const FORGE_SECONDARY_COUNT = [0, 0, 1, 2, 3];
   const FORGE_FEE_MULT = [0, 0.25, 0.5, 0.75, 1];
   function forgeRecipe(item, targetId, stage) {
     const group = forgeGroup(item),
-      level = DATA.items[targetId]?.levelReq || item.levelReq || 1,
-      [primaryPattern, secondaryPattern] = FORGE_LOOT_PATTERNS[group],
+      [primaryGroups, secondaryGroups] = FORGE_MATERIALS[group],
       st = Math.max(1, Math.min(4, Number(stage) || 1)),
-      primaryCount = FORGE_PRIMARY_COUNT[st],
-      needs = [];
-    const primaryList = lootItemsForPattern(primaryPattern, level),
-      primary = primaryList[0];
-    if (primary) needs.push({ id: primary.id, count: primaryCount, alts: primaryList.slice(1).map(x => x.id) });
-    else
-      needs.push({
-        id: group === 'armor' ? 'hareHide' : group === 'magic' ? 'wildHerbs' : 'wolfFang',
-        count: primaryCount
-      });
-    const secondaryCount = FORGE_SECONDARY_COUNT[st];
-    if (secondaryCount) {
-      const secondaryList = lootItemsForPattern(secondaryPattern, level),
-        secondary = secondaryList[0];
-      if (secondary)
-        needs.push({ id: secondary.id, count: secondaryCount, alts: secondaryList.slice(1).map(x => x.id) });
-    }
+      needs = [materialNeed(primaryGroups, st, FORGE_PRIMARY_COUNT[st])];
+    if (FORGE_SECONDARY_COUNT[st]) needs.push(materialNeed(secondaryGroups, st, FORGE_SECONDARY_COUNT[st]));
     return {
       group,
       needs,
@@ -1895,14 +1871,14 @@
         count: n.count,
         have,
         altHave,
-        name: DATA.items[n.id]?.name || n.id,
+        name: n.label || DATA.items[n.id]?.name || n.id,
         ok: have >= n.count
       };
     });
   }
   function recipeText(recipe) {
     return recipeStatus(recipe)
-      .map(n => `${n.name}${n.alts?.length || n.ids.length > 1 ? '(상위 재료 가능)' : ''} ${n.have}/${n.count}`)
+      .map(n => `${n.name} ${n.have}/${n.count}`)
       .join(' · ');
   }
   function spendRecipe(recipe) {
@@ -1975,42 +1951,94 @@
     }
     button('무기점으로 돌아간다', '진열대를 다시 본다', () => showShop(town, '무기점'));
   }
-  /* ===== 0.4.9 잡화점 전리품 조제(연금) =====
-   * 약초·붕대와 고유 전리품(뿌리·포자·가시 / 영혼석 파편·룬 조각·유황 결정) + 소액 은화로
-   * 생명력 회복제(생명력 25%) 또는 마력 회복제(마력 25%)를 조제한다. 회복제는 종류마다 최대 10개. */
+  /* ===== 잡화점 조제(연금) =====
+   * 약초·붕대와 무리 공용 재료 2개 + 소액 은화로 회복제를 조제한다. 회복제는 종류마다 최대 10개. */
   const BREW_FEE = 6;
   const BREW_RECIPES = {
-    hpPotion: {
-      baseNeeds: [{ id: 'wildHerbs', count: 2 }],
-      lootPattern: /(?:뿌리|가시|포자)$/
-    },
-    mpPotion: {
-      baseNeeds: [{ id: 'bandage', count: 1 }],
-      lootPattern: /(?:영혼석 파편|룬 조각|유황 결정)$/
-    }
+    hpPotion: { baseNeeds: [{ id: 'wildHerbs', count: 2 }], groups: ['beast', 'plant', 'giant', 'raider'] },
+    mpPotion: { baseNeeds: [{ id: 'bandage', count: 1 }], groups: ['spirit', 'undead', 'demon', 'construct'] }
   };
-  function brewRecipe(resultId, level) {
+  function brewRecipe(resultId) {
     const def = BREW_RECIPES[resultId];
     if (!def) return null;
     const needs = def.baseNeeds.map(n => ({ ...n }));
-    const loot = lootItemForPattern(def.lootPattern, level);
-    if (loot) needs.push({ id: loot.id, count: 1 });
+    needs.push(materialNeed(def.groups, 1, 2));
     return { result: resultId, needs, fee: BREW_FEE };
+  }
+  /* 0.5.39 — 재료 맞바꾸기: 같은 등급 재료 아무것이나 3개 → 원하는 무리의 같은 등급 재료 1개.
+   * 남아도는 재료가 그냥 쌓이지 않고 필요한 재료가 된다. */
+  const EXCHANGE_RATE = 3;
+  function materialStock(tier, except) {
+    return Object.keys(W.MATERIAL_GROUPS)
+      .filter(g => g !== except)
+      .map(g => ({ id: `mat-${g}-${tier}`, n: ownedCount(`mat-${g}-${tier}`) }))
+      .filter(x => x.n > 0)
+      .sort((a, b) => b.n - a.n);
+  }
+  function exchangeMaterials(tier, group) {
+    const stock = materialStock(tier, group);
+    if (stock.reduce((n, x) => n + x.n, 0) < EXCHANGE_RATE) return false;
+    let left = EXCHANGE_RATE;
+    for (const x of stock)
+      while (left > 0 && ownedCount(x.id) > 0) {
+        if (!removeInventoryItem(x.id)) return false;
+        left--;
+      }
+    addItem(`mat-${group}-${tier}`);
+    return true;
+  }
+  function showExchange(town, tier = 0, note = '') {
+    game.location = `${town.name} · 재료 맞바꾸기`;
+    clear();
+    $('#story-title').textContent = '재료 맞바꾸기';
+    $('#location-kicker').textContent = `${town.name} · 잡화점`;
+    log(`수집상이 저울을 내려놓습니다. “같은 등급 재료 ${EXCHANGE_RATE}개를 주시면 원하는 것 하나로 바꿔 드리지요.”`);
+    if (note) log(note, 'system');
+    const tiers = W.MATERIAL_TIERS.map(t => t.tier).filter(
+      t => materialStock(t).reduce((n, x) => n + x.n, 0) >= EXCHANGE_RATE
+    );
+    if (!tiers.includes(tier)) tier = tiers[0] || 0;
+    if (!tier) log(`같은 등급의 재료가 ${EXCHANGE_RATE}개 이상 있어야 바꿀 수 있습니다.`);
+    else {
+      log(
+        `${tier}등급 재료 보유: ` +
+          materialStock(tier)
+            .map(x => `${DATA.items[x.id].name} ${x.n}`)
+            .join(' · '),
+        'system'
+      );
+      for (const t of tiers.filter(t => t !== tier))
+        button(`${t}등급 재료 보기`, '다른 등급으로 바꿔 본다', () => showExchange(town, t));
+      for (const g of Object.keys(W.MATERIAL_GROUPS)) {
+        const item = DATA.items[`mat-${g}-${tier}`],
+          can = materialStock(tier, g).reduce((n, x) => n + x.n, 0) >= EXCHANGE_RATE;
+        button(
+          `${item.name} 1개를 받는다`,
+          `다른 ${tier}등급 재료 ${EXCHANGE_RATE}개(많이 가진 것부터) · 보유 ${ownedCount(`mat-${g}-${tier}`)}`,
+          () =>
+            showExchange(
+              town,
+              tier,
+              exchangeMaterials(tier, g) ? `${josa(item.name, '을/를')} 받았습니다.` : '재료가 모자랍니다.'
+            ),
+          { disabled: !can, art: itemArtUrl(item, `mat-${g}-${tier}`) }
+        );
+      }
+    }
+    button('조제대로 돌아간다', '약제사 앞으로', () => showBrew(town));
   }
   function showBrew(town, note = '') {
     game.location = `${town.name} · 잡화점 조제`;
     clear();
     $('#story-title').textContent = '약제사의 조제대';
     $('#location-kicker').textContent = `${town.name} · 잡화점 조제 · 보유 은화 ${game.gold}닢`;
-    const c = ensureCampaign(),
-      level = Math.max(storyLevel(c), game.level || 1);
     log(
       `약제사 ${josa(npcFor(town, 5), '이/가')} 절구를 두드리며 말합니다. “약초와 전리품, 그리고 은화 ${BREW_FEE}닢을 가져오시면 생명력 회복제나 마력 회복제로 조제해 드리죠. 회복제는 종류마다 10개까지만 보관할 수 있소.”`
     );
     if (note) log(note, 'system');
     for (const resultId of ['hpPotion', 'mpPotion']) {
       const item = DATA.items[resultId],
-        recipe = brewRecipe(resultId, level),
+        recipe = brewRecipe(resultId),
         status = recipeStatus(recipe),
         missing = status.filter(n => !n.ok),
         have = ownedCount(resultId),
@@ -2048,6 +2076,7 @@
         { disabled: !ready, art: itemArtUrl(item, resultId), ...lightningOpts(item) }
       );
     }
+    button('재료를 맞바꾼다', '같은 등급 재료 3개 → 원하는 무리의 재료 1개', () => showExchange(town));
     button('진열대로 돌아간다', '회복제와 재료를 다시 본다', () => showShop(town, '잡화점'));
     button('마을 선택지로 돌아간다', '여관·무기점·잡화점·광장 선택지 보기', () => showTown());
   }
@@ -5785,7 +5814,10 @@
       startHunt,
       travelToVisitedTown,
       showPastTowns,
-      lootItemsForPattern,
+      mergeLegacyLoot,
+      brewRecipe,
+      exchangeMaterials,
+      showExchange,
       /* 0.5.36 — 마을의 하루 · 장비 노후 · 관문 전력 안내 */
       TOWN_MOODS,
       rollTownMood,
@@ -5848,7 +5880,6 @@
       sellValue,
       ownedCount,
       SHOP_SELL_PAGE_SIZE,
-      lootItemForPattern,
       storeItems,
       storyLevel,
       nextField,
