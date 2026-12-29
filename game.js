@@ -2359,7 +2359,8 @@ let combatStageTimer = null,
   combatDiceTimer = null,
   combatDiceSettleTimer = null,
   combatDiceFlicker = null,
-  combatHeroPoseTimer = null;
+  combatHeroPoseTimer = null,
+  combatHeroSheetTimers = [];
 function combatEsc(value) {
   return String(value ?? '').replace(
     /[&<>"']/g,
@@ -2433,6 +2434,33 @@ const HERO_WEAPON_ART_FILES = [
   'player_crossbow.jpg',
   'player_wand.jpg'
 ];
+/* 0.6.1 — 무기별 5프레임 공격 시트: assets/combat/player/sheets/{key}_5f.jpg (가로 5컷, 컷마다 384×384 정사각).
+ * 공격·스킬·주문 순간 대기 그림 대신 이 시트를 1→5컷으로 넘겨 재생하고, 시트가 없거나 로드에 실패하면 기존 _atk.jpg로 폴백한다. */
+const HERO_WEAPON_SHEET_DIR = 'assets/combat/player/sheets/';
+const HERO_WEAPON_SHEET_FILES = HERO_WEAPON_ART_FILES.map(file => `${file.replace(/^player_/, '').replace(/\.jpg$/, '')}_5f.jpg`);
+/* 컷이 바뀌는 간격(1→2 140ms · 2→3 100ms · 3→4 90ms · 4→5 120ms, 5컷을 180ms 보여 준 뒤 복귀 — 합 630ms) */
+const HERO_SHEET_FRAME_MS = [140, 100, 90, 120, 180];
+const HERO_SHEET_TOTAL_MS = HERO_SHEET_FRAME_MS.reduce((a, b) => a + b, 0);
+const heroSheetStatus = new Map();
+const heroSheetLoading = new Map();
+function heroSheetUrl(key) {
+  return `${HERO_WEAPON_SHEET_DIR}${key}_5f.jpg?v=${V43_APP_VERSION}`;
+}
+/* 'loaded' | 'loading' | 'error' — 한 번 실패한 시트는 다시 요청하지 않고 _atk.jpg 폴백을 쓴다. */
+function ensureHeroSheet(url) {
+  if (!url) return 'error';
+  const known = heroSheetStatus.get(url);
+  if (known === 'loaded' || known === 'error') return known;
+  if (!heroSheetLoading.has(url)) {
+    heroSheetStatus.set(url, 'loading');
+    const img = new Image();
+    img.onload = () => heroSheetStatus.set(url, img.naturalWidth > 0 && img.naturalHeight > 0 ? 'loaded' : 'error');
+    img.onerror = () => heroSheetStatus.set(url, 'error');
+    img.src = url;
+    heroSheetLoading.set(url, img);
+  }
+  return heroSheetStatus.get(url) || 'loading';
+}
 /* 0.5.20 — 무기 종류별(17계열) 아이템 일러스트: assets/weapons/{계열}.jpg (480×640). */
 const WEAPON_ART_DIR = 'assets/weapons/';
 const WEAPON_ART_BY_FAMILY = {
@@ -2606,6 +2634,9 @@ function heroStageProfile() {
     /* 0.5.29 — 같은 무기·같은 손·같은 방향의 공격 포즈 한 쌍(player_*_atk.jpg) */
     attackArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile.replace('.jpg', '_atk.jpg')}?v=${V43_APP_VERSION}`,
     attackArtKey: weaponArtFile.replace('.jpg', '_atk'),
+    /* 0.6.1 — 같은 무기의 5프레임 공격 시트(대기 그림과 같은 키) */
+    attackSheetKey: weaponArtFile.replace(/^player_/, '').replace(/\.jpg$/, ''),
+    attackSheet: heroSheetUrl(weaponArtFile.replace(/^player_/, '').replace(/\.jpg$/, '')),
     /* 0.5.20 — 무기 종류별 아이템 일러스트 (0.5.21 — 붉은 전기 이펙트 제거) */
     weaponIcon: hasWeapon ? weaponArtUrl(weapon) : '',
     /* 0.5.27 — 영웅(4)·전설(5) 이상 무기일 때만 주인공 일러스트·무기 칩에 번개를 두른다. */
@@ -2728,6 +2759,7 @@ function buildCombatStage(enemies) {
       `<div class="combat-fighter fighter-hero" data-side="hero">` +
       `<div class="fighter-bg" style="background-image:url('${hero.weaponArt}')" aria-hidden="true"></div>` +
       `<img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" />` +
+      `<div class="combat-hero-sheet" aria-hidden="true" data-state="idle" data-frame="0" data-frames="5"><i class="combat-hero-sheet-sprite"></i></div>` +
       `<span class="fighter-aura" aria-hidden="true"></span>` +
       `</div>` +
       `<div class="combat-center" aria-hidden="true"><span class="combat-center-crest">⚔</span></div>` +
@@ -2794,10 +2826,12 @@ function updateCombatStageArtBox() {
     stage.style.setProperty(`--${prefix}-t`, (top / sh).toFixed(4));
     stage.style.setProperty(`--${prefix}-w`, (dw / sw).toFixed(4));
     stage.style.setProperty(`--${prefix}-h`, (dh / sh).toFixed(4));
-    return { left: boxLeft, width: boxWidth };
+    return { left: boxLeft, width: boxWidth, dw, dh };
   };
   const artBox = measure('.combat-stage-art', 'art', [0.42, 0, 0.56, 1], [16, 9]);
   const heroBox = measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);
+  /* 0.6.1 — 5프레임 시트의 정사각 컷도 대기 그림(object-fit: contain)과 같은 자리·같은 크기로 그린다. */
+  stage.style.setProperty('--hero-sheet-side', `${Math.max(0, Math.min(heroBox.dw, heroBox.dh)).toFixed(1)}px`);
   /* 0.5.33 — 생명력 바는 그림(object-fit 영역)이 아니라 좌우 액자(.combat-fighter)의 바깥 좌우 축·폭에 맞춘다. */
   const frameBox = (sel, fallback) => {
     const el = stage.querySelector(sel);
@@ -3236,32 +3270,94 @@ function showDiceClash(playerDie, monsterDie, { heroWins = false, enemyWins = fa
   combatDiceTimer = setTimeout(removeCombatDice, ROLL_MS + 300);
   return ROLL_MS;
 }
-/* ===== 0.5.29 — 주인공 공격 포즈 전환: 공격·스킬·주문 순간 player_*_atk.jpg로 바꿨다가 되돌린다 ===== */
+/* ===== 0.5.29 — 주인공 공격 포즈 전환: 공격·스킬·주문 순간 player_*_atk.jpg로 바꿨다가 되돌린다 =====
+ * 0.6.1 — 이제 그 순간 5프레임 공격 시트(sheets/{무기}_5f.jpg)를 1→5컷으로 넘겨 재생한다.
+ * 시트가 아직 없거나 로드에 실패하면(또는 모션 줄이기면) 예전처럼 player_*_atk.jpg 정지 컷으로 폴백한다. */
 function setHeroAttackPose(on, duration = 440) {
+  const stage = document.querySelector('#combat-stage');
   const img = document.querySelector('#combat-stage .combat-hero-art');
+  for (const id of combatHeroSheetTimers) clearTimeout(id);
+  combatHeroSheetTimers = [];
   if (combatHeroPoseTimer) {
     clearTimeout(combatHeroPoseTimer);
     combatHeroPoseTimer = null;
   }
   const hero = game ? heroStageProfile() : null;
   if (!img || !hero) return;
+  const sheetEl = stage ? stage.querySelector('.combat-hero-sheet') : null;
+  const sprite = sheetEl ? sheetEl.querySelector('.combat-hero-sheet-sprite') : null;
+  const clearSheet = () => {
+    for (const id of combatHeroSheetTimers) clearTimeout(id);
+    combatHeroSheetTimers = [];
+    if (stage) stage.classList.remove('is-sheet-play');
+    if (sheetEl) {
+      sheetEl.dataset.state = 'idle';
+      sheetEl.dataset.frame = '0';
+    }
+    if (sprite) {
+      sprite.dataset.frame = '0';
+      sprite.style.backgroundImage = '';
+    }
+  };
+  const restoreIdle = () => {
+    clearSheet();
+    if (img.dataset.pose === 'attack') {
+      img.dataset.pose = 'idle';
+      img.src = img.dataset.idleSrc || hero.weaponArt;
+    }
+  };
   if (on) {
     const idle = img.dataset.idleSrc || img.getAttribute('src') || hero.weaponArt;
     img.dataset.idleSrc = idle;
     img.dataset.pose = 'attack';
-    img.src = hero.attackArt;
-    combatHeroPoseTimer = setTimeout(() => {
-      combatHeroPoseTimer = null;
-      const now = document.querySelector('#combat-stage .combat-hero-art');
-      if (now && now.dataset.pose === 'attack') {
-        now.dataset.pose = 'idle';
-        now.src = now.dataset.idleSrc || hero.weaponArt;
+    const total = Math.max(240, duration);
+    const sheetUrl = hero.attackSheet;
+    const sheetReady = Boolean(sheetEl && sprite && !combatMotionReduced() && ensureHeroSheet(sheetUrl) === 'loaded');
+    if (sheetReady) {
+      stage.classList.add('is-sheet-play');
+      sheetEl.dataset.state = 'play';
+      sheetEl.dataset.sheet = hero.attackSheetKey;
+      sheetEl.dataset.frames = '5';
+      sprite.style.backgroundImage = `url("${sheetUrl}")`;
+      let frame = 1,
+        shown = 0;
+      const showFrame = n => {
+        frame = n;
+        sheetEl.dataset.frame = String(n);
+        sprite.dataset.frame = String(n);
+        /* 가로 5컷 시트를 500% 100%로 깔고 컷 번호만큼 25%씩 민다(0% = 1컷 … 100% = 5컷). */
+        sprite.style.backgroundPosition = `${(n - 1) * 25}% 0%`;
+      };
+      showFrame(1);
+      /* 630ms짜리 동작을 이번 행동 박자(total)에 맞춰 같은 비율로 늘리거나 줄인다. */
+      const scale = total / HERO_SHEET_TOTAL_MS;
+      for (let i = 0; i < HERO_SHEET_FRAME_MS.length - 1; i++) {
+        shown += HERO_SHEET_FRAME_MS[i] * scale;
+        const next = i + 2;
+        combatHeroSheetTimers.push(
+          setTimeout(() => {
+            if (img.dataset.pose === 'attack' && frame < next) showFrame(next);
+          }, shown)
+        );
       }
-    }, Math.max(120, duration));
-  } else if (img.dataset.pose === 'attack') {
-    img.dataset.pose = 'idle';
-    img.src = img.dataset.idleSrc || hero.weaponArt;
-  }
+      combatHeroPoseTimer = setTimeout(() => {
+        combatHeroPoseTimer = null;
+        const now = document.querySelector('#combat-stage .combat-hero-art');
+        if (now && now.dataset.pose === 'attack') restoreIdle();
+        else clearSheet();
+      }, total);
+    } else {
+      img.src = hero.attackArt;
+      combatHeroPoseTimer = setTimeout(() => {
+        combatHeroPoseTimer = null;
+        const now = document.querySelector('#combat-stage .combat-hero-art');
+        if (now && now.dataset.pose === 'attack') {
+          now.dataset.pose = 'idle';
+          now.src = now.dataset.idleSrc || hero.weaponArt;
+        }
+      }, Math.max(120, duration));
+    }
+  } else restoreIdle();
 }
 /* 한 턴의 연출 순서를 예약한다. 모션 줄이기면 모두 즉시 실행되어 기존처럼 한 번에 끝난다. */
 function startCombatSequence(lead = 0) {
@@ -3306,6 +3402,8 @@ function preloadCombatArt() {
     img.src = `${HERO_WEAPON_ART_DIR}${file}?v=${V43_APP_VERSION}`;
     const atk = new Image();
     atk.src = `${HERO_WEAPON_ART_DIR}${file.replace('.jpg', '_atk.jpg')}?v=${V43_APP_VERSION}`;
+    /* 0.6.1 — 5프레임 공격 시트도 함께 미리 받아 둔다. */
+    ensureHeroSheet(heroSheetUrl(file.replace(/^player_/, '').replace(/\.jpg$/, '')));
   }
   for (const src of Object.values(COMBAT_HIT_IMAGES)) {
     const img = new Image();
@@ -4190,8 +4288,9 @@ function combatTurn(action) {
       spawnCombatFloater(`+${regenHp + passiveRegenHp || regenMp + passiveRegenMp}`, { side: 'player', kind: 'heal' });
     }
     setStageAnimClass(playerActionClass, playerBeatEnd + 40);
-    /* 공격·스킬·주문 순간 주인공 포즈를 player_*_atk.jpg로 전환(기존 돌진·반동 모션과 같은 박자) */
-    if (kind !== 'guard') setHeroAttackPose(true, impactAt + 300);
+    /* 공격·스킬·주문 순간 주인공 포즈를 player_*_atk.jpg로 전환(0.6.1부터는 5프레임 공격 시트를 1→5컷으로 재생, 실패 시 _atk.jpg 폴백).
+     * 630ms짜리 5컷 동작이 박자 안에서 약 0.56~0.75초로 재생되도록 최소 560ms를 준다. */
+    if (kind !== 'guard') setHeroAttackPose(true, Math.max(560, impactAt + 300));
   });
 
   if (archery) {
@@ -5329,7 +5428,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.6.0';
+const V43_APP_VERSION = '0.6.1';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
