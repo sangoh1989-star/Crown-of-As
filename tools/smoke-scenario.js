@@ -367,6 +367,22 @@ test('메인 선택지: #story-choices 하나만 사용(#choices 숫자 칸 제�
   assert(btn.querySelector('.sc-num') && btn.querySelector('.sc-body strong'), '선택지 번호/제목 구조 누락');
 });
 
+test('0.5.47 선택지 봉랍 번호 = 로마 숫자(toRoman) · 점·아라비아 표기 제거', () => {
+  const toRoman = h.run('toRoman');
+  const cases = [[1, 'I'], [2, 'II'], [3, 'III'], [4, 'IV'], [5, 'V'], [8, 'VIII'], [9, 'IX'], [10, 'X'], [14, 'XIV'], [19, 'XIX'], [28, 'XXVIII'], [39, 'XXXIX'], [40, '40'], [0, '0']];
+  for (const [n, want] of cases) assert(toRoman(n) === want, `toRoman(${n}) = ${toRoman(n)} (기대 ${want})`);
+  /* VM 대역은 MutationObserver를 돌리지 않으므로 선택지 번호 갱신을 직접 한 번 부른다. */
+  h.run('v43InitChoices(document.querySelector("#story-choices"))');
+  const nums = [...doc.querySelectorAll('#story-choices .story-choice-line .sc-num')].map(e => e.textContent);
+  assert(nums.length > 0, '마을 선택지 번호가 없음');
+  assert(nums.every((t, i) => t === toRoman(i + 1)), `선택지 번호가 로마 숫자가 아님: ${nums.join(',')}`);
+  assert(nums.every(t => !/[0-9.]/.test(t)), `선택지 번호에 아라비아 숫자/점 잔존: ${nums.join(',')}`);
+  const lens = [...doc.querySelectorAll('#story-choices .story-choice-line .sc-num')].map(e => e.dataset.len);
+  assert(lens.every((l, i) => l === String(toRoman(i + 1).length)), 'data-len 불일치');
+  const first = doc.querySelector('#story-choices .story-choice-line');
+  assert(first && /^1\./.test(first.getAttribute('aria-label') || ''), 'aria-label 번호는 아라비아 1. 유지여야 함');
+});
+
 test('복수형 몬스터 ~ 무리 표기 · 조사 · 일러스트 매칭', () => {
   const plural = h.run('pluralMonsterName'), j = G.josa;
   assert(plural('사나운 늑대') === '사나운 늑대 무리', '복수형 표기 실패');
@@ -842,7 +858,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.46/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.46/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.47/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.47/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1183,7 +1199,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.46/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.47/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1261,7 +1277,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.46/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.47/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 

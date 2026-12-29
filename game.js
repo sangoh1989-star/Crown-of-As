@@ -3478,7 +3478,7 @@ function openCombatSkills() {
       b = el('button', 'choice-button');
     b.dataset.skill = sk.id;
     b.disabled = cd > 0 || noMp;
-    b.innerHTML = `<span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.staff}</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 마력 ${sk.mp} 소모${cdShown ? ` · ${cdShown}턴 뒤 다시` : ''}${sk.status ? ` · ${statusNames[sk.status] || sk.status}을 남길 수 있다` : ''}${cd > 0 ? ` · 아직 ${cd}턴을 기다려야 한다` : noMp ? ' · 마력이 모자란다' : ''}</small></span><span class="choice-number" aria-hidden="true">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][host.querySelectorAll('.choice-button').length] || '·'}</span>`;
+    b.innerHTML = `<span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.staff}</span><span class="choice-copy"><strong>${combatEsc(sk.name)}</strong><small>${combatEsc(sk.desc)} · 마력 ${sk.mp} 소모${cdShown ? ` · ${cdShown}턴 뒤 다시` : ''}${sk.status ? ` · ${statusNames[sk.status] || sk.status}을 남길 수 있다` : ''}${cd > 0 ? ` · 아직 ${cd}턴을 기다려야 한다` : noMp ? ' · 마력이 모자란다' : ''}</small></span><span class="choice-number" aria-hidden="true" data-len="${toRoman(host.querySelectorAll('.choice-button').length + 1).length}">${toRoman(host.querySelectorAll('.choice-button').length + 1) || '·'}</span>`;
     b.onclick = () => combatTurn('skill:' + i);
     host.append(b);
   });
@@ -3490,7 +3490,7 @@ function openCombatSkills() {
         b = el('button', 'choice-button');
       b.dataset.spell = spell.id;
       b.disabled = noMp;
-      b.innerHTML = `<span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.staff}</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(accuracyVs(enemyLevel, 'intelligence'))}% · 마력 ${spell.cost} 소모${spell.scale > 1 ? ' · 위력이 한층 크다' : ''}${noMp ? ' · 마력이 모자란다' : ''}</small></span><span class="choice-number" aria-hidden="true">${['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][host.querySelectorAll('.choice-button').length] || '·'}</span>`;
+      b.innerHTML = `<span class="choice-emblem" aria-hidden="true">${COMBAT_EMBLEM_SVG.staff}</span><span class="choice-copy"><strong>${combatEsc(spell.name)}</strong><small>명중률 ${Math.round(accuracyVs(enemyLevel, 'intelligence'))}% · 마력 ${spell.cost} 소모${spell.scale > 1 ? ' · 위력이 한층 크다' : ''}${noMp ? ' · 마력이 모자란다' : ''}</small></span><span class="choice-number" aria-hidden="true" data-len="${toRoman(host.querySelectorAll('.choice-button').length + 1).length}">${toRoman(host.querySelectorAll('.choice-button').length + 1) || '·'}</span>`;
       b.onclick = () => combatTurn('spell:' + spell.id);
       host.append(b);
     }
@@ -5161,6 +5161,22 @@ const v43CloseEquipment = $('#close-equipment');
 if (v43CloseEquipment)
   v43CloseEquipment.onclick = () => document.querySelector('.journal-tab[data-panel="overview"]')?.click();
 
+/* 0.5.47 — 선택지 봉랍 인장에 새기는 번호를 로마 숫자로 표기한다(1~39 → I~XXXIX, 그 밖은 아라비아 숫자 폴백).
+ * 키보드 단축키·aria-label·로직 번호는 아라비아 숫자 그대로 둔다. */
+function toRoman(n) {
+  const v = Math.floor(Number(n));
+  if (!Number.isFinite(v) || v < 1) return String(n ?? '');
+  if (v >= 40) return String(v);
+  const table = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '', rest = v;
+  for (const [val, sym] of table) {
+    while (rest >= val) {
+      out += sym;
+      rest -= val;
+    }
+  }
+  return out;
+}
 /* ===== 메인 선택지: 서사 창 안 양피지 선택지 줄(#story-choices)이 유일한 선택지 목록이다 =====
  * 0.5.3 — 선택지 아래에 따로 있던 숫자 칸을 없애고, 이 버튼이 곧 선택지가 된다. */
 function storyChoiceButton(label, sub, extraClass = '') {
@@ -5286,7 +5302,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.46';
+const V43_APP_VERSION = '0.5.47';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -6270,7 +6286,12 @@ function v43InitChoices(root) {
   if (root.id === 'story-choices') {
     buttons.forEach((btn, i) => {
       const num = btn.querySelector('.sc-num');
-      if (num) num.textContent = `${i + 1}.`;
+      if (num) {
+        /* 0.5.47 — 봉랍 인장 안 번호는 로마 숫자(점 없이). 글자 수(data-len)에 따라 CSS가 자간을 맞춘다. */
+        const roman = toRoman(i + 1);
+        num.textContent = roman;
+        num.dataset.len = String(roman.length);
+      }
       const title = btn.querySelector('.sc-body strong')?.textContent?.trim() || '';
       const sub = btn.querySelector('.sc-body small')?.textContent?.trim() || '';
       btn.setAttribute('aria-label', `${i + 1}. ${title}${sub ? ' — ' + sub : ''}`);

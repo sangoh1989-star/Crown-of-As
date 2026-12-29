@@ -20215,3 +20215,24 @@ html body .game-layout:not(.combat-active):not(.ending-view) .story-window {
   padding-left: 12.5% !important;
   padding-right: 12.5% !important;
 }
+
+/* ==========================================================================
+   0.5.47 — 선택지 봉랍 번호 로마 숫자(I · II · III · IV …) 표기
+   봉랍 인장 이미지·크기·색은 그대로 두고, 글자가 긴 숫자(VIII · XIII 등)만
+   자간을 조금 좁혀 원 안에 한 줄로 들어가게 한다. 글자 크기 하한(11.5px)은 지킨다.
+   ========================================================================== */
+.game-layout .story-window .story-choice-line .sc-num,
+.game-layout .combat-choices-slot .choice-number {
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-indent: 0 !important;
+}
+.game-layout .story-window .story-choice-line .sc-num[data-len="4"] { font-size: 11.5px !important; letter-spacing: -0.04em !important; }
+.game-layout .story-window .story-choice-line .sc-num[data-len="5"] { font-size: 11.5px !important; letter-spacing: -0.1em !important; }
+.game-layout .story-window .story-choice-line .sc-num[data-len="6"],
+.game-layout .story-window .story-choice-line .sc-num[data-len="7"] { font-size: 11.5px !important; letter-spacing: -0.12em !important; }
+html body .game-layout.combat-active .combat-choices-slot .choice-number[data-len="4"] { letter-spacing: -0.04em !important; }
+html body .game-layout.combat-active .combat-choices-slot .choice-number[data-len="5"] { font-size: 11.5px !important; letter-spacing: -0.1em !important; }
+html body .game-layout.combat-active .combat-choices-slot .choice-number[data-len="6"],
+html body .game-layout.combat-active .combat-choices-slot .choice-number[data-len="7"] { font-size: 11.5px !important; letter-spacing: -0.12em !important; }
