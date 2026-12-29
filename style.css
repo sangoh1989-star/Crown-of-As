@@ -20211,3 +20211,34 @@ html body .grade-badge.grade-boss { color: #ffdf96 !important; background: #6113
 .combat-arrow.is-stuck .arrow-head { opacity: 0; }
 .combat-arrow.is-stuck { filter: drop-shadow(-2px 5px 3px rgba(0, 0, 0, 0.7)); }
 .combat-stage.is-defeated .combat-arrow { opacity: 0; transition: opacity 0.45s; }
+
+/* ==========================================================================
+   0.6.1 — 주인공 5프레임 공격 시트(sheets/{무기}_5f.jpg) 재생
+   대기 중에는 .combat-hero-art(정지 가드 컷)를, 공격·스킬·주문 순간에는
+   .combat-hero-sheet 안의 정사각 스프라이트가 1→5컷을 넘기며 같은 자리·같은 크기로 그려진다.
+   ========================================================================== */
+.combat-hero-sheet { display: none; }
+.game-layout #combat-panel .combat-hero-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: none;
+}
+.game-layout #combat-panel .combat-stage.is-sheet-play .combat-hero-sheet { display: grid; }
+.game-layout #combat-panel .combat-stage.is-sheet-play .combat-hero-art { visibility: hidden !important; }
+.game-layout #combat-panel .combat-hero-sheet-sprite {
+  display: block;
+  width: var(--hero-sheet-side, 100%);
+  height: var(--hero-sheet-side, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  background-position: 0% 0%;
+  filter: saturate(0.92) sepia(0.06) brightness(1.02) contrast(1.03);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+}
