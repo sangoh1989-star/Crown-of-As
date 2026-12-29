@@ -403,17 +403,11 @@ html body:not(#_) .grade-plaque { left: 22px; transform: none; }
 /* 결말 쪽지 — 필사본 위에 종이를 한 겹 더 얹지 않는다. */
 html body .page-reader-ending .page-reader-page { background: none !important; border: 0 !important; box-shadow: none !important; padding: 6px 0 !important; }
 html body.ending-view .game-layout .page-reader-ending .page-reader-indicator { color: var(--ink) !important; text-shadow: none; }
-/* ---------- 0.6.1 주인공 그림 배치 — 무기가 잘리지 않게, 번개는 그림과 한 몸으로 ---------- */
-html body:not(#_) .game-layout #combat-panel .combat-hero-art { object-position: var(--hero-x, 50%) var(--hero-y, 12%) !important; }
-html body:not(#_) #combat-panel .combat-hero-art:is([data-weapon="player_spear"], [data-weapon="player_poleaxe"], [data-weapon="player_mace"], [data-weapon="player_dagger"]) { --hero-y: 48%; }
-html body:not(#_) #combat-panel .combat-hero-art:is([data-weapon="player_sword"], [data-weapon="player_dualsword"], [data-weapon="player_greatsword"]) { --hero-y: 18%; }
-html body:not(#_) #combat-panel .combat-hero-art[data-pose="attack"] { --hero-y: 22%; }
-html body:not(#_) .game-layout #combat-panel .combat-fighter > .hero-lightning { right: auto; bottom: auto; max-width: none; z-index: 3; animation: none !important; mix-blend-mode: screen; }
+/* ---------- 0.6.2 주인공 그림 배치 — 인물과 무기를 크게, 5프레임 시트와 번개는 그림과 같은 자리에 ---------- */
+html body:not(#_) .game-layout #combat-panel .combat-hero-art { object-position: 50% 32% !important; }
+html body:not(#_) .game-layout #combat-panel .combat-hero-sheet-sprite { position: absolute; max-width: none; max-height: none; }
+html body:not(#_) .game-layout #combat-panel .combat-fighter > .hero-lightning { right: auto; bottom: auto; max-width: none; z-index: 4; animation: none !important; mix-blend-mode: screen; }
 @media (min-width: 900px) {
-  html body:not(#_) .game-layout #combat-panel .combat-hero-art { width: auto !important; height: 100% !important; aspect-ratio: 1.42 !important; margin-inline: auto !important; --art-a: 0%; --art-b: 16%; }
-}
-@media (max-width: 899px) {
-  html body:not(#_) #combat-panel .combat-hero-art { --hero-x: 100%; }
-  html body:not(#_) #combat-panel .combat-hero-art:is([data-weapon="player_axe"], [data-weapon="player_scythe"], [data-weapon="player_warhammer"], [data-weapon="player_staff"]):not([data-pose="attack"]) { --hero-x: 12%; }
+  html body:not(#_) .game-layout #combat-panel .combat-hero-art { width: auto !important; height: 100% !important; aspect-ratio: 1.22 !important; margin-inline: auto !important; --art-a: 0%; --art-b: 16%; }
 }
 html body:not(#_) .passive-badge { color: #f6e6c8 !important; }
