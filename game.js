@@ -5291,7 +5291,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.42';
+const V43_APP_VERSION = '0.5.43';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5856,7 +5856,7 @@ function v43RefreshQuest() {
           'small',
           '',
           p.ready
-            ? `끝났습니다 — ${q.giver.townName}의 ${q.giver.name}에게 보고하세요.`
+            ? `끝났습니다 — ${q.giver.townName}의 ${q.giver.name}에게 보고하세요. 다른 마을 공고판에서 전령 편에 전해도 됩니다.`
             : `보상: ${[`은화 ${q.rewardGold}닢`, `경험 ${q.rewardXp}`].join(' · ')}`
         )
       );

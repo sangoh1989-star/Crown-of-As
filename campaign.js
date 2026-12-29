@@ -2567,7 +2567,7 @@
     ],
     2: [
       a => `${a.who}: “왕국 경계령 때문에 숲길 순찰대가 밤마다 돕니다. ${a.place}에서 ${josa(a.monster, '이/가')} 국경을 넘었다고 하오.”`,
-      a => `${a.who}: “국경 너머 늪과 숲에서 ${a.monster}이 내려와 ${a.place}을 막았다더군요. ${josa(a.item, '이/가')} 함께 있었다니 조심하시오.”`
+      a => `${a.who}: “국경 너머 늪과 숲에서 ${josa(a.monster, '이/가')} 내려와 ${josa(a.place, '을/를')} 막았다더군요. ${josa(a.item, '이/가')} 함께 있었다니 조심하시오.”`
     ],
     3: [
       a => `${a.who}: “붉은 밤의 전조라지요. 유적의 봉인이 녹슬면서 ${a.place}의 ${josa(a.monster, '이/가')} 깨어났다는 소문이오.”`,
@@ -2602,7 +2602,7 @@
     ],
     stone: [
       a => `${a.who}: “화덕 냄새가 나는 길 — ${a.place} 말이오. ${josa(a.monster, '이/가')} 자리를 틀었고 ${josa(a.item, '을/를')} 끌고 다닌다더군.”`,
-      a => `${a.who}: “광부들이 ${a.place}에서 ${a.monster}에게 쫓겨 돌아왔소. 녀석이 지닌 건 ${a.item}이라 하오.”`,
+      a => `${a.who}: “광부들이 ${a.place}에서 ${a.monster}에게 쫓겨 돌아왔소. 녀석이 지닌 건 ${josa(a.item, '이라/라')} 하오.”`,
       a => `${a.who}: “${a.town}의 두꺼운 돌벽도 소문까지는 막지 못하는군. ${a.place}의 ${a.monster}, ${a.item} — 들어 봤겠지.”`,
       a => `${a.who}: “산길 ${a.place} 쪽에서 ${a.monster}의 발자국이 발견됐소. ${josa(a.item, '을/를')} 묻어 두었을지도 모르지.”`
     ],
@@ -2613,7 +2613,19 @@
     ]
   };
   const townOrder = town => Math.max(0, W.villages.findIndex(v => v.id === town.id));
+  /* 0.5.43 — 마을 고유의 목소리. 촌장(0)과 떠돌이 상인(2)은 그 마을만의 소문을, 파수꾼(1)은 지방·막 공용 소문을 전한다. */
+  const townVoice = town => (W.TOWN_VOICES || [])[townOrder(town)] || null;
+  const fillVoice = (text, values) =>
+    text.replace(/\{(\w+)(?::([^}]+))?\}/g, (_, key, pair) =>
+      pair ? josa(values[key] || '', pair) : values[key] || ''
+    );
+  function giverLine(town, def) {
+    return townVoice(town)?.givers?.[def.role] || def.line;
+  }
   function rumorLine(kingdom, town, who, o, rumor, variant = 0) {
+    const own = variant % 2 === 0 ? townVoice(town)?.rumors?.[variant / 2] : null;
+    if (own)
+      return `${who}: “${fillVoice(own, { place: o.name, monster: rumor.monster, item: rumor.item })}”`;
     const c = ensureCampaign(),
       actId = actForStory(c).id,
       baseList = RUMOR_TEMPLATES[kingdom] || RUMOR_TEMPLATES.common,
@@ -2802,7 +2814,12 @@
     c.questSerial = (c.questSerial || 0) + 1;
   }
   /* 보고 — 그 의뢰를 준 사람 앞에서만 받는다. */
-  function completeQuest(id, c = ensureCampaign()) {
+  /* 0.5.43 — 지금 이 마을에 서 있지 않은 사람(지나온 마을의 의뢰인 · 길잡이)의 의뢰.
+   * 지나온 마을로는 되돌아갈 수 없으므로, 어느 마을 공고판에서든 전령 편에 보고하거나 돌려줄 수 있다. */
+  function isRemoteQuest(q, town) {
+    return q.giver.townId !== town.id || !QUEST_GIVERS.some(g => g.role === q.giver.role);
+  }
+  function completeQuest(id, c = ensureCampaign(), viaCourier = false) {
     const q = questOf(id, c),
       p = questProgress(q);
     if (!q || !p.ready) return null;
@@ -2840,7 +2857,10 @@
     if (q.rewardId && DATA.items[q.rewardId] && addItem(q.rewardId)) parts.push(DATA.items[q.rewardId].name);
     parts.push('지방의 신뢰 +2');
     render();
-    return `${q.giver.title} ${josa(q.giver.name, '이/가')} 고개를 숙입니다 — ${q.title}. 보상으로 ${parts.join(' · ')}를 받았습니다.`;
+    const thanks = viaCourier
+      ? `전령이 ${q.giver.title} ${q.giver.name}의 답례를 전합니다`
+      : `${q.giver.title} ${josa(q.giver.name, '이/가')} 고개를 숙입니다`;
+    return `${thanks} — ${q.title}. 보상으로 ${parts.join(' · ')}를 받았습니다.`;
   }
   /* 의뢰인 한 사람 앞 화면 — 받기 · 진행 확인 · 보고 · 포기 */
   function showGiver(town, role, note = '') {
@@ -2854,7 +2874,7 @@
     $('#story-title').textContent = `${giver.title} ${giver.name}`;
     $('#location-kicker').textContent = `${town.name} · 맡긴 일 ${mine.length}건 · 끝낸 일 ${done}건`;
     render();
-    log(`${giver.title} ${josa(giver.name, '이/가')} 말합니다. “${def.line}”`);
+    log(`${giver.title} ${josa(giver.name, '이/가')} 말합니다. “${giverLine(town, def)}”`);
     if (note) log(note, 'system');
     for (const q of mine) {
       const p = questProgress(q);
@@ -2910,13 +2930,22 @@
         () => showGiver(town, giver.role)
       );
     }
-    const away = activeQuests(c).filter(q => q.giver.townId !== town.id);
+    const away = activeQuests(c).filter(q => isRemoteQuest(q, town));
     for (const q of away) {
       const p = questProgress(q);
       log(
-        `${q.giver.townName}의 ${q.giver.title} ${q.giver.name}에게 맡은 일 — ${questGoalText(q)}${p.ready ? ' · 보고하러 가야 한다' : ''}`,
+        `${q.giver.townName}의 ${q.giver.title} ${q.giver.name}에게 맡은 일 — ${questGoalText(q)}${p.ready ? ' · 전령 편에 보고할 수 있다' : ''}`,
         'system'
       );
+      if (p.ready)
+        button(`전령 편에 보고한다 · ${q.title}`, `보상 은화 ${q.rewardGold}닢 · 경험 ${q.rewardXp} · 장비`, () =>
+          showQuestBoard(town, completeQuest(q.id, c, true) || '아직 조건을 채우지 못했습니다.')
+        );
+      else
+        button(`전령 편에 돌려준다 · ${q.title}`, '포기하고 자리를 비운다', () => {
+          abandonQuest(q.id, c);
+          showQuestBoard(town, '전령 편에 맡은 일을 돌려주었습니다.');
+        });
     }
     button('광장으로 돌아간다', `${town.name} 광장`, () => showSquare(town));
   }
@@ -3488,11 +3517,10 @@
     /* 0.5.40 — 의뢰는 사람에게 받는다. 공고판 둘레의 다섯 사람에게로. */
     {
       const mine = activeQuests(c),
-        hereReady = mine.filter(q => q.giver.townId === town.id && questProgress(q).ready).length,
-        anyReady = mine.filter(q => questProgress(q).ready).length;
+        ready = mine.filter(q => questProgress(q).ready).length;
       button(
-        `공고판 앞 사람들을 만난다${hereReady ? ` · 보고할 일 ${hereReady}건` : ''}`,
-        `맡은 일 ${mine.length}/${QUEST_LIMIT}건${anyReady ? ` · 끝난 일 ${anyReady}건` : ''} · 끝낸 일 ${c.questsDone || 0}건`,
+        `공고판 앞 사람들을 만난다${ready ? ` · 보고할 일 ${ready}건` : ''}`,
+        `맡은 일 ${mine.length}/${QUEST_LIMIT}건 · 끝낸 일 ${c.questsDone || 0}건`,
         () => showQuestBoard(town)
       );
     }
@@ -4175,7 +4203,7 @@
           : makeQuest(guideTown, guide, (c.questSerial || 0) + c.visitedFields, c);
       for (const q of mine) {
         const p = questProgress(q);
-        log(`길잡이에게 맡은 일 — ${questGoalText(q)}${p.ready ? ' · 마을에서 보고하면 된다' : ''}`, 'system');
+        log(`길잡이에게 맡은 일 — ${questGoalText(q)}${p.ready ? ' · 마을 공고판에서 전령 편에 보고하면 된다' : ''}`, 'system');
       }
       if (offer) {
         const full = activeQuests(c).length >= QUEST_LIMIT;
@@ -6189,6 +6217,8 @@
       WORLD_OMENS,
       KINGDOM_CONTACTS,
       RUMOR_TEMPLATES,
+      rumorLine,
+      giverLine,
       REQUEST_TEMPLATES,
       // 0.5.24 — 막 연동 세계 사건 · 보스 관문 · 층 기믹
       ACT_WORLD_EVENTS,

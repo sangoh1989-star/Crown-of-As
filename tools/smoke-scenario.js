@@ -853,7 +853,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.42/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.42/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.43/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.43/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1194,7 +1194,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.42/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.43/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1272,7 +1272,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.42/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.43/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2933,6 +2933,48 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     h31.run('v44RefreshCodex()');
     const clans = doc31.querySelector('#codex-clans');
     assert(clans && clans.querySelectorAll('.codex-clan').length === 9, '무리 도감 9무리가 아님');
+  });
+
+  test('0.5.43 전령 편 보고 — 지나온 마을·길잡이 의뢰가 자리를 막지 않는다 · 마을별 목소리', () => {
+    const g = setup31(12, 'human');
+    const dbg = h31.window.CROWN_CAMPAIGN.debug;
+    const c = g.campaign,
+      town = c.currentTown,
+      past = W31.villages.find(v => v.id !== town.id);
+    const seed = (t, role, id, done) => {
+      const q = dbg.makeQuest(t, dbg.questGiver(t, 'innkeep'), 0, c);
+      return { ...q, id, done: done ? q.need : 0, giver: { ...q.giver, role, title: role === 'guide' ? '길잡이' : q.giver.title } };
+    };
+    c.quests = [seed(past, 'innkeep', 'past', true), seed(town, 'guide', 'guide:x', true), seed(past, 'guide', 'guide:y', false)];
+    c.questsDone = 0;
+    dbg.showQuestBoard(town);
+    const reports = () => choiceLabels(doc31).filter(l => l.includes('전령 편에 보고한다')).length;
+    assert(reports() === 2, `전령 보고 선택지 ${reports()}개`);
+    const gold = g.gold;
+    findChoice(doc31, '전령 편에 보고한다').click();
+    findChoice(doc31, '전령 편에 보고한다').click();
+    assert(c.questsDone === 2 && G31.getGame().gold > gold, '전령 보고 보상 미지급');
+    assert(reports() === 0, '끝난 의뢰를 두 번 보고할 수 있음');
+    findChoice(doc31, '전령 편에 돌려준다').click();
+    assert(dbg.activeQuests(c).length === 0, '진행 중인 길잡이 의뢰를 돌려줄 수 없음');
+    // 이 마을 사람의 의뢰는 여전히 본인에게 보고한다
+    c.quests = [seed(town, 'innkeep', 'here', true)];
+    dbg.showQuestBoard(town);
+    assert(reports() === 0, '이 마을 의뢰가 전령 보고로 나옴');
+    c.quests = [];
+    // 마을별 목소리 — 16마을 모두 있고, 순서가 맞고, 서로 겹치지 않고, 빈칸이 남지 않는다
+    assert(W31.TOWN_VOICES.length === W31.villages.length, '마을 목소리 수 불일치');
+    const seen = new Set();
+    W31.villages.forEach((v, i) => {
+      assert(W31.TOWN_VOICES[i].town === v.name, `마을 목소리 순서 오류: ${v.name}`);
+      for (const variant of [0, 2]) {
+        const line = dbg.rumorLine(v.kingdom, v, '촌장', { name: '안개 여울' }, { monster: '그림자 늑대', item: '낡은 도끼' }, variant);
+        assert(['안개 여울', '그림자 늑대', '낡은 도끼'].every(k => line.includes(k)) && !/[{}]|undefined/.test(line), `소문 치환 오류: ${line}`);
+        seen.add(line);
+      }
+      for (const giver of dbg.questGiversOf(v)) seen.add(dbg.giverLine(v, giver));
+    });
+    assert(seen.size === W31.villages.length * 7, `마을 대사 중복: ${seen.size}`);
   });
 
   test('0.5.42 구간을 따라가는 상점 장비 · 세공 성공 확률(실패해도 장비 보존)', () => {
