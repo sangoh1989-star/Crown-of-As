@@ -269,21 +269,15 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(dbg.gearAgeLine(1) === '' || typeof dbg.gearAgeLine(1) === 'string', '장비 노후 안내 반환형 오류');
   });
 
-  test(`${race}: 전투 이전 행동 다시 · 간략 로그 · 방문 지도(주인공 심안 없음)`, () => {
+  test(`${race}: 전투 이전 행동 다시 · 방문 지도(주인공 심안 없음)`, () => {
     const g = G.getGame();
     G.startCombat('bestiary-001', '스모크 전투', 'smoke-after');
     assert(G.getCombat(), '스모크 전투 시작 실패');
     assert(!doc.querySelector('#combat-insight'), '전투 심안 버튼 잔존');
     const preview = doc.querySelector('#attack-preview');
     assert(preview && !preview.textContent.includes('심안'), '공격 예상치에 심안 문구 잔존');
-    // 간략 로그 토글
-    const toggle = doc.querySelector('#combat-log-toggle');
-    assert(toggle, '간략 로그 토글 없음');
-    toggle.click();
-    assert(h.storage.getItem('crown-of-ash-compact-log') === '1', '간략 로그 저장 실패');
-    assert(doc.querySelector('#combat-log-toggle').textContent === '자세한 로그', '간략 로그 문구 미갱신');
-    toggle.click();
-    assert(h.storage.getItem('crown-of-ash-compact-log') === '0', '간략 로그 해제 실패');
+    // 0.5.45 — 간략 로그 버튼·기능 제거: 토글 요소가 없어야 한다
+    assert(!doc.querySelector('#combat-log-toggle'), '간략 로그 토글 잔존');
     // 첫 행동 후 이전 행동 다시
     doc.querySelector('#attack').click();
     assert(G.getLastCombatAction() === 'attack', '마지막 전투 행동 미기록');
@@ -430,13 +424,8 @@ test('장비 착용 전/후 스탯 비교 표시', () => {
   assert(!G.getGame().inventory.some(s => s.id === 'longsword-g2'), '장착 후 인벤토리 잔존');
 });
 
-test('간략 로그 축약 규칙', () => {
-  const out = G.compactCombatLines(
-    'd9 겨룸 — 플레이어 5 · 적 3\n적에게 12 피해를 줍니다. (명중률 85% · 방어력 3 차감)\n공격이 빗나갔습니다. (명중률 85%)'
-  );
-  assert(out.includes('12 피해를 줍니다.') && !out.includes('('), '축약 실패');
-  assert(!out.includes('d9 겨룸'), 'd9 줄이 남음');
-  assert(out.includes('빗나갔습니다.'), '빗나감 줄 누락');
+test('0.5.45 간략 로그 제거 — 전체 로그 유지', () => {
+  assert(typeof G.compactCombatLines === 'undefined', '간략 로그 축약 함수 잔존');
 });
 
 test('결말 분기 서술·삼왕국 우호도·요약', () => {
@@ -853,7 +842,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.44/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.44/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.45/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.45/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1194,7 +1183,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.44/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.45/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1272,7 +1261,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.44/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.45/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1560,19 +1549,21 @@ console.log('\n[0.5.20] 전투 사운드 트리거(audio.js) · 소리 토글 ·
     G8.combatTurn('flee');
     a = A8.getStats();
     assert(!G8.getCombat() && a.bgmActive === false, `도망 성공 후 BGM이 남음: ${JSON.stringify(a)}`);
-    // 음소거: 상단 상태 바 버튼(#hud-audio) 클릭과 localStorage
-    const btn = doc8.querySelector('#hud-audio');
-    assert(btn && btn.getAttribute('aria-pressed') === 'true', '#hud-audio 버튼/초기 상태 누락');
-    btn.click();
-    assert(A8.isMuted() === true && h8.storage.getItem('crown-of-ash-muted-v1') === '1', '음소거 클릭 → 상태·localStorage 저장 누락');
-    assert(btn.classList.contains('is-muted') && btn.getAttribute('aria-pressed') === 'false', '음소거 버튼 표시 갱신 누락');
-    assert(doc8.querySelector('#hud-audio-label').textContent === '음소거', '음소거 라벨 갱신 누락');
+    // 음소거: 0.5.45부터 상단 버튼 대신 설정 모달의 소리 스위치(#setting-sound)와 localStorage
+    assert(!doc8.querySelector('#hud-audio'), '상단 #hud-audio 버튼 잔존');
+    const sound = doc8.querySelector('#setting-sound');
+    assert(sound && sound.checked === true, '설정 모달 소리 스위치(#setting-sound)/초기 상태 누락');
+    sound.checked = false;
+    sound.dispatchEvent('change');
+    assert(A8.isMuted() === true && h8.storage.getItem('crown-of-ash-muted-v1') === '1', '소리 끔 → 상태·localStorage 저장 누락');
+    assert(sound.checked === false, '소리 스위치 표시 갱신 누락');
     const before = (A8.getStats().sfxTotal || 0);
     A8.sfx('attack');
     assert(A8.getStats().sfxTotal === before + 1, '음소거 중에도 트리거 횟수는 기록되어야 함');
-    btn.click();
-    assert(A8.isMuted() === false && h8.storage.getItem('crown-of-ash-muted-v1') === '0', '다시 클릭 시 음소거 해제 누락');
-    assert(doc8.querySelector('#hud-audio-label').textContent === '소리', '스피커 라벨 복원 누락');
+    sound.checked = true;
+    sound.dispatchEvent('change');
+    assert(A8.isMuted() === false && h8.storage.getItem('crown-of-ash-muted-v1') === '0', '다시 켤 때 음소거 해제 누락');
+    assert(sound.checked === true, '소리 스위치 복원 누락');
   });
 
   test('0.5.20 상점 판매 목록 페이지네이션 — 25종 보유 · 1→2→3페이지 · 마지막 페이지 판매', () => {

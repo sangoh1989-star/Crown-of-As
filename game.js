@@ -1660,7 +1660,7 @@ function log(text, kind = 'story') {
   }
   const entry = el('article', 'story-entry' + (kind === 'system' ? ' system-group' : ''));
   const meta = el('div', 'entry-meta');
-  meta.innerHTML = `<i>✦</i> <span>${kind === 'system' ? '운명의 기록' : game.location}</span> <span>·</span> <span>${game.name}</span>`;
+  meta.innerHTML = `<i>✦</i> <span>${kind === 'system' ? '여정의 기록' : game.location}</span> <span>·</span> <span>${game.name}</span>`;
   entry.append(meta);
   for (const p of text.split('\n')) entry.append(el('p', kind === 'system' ? 'system-line' : '', p));
   feed.append(entry);
@@ -2378,7 +2378,6 @@ const COMBAT_STAGE_ANIM_CLASSES = [
 let combatStageTimer = null,
   combatArtPreloaded = false,
   lastCombatAction = null,
-  combatCompactLog = false,
   combatBusy = false,
   combatSequenceToken = 0,
   combatSequenceTimers = [],
@@ -3313,7 +3312,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
       },
       enemyMeta = `Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}`;
     combat.description = specialLine || traitProse[combat.trait] || traitProse.plain;
-    strip.innerHTML = `<div class="combat-head"><small id="combat-enemy-meta-text" class="combat-special-line">${combatEsc(specialLine)}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button><button type="button" id="combat-log-toggle" class="combat-log-toggle" aria-pressed="false" title="전투 기록을 짧게 표시합니다">간략 로그</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label hero-meter-label"><span class="meter-name">${combatEsc(game.name || '여행자')}</span><small class="meter-stats combat-player-stats"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></small></div><div class="cgauge hp" title="생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp" title="마력"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div><span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span></div><div class="combat-enemy-meter"><div class="combat-meter-label enemy-meter-label"><span class="meter-name">${combatEsc(m.name)}${bossCombat ? '<i class="meter-crown" aria-hidden="true">♛</i>' : ''}</span><small id="combat-enemy-meta" class="meter-stats">${combatEsc(enemyMeta)}</small></div><div class="enemy-hp" title="적의 생명력"><i id="combat-enemy-hp" style="width:100%"></i></div><div class="combat-enemy-foot"><span>생명력</span><b id="combat-enemy-text"></b></div><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+    strip.innerHTML = `<div class="combat-head"><small id="combat-enemy-meta-text" class="combat-special-line">${combatEsc(specialLine)}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label hero-meter-label"><span class="meter-name">${combatEsc(game.name || '여행자')}</span><small class="meter-stats combat-player-stats"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></small></div><div class="cgauge hp" title="생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp" title="마력"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div><span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span></div><div class="combat-enemy-meter"><div class="combat-meter-label enemy-meter-label"><span class="meter-name">${combatEsc(m.name)}${bossCombat ? '<i class="meter-crown" aria-hidden="true">♛</i>' : ''}</span><small id="combat-enemy-meta" class="meter-stats">${combatEsc(enemyMeta)}</small></div><div class="enemy-hp" title="적의 생명력"><i id="combat-enemy-hp" style="width:100%"></i></div><div class="combat-enemy-foot"><span>생명력</span><b id="combat-enemy-text"></b></div><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
   }
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
@@ -3322,9 +3321,6 @@ function startCombatImpl(monsterId, label, after, opening = null) {
     repeatBtn.onclick = () => {
       if (lastCombatAction) combatTurn(lastCombatAction);
     };
-  const logToggle = $('#combat-log-toggle');
-  if (logToggle) logToggle.onclick = () => setCompactCombatLog(!combatCompactLog);
-  syncCombatLogToggle();
   renderCombatMainChoices();
   syncRepeatActionButton();
   syncCombatStage(true);
@@ -3600,33 +3596,7 @@ function syncRepeatActionButton() {
   else btn.textContent = `↻ ${combatActionLabel(lastCombatAction)} 다시`;
   btn.title = label;
 }
-function syncCombatLogToggle() {
-  const btn = $('#combat-log-toggle');
-  if (!btn) return;
-  btn.classList.toggle('is-active', combatCompactLog);
-  btn.setAttribute('aria-pressed', String(combatCompactLog));
-  btn.textContent = combatCompactLog ? '자세한 로그' : '간략 로그';
-}
-function setCompactCombatLog(on, silent = false) {
-  combatCompactLog = Boolean(on);
-  if (!silent) {
-    try {
-      localStorage.setItem('crown-of-ash-compact-log', combatCompactLog ? '1' : '0');
-    } catch (error) {
-      /* 저장 공간을 쓸 수 없으면 이번 전투에만 적용한다 */
-    }
-  }
-  syncCombatLogToggle();
-}
-const COMPACT_LOG_KEEP = /피해|처치 보상|빗나갔|흘려냈|피했|발동|치명타|회복|쓰러|레벨이 올랐|획득/;
-function compactCombatLines(text) {
-  return String(text)
-    .split('\n')
-    .filter(line => COMPACT_LOG_KEEP.test(line))
-    .map(line => line.replace(/\s*\([^()]*\)/g, '').trim())
-    .filter(Boolean)
-    .join('\n');
-}
+/* 0.5.45 — 간략 로그 토글을 없애고 전투 기록은 항상 전체 로그로 보여 준다. */
 function combatTurn(action) {
   if (!combat || combatBusy) return;
   const hpBeforeTurn = game.hp,
@@ -5291,7 +5261,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.44';
+const V43_APP_VERSION = '0.5.45';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -6191,18 +6161,12 @@ function v43SetReduceMotion(on, silent = false) {
   const toggle = $('#setting-reduce-motion');
   if (toggle) toggle.checked = v43ReduceMotion;
 }
-/* ===== 0.5.20 — 상단 상태 바 소리 켜기/끄기 버튼(#hud-audio) =====
- * 음소거 상태는 audio.js가 localStorage('crown-of-ash-muted-v1')에 기억하고, 버튼 그림·문구는 여기서 맞춘다. */
+/* ===== 0.5.20 → 0.5.45 — 소리 켜기/끄기는 상단 버튼 대신 설정 모달(#setting-sound) 안에서 =====
+ * 음소거 상태는 audio.js가 localStorage('crown-of-ash-muted-v1')에 기억하고, 체크박스는 여기서 맞춘다. */
 function v43RefreshAudioToggle() {
-  const btn = $('#hud-audio');
-  if (!btn) return;
   const muted = Boolean(window.CrownAudio && typeof window.CrownAudio.isMuted === 'function' && window.CrownAudio.isMuted());
-  btn.classList.toggle('is-muted', muted);
-  btn.setAttribute('aria-pressed', String(!muted));
-  btn.setAttribute('aria-label', muted ? '소리 켜기' : '소리 끄기');
-  btn.title = muted ? '소리 켜기 (전투 BGM · 효과음)' : '소리 끄기 (전투 BGM · 효과음)';
-  const label = $('#hud-audio-label');
-  if (label) label.textContent = muted ? '음소거' : '소리';
+  const soundToggle = $('#setting-sound');
+  if (soundToggle) soundToggle.checked = !muted;
 }
 function v43RefreshSettings() {
   /* 0.5.29 — 설정 모달은 최소한의 이어하기 · 초기화 · 내보내기만 조용히 유지한다(저장 슬롯 카드·가져오기 메뉴 제거). */
@@ -6211,6 +6175,7 @@ function v43RefreshSettings() {
   v43SetText('#settings-version', `크라운 오브 애쉬 ${V43_APP_VERSION}`);
   const toggle = $('#setting-reduce-motion');
   if (toggle) toggle.checked = v43ReduceMotion;
+  v43RefreshAudioToggle();
 }
 
 /* ---------- 통합 오버레이 ---------- */
@@ -6316,9 +6281,10 @@ function updateStageHeader() {
     const o = c.currentField;
     desc = `${o.region?.kingdomName || W?.kingdom?.name || '세이룬 왕국'} ${o.region?.name || ''} — ${o.terrain || '길'} 지형이 이어지는 길`;
   } else if (town && game.location === town.name) {
+    /* 0.5.45 — 명판 아래 1줄 부제는 군더더기 없이 왕국 · 지방 · 마을 종류만 (지명·지방 중복 제거) */
     const p = W?.kingdoms?.find(k => k.id === town.kingdom),
-      short = String(town.description || '').split('. ')[0];
-    desc = `${p?.name || '세이룬 왕국'}의 ${town.kind} — ${short}`;
+      kingdomName = W?.kingdom?.name || '세이룬 왕국';
+    desc = [kingdomName, p?.name, town.kind].filter(Boolean).join(' · ');
   } else {
     desc = `${W?.kingdom?.name || '세이룬 왕국'} · 세 지방의 여정`;
   }
@@ -6326,6 +6292,14 @@ function updateStageHeader() {
     descEl.textContent = desc;
     descEl.classList.toggle('is-combat-lore', Boolean(combat));
   }
+  /* 0.5.45 — 일러스트 아래 제목·메타 줄이 상단 명판과 같은 지명이면 중복으로 보고 숨긴다. */
+  const storyTitleNow = $('#story-title'),
+    storyTopEl = document.querySelector('.story-top');
+  if (storyTopEl)
+    storyTopEl.classList.toggle(
+      'is-dup-loc',
+      Boolean(storyTitleNow && titleEl && storyTitleNow.textContent.trim() === titleEl.textContent.trim())
+    );
 }
 function refreshV43UI() {
   if (!game) return;
@@ -6365,9 +6339,7 @@ render = function () {
 };
 const v43BaseLog = log;
 log = function (text, kind = 'story') {
-  let out = text;
-  // 간략 로그 모드: 전투 중 시스템 기록에서 핵심 줄만 남기고 괄호 상세를 덜어 낸다.
-  if (combatCompactLog && combat && kind === 'system') out = compactCombatLines(out);
+  const out = text;
   if (!out) return;
   for (const line of String(out).split('\n')) v43Log.push({ kind, text: line });
   if (v43Log.length > 120) v43Log.splice(0, v43Log.length - 120);
@@ -6421,10 +6393,11 @@ log = function (text, kind = 'story') {
     v43RefreshSettings();
   });
   $('#restart')?.addEventListener('click', () => v43CloseOverlay());
-  const audioToggle = $('#hud-audio');
-  if (audioToggle)
-    audioToggle.addEventListener('click', () => {
-      const muted = window.CrownAudio && typeof window.CrownAudio.toggleMuted === 'function' ? window.CrownAudio.toggleMuted() : false;
+  const soundSetting = $('#setting-sound');
+  if (soundSetting)
+    soundSetting.addEventListener('change', event => {
+      const wantSound = Boolean(event.target.checked);
+      const muted = window.CrownAudio && typeof window.CrownAudio.setMuted === 'function' ? window.CrownAudio.setMuted(!wantSound) : !wantSound;
       v43RefreshAudioToggle();
       toast(muted ? '소리를 껐습니다. (전투 BGM · 효과음)' : '소리를 켰습니다. (전투 BGM · 효과음)');
     });
@@ -6452,7 +6425,6 @@ log = function (text, kind = 'story') {
   const savedMotion = localStorage.getItem('crown-of-ash-reduce-motion');
   if (savedMotion !== null) v43SetReduceMotion(savedMotion === '1', true);
   else if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) v43SetReduceMotion(true, true);
-  if (localStorage.getItem('crown-of-ash-compact-log') === '1') setCompactCombatLog(true, true);
 
   if (choicesRoot)
     new MutationObserver(() => v43InitChoices(choicesRoot)).observe(choicesRoot, { childList: true });

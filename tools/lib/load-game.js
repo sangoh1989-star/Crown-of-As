@@ -468,7 +468,7 @@ function loadGame() {
     tierForLevel, referencePower, combatPower, referenceGame, withGame,
     equipmentComparison, equipmentComparisonHtml, renderInventory, renderEquipment,
     v43StandingFor, v43RelicStates, v43Objective, v43RefreshQuest, combatArtFor,
-    setCompactCombatLog, compactCombatLines, syncRepeatActionButton,
+    syncRepeatActionButton,
     roll, rollLuckyD9, gainMonsterLoot, startFinaleFight, showInn: null,
     itemGradeForLevel, progressBandForLevel, DROP_GRADE_TABLE, rollDropGrade, rollEquipDropId,
     equippedSetState, setBonusLabel, weaponSkillList, renderCombatMainChoices, openCombatSkills,
