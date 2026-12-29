@@ -1,4 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
+const V43_APP_VERSION = '0.6.4';
 const DATA = {
   races: {
     human: {
@@ -740,7 +741,7 @@ function characterArtFile(race) {
   return CHARACTER_ART[race] || CHARACTER_ART.human;
 }
 function characterArtSrc(race) {
-  return `${CHARACTER_ART_DIR}${characterArtFile(race)}`;
+  return `${CHARACTER_ART_DIR}${characterArtFile(race)}?v=${V43_APP_VERSION}`;
 }
 function characterArtFiles() {
   return Object.keys(DATA.races).map(characterArtFile);
@@ -750,7 +751,7 @@ function preloadCharacterArt() {
   for (const file of characterArtFiles()) {
     const img = new Image();
     img.decoding = 'async';
-    img.src = `${CHARACTER_ART_DIR}${file}`;
+    img.src = `${CHARACTER_ART_DIR}${file}?v=${V43_APP_VERSION}`;
   }
 }
 function drawSetup() {
@@ -5459,7 +5460,6 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.6.3';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
