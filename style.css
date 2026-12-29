@@ -19775,3 +19775,8 @@ html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 28px !import
   html body .game-layout.combat-active .story-window .story-feed { height: clamp(120px, 16vh, 190px) !important; }
 }
 html body .game-layout .game-hud .dock-bar .bottom-nav-btn .bn-ico::before { filter: brightness(0.95) saturate(0.8) !important; }
+/* 0.5.35 — 레벨 표시는 이름·종족·직업 줄에 */
+html body .game-layout .game-hud .hud-id-row .hud-level {
+  flex: 0 0 auto; height: auto; min-height: 0; margin: 0 0 0 6px; padding: 0 7px;
+  font-size: 12px; line-height: 18px; white-space: nowrap;
+}
