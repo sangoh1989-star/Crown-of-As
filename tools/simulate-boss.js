@@ -33,6 +33,8 @@ h.run(`(() => {
 
 /* 0.6.5 — 배율은 게임이 쓰는 표(BOSS_TUNING)를 그대로 읽는다. */
 const statsFor = h.run('bossStatsFor');
+/* 화면 그리기는 결과에 영향을 주지 않으므로 건너뛴다 */
+h.run(`for (const f of ['render', 'log', 'renderCombatMeters', 'renderCombatMainChoices', 'renderCombatStatuses', 'spawnCombatFloater', 'spawnCombatHitImage', 'setStageAnimClass', 'crownSfx', 'crownBgm']) if (typeof globalThis[f] === 'function') globalThis[f] = () => {};`);
 /* 무거운 한 수의 전조가 보이면 방어하고, 생명력이 40% 아래면 턴마다 물약 하나를 마시는 사람을 흉내 낸다. */
 const POTION_AT = 0.4,
   POTIONS = 3,
@@ -151,10 +153,11 @@ const echo = (rank, playerLevel) => {
 const bosses = [
   ...(W.WORLD_ACTS || []).map(a => ({ ...a.gate, kind: 'gate' })),
   lair(8, false), lair(8, true), lair(16, false), lair(16, true), lair(26, false), lair(26, true),
-  { id: 'demon', name: '문지기 나르벨', level: 30, category: '악마형', species: '상급 마족', kind: 'guardian' },
-  echo(1, 31), echo(5, 33),
-  /* 10단계는 그동안 얻은 별의 유물 없이 굴리므로 승률 하한을 두지 않는다. */
-  { ...echo(10, 36), stretch: true }
+  { id: 'demon', name: '문지기 나르벨', level: 52, category: '악마형', species: '상급 마족', kind: 'guardian' },
+  ...h.window.CROWN_SEALS.SEALS.map(seal => ({ id: `seal-${seal.id}`, name: seal.boss.name, level: seal.level, category: '악마형', species: seal.boss.from, kind: 'seal', stats: h.window.CROWN_SEALS.guardianStats(seal, 1), stretch: true })),
+  echo(1, 53), echo(5, 55),
+  /* 봉인지기는 축복 없이, 메아리 10단계는 별의 유물 없이 굴리므로 승률 하한을 두지 않는다. */
+  { ...echo(10, 58), stretch: true }
 ];
 const plays = [
   { key: 'spam', label: '공격만 반복' },

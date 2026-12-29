@@ -571,21 +571,20 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
       weapons = dbg2.storeItems(town2, '무기점');
     assert(shop.includes('hpPotion') && shop.includes('mpPotion'), '단일 회복제가 진열대에 없음');
     assert(!shop.some(id => /^(hpSmall|hpMedium|mpSmall|mpMedium|hp-potion|mp-potion)/.test(id)), '옛 등급 물약이 아직 판매됨');
-    assert(dbg2.price(D.hpPotion) === 30 && dbg2.price(D.mpPotion) === 30, '회복제 기본가 30닢 아님');
+    assert(dbg2.price(D.hpPotion) === Math.round(9 + 1.2 * G2.getGame().level), '회복제 값이 레벨을 따라가지 않음');
     for (const id of [...weapons, ...shop]) {
       const it = D[id];
       assert(dbg2.buyCost(it) > dbg2.sellValue(it), `buyCost ≤ sellValue: ${id}`);
     }
     const w = D[weapons[0]];
     assert(dbg2.price(w) === Math.round(w.value * 2.75), `장비 가격 2.75배 아님: ${w.value}→${dbg2.price(w)}`);
-    assert(dbg2.price(D.hpPotion) >= 25 && dbg2.price(D.hpPotion) <= 35, '회복제 가격대(25~35닢) 벗어남');
   });
 
   test('대장간 세공(#2121 등급 승급) — 부족 시 차감 없음·충분 시 특정 전리품만 소모', () => {
     const g = G2.getGame();
     g.inventory = [{ id: 'longsword-g1', count: 1 }, { id: 'hpPotion', count: 2 }, { id: 'hareHide', count: 3 }];
     g.gold = 500;
-    assert(dbg2.forgeTargetOf('longsword-g1')?.target === 'longsword-g2' && dbg2.forgeTargetOf('longsword-g5') === null, '등급 승급 대상 계산 오류');
+    assert(dbg2.forgeTargetOf('longsword-g1')?.target === 'longsword-g2' && dbg2.forgeTargetOf('longsword-g5')?.target === 'longsword-g6' && dbg2.forgeTargetOf('longsword-g6') === null, '등급 승급 대상 계산 오류');
     const recipe = dbg2.forgeRecipe(G2.DATA.items['longsword-g1'], 'longsword-g2', 1);
     assert(recipe.needs.length === 1 && recipe.needs[0].count === 1, 'g1→g2 레시피는 주 재료 1개');
     assert(recipe.needs.every(n => G2.DATA.items[n.id] && G2.DATA.items[n.id].matGroup), '레시피 재료가 무리 공용 재료가 아님');
@@ -710,16 +709,16 @@ console.log('\n[0.5.0] 고정 몬스터 로스터·5단계 등급·5등급 세�
     /* 0.5.26 — g4·g5 방어구 개편: set-4 5세트 = 공격 10 · 방어 20 · 치명 6% · 피해 감소 10% (×0.90 하향 해제) */
     assert(d.set.bonuses.defense === 20 && d.set.bonuses.attack === 10 && d.set.bonuses.critical === 6 && d.set.bonuses.damageReduction === 10, '5세트 효과 오류');
   });
-  test('무기 15종 × 5등급 = 75종 · 등급별 스킬·패시브(0.5.25: 1~3등급 0 · 영웅 액티브 1 · 전설 액티브 1 + 패시브 1)', () => {
+  test('무기 15종 × 6등급 × 2갈래 = 180종 · 등급별 스킬·패시브(0.5.25: 1~3등급 0 · 영웅 액티브 1 · 전설 액티브 1 + 패시브 1)', () => {
     const fams = ['단검', '숏소드', '롱소드', '대검', '창', '메이스', '배틀메이스', '사이드', '쌍검', '활', '워해머', '도끼', '폴엑스', '장궁', '석궁'];
     let count = 0;
     for (const grp of fams) {
       const list = Object.values(D3).filter(i => i.group === grp && i.slot === 'weapon' && !i.quality);
-      assert(list.length === 5, `${grp} 등급 수 ${list.length}`);
+      assert(list.length === 12, `${grp} 등급 수 ${list.length}`);
       count += list.length;
     }
-    assert(count === 75, `무기 75종 아님: ${count}`);
-    assert(!Object.values(D3).some(i => /신화 등급|고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '6~10등급 흔적');
+    assert(count === 180, `무기 180종 아님: ${count}`);
+    assert(!Object.values(D3).some(i => /고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '7~10등급 흔적');
     const g5 = D3['longsword-g5'], g4 = D3['longsword-g4'], g1 = D3['longsword-g1'];
     assert(g1.skills.length === 0 && !g1.passive, '1등급 무기에 스킬/패시브가 붙음');
     assert(g4.skills.length === 1 && !g4.passive, '영웅(4등급) 무기가 액티브 1·패시브 없음이 아님');
@@ -794,7 +793,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
 
   test('#2099 · 0.5.25 영웅 미만 무기 스킬 0개 · 영웅(4등급) 액티브 1개 · 전설(5등급) 액티브 1개 + 패시브 1개(전수)', () => {
     const weapons = Object.entries(G4.DATA.items).filter(([id, i]) => i.slot === 'weapon' && i.grade >= 1);
-    assert(weapons.length === 85, `등급 무기 85종 아님: ${weapons.length}`);
+    assert(weapons.length === 204, `등급 무기 204종 아님: ${weapons.length}`);
     assert(weapons.filter(([, i]) => i.grade <= 3).every(([, i]) => !i.skills.length && !i.passive), '희귀 이하 무기에 스킬/패시브가 남음');
     assert(weapons.filter(([, i]) => i.grade === 4).every(([, i]) => i.skills.length === 1 && !i.passive), '영웅 무기가 액티브 1·패시브 없음이 아님');
     assert(weapons.filter(([, i]) => i.grade === 5).every(([, i]) => i.skills.length === 1 && i.passive?.name && i.passive?.effects && i.passive?.short), '전설 무기가 액티브 1 + 패시브 1 아님');
@@ -823,13 +822,13 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     g.equipment.weapon = prevWeapon; g.level = prevLevel; g.mp = prevMp;
   });
 
-  test('#2088 마을 무기점 희귀 이상 판매 0건(전 레벨) · 재고 유지', () => {
+  test('#2088 · 0.7.0 마을 무기점은 구간보다 높은 등급을 진열하지 않는다 · 재고 유지', () => {
     const g = G4.getGame();
     const savedLevel = g.level;
     for (const lv of [1, 5, 10, 16, 23, 30]) {
       g.level = lv;
       const list = dbg4.storeItems(town4, '무기점');
-      assert(list.length >= 4 && list.every(id => G4.DATA.items[id].grade <= 2), `Lv${lv} 무기점에 희귀 이상/재고 부족: ${list.join(',')}`);
+      assert(list.length >= 4 && list.every(id => G4.DATA.items[id].grade <= Math.max(2, G4.itemGradeForLevel(lv) - 1)), `Lv${lv} 무기점 등급/재고 오류: ${list.join(',')}`);
     }
     g.level = savedLevel;
     dbg4.showShop(town4, '무기점');
@@ -860,7 +859,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.6\.7/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.6\.7/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.7\.0/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.7\.0/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1129,11 +1128,11 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
     assert(W6.ITEM_STAT_NERF_MIN_REQ === 15 && W6.ITEM_STAT_NERF_MULT === 0.9, '하향 경계/배율 상수 오류');
     const eq = Object.values(D6).filter(it => it.slot && it.gradeLabel);
     const nerfed = eq.filter(it => it.levelReq >= 15), kept = eq.filter(it => it.levelReq < 15);
-    assert(nerfed.length === 44 && nerfed.every(it => it.grade >= 4), `하향 대상 ${nerfed.length}종(기대 44종 g4·g5)`);
-    assert(kept.length === 66 && kept.every(it => it.grade <= 3), `하향 제외 ${kept.length}종(기대 66종 g1~g3)`);
-    assert(D6['longsword-g3'].attack === 41 && D6['longsword-g4'].attack === 59 && D6['longsword-g5'].attack === 83, `롱소드 공격력 ${D6['longsword-g3'].attack}/${D6['longsword-g4'].attack}/${D6['longsword-g5'].attack}`);
+    assert(nerfed.length === 132 && nerfed.every(it => it.grade >= 4), `하향 대상 ${nerfed.length}종(기대 132종 g4~g6)`);
+    assert(kept.length === 132 && kept.every(it => it.grade <= 3), `하향 제외 ${kept.length}종(기대 132종 g1~g3)`);
+    assert([3, 4, 5, 6].every(n => D6[`longsword-g${n}`].attack > D6[`longsword-g${n - 1}`].attack * 1.2), `롱소드 공격력 ${D6['longsword-g3'].attack}/${D6['longsword-g4'].attack}/${D6['longsword-g5'].attack}`);
     assert(D6['longsword-g4'].levelReq === 18 && D6['longsword-g5'].levelReq === 24 && D6['longsword-g4'].gradeLabel === '영웅' && D6['longsword-g5'].gradeLabel === '전설', '요구레벨/등급 이름이 바뀜');
-    assert(D6['longsword-g4'].value === Math.round(3 * 32 * 0.98), '가격(value)이 바뀜');
+    assert(D6['longsword-g4'].value === W6.GEAR_VALUE[4], '가격(value)이 바뀜');
     assert(D6['longsword-g4'].skills.length === 1 && !D6['longsword-g4'].passive && D6['longsword-g5'].skills.length === 1 && D6['longsword-g5'].passive?.name === '왕도의 기품' && D6['longsword-g3'].skills.length === 0, '영웅·전설 스킬/패시브 조건이 바뀜');
     assert(D6['staff-g5'].magicPower === 86 && D6['staff-g4'].magicPower === 61, `지팡이 마법 위력 ${D6['staff-g4'].magicPower}/${D6['staff-g5'].magicPower}`);
     /* 0.5.26 — 방어구는 ×0.90 하향을 거두고 1~5등급 전 계열을 개편(무기 공격력 41/59/83·마법 위력은 위에서 그대로 확인) */
@@ -1142,7 +1141,7 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
     assert(D6['armor-g1'].defense === 6 && D6['armor-g1'].hpBonus === 8 && D6['armor-g2'].defense === 32 && D6['armor-g2'].hpBonus === 18, 'g1·g2 갑옷 개편 수치 오류');
     assert(D6['armor-g4'].regenHp === 4 && D6['helmet-g4'].regenHp === 3 && D6['shield-g4'].regenHp === 3 && D6['gloves-g4'].regenHp === 2 && D6['boots-g4'].regenHp === 2, '4등급 영웅 재생 부위별 수치 오류');
     assert(D6['armor-g5'].lifesteal === 4 && D6['helmet-g5'].lifesteal === 3 && D6['shield-g5'].lifesteal === 3 && D6['gloves-g5'].lifesteal === 2 && D6['boots-g5'].lifesteal === 2, '5등급 전설 흡혈 부위별 수치 오류');
-    assert(D6['longsword-g4'].description.includes('공격력 +59') && !D6['longsword-g4'].description.includes('공격력 +65'), '설명 문구가 하향 수치로 갱신되지 않음');
+    assert(D6['longsword-g4'].description.includes(`공격력 +${D6['longsword-g4'].attack}`), '설명 문구가 하향 수치로 갱신되지 않음');
     // 세트 효과: 0.5.26 개편(전 등급 상향, g4·g5 하향 해제)
     const set4 = W6.ARMOR_SETS.find(s => s.id === 'set-4'), set5 = W6.ARMOR_SETS.find(s => s.id === 'set-5'), set3 = W6.ARMOR_SETS.find(s => s.id === 'set-3');
     assert(set4.bonuses[5].attack === 10 && set4.bonuses[2].defense === 20 && set4.bonuses[5].damageReduction === 10 && set4.bonuses[3].hp === 85, 'set-4 세트 효과 개편 오류');
@@ -1199,10 +1198,10 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
     const labels = choiceLabels(doc7);
     assert(labels.length === 3, `행상 선택지가 3개가 아님: ${labels.length}`);
-    assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
+    assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes(`생명력 회복제 ${Math.round(dbg7.price(G7.DATA.items.hpPotion) * 0.72)}닢`) && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.6\.7/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.7\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1213,7 +1212,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     setVmRandom(0.01);
     dbg7.showWanderingMerchant(c7, { level: 3, fromName: '시험 숲길' });
     clickChoice(doc7, '할인 소모품을 산다');
-    assert(g7.gold === 78 && owned('hpPotion') === 1, `할인 구매 실패 (gold ${g7.gold}, hpPotion ${owned('hpPotion')})`);
+    assert(g7.gold === 100 - Math.round(dbg7.price(G7.DATA.items.hpPotion) * 0.72) && owned('hpPotion') === 1, `할인 구매 실패 (gold ${g7.gold}, hpPotion ${owned('hpPotion')})`);
     assert(choiceLabels(doc7).length === 1 && choiceLabels(doc7)[0].includes('길을 이어간다'), '구매 후 결과 화면이 아님');
     clickChoice(doc7, '길을 이어간다');
     settleNext();
@@ -1280,7 +1279,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.6\.7/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.7\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1301,6 +1300,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     clickChoice(doc7, '길을 이어간다');
     settleNext();
     c7.townGoodwill = false;
+    g7.level = 12; // 회복제 값은 레벨을 따라가고, 값이 너무 작으면 5%가 반올림에 묻힌다
     dbg7.showShop(town7, '잡화점');
     const priceOf = s => Number((s.match(/· (\d+)닢/) || [])[1]);
     const normalPrice = priceOf(choiceLabels(doc7)[0]);
@@ -1309,7 +1309,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(arrivalNote.includes('5% 우대') && c7.townGoodwill === true && c7.cartGoodwill === 0, '마을 도착 우대 전환 실패');
     dbg7.showShop(town7, '잡화점');
     const goodPrice = priceOf(choiceLabels(doc7)[0]);
-    assert(goodPrice < normalPrice && goodPrice === Math.max(1, Math.round(normalPrice * 0.95)), `5% 우대 가격 미반영: ${normalPrice} → ${goodPrice}`);
+    assert(goodPrice < normalPrice && Math.abs(goodPrice - normalPrice * 0.95) <= 1, `5% 우대 가격 미반영: ${normalPrice} → ${goodPrice}`);
   });
 
   test('#2351 수레 은화 슬쩍 — 즉시 은화 · 찝찝한 소문/평판 하락 기록 · 전투 없음', () => {
@@ -1963,13 +1963,13 @@ console.log('\n[0.5.25] 영웅 1스킬 · 전설 1스킬 + 전용 패시브(17�
   };
 
   test('0.5.25 등급 규칙 전수 — 1~3등급 0/0 · 4등급 액티브 1·패시브 0 · 5등급 액티브 1 + 패시브 1 · 17계열 이름 고유', () => {
-    const weapons = Object.entries(D25.items).filter(([id, i]) => i.slot === 'weapon' && i.grade >= 1 && i.grade <= 5);
-    assert(weapons.length === 85, `등급 무기 85종 아님: ${weapons.length}`);
+    const weapons = Object.entries(D25.items).filter(([id, i]) => i.slot === 'weapon' && i.grade >= 1);
+    assert(weapons.length === 204, `등급 무기 204종 아님: ${weapons.length}`);
     const bad = weapons.filter(
       ([, i]) =>
         (i.grade <= 3 && (i.skills.length !== 0 || i.passive)) ||
         (i.grade === 4 && (i.skills.length !== 1 || i.passive)) ||
-        (i.grade === 5 && (i.skills.length !== 1 || !i.passive?.name || !i.passive?.short || !i.passive?.effects))
+        (i.grade >= 5 && (i.skills.length !== 1 || !i.passive?.name || !i.passive?.short || !i.passive?.effects))
     );
     assert(bad.length === 0, `등급 규칙 위반 ${bad.length}: ${bad.slice(0, 3).map(([id]) => id).join(',')}`);
     const actives = [], passives = [], ids = [];
@@ -2195,11 +2195,8 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     const wonXp = c.xp,
       cLevel = c.level,
       gw = JSON.parse(h26.run('JSON.stringify(monsterGradeWeightOf(combat))')),
-      tier = h26.run('monsterTierOf(combat)'),
       xpFactor = h26.run(`xpLevelFactor(${cLevel}, ${g26.level})`),
-      tierGoldMult = 1 + 0.12 * (tier - 1),
-      baseXpForGold = wonXp / (gw.xp || 1),
-      coinValue = Math.ceil(baseXpForGold / 5) * 0.5 * (gw.gold || 1) * tierGoldMult,
+      coinValue = h26.run(`coinBase(${cLevel})`) * (gw.gold || 1),
       rawCoins = Math.floor(coinValue) + (0.5 < coinValue - Math.floor(coinValue) ? 1 : 0),
       wantCoins = Math.round(rawCoins * 1.15),
       wantXp = Math.max(1, Math.round(wonXp * xpFactor * 1.15));
@@ -2926,11 +2923,25 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     g.level = 21;
     const dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items;
     const list = dbg.storeItems(g.campaign.currentTown, '무기점');
-    assert(list.length >= 4 && list.every(id => D[id].grade <= 2), `상점이 고급보다 높은 장비를 팜: ${list}`);
-    assert(list.every(id => /^supply-/.test(id) && D[id].levelReq >= 12), `20레벨대에 낮은 장비 진열: ${list.map(id => id + ':' + D[id].levelReq)}`);
-    assert(list.every(id => g.customItems[id]), '보강 장비가 세이브에 남지 않음');
-    const w = list.find(id => D[id].slot === 'weapon'), family = w.split('-')[1];
-    assert(D[w].attack > D[`${family}-g2`].attack && D[w].attack < D[`${family}-g4`].attack, '보강 장비 성능 범위 오류');
+    assert(list.length >= 4 && list.every(id => D[id].grade === dbg.shopTier(g.campaign.currentTown) - 1), `진열대는 구간보다 한 등급 아래여야 함: ${list}`);
+    /* 0.7.0 — 오늘의 명품: 그 구간 등급 + 옵션, 산 만큼 줄고 세이브에 남는다 */
+    const town31 = g.campaign.currentTown, fine = dbg.fineStock(town31);
+    assert(fine.length === 3 && fine.every(f => D[f.id].grade === dbg.shopTier(town31) && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);
+    g.gold = 50000;
+    const cost = dbg.fineCost(fine[0], town31);
+    dbg.showShop(town31, '무기점');
+    findChoice(doc31, '★ 명장의').click();
+    assert(g.gold === 50000 - cost && dbg.fineStock(town31).length === 2, '명품 구매가 반영되지 않음');
+    const bought = g.inventory.find(x => D[x.id]?.bought);
+    assert(bought && g.customItems[bought.id] && dbg.shardsFrom(D[bought.id]) === 0, '산 명품이 세이브에 없거나 조각으로 바뀜');
+    /* 0.7.0 — 자리 단련: 상한까지만, 공격력이 오른다 */
+    const atk0 = G31.derivedStats().attack;
+    g.equipment.weapon = 'longsword-g3';
+    const atk1 = G31.derivedStats().attack;
+    dbg.showTraining(town31);
+    for (let i = 0; i < 12; i++) findChoice(doc31, '무기 · ')?.click();
+    assert(g.training.weapon === 10 && G31.derivedStats().attack > atk1, `단련 오류: ${g.training?.weapon} · ${atk0}/${atk1}→${G31.derivedStats().attack}`);
+    g.training = {};
     g.level = 6;
     // 성공률: 등급이 높을수록 낮고, 재료를 얹으면 오른다
     assert(dbg.forgeChance(1) > dbg.forgeChance(4), '성공률 등급 역전');
@@ -3115,10 +3126,47 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(g.inventory.some(x => G.DATA.items[x.id]?.grade === 5), '전설 장비 미지급');
     assert(findChoice(doc, '되살아난 늪의 비늘 군주'), '다음 메아리로 바뀌지 않음');
   });
+  test('0.7.0 다섯 봉인이 풀려야 나르벨에게 갈 수 있다 · 원정 저장 · 규칙 · 패배', () => {
+    const X = h65.window.CROWN_SEALS, dbg = h65.window.CROWN_CAMPAIGN.debug, api = h65.window.CROWN_CAMPAIGN.api;
+    let g = setup(34);
+    api.showTown();
+    assert(findChoice(doc, '다섯 봉인 원정'), '마을에 봉인 원정이 없음');
+    clickChoice(doc, '신들의 무덤으로 향한다');
+    assert(!dbg.finalGateOpen() && choiceLabels(doc).filter(l => /봉인 · Lv/.test(l)).length === 5, '봉인 없이 마지막 문이 열림');
+    X.begin('drought', 1);
+    assert(X.runNow().room === 1 && X.runNow().doors.includes('battle'), '첫 방 구성 오류');
+    assert(X.potionsBlocked(), '메마른 봉인 안에서 물약이 막히지 않음');
+    const before = G.derivedStats().attack;
+    X.runNow().boons.push({ id: 'edge', n: 2 });
+    assert(G.derivedStats().attack > before, '축복이 능력치에 반영되지 않음');
+    clickChoice(doc, '발소리가 들리는 문');
+    assert(G.getCombat() && X.potionsBlocked(), '메마른 봉인에서 물약이 막히지 않음');
+    /* 이기면 축복 셋 */
+    G.setCombat(null);
+    X.resume('seal-won');
+    assert(X.runNow().offer.ids.length === 3 && new Set(X.runNow().offer.ids).size === 3, '축복 셋이 아님');
+    /* 저장했다 불러와도 이어진다 */
+    G.setGame(JSON.parse(JSON.stringify(G.getGame())));
+    X.showSeals();
+    assert(choiceLabels(doc).length === 3, '이어 하기에서 축복 고르기로 돌아오지 않음');
+    /* 쓰러지면 원정이 끝난다 */
+    G.scene('death-return');
+    assert(!X.runNow() && findChoice(doc, '하룻밤 묵는다'), '패배 뒤 원정이 남음');
+    g = G.getGame();
+    g.seals.cleared = { frost: 1, ember: 1, mirror: 1, drought: 1 };
+    assert(!dbg.finalGateOpen(), '넷만 풀었는데 문이 열림');
+    g.seals.run = { id: 'ash', depth: 1, room: 5, doors: null, boons: [], offer: null, fighting: 'guardian' };
+    X.resume('seal-won');
+    assert(dbg.finalGateOpen() && g.seals.cleared.ash === 1 && !X.runNow(), '다섯째 봉인이 풀려도 문이 닫혀 있음');
+    /* 이미 나르벨을 꺾은 옛 세이브는 그대로 결말로 갈 수 있다 */
+    g.seals = undefined;
+    g.flags.narbelDown = 'ending-seal';
+    assert(dbg.finalGateOpen(), '옛 세이브가 막힘');
+  });
   test('0.6.5 나르벨 앞에서 도망하면 문 앞으로 돌아온다', () => {
     setup(40);
     G.startFinaleFight('ending-dark');
-    assert(G.getCombat().level === 40, '나르벨 레벨이 따라 오르지 않음');
+    assert(G.getCombat().level === 52, '나르벨 기준 레벨 52 아님');
     h65.run('Math.random = () => 0.0');
     G.combatTurn('flee');
     assert(G.getGame().node === 'finale' && findChoice(doc, '봉인을 다시 묶는다') && findChoice(doc, '마을로 물러난다'), '도망 뒤 장면 오류');

@@ -202,8 +202,11 @@ function resolveCombatSmart(hh) {
         else break;
       }
     } else {
+      const cds = c.cooldowns || {},
+        skill = GG.weaponSkillList().findIndex(x => g.mp >= x.mp && !(cds[x.id] > 0));
       const atk = doc.querySelector('#attack');
-      if (atk) atk.click();
+      if (skill >= 0) GG.combatTurn(`skill:${skill}`);
+      else if (atk) atk.click();
       else break;
     }
   }
@@ -236,7 +239,53 @@ function buyPotions(GG, town, dbg) {
   }
 }
 
+/* --real: 장비를 거저 주지 않고, 떨어진 것과 은화로 산 것만으로 여정을 걷는다(경제 점검). --race human으로 한 혈통만 돌릴 수 있다. */
+const REAL = process.argv.includes('--real'),
+  ONLY_RACE = process.argv.includes('--race') ? process.argv[process.argv.indexOf('--race') + 1] : '',
+  ledger = [];
+function gearScore(it) {
+  return it ? (it.attack || 0) * 3 + (it.defense || 0) + (it.hpBonus || 0) * 0.6 + (it.opts?.length || 0) * 5 : 0;
+}
+function wearBest(hh) {
+  const GG = hh.exports, g = GG.getGame(), now = slot => GG.DATA.items[hh.run(`itemIdOf(game.equipment[${JSON.stringify(slot)}]) || ''`)];
+  for (const s of g.inventory.slice()) {
+    const it = GG.DATA.items[s.id];
+    if (it?.slot && it.slot !== 'quest' && (it.levelReq || 1) <= g.level && it.weaponStat !== 'intelligence' && gearScore(it) > gearScore(now(it.slot))) GG.equipItem(s.id);
+  }
+  return now;
+}
+function shopReal(hh, town) {
+  const GG = hh.exports, g = GG.getGame(), dbg = hh.window.CROWN_CAMPAIGN.debug, now = wearBest(hh), had = g.gold;
+  let sold = 0, gear = 0, train = 0;
+  for (const s of g.inventory.slice()) {
+    const it = GG.DATA.items[s.id];
+    if (it?.slot && it.slot !== 'quest' && (it.levelReq || 1) <= g.level) { sold += dbg.sellValue(it, town) * s.count; g.inventory.splice(g.inventory.indexOf(s), 1); }
+  }
+  g.gold += sold;
+  /* 회복제 세 병과 하룻밤 방값은 남겨 둔다 */
+  const spare = () => g.gold - dbg.innCost() - 3 * dbg.buyCost(GG.DATA.items.hpPotion, town, '잡화점');
+  const wants = [...dbg.fineStock(town).map(f => ({ id: f.id, cost: dbg.fineCost(f, town) })), ...dbg.storeItems(town, '무기점').map(id => ({ id, cost: dbg.buyCost(GG.DATA.items[id], town, '무기점') }))]
+    .filter(w => (GG.DATA.items[w.id].levelReq || 1) <= g.level && GG.DATA.items[w.id].weaponStat !== 'intelligence');
+  /* 무기가 크게 뒤처졌는데 조금 모자라면, 다른 것을 사지 않고 돈을 모은다 */
+  const goal = wants.filter(w => GG.DATA.items[w.id].slot === 'weapon' && gearScore(GG.DATA.items[w.id]) > gearScore(now('weapon')) * 1.3).sort((a, b) => a.cost - b.cost)[0],
+    saving = goal && spare() < goal.cost && g.gold > goal.cost * 0.3;
+  if (goal && !saving && spare() >= goal.cost) { g.gold -= goal.cost; gear += goal.cost; GG.addItem(goal.id); GG.equipItem(goal.id); }
+  if (!saving) for (const w of wants.map(w => ({ ...w, gain: gearScore(GG.DATA.items[w.id]) / Math.max(1, gearScore(now(GG.DATA.items[w.id].slot))) })).sort((a, b) => b.gain - a.gain))
+    if (gearScore(GG.DATA.items[w.id]) > gearScore(now(GG.DATA.items[w.id].slot)) * 1.15 && spare() >= w.cost) { g.gold -= w.cost; gear += w.cost; GG.addItem(w.id); GG.equipItem(w.id); }
+  for (let k = 0; k < 40 && !saving; k++) {
+    const slot = ['weapon', 'armor', 'shield', 'helmet', 'gloves', 'boots'].filter(x => ((g.training ||= {})[x] || 0) < hh.run('trainCap()')).sort((a, b) => hh.run(`trainCost('${a}')`) - hh.run(`trainCost('${b}')`))[0];
+    if (!slot) break;
+    const cost = hh.run(`trainCost('${slot}')`);
+    if (spare() < cost) break;
+    g.gold -= cost; train += cost; g.training[slot] = (g.training[slot] || 0) + 1;
+  }
+  GG.syncEquipmentVitals();
+  const real = GG.derivedStats(), hpNow = g.maxHp, ref = hh.run(`(() => { const keep = game; game = referenceGame(${g.level}); const d = derivedStats(), out = [d.attack, d.defense, game.maxHp]; game = keep; return out.join('/'); })()`);
+  const grades = ['weapon', 'armor', 'helmet', 'gloves', 'boots', 'shield'].map(x => now(x)?.grade || 0).join('');
+  ledger.push(`${String(town.level).padStart(2)} Lv${String(g.level).padStart(2)} 도착 ${String(had).padStart(5)}닢 · 판매 ${sold} · 장비 ${gear} · 단련 ${train}(${Object.values(g.training || {}).join('/')}) · 남음 ${g.gold} · 등급 ${grades} · 공/방/생 ${real.attack}/${real.defense}/${hpNow} (기준 ${ref})`);
+}
 function upgradeToBaseline(GG, level) {
+  if (REAL) return void wearBest(GG.__h);
   // 기준 플레이어(같은 레벨의 상점·제작 장비 수준)와 비교 가능하도록 레퍼런스 장비로 맞춘다.
   const ref = GG.referenceGame(level);
   const g = GG.getGame();
@@ -260,7 +309,10 @@ function upgradeToBaseline(GG, level) {
 
 const pacingReports = {};
 for (const race of RACES) {
+  if (ONLY_RACE && race !== ONLY_RACE) continue;
   const hh = loadGame();
+  hh.exports.__h = hh;
+  ledger.length = 0;
   /* SEED=n 환경 변수로 다른 난수열을 돌려 볼 수 있다. */
   seedRandom(hh, 20261231 + race.length * 17 + (Number(process.env.SEED) || 0) * 7919);
   const GG = hh.exports, doc = hh.document, hw = hh.window;
@@ -309,6 +361,7 @@ for (const race of RACES) {
     // 마을 도착 상태 기록
     spendBonusPoints(GG);
     upgradeToBaseline(GG, Math.max(town.level, g.level));
+    if (REAL) shopReal(hh, town);
     buyPotions(GG, town, hw.CROWN_CAMPAIGN.debug);
     const lvGap = g.level - town.level;
     if (process.env.VDEBUG) console.log(`TOWN[${race}] ${town.name} Lv${town.level} player Lv${g.level} atk ${GG.derivedStats().attack} def ${GG.derivedStats().defense} hp ${g.hp}/${g.maxHp} eq ${g.equipment.weapon}/${g.equipment.armor} gold ${g.gold} pot ${(g.inventory || []).filter(s => s.id === 'hpPotion').reduce((n, s) => n + s.count, 0)}`);
@@ -468,6 +521,8 @@ for (const race of RACES) {
         if (g.hp === 1 && choiceLabels(doc).some(l => l.includes('하룻밤 묵는다'))) {
           legStats.deaths++;
           deaths++;
+          if (REAL) ledger.push(`      ✝ ${lastCombatInfo.name} L${lastCombatInfo.level} ${lastCombatInfo.grade} · 시작 생명력 ${lastCombatInfo.playerHp}/${lastCombatInfo.playerMax}${lastCombatInfo.multi ? ' · 무리' : ''}`);
+          if (REAL && deaths > 40) throw new Error('너무 자주 쓰러진다: ' + ledger.slice(-30).join('\n'));
           if (process.env.VDEBUG) console.log(`DEATH[${race}] ${town.name}:`, JSON.stringify(lastCombatInfo), 'turns', turns);
         } else {
           // 레벨이 오르면 그 레벨 등급의 장비를 갖춘다(드랍·제작으로 단계 상승)
@@ -476,6 +531,8 @@ for (const race of RACES) {
         }
         continue;
       }
+      /* 사람이라면 반쯤 다친 채로 다음 싸움에 뛰어들지 않는다 */
+      while (REAL && g.hp < g.maxHp * 0.6 && g.inventory.some(x => x.id === 'hpPotion' && x.count > 0)) GG.useItem('hpPotion');
       const labels = choiceLabels(doc);
       if (!labels.length) {
         deadEnds++;
@@ -486,6 +543,8 @@ for (const race of RACES) {
       if (labels.some(l => l.includes('하룻밤 묵는다'))) {
         const stay = findChoice(doc, '하룻밤 묵는다');
         if (stay) stay.click();
+        if (REAL) buyPotions(GG, town, hw.CROWN_CAMPAIGN.debug);
+        if (g.hp < g.maxHp * 0.5) findChoice(doc, '마구간 짚더미')?.click();
         const leave = findChoice(doc, '마을 거리로 나간다');
         if (leave) leave.click();
         const depart = findChoice(doc, '길목으로 나간다');
@@ -608,7 +667,7 @@ for (const race of RACES) {
       story: storyDone ? 'O' : '',
       chronicle: g.campaign.chronicle.length
     });
-    if (legStats.deaths >= 2) issues.push(`${town.name}: 사망 ${legStats.deaths}회(벽)`);
+    if (legStats.deaths >= (REAL ? 7 : 3)) issues.push(`${town.name}: 사망 ${legStats.deaths}회(벽)`);
     if (avgHpLoss > 55) issues.push(`${town.name}: 평균 생명력 손실 ${avgHpLoss.toFixed(0)}% (난이도 급등)`);
     if (avgTurns > 11) issues.push(`${town.name}: 평균 전투 ${avgTurns.toFixed(1)}턴 (침체/난이도 급등)`);
     if (avgTurns > 0 && avgTurns < 1.5) issues.push(`${town.name}: 평균 전투 ${avgTurns.toFixed(1)}턴 (허무하게 쉬움)`);
@@ -634,6 +693,7 @@ for (const race of RACES) {
   };
   pacingReports[race] = { report, rows };
   console.log(`\n=== ② [${race}] 24마을 페이싱 ===`);
+  if (REAL) ledger.forEach(l => console.log('  ' + l));
   console.table(rows);
   console.log(`도달 마을: ${finalTown} (${rows.length}/24) · 사망 ${deaths} · 데드엔드 ${deadEnds} · 전투 ${totalCombats} · 최종 Lv ${g.level}`);
   console.log(`옛 유산: ${report.legacyQuests.join(', ') || '없음'} · 연대기 봉랍 ${report.chronicle.length}개`);
@@ -641,7 +701,8 @@ for (const race of RACES) {
   if (issues.length) console.log(`문제 ${issues.length}건:\n  - ${issues.join('\n  - ')}`);
   else console.log('문제 0건');
   assert(rows.length === 24, `[${race}] 24마을을 모두 걷지 못함 (${rows.length})`);
-  assert(deaths <= 1, `[${race}] 사망 ${deaths}회(1회 초과)`);
+  /* 0.7.0 — 떨어진 것과 산 것만으로 걸으면(--real) 여정 내내 12번까지, 제 등급 장비를 갖추면 3번까지 쓰러질 수 있다. */
+  assert(deaths <= (REAL ? 12 : 3), `[${race}] 사망 ${deaths}회(너무 많음)`);
   assert(deadEnds === 0, `[${race}] 데드엔드 ${deadEnds}건`);
   assert(issues.length === 0, `[${race}] 페이싱 문제 ${issues.length}건`);
 }

@@ -49,13 +49,13 @@ Object.assign(g.stats, { might: 30, agility: 30, wisdom: 10, intelligence: 30, v
 h.run('v43SetReduceMotion(true)');
 
 const WEAPONS = Object.entries(D.items).filter(([, it]) => it.slot === 'weapon');
-const GRADE_WEAPONS = WEAPONS.filter(([id]) => /-g[1-5]$/.test(id));
-const LEGACY_WEAPONS = WEAPONS.filter(([id]) => !/-g[1-5]$/.test(id));
+const GRADE_WEAPONS = WEAPONS.filter(([id]) => /-g[1-6]$/.test(id));
+const LEGACY_WEAPONS = WEAPONS.filter(([id]) => !/-g[1-6]$/.test(id));
 const SKILL_WEAPONS = WEAPONS.filter(([, it]) => (it.skills || []).length > 0);
 
-console.log('\n[1] 무기 데이터·설명 문구 정합 (등급 무기 85종 + 기존 무기 10종)');
-check(WEAPONS.length === 95 && GRADE_WEAPONS.length === 85 && LEGACY_WEAPONS.length === 10, '무기 95종 = 등급 무기 85종(17계열×5등급) + 기존 무기 10종', `${WEAPONS.length}종 (${GRADE_WEAPONS.length}+${LEGACY_WEAPONS.length})`);
-check(SKILL_WEAPONS.length === 34, '무기 스킬 보유 = 영웅(4등급) 17계열 + 전설(5등급) 17계열 = 34종', `${SKILL_WEAPONS.length}종`);
+console.log('\n[1] 무기 데이터·설명 문구 정합 (등급 무기 204종 + 기존 무기 10종)');
+check(WEAPONS.length === 214 && GRADE_WEAPONS.length === 204 && LEGACY_WEAPONS.length === 10, '무기 214종 = 등급 무기 204종(17계열×6등급×2갈래) + 기존 무기 10종', `${WEAPONS.length}종 (${GRADE_WEAPONS.length}+${LEGACY_WEAPONS.length})`);
+check(SKILL_WEAPONS.length === 102, '무기 스킬 보유 = 영웅·전설·신화 × 17계열 × 2갈래 = 102종', `${SKILL_WEAPONS.length}종`);
 {
   const textProblems = [];
   for (const [id, it] of WEAPONS) {
@@ -72,7 +72,7 @@ check(SKILL_WEAPONS.length === 34, '무기 스킬 보유 = 영웅(4등급) 17계
       if (effSkill) textProblems.push(`${id}: 효과 줄에 스킬(${effSkill[1].trim()})이 있는데 skills 데이터가 없음`);
     }
     /* 0.5.25 — 전설(5등급)만 패시브를 갖고, 설명·효과 줄에 이름과 효과가 그대로 실린다 */
-    if (it.grade === 5) {
+    if (it.grade >= 5) {
       if (!it.passive?.name || !it.passive?.short || !it.passive?.effects) textProblems.push(`${id}: 전설 패시브 데이터 없음`);
       else {
         if (!desc.includes(`패시브 ${it.passive.name}`) || !desc.includes(it.passive.short)) textProblems.push(`${id}: 설명에 패시브(${it.passive.name}) 문구 누락`);
@@ -86,7 +86,7 @@ check(SKILL_WEAPONS.length === 34, '무기 스킬 보유 = 영웅(4등급) 17계
       const n = names.length;
       if (it.grade <= 3 && n !== 0) textProblems.push(`${id}: ${it.grade}등급인데 스킬 ${n}개`);
       if (it.grade === 4 && n !== 1) textProblems.push(`${id}: 4등급 스킬 ${n}개(1개여야 함)`);
-      if (it.grade === 5 && n !== 1) textProblems.push(`${id}: 5등급 스킬 ${n}개(1개여야 함)`);
+      if (it.grade >= 5 && n !== 1) textProblems.push(`${id}: 5등급 스킬 ${n}개(1개여야 함)`);
     }
   }
   check(textProblems.length === 0, '설명·효과 문구의 "스킬 … · 패시브 …" ↔ skills·passive 데이터 전수 일치(4등급 이하 패시브 0 · 5등급 패시브 누락 0)', textProblems.slice(0, 5).join(' | '));
@@ -112,7 +112,7 @@ check(SKILL_WEAPONS.length === 34, '무기 스킬 보유 = 영웅(4등급) 17계
   const allIds = SKILL_WEAPONS.flatMap(([, it]) => it.skills.map(s => s.id));
   const uniquePassives = new Map();
   for (const [, it] of WEAPONS) if (it.passive) uniquePassives.set(it.passive.id, it.passive);
-  check(badSkills.length === 0 && uniqueSkills.size === 17 && allIds.length === 34 && uniquePassives.size === 17, '무기 스킬 정의(마력·쿨다운·위력·명중·상태·방어 무시·회복·치명 보너스) 유효 · 17계열 액티브 17종(4·5등급 34종 무기에 1개씩) + 전설 패시브 17종', badSkills.slice(0, 4).join(' | ') || `${uniqueSkills.size}종 액티브 · ${uniquePassives.size}종 패시브 · 무기 34종에 붙음`);
+  check(badSkills.length === 0 && uniqueSkills.size === 17 && allIds.length === 102 && uniquePassives.size === 17, '무기 스킬 정의(마력·쿨다운·위력·명중·상태·방어 무시·회복·치명 보너스) 유효 · 17계열 액티브 17종(4~6등급 102종 무기에 1개씩) + 전설 패시브 17종', badSkills.slice(0, 4).join(' | ') || `${uniqueSkills.size}종 액티브 · ${uniquePassives.size}종 패시브 · 무기 34종에 붙음`);
 }
 
 console.log('\n[2] 무기 17계열 판별 · 종류별 일러스트 매핑');
@@ -128,7 +128,7 @@ console.log('\n[2] 무기 17계열 판별 · 종류별 일러스트 매핑');
     const label = run(`WEAPON_STAGE_LABELS[weaponFamilyOf(DATA.items[${JSON.stringify(id)}])]`);
     if (!label) famProblems.push(`${id}: 표기 없음`);
   }
-  check(famProblems.length === 0 && usedFamilies.size === 17, '무기 95종 전부 17계열(단검·숏소드·롱소드·대검·창·메이스·배틀메이스·사이드·쌍검·활·워해머·도끼·폴엑스·장궁·석궁·지팡이·완드) 중 하나로 판별', famProblems.slice(0, 5).join(' | ') || `${usedFamilies.size}계열`);
+  check(famProblems.length === 0 && usedFamilies.size === 17, '무기 214종 전부 17계열(단검·숏소드·롱소드·대검·창·메이스·배틀메이스·사이드·쌍검·활·워해머·도끼·폴엑스·장궁·석궁·지팡이·완드) 중 하나로 판별', famProblems.slice(0, 5).join(' | ') || `${usedFamilies.size}계열`);
   const missingArt = [];
   for (const fam of fams) {
     for (const rel of [`assets/weapons/${fam}.jpg`, `assets/combat/player/${run('HERO_WEAPON_ART_BY_FAMILY')[fam]}`])
@@ -320,7 +320,7 @@ console.log('\n[5] 속성 무기 상태이상 · 별의 유물(보스 유물) �
     if (c.status?.key !== it.element.status) elemBad.push(`${id}: ${it.element.status} 미적용(${c.status?.key})`);
     G.setCombat(null);
   }
-  check(elemWeapons.length === 11 && elemBad.length === 0, '속성 무기 11종: 기본 공격에 화상·감전·둔화 상태이상 적용', elemBad.slice(0, 4).join(' | ') || `${elemWeapons.length}종`);
+  check(elemWeapons.length === 41 && elemBad.length === 0, '속성 무기 41종: 기본 공격에 화상·감전·둔화 상태이상 적용', elemBad.slice(0, 4).join(' | ') || `${elemWeapons.length}종`);
 
   // 별의 유물 — 9계열 전부 만들어 원본 무기의 특성·부가 능력치·속성·무기 스킬을 물려받는지 확인
   const relicBad = [];

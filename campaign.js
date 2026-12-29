@@ -636,7 +636,7 @@
         { name: '문지기 마족 나르벨', species: '상급 마족', category: '악마형', blurb: '재 속에서 다시 일어선 신들의 무덤의 문지기' }
       ],
       gate = pool[(rank - 1) % pool.length],
-      level = bossLevelFor(30 + Math.floor(rank / 2), 5),
+      level = bossLevelFor(Math.max(30, Math.min(52, game.level)) + Math.floor(rank / 2), 3),
       grow = 1 + 0.01 * (rank - 1);
     return {
       gate: { ...gate, name: `되살아난 ${gate.name}`, level },
@@ -645,7 +645,7 @@
     };
   }
   function echoReward(rank) {
-    return { gold: 300 + 60 * rank, relic: rank % 3 === 0 };
+    return { gold: 260 + 20 * rank, relic: rank % 3 === 0 };
   }
   function showEchoBriefing() {
     const c = ensureCampaign(),
@@ -700,7 +700,7 @@
       got = [];
     glow.rank = rank;
     game.gold += r.gold;
-    const piece = DATA.items[dropLineage(LINEAGE_SETS[(rank - 1) % LINEAGE_SETS.length].id, 30)];
+    const piece = DATA.items[dropLineage(LINEAGE_SETS[(rank - 1) % LINEAGE_SETS.length].id, foe.level)];
     got.push(`${piece.name}(${gearOptionsText(piece)})`);
     gainShards(4);
     if (r.relic) got.push(createStarRelic(foe.level));
@@ -784,7 +784,7 @@
     'shield'
   ];
   // 0.5.0 — 1~5등급 장비 ID(family-g1..g5)
-  const gearId = (family, grade) => `${family}-g${Math.max(1, Math.min(5, Number(grade) || 1))}`;
+  const gearId = (family, grade) => `${family}-g${Math.max(1, Math.min(6, Number(grade) || 1))}`;
   const ROUTE_VERSION = 2;
   function randomFieldCount() {
     // 구간마다 길목 수가 고정돼 있어, 같은 여정은 늘 같은 길을 걷는다.
@@ -1504,6 +1504,7 @@
     c.lastTown = town;
     const firstVisit = !c.visitedTowns.includes(town.id);
     if (firstVisit) c.visitedTowns.push(town.id);
+    if (c.grit && c.gritTown !== town.id) c.grit = 0; // 오기는 다음 마을에 닿으면 가라앉는다
     window.autoSave?.();
     game.location = town.name;
     clear();
@@ -1533,6 +1534,12 @@
     window.CROWN_STORY?.offer(town);
     /* 0.5.31 — 옛 유산 퀘스트 선택지 */
     window.CROWN_LEGACY?.offerTown?.(town);
+    if (!dest)
+      button(
+        CROWN_SEALS.runNow() ? '✦ 멈춘 봉인 원정을 잇는다' : `✦ 다섯 봉인 원정 · ${CROWN_SEALS.openCount()}/5`,
+        CROWN_SEALS.runNow() ? '쌓은 축복이 아직 남아 있다' : `방마다 갈 문을 고르고 축복을 쌓아 봉인지기에게 맞선다 · Lv 32~50`,
+        () => CROWN_SEALS.showSeals()
+      );
     button(
       '여관 · 은촛불 여관',
       `주인 ${npcFor(town, 0)} · 숙박 ${innCost() === 0 ? '무료(축일)' : `은화 ${innCost()}닢`} · 생명력·마력 회복`,
@@ -1609,7 +1616,11 @@
     else
       button(
         '신들의 무덤으로 향한다',
-        game.flags?.narbelDown ? '문지기 없는 문 앞에서 결말을 고른다' : '용화염 문 너머 마지막 봉인이 기다린다',
+        game.flags?.narbelDown
+          ? '문지기 없는 문 앞에서 결말을 고른다'
+          : finalGateOpen()
+            ? `잿빛 심장으로 가는 문이 열렸다 · 나르벨 Lv ${NARBEL_LEVEL}`
+            : `문이 닫혀 있다 · 풀린 봉인 ${CROWN_SEALS.openCount()}/5`,
         () => (game.flags?.narbelDown ? baseScene('finale') : completeKingdom(k))
       );
   }
@@ -1919,6 +1930,14 @@
       render();
       showInn(town, `숙박비 ${fee}닢을 내고 생명력 ${game.maxHp}, 마력 ${game.maxMp}까지 회복했습니다.`);
     }, { disabled: isRested() });
+    /* 0.7.0 — 빈털터리로 쓰러지면 회복할 길이 없어 같은 자리에서 계속 지던 함정을 없앤다. */
+    if (game.gold < fee && game.hp < Math.round(game.maxHp * 0.8))
+      button('마구간 짚더미에서 잔다', '방값이 모자랄 때 · 생명력 80%까지 회복', () => {
+        game.hp = Math.max(game.hp, Math.round(game.maxHp * 0.8));
+        game.mp = Math.max(game.mp, Math.round(game.maxMp * 0.8));
+        render();
+        showInn(town, '말들의 숨소리를 들으며 눈을 붙였습니다. 몸이 다 낫지는 않았지만 다시 걸을 수 있습니다.');
+      });
     button('주인과 이야기한다', '최근 길을 오간 손님들의 소식', () => {
       const [field, monster] = showRumorPreview();
       log(`${innkeeper}: “${field} 쪽에서 ${monster} 흔적을 보았다는 사냥꾼이 있었어요.”`);
@@ -1929,7 +1948,7 @@
   }
   function innCost() {
     /* 0.5.36 — 마을의 하루(축일 무료 · 돌림병 1.6배)가 숙박비에 반영된다. */
-    const base = 3 + Math.floor(game.level * 0.8),
+    const base = 3 + Math.floor(game.level * 0.7 + game.level * game.level * 0.035),
       mult = currentTownMood().inn * (townHonored(game.campaign?.currentTown) ? 0.5 : 1);
     return mult === 0 ? 0 : Math.max(1, Math.round(base * mult));
   }
@@ -1942,70 +1961,53 @@
   }
   function shopTier(town) {
     const c = ensureCampaign(),
-      progress = Math.max(storyLevel(c), Math.min(30, game.level));
+      progress = Math.max(storyLevel(c), game.level);
     // 0.5.0 — 상점 등급은 진행도(스토리 챕터·레벨)로만 정한다: 초반 1등급 → 중반 2등급 → 중후반 3등급 → 후반 4~5등급.
     return itemGradeForLevel(progress);
   }
-  /* ===== 0.5.40 — 구간을 따라가는 상점 장비 =====
-   * 상점은 고급(2등급)까지만 판다. 그런데 고급은 요구 레벨 6짜리라, 괴물이 20레벨대인 곳에서도
-   * 6레벨 장비가 진열돼 있었다. 등급(고급)은 그대로 두고, 영웅·전설 구간의 상점은
-   * '그 구간보다 한 단계 아래 장비의 9할' 성능으로 보강한 고급 장비를 판다.
-   * 사냥·세공으로 얻는 희귀 이상은 여전히 더 낫다. */
-  const SHOP_SUPPLY_RATIO = 0.9;
-  const SHOP_SUPPLY_PREFIX = { 4: '보강된', 5: '담금질한' };
-  const SHOP_SUPPLY_STATS = ['attack', 'defense', 'hpBonus', 'mpBonus', 'magicPower'];
-  function supplyItemId(id, tier) {
-    const m = /^([a-z]+)-g2$/.exec(id);
-    if (!m || !SHOP_SUPPLY_PREFIX[tier]) return id;
-    const base = DATA.items[id],
-      source = DATA.items[`${m[1]}-g${tier - 1}`];
-    if (!base || !source) return id;
-    const supplyId = `supply-${m[1]}-t${tier}`;
-    if (!DATA.items[supplyId] || !game.customItems?.[supplyId]) {
-      const item = {
-        ...base,
-        name: `${SHOP_SUPPLY_PREFIX[tier]} ${base.name}`,
-        levelReq: source.levelReq,
-        value: Math.round((source.value || base.value) * SHOP_SUPPLY_RATIO)
+  /* ===== 0.7.0 — 상점 =====
+   * 예전에는 어디서나 고급(2등급)까지만 팔아서 중반부터 상점이 쓸모없었다.
+   *   진열대: 고급까지는 그 구간 등급, 희귀부터는 한 등급 아래 장비 — 뒤처진 자리를 싸게 메운다.
+   *   오늘의 명품: 그 구간 등급에 옵션이 붙은 장비 셋 — 비싸지만 사냥으로 얻는 것보다 낫다.
+   *     마을에 닿을 때마다 새로 들어오고, 한 점씩만 판다. */
+  const FINE_COUNT = 3,
+    FINE_PRICE = 2.3;
+  function fineStock(town) {
+    const c = ensureCampaign(),
+      grade = shopTier(town);
+    if (grade < 2) return [];
+    if (c.fineStock?.town !== town.id || c.fineStock.grade !== grade) {
+      const families = GEAR_FAMILIES.slice(),
+        weapons = families.filter(f => !['armor', 'helmet', 'gloves', 'boots', 'shield'].includes(f)),
+        armors = families.filter(f => !weapons.includes(f)),
+        pickOne = list => list.splice(Math.floor(Math.random() * list.length), 1)[0],
+        mine = weaponFamilyOf(DATA.items[itemIdOf(game.equipment?.weapon)] || {}),
+        /* 무기 하나는 절반의 확률로 지금 쓰는 종류가 나온다 */
+        first = Math.random() < 0.5 && weapons.includes(mine) ? mine : pickOne(weapons);
+      c.fineStock = {
+        town: town.id,
+        grade,
+        items: [first, pickOne(armors), pickOne(Math.random() < 0.5 ? weapons : armors)].slice(0, FINE_COUNT).map(f => ({
+          id: gearId(f + (Math.random() < 0.5 ? 'b' : ''), grade),
+          opts: rollGearOptions(grade)
+        }))
       };
-      for (const key of SHOP_SUPPLY_STATS)
-        if (source[key]) item[key] = Math.max(base[key] || 0, Math.round(source[key] * SHOP_SUPPLY_RATIO));
-      item.description = `원정로의 대장간이 이 구간에 맞춰 벼린 고급 장비 · 요구 레벨 ${item.levelReq}`;
-      registerCustomItem(supplyId, item);
     }
-    return supplyId;
+    return c.fineStock.items;
   }
+  const fineItem = f => ({ ...DATA.items[f.id], name: `명장의 ${DATA.items[f.id].name}`, opts: f.opts });
+  const fineCost = (f, town) => Math.round(buyCost(DATA.items[f.id], town, '무기점') * FINE_PRICE);
   function storeItems(town, shop) {
     const g = shopTier(town);
     if (shop === '무기점') {
-      /* 0.5.16(#2088) — 마을 무기점은 희귀(3등급) 이상 장비를 팔지 않는다. 3등급 이상 구간에서도
-       * 재고가 비지 않도록 일반(1등급)·고급(2등급) 장비로 진열한다. */
-      const shopGrade = Math.min(2, g);
-      const villageIndex = Math.max(
-          0,
-          W.villages.findIndex(x => x.id === town.id)
-        ),
+      const shopGrade = g > 2 ? g - 1 : g,
+        villageIndex = Math.max(0, W.villages.findIndex(x => x.id === town.id)),
         weapons = ['shortsword', 'bow', 'staff', 'axe', 'dagger', 'greatsword', 'longsword', 'spear', 'warhammer', 'mace', 'crossbow', 'poleaxe', 'dualsword', 'scythe', 'battlemace', 'longbow', 'wand'],
         armor = ['armor', 'helmet', 'gloves', 'shield', 'boots'],
-        weaponStart = (villageIndex * 2) % weapons.length,
-        armorStart = (villageIndex + Math.floor(villageIndex / 3)) % armor.length,
-        lowerGrade = shopGrade > 1 ? shopGrade - 1 : shopGrade,
-        higherGrade = Math.min(2, shopGrade < 2 ? shopGrade + 1 : shopGrade),
-        ids = [
-          `${armor[0]}-g${shopGrade}`,
-          `${armor[0]}-g${lowerGrade}`,
-          `${armor[1 + (armorStart % 4)]}-g${shopGrade}`,
-          `${armor[2 + (armorStart % 2)]}-g${lowerGrade}`
-        ];
-      for (let i = 0; i < 4; i++)
-        ids.push(
-          `${weapons[(weaponStart + i * 3) % weapons.length]}-g${i === 3 ? higherGrade : shopGrade}`
-        );
-      /* 낮은 등급 칸(1등급)은 영웅·전설 구간에서 쓸모가 없으므로 보강 고급으로 올린다. */
-      const stocked = g >= 4 ? ids.map(id => supplyItemId(id.replace(/-g1$/, '-g2'), g)) : ids;
-      return [...new Set(stocked)].filter(
-        id => DATA.items[id] && !DATA.items[id].quality && !DATA.items[id].specialSkill
-      );
+        line = n => ((villageIndex + n) % 2 ? 'b' : ''),
+        ids = armor.map((slot, n) => gearId(slot + line(n), shopGrade));
+      for (let i = 0; i < 4; i++) ids.push(gearId(weapons[(villageIndex * 2 + i * 3) % weapons.length] + line(i), shopGrade));
+      return ids.filter(id => DATA.items[id]);
     }
     const mats = [
       'hareHide',
@@ -2040,6 +2042,8 @@
   function price(item) {
     /* 0.5.29 — 특산품은 지정 가격(price)을 그대로 쓴다. */
     if (Number.isFinite(item?.price)) return item.price;
+    /* 0.7.0 — 회복제 값은 벌이를 따라간다: 초반에는 싸고 후반에는 비싸다. */
+    if (item === DATA.items.hpPotion || item === DATA.items.mpPotion) return Math.round(9 + 1.2 * (game?.level || 1));
     if (item.heal) return rawValue(item);
     return Math.max(1, Math.round(rawValue(item) * SHOP_PRICE_MULT));
   }
@@ -2055,7 +2059,7 @@
         )
       ),
     sellValue = (item, town = null) =>
-      Math.max(1, Math.floor(rawValue(item) * (game.flags.trust ? 0.6 : 0.55) * (town ? marketSellMult(town) : 1)));
+      Math.max(1, Math.floor((item.heal ? Math.min(rawValue(item), price(item)) : rawValue(item)) * (game.flags.trust ? 0.6 : 0.55) * (town ? marketSellMult(town) : 1)));
   const ownedCount = id => game.inventory.filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
   const lootStacks = () =>
     game.inventory.filter(stack => ['전리품', '재료'].includes((DATA.items[stack.id] || stack).group));
@@ -2087,19 +2091,20 @@
       m = /^(.+)-g(\d)$/.exec(id || '');
     if (!item?.slot || !m) return null;
     const grade = Number(m[2]);
-    if (grade < 1 || grade >= 5) return null;
+    if (grade < 1 || grade >= 6) return null;
     const target = `${m[1]}-g${grade + 1}`;
     return DATA.items[target]?.slot ? { target, stage: grade } : null;
   }
-  const FORGE_PRIMARY_COUNT = [0, 1, 3, 4, 6];
-  const FORGE_SECONDARY_COUNT = [0, 0, 1, 2, 3];
-  const FORGE_FEE_MULT = [0, 0.25, 0.5, 0.75, 1];
+  const FORGE_PRIMARY_COUNT = [0, 1, 3, 4, 6, 8];
+  const FORGE_SECONDARY_COUNT = [0, 0, 1, 2, 3, 4];
+  const FORGE_FEE_MULT = [0, 0.2, 0.25, 0.3, 0.35, 0.4];
   function forgeRecipe(item, targetId, stage) {
     const group = forgeGroup(item),
       [primaryGroups, secondaryGroups] = FORGE_MATERIALS[group],
-      st = Math.max(1, Math.min(4, Number(stage) || 1)),
-      needs = [materialNeed(primaryGroups, st, FORGE_PRIMARY_COUNT[st])];
-    if (FORGE_SECONDARY_COUNT[st]) needs.push(materialNeed(secondaryGroups, st, FORGE_SECONDARY_COUNT[st]));
+      st = Math.max(1, Math.min(5, Number(stage) || 1)),
+      tier = Math.min(4, st),
+      needs = [materialNeed(primaryGroups, tier, FORGE_PRIMARY_COUNT[st])];
+    if (FORGE_SECONDARY_COUNT[st]) needs.push(materialNeed(secondaryGroups, tier, FORGE_SECONDARY_COUNT[st]));
     return {
       group,
       needs,
@@ -2148,12 +2153,12 @@
    * 그전에는 줄 하나에 재료·수수료·능력치를 모두 적어 글자가 넘쳐 읽기 어려웠다.
    * 이제 줄에는 '무엇이 무엇이 되는가 · 재료 · 성공률'만 적고, 마우스를 올리면 능력치 변동을 펼쳐 보인다.
    * 등급이 높아질수록 성공률이 낮아지고, 재료를 더 얹어 성공률을 올릴 수 있다. */
-  const FORGE_BASE_CHANCE = [0, 95, 80, 65, 50];
+  const FORGE_BASE_CHANCE = [0, 95, 80, 65, 50, 40];
   const FORGE_BOOST_STEP = 10;
   const FORGE_BOOST_MAX = 3;
   const FORGE_CHANCE_CAP = 95;
   function forgeChance(stage, boost = 0) {
-    const st = Math.max(1, Math.min(4, Number(stage) || 1));
+    const st = Math.max(1, Math.min(5, Number(stage) || 1));
     return Math.min(FORGE_CHANCE_CAP, FORGE_BASE_CHANCE[st] + Math.max(0, Math.min(FORGE_BOOST_MAX, boost)) * FORGE_BOOST_STEP);
   }
   /* 성공률을 올리려고 얹는 재료는 주 재료와 같은 무리에서 한 단계씩 더 받는다. */
@@ -2201,10 +2206,10 @@
    * 쓰지 않는 장비를 별의 조각으로 바꾸고, 그 조각으로 원하는 세트 부위를 만들거나 옵션을 다시 굴리고 등급을 올린다.
    * 떨어지기만 기다리지 않아도 원하는 짝을 끝까지 맞출 수 있게 한다. */
   const SHARD = 'starShard',
-    SHARD_FROM = { 2: 2, 3: 3, 4: 5, 5: 9 },
-    CRAFT_COST = { 2: 8, 3: 15, 4: 28, 5: 48 },
-    RAISE_COST = { 2: 9, 3: 16, 4: 26 },
-    REROLL_COST = { 2: 1, 3: 2, 4: 3, 5: 5 };
+    SHARD_FROM = { 2: 2, 3: 3, 4: 5, 5: 9, 6: 15 },
+    CRAFT_COST = { 2: 8, 3: 15, 4: 28, 5: 48, 6: 80 },
+    RAISE_COST = { 2: 9, 3: 16, 4: 26, 5: 40 },
+    REROLL_COST = { 2: 1, 3: 2, 4: 3, 5: 5, 6: 8 };
   const shardCount = () => ownedCount(SHARD);
   function gainShards(n) {
     for (let i = 0; i < n; i++) addItem(SHARD);
@@ -2214,9 +2219,9 @@
     for (let i = 0; i < n; i++) removeInventoryItem(SHARD);
     return true;
   }
-  /* 가게에서 살 수 있는 1·2등급 보통 장비는 분해할 수 없다 — 은화로 조각을 사들이는 길을 막는다. */
+  /* 명품으로 산 장비와 1·2등급 보통 장비는 분해할 수 없다 — 비싼 명품이 조각 벌이가 되지 않게 한다. */
   function shardsFrom(item) {
-    if (!item?.slot || (!item.lineage && (item.grade || 1) < 3)) return 0;
+    if (!item?.slot || item.bought || (!item.lineage && (item.grade || 1) < 3)) return 0;
     return SHARD_FROM[item.grade] || 0;
   }
   function workshopHead(town, title, note) {
@@ -2284,7 +2289,7 @@
     const item = DATA.items[id],
       grade = item.grade,
       cost = REROLL_COST[grade],
-      raise = item.lineage && grade < 5 ? RAISE_COST[grade] : 0;
+      raise = item.lineage && grade < 6 ? RAISE_COST[grade] : 0;
     workshopHead(town, `${item.name} · ${item.gradeLabel}`, note);
     log(`한 줄을 다시 굴리면 옵션의 종류와 수치가 함께 바뀌고 나머지 줄은 그대로 남습니다. ★은 이 등급에서 나올 수 있는 최고치입니다.`);
     item.opts.forEach((opt, i) =>
@@ -2335,6 +2340,32 @@
     if (last) button('다른 장비를 더 본다', `${at + 1}/${last + 1}쪽`, () => showDismantle(town, '', at >= last ? 0 : at + 1));
     button('공방으로 돌아간다', '세트 목록을 본다', () => showSetWorkshop(town));
   }
+  /* ===== 0.7.0 — 자리 단련 =====
+   * 은화를 꾸준히 쓸 곳. 장비가 아니라 '자리'에 남으므로 새 장비를 얻어도 헛되지 않다. */
+  function showTraining(town, note = '') {
+    game.location = `${town.name} · 자리 단련`;
+    clear();
+    $('#story-title').textContent = '자리 단련';
+    $('#location-kicker').textContent = `${town.name} · 상한 ${trainCap()}단계 · 보유 은화 ${game.gold}닢`;
+    render();
+    log('대장장이가 자루의 무게와 끈의 길이를 당신 몸에 맞춰 줍니다. 한 단계마다 그 자리에 찬 장비의 공격·방어·생명력이 2%씩 오르고, 다른 장비로 바꿔도 단련은 그대로 남습니다.');
+    if (note) log(note, 'system');
+    for (const [slot, label] of Object.entries(GEAR_SLOT_LABELS)) {
+      const n = trainOf(slot),
+        cost = trainCost(slot),
+        full = n >= trainCap(),
+        item = DATA.items[itemIdOf(game.equipment?.[slot])];
+      button(`${label} · ${n}단계 (+${Math.round(n * TRAIN_STEP * 100)}%)`, full ? (n >= TRAIN_MAX ? '끝까지 단련했다' : `레벨 ${(n + 1) * 2}부터 더 단련할 수 있다`) : `은화 ${cost}닢 · 다음 +${Math.round((n + 1) * TRAIN_STEP * 100)}%`, () => {
+        if (game.gold < cost) return showTraining(town, '은화가 모자랍니다.');
+        game.gold -= cost;
+        (game.training ||= {})[slot] = n + 1;
+        syncEquipmentVitals();
+        window.autoSave?.();
+        showTraining(town, `${label} 자리를 ${n + 1}단계로 단련했습니다.`);
+      }, { disabled: full || game.gold < cost, ...(item ? { art: itemArtUrl(item, itemIdOf(game.equipment[slot])) } : {}) });
+    }
+    button('무기점으로 돌아간다', '진열대를 다시 본다', () => showShop(town, '무기점'));
+  }
   function showForge(town, note = '', boost = 0) {
     const bst = Math.max(0, Math.min(FORGE_BOOST_MAX, Number(boost) || 0));
     game.location = `${town.name} · 대장간 세공`;
@@ -2355,7 +2386,7 @@
         f = forgeTargetOf(stack.id);
       if (f) options.push({ stack, item, target: f.target, stage: f.stage });
     }
-    if (!options.length) log('세공할 수 있는 장비가 없습니다. 가방에 전설 미만 등급 장비를 넣어 오세요.');
+    if (!options.length) log('세공할 수 있는 장비가 없습니다. 가방에 신화 미만 등급 장비를 넣어 오세요.');
     for (const o of options.slice(0, 10)) {
       const result = DATA.items[o.target],
         recipe = boostedRecipe(forgeRecipe(o.item, o.target, o.stage), bst),
@@ -2578,6 +2609,24 @@
     if (game.campaign?.townGoodwill && !note)
       log('수레를 도와준 상인의 사례 소문 덕에 이 마을 상점 구매가 5% 추가 우대입니다.', 'system');
     if (mode === 'buy') {
+      if (shop === '무기점') {
+        fineStock(town).forEach((f, i) => {
+          const item = fineItem(f),
+            cost = fineCost(f, town),
+            early = game.level < (item.levelReq || 1);
+          button(`★ ${item.name} · ${cost}닢`, `오늘의 명품 · ${item.gradeLabel} · ${[item.attack && `공격력 +${item.attack}`, item.magicPower && `마법 위력 +${item.magicPower}`, item.defense && `방어력 +${item.defense}`, item.hpBonus && `생명력 +${item.hpBonus}`].filter(Boolean).join(' · ')} · ${gearOptionsText(item)}${early ? ` · 레벨 ${item.levelReq}부터` : ''}`, () => {
+            if (game.gold < cost) return log('은화가 부족합니다.', 'system');
+            const id = newGearId();
+            game.gold -= cost;
+            registerCustomItem(id, { ...item, statBonus: { ...(item.statBonus || {}) }, bought: true });
+            addItem(id);
+            game.campaign.fineStock.items.splice(i, 1);
+            window.autoSave?.();
+            render();
+            showShop(town, shop, 'buy', `${josa(item.name, '을/를')} ${cost}닢에 샀습니다.`);
+          }, shopArtOpts(item, f.id));
+        });
+      }
       for (const id of storeItems(town, shop)) {
         const item = DATA.items[id],
           cost = buyCost(item, town, shop);
@@ -2598,6 +2647,8 @@
           showShop(town, shop, 'buy', `${josa(item.name, '을/를')} ${cost}닢에 샀습니다.`);
         }, shopArtOpts(item, id));
       }
+      if (shop === '무기점')
+        button('자리 단련 · 은화로 장비 자리를 강하게', `단련 상한 ${trainCap()}단계 · 무기를 바꿔도 단련은 남는다`, () => showTraining(town));
       if (shop === '무기점')
         button('대장장이 세공 · 등급 승급', '부위에 맞는 전리품과 은화로 장비를 한 등급씩 올린다', () =>
           showForge(town)
@@ -4185,7 +4236,7 @@
            * 구간보다 네 레벨까지만 오른다. 떨어지는 장비의 등급도 이 레벨을 따른다. */
           level = Math.min(d.field.region.level + 4, Math.max(d.field.region.level, game.level)) + (deep ? 2 : n >= 4 ? 1 : 0),
           // 0.5.16(#2110) — 보스 레벨에 맞는 등급 상한(이전: +1로 한 등급 높은 장비를 줌)
-          bossGrade = itemGradeForLevel(Math.min(30, level)),
+          bossGrade = itemGradeForLevel(level),
           bossTier = Math.max(2, monsterTierForLevel(level)),
           bossInfo = monsterTierInfo(bossTier),
           caveBossTable = {
@@ -4310,7 +4361,7 @@
       }
     }
   }
-  function returnToLastInn() {
+  function returnToLastInn(fromSeal = false) {
     const c = ensureCampaign(),
       town = c.lastTown || c.currentTown;
     if (!town) {
@@ -4331,7 +4382,14 @@
     c.dungeon = null;
     c.rumor = null;
     game.hp = 1;
-    showInn(town, '쓰러진 당신은 마지막으로 머문 마을 여관에서 깨어났습니다. 생명력은 1입니다.');
+    if (!fromSeal) {
+      c.grit = Math.min(5, (c.grit || 0) + 1);
+      c.gritTown = town.id;
+    }
+    showInn(
+      town,
+      `쓰러진 당신은 마지막으로 머문 마을 여관에서 깨어났습니다. 생명력은 1입니다.${fromSeal ? '' : ` 이를 악물자 오기가 솟습니다 — 다음 마을에 닿을 때까지 공격력 +${c.grit * 8}% · 받는 피해 -${c.grit * 6}%.`}`
+    );
     render();
   }
   /* 0.5.35 — 싸우지 않고 지나간 길목도 경험을 남긴다.
@@ -6070,8 +6128,14 @@
       `은화 ${gold}닢을 챙기고 수레 곁을 떠났습니다.`
     );
   }
+  /* 0.7.0 — 다섯 봉인이 모두 풀려야 나르벨에게 갈 수 있다. */
+  function finalGateOpen() {
+    return Boolean(game.flags?.narbelDown || game.afterglow || CROWN_SEALS.allOpen());
+  }
   function completeKingdom(k) {
     const c = ensureCampaign();
+    if (!finalGateOpen())
+      return CROWN_SEALS.showSeals('용화염 문은 열려 있지만 그 너머 잿빛 심장으로 가는 문은 꿈쩍도 하지 않습니다. 다섯 봉인을 먼저 풀어야 합니다.');
     game.location = '신들의 무덤 앞';
     clear();
     $('#story-title').textContent = '용화염 문 앞에 서다';
@@ -6110,6 +6174,7 @@
     return { chance: inDungeon ? 0.45 : 0, counts: [2, 3] };
   }
   function packPlan(id, after, field, dungeon) {
+    if (after === 'seal-won') return CROWN_SEALS.packPlan(id, after);
     const inDungeon = Boolean(dungeon && after === 'dungeon-floor');
     if (!inDungeon && !(field && !dungeon && after === 'field-won')) return null;
     const lead = DATA.monsters[id] || W.monsters[id];
@@ -6217,7 +6282,7 @@
   };
   function createStarRelic(level, { name: sourceName } = {}) {
     // 0.5.16(#2110) — 별의 유물도 레벨에 맞는 등급 상한을 넘지 않는다(이전: +1 등급)
-    const grade = itemGradeForLevel(Math.min(30, Math.max(1, level || 1))),
+    const grade = itemGradeForLevel(level),
       id = `boss-relic-${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
     if (Math.random() < 0.5) {
       const type = ['longsword', 'axe', 'dagger', 'bow', 'staff', 'greatsword', 'spear', 'warhammer', 'scythe'][
@@ -6516,8 +6581,15 @@
       showTown('되살아난 우두머리 앞에서 물러났습니다. 단계는 그대로 남아 있습니다.');
       return;
     }
+    /* 0.7.0 — 다섯 봉인 원정 */
+    if (id === 'seal-won' || id === 'seal-fled') {
+      CROWN_SEALS.resume(id);
+      return;
+    }
     if (id === 'death-return') {
-      returnToLastInn();
+      const fromSeal = Boolean(CROWN_SEALS.runNow());
+      CROWN_SEALS.collapse();
+      returnToLastInn(fromSeal);
       return;
     }
     if (id === 'crossroads') {
@@ -6695,7 +6767,13 @@
       travelToVisitedTown,
       showPastTowns,
       mergeLegacyLoot,
-      supplyItemId,
+      shopTier,
+      shardsFrom,
+      fineStock,
+      fineItem,
+      fineCost,
+      showTraining,
+      finalGateOpen,
       forgeChance,
       boostedRecipe,
       forgeDeltaTip,

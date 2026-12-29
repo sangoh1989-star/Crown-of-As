@@ -568,7 +568,7 @@
     if (/흡혈|뱀파이어|구울|듀라한|리치|밴시|유령|네크로맨서/.test(name)) return '흡혈';
     return '광폭';
   }
-  const WEAPON_FAMILY_IDS = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow'];
+  const WEAPON_FAMILY_IDS = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow', 'staff', 'wand'];
   const ARMOR_PIECE_IDS = ['armor', 'helmet', 'gloves', 'boots', 'shield'];
   // 몬스터 등급(일반~보스)과 레벨 구간으로 기대 드롭 등급(1~5)을 정한다(드롭·소문·검증 공용).
   // 0.5.16(#2110) — 몬스터 레벨로 정해지는 등급 상한(itemGradeForLevel: Lv1~4 g1 · 5~9 g2 · 10~15 g3 · 16~22 g4 · 23+ g5)을 넘지 않게 한다.
@@ -621,24 +621,25 @@
     4: { hp: 1.12, attack: 1.1, defense: 1.15, xp: 1.16 }
   };
   /* 0.6.7 — 후반 난이도: 후반 장비의 방어·재생이 앞질러 길목 전투에서 생명력을 거의 잃지 않던 것을 바로잡는다.
-   * 생명력은 13레벨부터 레벨당 +1%(최대 10%). 공격 상승은 [레벨, 상승폭] 표를 따른다.
-   * 다음 등급 장비를 얻기 직전인 19~23레벨은 완만하게 두어 벽이 되지 않게 했다. */
-  const LATE_ATTACK_STEPS = [[12, 0], [14, 0.32], [17, 0.42], [19, 0.36], [23, 0.27], [26, 0.42], [30, 0.56]];
-  function lateAttackRise(level) {
-    for (let i = 1; i < LATE_ATTACK_STEPS.length; i++) {
-      const [l0, v0] = LATE_ATTACK_STEPS[i - 1],
-        [l1, v1] = LATE_ATTACK_STEPS[i];
+   * 공격 상승은 [레벨, 상승폭] 표를 따른다. */
+  const LATE_ATTACK_STEPS = [[10, 0], [13, 0.1], [15, 0], [18, 0], [21, 0.2], [23, 0.25], [25, 0.45], [30, 0.5], [38, 1], [44, 1.4], [52, 1.8]];
+  /* 0.7.0 — 장비 등급이 오르는 순간(10·16·23·38레벨)마다 전투가 갑자기 쉬워지던 골을 메운다. 생명력 상승폭도 같은 방식의 표로 정한다. */
+  const LATE_HP_STEPS = [[8, -0.05], [10, -0.25], [12, -0.15], [14, -0.05], [18, 0], [22, 0.15], [24, 0.35], [30, 0.4], [38, 1], [44, 1.4], [52, 1.7]];
+  function riseAt(steps, level) {
+    for (let i = 1; i < steps.length; i++) {
+      const [l0, v0] = steps[i - 1],
+        [l1, v1] = steps[i];
       if (level <= l1) return level <= l0 ? v0 : v0 + ((v1 - v0) * (level - l0)) / (l1 - l0);
     }
-    return LATE_ATTACK_STEPS[LATE_ATTACK_STEPS.length - 1][1];
+    return steps[steps.length - 1][1];
   }
   function lateMonsterMult(level, grade) {
     const over = Math.max(0, level - 12),
-      // 정예·보스 등급은 이미 배율이 높고 홀로 나오므로 생명력은 그대로, 공격은 70%만 올린다.
+      // 정예·보스 등급은 이미 배율이 높고 홀로 나오므로 생명력은 60%, 공격은 70%만 올린다.
       elite = grade === '정예' || grade === '보스',
-      attack = lateAttackRise(level);
+      attack = riseAt(LATE_ATTACK_STEPS, level);
     return {
-      hp: elite ? 1 : 1 + Math.min(0.1, over * 0.01),
+      hp: 1 + riseAt(LATE_HP_STEPS, level) * (elite ? 0.6 : 1),
       attack: 1 + attack * (elite ? 0.7 : 1),
       xp: 1 + Math.min(0.15, over * 0.01)
     };
@@ -1241,31 +1242,31 @@
   //   방어구: 5세트 × 5부위(갑옷·투구·장갑·신발·방패) = 25종, 같은 세트 2/3/5개 착용 시 세트 효과
   //   무기: 15종(단검·숏소드·롱소드·대검·창·메이스·배틀메이스·사이드·쌍검·활·워해머·도끼·폴엑스·장궁·석궁) × 5등급 = 75종
   //   + 기존 마법 무기 호환: 지팡이·완드 5등급(마법 등급·마법 위력 유지, 75종 체계와 별도)
-  const ITEM_GRADE_LABELS = { 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설' };
-  const ITEM_GRADE_ANCHOR = { 1: 1, 2: 9, 3: 20, 4: 32, 5: 46 }; // 등급별 기준 아이템 레벨
-  const ITEM_GRADE_REQ = { 1: 1, 2: 6, 3: 12, 4: 18, 5: 24 };
+  const ITEM_GRADE_LABELS = { 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설', 6: '신화' };
+  const ITEM_GRADE_ANCHOR = { 1: 1, 2: 9, 3: 20, 4: 32, 5: 46, 6: 64 }; // 등급별 기준 아이템 레벨
+  const ITEM_GRADE_REQ = { 1: 1, 2: 6, 3: 12, 4: 18, 5: 24, 6: 38 };
   // 0.5.1 — 15종 무기군별 특성: 공격력(scale)·명중(acc)·치명타(crit)·방어 무시(pen)·회피(eva)·특성어(trait)
   //   단검=낮은 공격/높은 명중·치명, 대검=매우 높은 공격/낮은 명중, 워해머·석궁=방어 무시 등
   const WEAPON_TYPES = [
-    { id: 'dagger', group: '단검', stat: 'agility', scale: 0.76, acc: 12, crit: 14, art: 'dagger', trait: '빠른 급소 타격', names: ['낡은 단검', '날카로운 단검', '예리한 단검', '암살자의 단검', '죽음의 단검'] },
-    { id: 'shortsword', group: '숏소드', stat: 'might', scale: 0.86, acc: 7, crit: 4, art: 'sword', trait: '균형 잡힌 기본검', names: ['견습자의 숏소드', '강철의 숏소드', '예리한 숏소드', '기사단의 숏소드', '왕의 숏소드'] },
-    { id: 'longsword', group: '롱소드', stat: 'might', scale: 0.98, acc: 5, crit: 5, art: 'sword', trait: '기사의 정석', names: ['무딘 롱소드', '강철의 롱소드', '명장의 롱소드', '기사왕의 롱소드', '성검 롱소드'] },
-    { id: 'greatsword', group: '대검', stat: 'might', scale: 1.28, acc: -10, crit: 2, art: 'sword', trait: '묵직한 일격', names: ['무거운 대검', '파괴의 대검', '잔혹한 대검', '학살자의 대검', '멸망의 대검'] },
-    { id: 'spear', group: '창', stat: 'might', scale: 1.05, acc: 8, crit: 2, pen: 0.1, art: 'spear', trait: '긴 리치 찌르기', names: ['사냥꾼의 창', '관통의 창', '꿰뚫는 창', '용기사의 창', '용살자의 창'] },
-    { id: 'mace', group: '메이스', stat: 'might', scale: 1.08, acc: 0, crit: 2, pen: 0.15, art: 'axe', trait: '균형 둔기', names: ['무거운 메이스', '강타의 메이스', '파괴의 메이스', '심판의 메이스', '신벌의 메이스'] },
-    { id: 'battlemace', group: '배틀메이스', stat: 'might', scale: 1.18, acc: -3, crit: 2, pen: 0.25, art: 'axe', trait: '전투 강타', names: ['전투의 배틀메이스', '강철의 배틀메이스', '파쇄의 배틀메이스', '정복자의 배틀메이스', '파멸의 배틀메이스'] },
-    { id: 'scythe', group: '사이드', stat: 'might', scale: 1.12, acc: -3, crit: 12, pen: 0.05, art: 'axe', trait: '수확의 치명타', names: ['낡은 사이드', '망령의 사이드', '죽음의 사이드', '사신의 사이드', '영혼 수확자의 사이드'] },
-    { id: 'dualsword', group: '쌍검', stat: 'agility', scale: 0.94, acc: 9, crit: 9, eva: 4, art: 'dagger', trait: '연타 · 회피', names: ['투사의 쌍검', '날카로운 쌍검', '피바람의 쌍검', '광전사의 쌍검', '학살자의 쌍검'] },
-    { id: 'bow', group: '활', stat: 'agility', scale: 0.88, acc: 10, crit: 6, art: 'bow', trait: '안정적 원거리', names: ['사냥꾼의 활', '정교한 활', '명중의 활', '명궁의 활', '천공의 활'] },
-    { id: 'warhammer', group: '워해머', stat: 'might', scale: 1.24, acc: -7, crit: 0, pen: 0.3, art: 'axe', trait: '갑옷 분쇄', names: ['무거운 워해머', '강철의 워해머', '분쇄의 워해머', '거인의 워해머', '천벌의 워해머'] },
-    { id: 'axe', group: '도끼', stat: 'might', scale: 1.16, acc: -4, crit: 8, pen: 0.05, art: 'axe', trait: '강타 · 출혈', names: ['벌목꾼의 도끼', '날카로운 도끼', '절단의 도끼', '광전사의 도끼', '파괴신의 도끼'] },
-    { id: 'poleaxe', group: '폴엑스', stat: 'might', scale: 1.1, acc: -3, crit: 3, pen: 0.25, art: 'spear', trait: '중장갑 파쇄', names: ['병사의 폴엑스', '강철의 폴엑스', '관통의 폴엑스', '처형자의 폴엑스', '참살의 폴엑스'] },
-    { id: 'longbow', group: '장궁', stat: 'agility', scale: 1.04, acc: -2, crit: 10, pen: 0.05, art: 'bow', trait: '묵직한 장궁', names: ['사냥꾼의 장궁', '정교한 장궁', '관통의 장궁', '폭풍의 장궁', '천상의 장궁'] },
-    { id: 'crossbow', group: '석궁', stat: 'agility', scale: 1.05, acc: 4, crit: 3, pen: 0.22, art: 'bow', trait: '장갑 관통', names: ['수렵용 석궁', '강화 석궁', '관통의 석궁', '파괴자의 석궁', '심판의 석궁'] }
+    { id: 'dagger', group: '단검', stat: 'agility', scale: 0.76, acc: 12, crit: 14, art: 'dagger', trait: '빠른 급소 타격', names: ['낡은 단검', '날카로운 단검', '예리한 단검', '암살자의 단검', '죽음의 단검', '밤을 삼킨 단검'] },
+    { id: 'shortsword', group: '숏소드', stat: 'might', scale: 0.86, acc: 7, crit: 4, art: 'sword', trait: '균형 잡힌 기본검', names: ['견습자의 숏소드', '강철의 숏소드', '예리한 숏소드', '기사단의 숏소드', '왕의 숏소드', '첫 왕의 숏소드'] },
+    { id: 'longsword', group: '롱소드', stat: 'might', scale: 0.98, acc: 5, crit: 5, art: 'sword', trait: '기사의 정석', names: ['무딘 롱소드', '강철의 롱소드', '명장의 롱소드', '기사왕의 롱소드', '성검 롱소드', '여명의 롱소드'] },
+    { id: 'greatsword', group: '대검', stat: 'might', scale: 1.28, acc: -10, crit: 2, art: 'sword', trait: '묵직한 일격', names: ['무거운 대검', '파괴의 대검', '잔혹한 대검', '학살자의 대검', '멸망의 대검', '산을 가른 대검'] },
+    { id: 'spear', group: '창', stat: 'might', scale: 1.05, acc: 8, crit: 2, pen: 0.1, art: 'spear', trait: '긴 리치 찌르기', names: ['사냥꾼의 창', '관통의 창', '꿰뚫는 창', '용기사의 창', '용살자의 창', '별을 꿴 창'] },
+    { id: 'mace', group: '메이스', stat: 'might', scale: 1.08, acc: 0, crit: 2, pen: 0.15, art: 'axe', trait: '균형 둔기', names: ['무거운 메이스', '강타의 메이스', '파괴의 메이스', '심판의 메이스', '신벌의 메이스', '태초의 메이스'] },
+    { id: 'battlemace', group: '배틀메이스', stat: 'might', scale: 1.18, acc: -3, crit: 2, pen: 0.25, art: 'axe', trait: '전투 강타', names: ['전투의 배틀메이스', '강철의 배틀메이스', '파쇄의 배틀메이스', '정복자의 배틀메이스', '파멸의 배틀메이스', '땅울림의 배틀메이스'] },
+    { id: 'scythe', group: '사이드', stat: 'might', scale: 1.12, acc: -3, crit: 12, pen: 0.05, art: 'axe', trait: '수확의 치명타', names: ['낡은 사이드', '망령의 사이드', '죽음의 사이드', '사신의 사이드', '영혼 수확자의 사이드', '마지막 수확의 사이드'] },
+    { id: 'dualsword', group: '쌍검', stat: 'agility', scale: 0.94, acc: 9, crit: 9, eva: 4, art: 'dagger', trait: '연타 · 회피', names: ['투사의 쌍검', '날카로운 쌍검', '피바람의 쌍검', '광전사의 쌍검', '학살자의 쌍검', '해와 달의 쌍검'] },
+    { id: 'bow', group: '활', stat: 'agility', scale: 0.88, acc: 10, crit: 6, art: 'bow', trait: '안정적 원거리', names: ['사냥꾼의 활', '정교한 활', '명중의 활', '명궁의 활', '천공의 활', '바람신의 활'] },
+    { id: 'warhammer', group: '워해머', stat: 'might', scale: 1.24, acc: -7, crit: 0, pen: 0.3, art: 'axe', trait: '갑옷 분쇄', names: ['무거운 워해머', '강철의 워해머', '분쇄의 워해머', '거인의 워해머', '천벌의 워해머', '천둥신의 워해머'] },
+    { id: 'axe', group: '도끼', stat: 'might', scale: 1.16, acc: -4, crit: 8, pen: 0.05, art: 'axe', trait: '강타 · 출혈', names: ['벌목꾼의 도끼', '날카로운 도끼', '절단의 도끼', '광전사의 도끼', '파괴신의 도끼', '세계수의 도끼'] },
+    { id: 'poleaxe', group: '폴엑스', stat: 'might', scale: 1.1, acc: -3, crit: 3, pen: 0.25, art: 'spear', trait: '중장갑 파쇄', names: ['병사의 폴엑스', '강철의 폴엑스', '관통의 폴엑스', '처형자의 폴엑스', '참살의 폴엑스', '용왕의 폴엑스'] },
+    { id: 'longbow', group: '장궁', stat: 'agility', scale: 1.04, acc: -2, crit: 10, pen: 0.05, art: 'bow', trait: '묵직한 장궁', names: ['사냥꾼의 장궁', '정교한 장궁', '관통의 장궁', '폭풍의 장궁', '천상의 장궁', '혜성의 장궁'] },
+    { id: 'crossbow', group: '석궁', stat: 'agility', scale: 1.05, acc: 4, crit: 3, pen: 0.22, art: 'bow', trait: '장갑 관통', names: ['수렵용 석궁', '강화 석궁', '관통의 석궁', '파괴자의 석궁', '심판의 석궁', '멸악의 석궁'] }
   ];
   const CASTER_WEAPONS = [
-    { id: 'staff', group: '지팡이', stat: 'intelligence', scale: 0.82, acc: 5, crit: 0, pen: 0.08, art: 'staff', magic: true, trait: '마력 구현', names: ['마른가지 지팡이', '견습 마법사의 지팡이', '룬새김 지팡이', '별빛 지팡이', '현자의 지팡이'] },
-    { id: 'wand', group: '완드', stat: 'intelligence', scale: 0.72, acc: 10, crit: 2, pen: 0.05, art: 'staff', magic: true, trait: '빠른 주문', names: ['자작나무 완드', '견습 마법사의 완드', '수정 완드', '별무리 완드', '심안의 완드'] }
+    { id: 'staff', group: '지팡이', stat: 'intelligence', scale: 0.82, acc: 5, crit: 0, pen: 0.08, art: 'staff', magic: true, trait: '마력 구현', names: ['마른가지 지팡이', '견습 마법사의 지팡이', '룬새김 지팡이', '별빛 지팡이', '현자의 지팡이', '태초의 지팡이'] },
+    { id: 'wand', group: '완드', stat: 'intelligence', scale: 0.72, acc: 10, crit: 2, pen: 0.05, art: 'staff', magic: true, trait: '빠른 주문', names: ['자작나무 완드', '견습 마법사의 완드', '수정 완드', '별무리 완드', '심안의 완드', '별의 심장 완드'] }
   ];
   const ELEMENT_FIRE = { id: 'fire', name: '화염', status: 'burn', statusName: '화상', chance: 35, turns: 2, text: '불길이 스며 화상을 입힙니다.' };
   const ELEMENT_SHOCK = { id: 'shock', name: '번개', status: 'shock', statusName: '감전', chance: 35, turns: 2, text: '전류가 퍼져 감전시킵니다.' };
@@ -1288,6 +1289,58 @@
    * 규칙: 1~3등급(일반·고급·희귀) = 스킬 0 · 패시브 0 / 영웅(4등급) = 액티브 1개 확정 · 패시브 없음 /
    *       전설(5등급) = 액티브 1개 + 그 계열 전용 전투 패시브 1개 확정.
    * 0.5.0~0.5.24의 계열별 2번째 스킬(예: 그림자 연격·왕도 베기)은 폐지했다. 무기군마다 액티브 1개씩, 총 17개. */
+  /* ===== 0.7.0 — 갈래 =====
+   * 무기 17종과 방어구 5부위가 모두 '6등급 × 2갈래 = 12개'로 개수가 같다.
+   * 첫째 갈래는 묵직하고, 둘째 갈래(id 끝에 b)는 위력이 조금 낮은 대신 더 정확하고 날카롭고 날래다. */
+  const LINE_B = {
+    prefix: ['길손의', '바람결', '달그림자', '서릿발', '새벽별', '하늘 가르는'],
+    weapon: { attack: 0.92, acc: 4, crit: 6, eva: 3 },
+    armor: { defense: 0.9, hp: 1.2 }
+  };
+  const ELEMENT_NEXT = { fire: ELEMENT_FROST, frost: ELEMENT_SHOCK, shock: ELEMENT_FIRE };
+  /* 갈래 무기의 5·6등급 속성: 첫째 갈래와 다른 속성이 붙는다. */
+  function elementFor(def, g) {
+    const own = WEAPON_ELEMENTS[`${def.id}-g${Math.min(5, g)}`];
+    return def.line ? own && g >= 5 && ELEMENT_NEXT[own.id] : own;
+  }
+  /* 무기 위력 보정 [1~6등급] — tools/simulate-weapons.js로 실제 전투를 굴려, 어느 무기를 들어도
+   * 같은 등급 평균의 ±15% 안에 들도록 맞춘 값이다. 스킬과 손맛은 그대로 두고 기본 위력만 조절한다. */
+  const WEAPON_TUNE = {
+    axe: [1.12, 0.9, 0.96, 0.9, 0.95, 0.87],
+    axeb: [1.12, 0.84, 0.9, 0.92, 1.0, 0.99],
+    battlemace: [1.16, 1.11, 1.09, 1.01, 1.11, 1.21],
+    battlemaceb: [1.15, 1.14, 1.08, 0.99, 1.17, 1.24],
+    bow: [0.83, 1.03, 0.96, 1.08, 1.04, 1.0],
+    bowb: [0.71, 1.02, 0.95, 1.08, 1.07, 0.98],
+    crossbow: [0.8, 0.93, 0.86, 0.89, 0.86, 0.78],
+    crossbowb: [0.66, 0.89, 0.83, 0.92, 0.84, 0.83],
+    dagger: [0.85, 0.86, 0.94, 1.05, 0.91, 0.81],
+    daggerb: [0.83, 0.91, 0.98, 1.03, 0.86, 0.82],
+    dualsword: [0.68, 0.91, 0.8, 0.87, 0.9, 0.87],
+    dualswordb: [0.72, 0.94, 0.83, 0.87, 0.92, 0.85],
+    greatsword: [1.51, 1.21, 1.09, 1.02, 1.21, 1.16],
+    greatswordb: [1.44, 1.18, 1.16, 1.04, 1.06, 1.21],
+    longbow: [0.72, 0.97, 0.94, 1.01, 0.95, 0.97],
+    longbowb: [0.82, 0.98, 0.95, 0.99, 0.95, 0.93],
+    longsword: [1.15, 0.92, 1.04, 1.09, 1.03, 1.04],
+    longswordb: [1.16, 0.99, 1.01, 1.02, 0.99, 1.06],
+    mace: [1.0, 0.94, 0.95, 0.9, 0.67, 0.83],
+    maceb: [1.04, 0.88, 0.99, 1.1, 0.67, 0.85],
+    poleaxe: [1.09, 1.19, 1.14, 1.06, 1.36, 1.33],
+    poleaxeb: [1.22, 1.22, 1.03, 0.99, 1.27, 1.3],
+    scythe: [1.19, 1.09, 1.08, 0.97, 1.01, 0.96],
+    scytheb: [1.11, 1.06, 1.01, 1.03, 1.11, 0.94],
+    shortsword: [1.28, 0.97, 1.11, 1.23, 1.37, 1.35],
+    shortswordb: [1.31, 0.97, 1.17, 1.22, 1.31, 1.3],
+    spear: [0.79, 0.76, 0.9, 0.91, 0.87, 0.83],
+    spearb: [0.92, 0.77, 0.81, 0.87, 0.92, 0.86],
+    staff: [1.2, 1.43, 1.31, 1.36, 1.43, 1.48],
+    staffb: [1.21, 1.4, 1.36, 1.44, 1.32, 1.46],
+    wand: [1.16, 1.08, 1.28, 1.29, 1.21, 1.2],
+    wandb: [1.08, 1.14, 1.28, 1.31, 1.31, 1.26],
+    warhammer: [1.15, 1.13, 1.08, 0.95, 1.11, 1.24],
+    warhammerb: [1.22, 1.06, 1.09, 0.99, 1.02, 1.1]
+  };
   const SKILL_STATUS = { burn: '화상', shock: '감전', slow: '둔화' };
   const SKILL_LIBRARY = {
     dagger: [
@@ -1350,7 +1403,7 @@
     longsword: { id: 'passive-longsword', name: '왕도의 기품', short: '생명력 70% 이상 시 공격 +12%', effects: { highHpThreshold: 0.7, highHpBonus: 0.12 } },
     greatsword: { id: 'passive-greatsword', name: '무거운 여파', short: '명중 시 적 방어 15% 감소 · 1턴', effects: { hitDefenseDown: 0.15, hitDefenseDownTurns: 1 } },
     spear: { id: 'passive-spear', name: '긴 사거리', short: '첫 턴 회피 +15% · 명중 +10%', effects: { firstTurnEvasion: 15, firstTurnAccuracy: 10 } },
-    mace: { id: 'passive-mace', name: '성스러운 가호', short: '매 턴 생명력 4% 회복', effects: { regenHpPct: 0.04 } },
+    mace: { id: 'passive-mace', name: '성스러운 가호', short: '매 턴 생명력 2% 회복', effects: { regenHpPct: 0.02 } },
     battlemace: { id: 'passive-battlemace', name: '파갑의 잔향', short: '치명 시 방어 무시 +25%', effects: { critPierce: 0.25 } },
     scythe: { id: 'passive-scythe', name: '영혼 수확', short: '적중 피해 8% 흡혈', effects: { lifestealPct: 0.08 } },
     dualsword: { id: 'passive-dualsword', name: '피의 가속', short: '20% 확률 추가 타격', effects: { extraHitChance: 0.2, extraHitMult: 0.6 } },
@@ -1360,7 +1413,7 @@
     poleaxe: { id: 'passive-poleaxe', name: '처형인의 숨결', short: '적 생명력 25% 이하 시 피해 +20%', effects: { executeThreshold: 0.25, executeBonus: 0.2 } },
     longbow: { id: 'passive-longbow', name: '저격의 집중', short: '첫 공격 피해 +35%', effects: { firstAttackBonus: 0.35 } },
     crossbow: { id: 'passive-crossbow', name: '연속 장전', short: '스킬 재사용 -1턴 · 25% 확률로 다음 턴 즉시 재사용', effects: { cooldownReduce: 1, instantReuseChance: 0.25 } },
-    staff: { id: 'passive-staff', name: '마력 순환', short: '매 턴 생명력 3% · 마력 1~2 회복', effects: { regenHpPct: 0.03, regenMpMin: 1, regenMpMax: 2 } },
+    staff: { id: 'passive-staff', name: '마력 순환', short: '매 턴 생명력 2% · 마력 1~2 회복', effects: { regenHpPct: 0.02, regenMpMin: 1, regenMpMax: 2 } },
     wand: { id: 'passive-wand', name: '비전 잔영', short: '스킬 사용 시 25% 확률로 1회 추가 발동 (마력 추가 소모 없음)', effects: { extraCastChance: 0.25, extraCastMult: 1 } }
   };
   function hash01(str) {
@@ -1376,7 +1429,8 @@
   function rollWeaponSkills(familyId, grade) {
     const lib = SKILL_LIBRARY[familyId];
     if (!lib || !lib.length || grade <= 3) return [];
-    return [{ ...lib[0] }];
+    /* 신화(6등급)는 같은 스킬이 한층 세다. */
+    return [grade >= 6 ? { ...lib[0], power: Math.round(lib[0].power * 115) / 100 } : { ...lib[0] }];
   }
   function rollWeaponPassive(familyId, grade) {
     const p = PASSIVE_LIBRARY[familyId];
@@ -1401,7 +1455,8 @@
     2: { defense: 32, hp: 18 },
     3: { defense: 68, hp: 32 },
     4: { defense: 105, hp: 55 },
-    5: { defense: 155, hp: 85 }
+    5: { defense: 155, hp: 85 },
+    6: { defense: 235, hp: 140 }
   };
   const ARMOR_HERO_REGEN = { armor: 4, shield: 3, helmet: 3, gloves: 2, boots: 2 };
   const ARMOR_LEGEND_LIFESTEAL = { armor: 4, shield: 3, helmet: 3, gloves: 2, boots: 2 };
@@ -1410,7 +1465,15 @@
     { id: 'set-2', grade: 2, name: '견습 기사의 세트', levelReq: 6, ilvl: 9, bonuses: { 2: { defense: 6 }, 3: { hp: 28 }, 5: { attack: 4, hp: 40 } } },
     { id: 'set-3', grade: 3, name: '강철의 기사 세트', levelReq: 12, ilvl: 20, bonuses: { 2: { defense: 12 }, 3: { hp: 50 }, 5: { attack: 6, damageReduction: 6 } } },
     { id: 'set-4', grade: 4, name: '은빛 수호자 세트', levelReq: 18, ilvl: 32, bonuses: { 2: { defense: 20 }, 3: { hp: 85, mp: 18 }, 5: { attack: 10, critical: 6, damageReduction: 10 } } },
-    { id: 'set-5', grade: 5, name: '용맹한 성기사 세트', levelReq: 24, ilvl: 46, bonuses: { 2: { defense: 30, hp: 100 }, 3: { attack: 14, critical: 8 }, 5: { attack: 24, defense: 20, damageReduction: 16, hp: 220, mp: 40 } } }
+    { id: 'set-5', grade: 5, name: '용맹한 성기사 세트', levelReq: 24, ilvl: 46, bonuses: { 2: { defense: 30, hp: 100 }, 3: { attack: 14, critical: 8 }, 5: { attack: 24, defense: 20, damageReduction: 16, hp: 220, mp: 40 } } },
+    { id: 'set-6', grade: 6, name: '신들의 파수꾼 세트', levelReq: 38, ilvl: 64, bonuses: { 2: { defense: 46, hp: 150 }, 3: { attack: 20, critical: 9 }, 5: { attack: 32, defense: 34, damageReduction: 18, hp: 320, mp: 50 } } },
+    /* 0.7.0 — 둘째 갈래: 막아 내기보다 피하고 찌르는 세트 */
+    { id: 'set-1b', line: 'b', grade: 1, name: '떠돌이 길잡이 세트', levelReq: 1, ilvl: 1, bonuses: { 2: { evasion: 2 }, 3: { critical: 3 }, 5: { attack: 1, evasion: 4 } } },
+    { id: 'set-2b', line: 'b', grade: 2, name: '바람결 척후병 세트', levelReq: 6, ilvl: 9, bonuses: { 2: { evasion: 3 }, 3: { critical: 4, hp: 12 }, 5: { attack: 5, evasion: 5 } } },
+    { id: 'set-3b', line: 'b', grade: 3, name: '달그림자 추적자 세트', levelReq: 12, ilvl: 20, bonuses: { 2: { evasion: 4 }, 3: { critical: 6, hp: 24 }, 5: { attack: 9, evasion: 7 } } },
+    { id: 'set-4b', line: 'b', grade: 4, name: '서릿발 순찰대 세트', levelReq: 18, ilvl: 32, bonuses: { 2: { evasion: 5 }, 3: { critical: 8, hp: 45, mp: 18 }, 5: { attack: 15, evasion: 9, critDamage: 15 } } },
+    { id: 'set-5b', line: 'b', grade: 5, name: '새벽별 방랑자 세트', levelReq: 24, ilvl: 46, bonuses: { 2: { evasion: 6, hp: 60 }, 3: { attack: 18, critical: 10 }, 5: { attack: 30, evasion: 10, critDamage: 25, hp: 120, mp: 40 } } },
+    { id: 'set-6b', line: 'b', grade: 6, name: '하늘길 유랑자 세트', levelReq: 38, ilvl: 64, bonuses: { 2: { evasion: 7, hp: 90 }, 3: { attack: 26, critical: 11 }, 5: { attack: 42, evasion: 12, critDamage: 35, hp: 180, mp: 50 } } }
   ];
   const ARMOR_PIECES = [
     { id: 'armor', group: '갑옷', noun: '갑옷', weight: 1.6, armorClass: '중갑' },
@@ -1421,21 +1484,29 @@
   ];
   const POTION_GRADES = ['미약한', '순한', '맑은', '진한', '농축된', '정제된', '영험한', '신비한', '성스러운', '별빛'];
   const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];
+  /* 0.7.0 — 등급별 장비 기준가. 그 등급을 쓰는 구간에서 마을 하나를 지나며 버는 은화에 맞춘다(상점가는 이 값의 2.75배). */
+  const GEAR_VALUE = { 1: 5, 2: 20, 3: 62, 4: 140, 5: 300, 6: 640 };
   const generatedBases = [];
   const elementText = el => `${el.name} 속성 — ${el.statusName}(${el.turns}턴) ${el.chance}%`;
   function buildWeapon(def, g) {
     const ilvl = ITEM_GRADE_ANCHOR[g],
-      id = `${def.id}-g${g}`,
-      name = def.names[g - 1],
+      line = def.line ? LINE_B.weapon : { attack: 1, acc: 0, crit: 0, eva: 0 },
+      key = def.id + (def.line || ''),
+      id = `${key}-g${g}`,
+      name = def.line ? `${LINE_B.prefix[g - 1]} ${def.group}` : def.names[g - 1],
+      tune = (WEAPON_TUNE[key]?.[g - 1] || 1) * line.attack,
+      acc = def.acc + line.acc,
+      crit = (def.crit || 0) + line.crit,
+      eva = (def.eva || 0) + line.eva,
       /* 0.5.18(#2319) — 요구 레벨 15 이상(g4·g5)은 공격력·마법 위력·능력치 보너스를 ×0.90 한다(가격·요구 레벨·스킬은 그대로). */
       nerfScale = itemNerfScaleForReq(ITEM_GRADE_REQ[g]),
-      attack = Math.max(1, Math.round(Math.round((2 + 2 * ilvl) * def.scale) * nerfScale)),
+      attack = Math.max(1, Math.round(Math.round((2 + 2 * ilvl) * def.scale * tune) * nerfScale)),
       rawStatBonus = Math.max(0, Math.floor(ilvl / 15)),
       statBonus = { [def.stat]: rawStatBonus > 0 ? Math.max(1, Math.round(rawStatBonus * nerfScale)) : 0 },
       magicTier = def.magic ? (ilvl >= 32 ? 3 : ilvl >= 20 ? 2 : 1) : undefined,
-      magicPower = def.magic ? Math.round(Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2)) * nerfScale) : undefined,
-      element = WEAPON_ELEMENTS[id] || undefined,
-      value = Math.max(3, Math.round(3 * ilvl * def.scale)),
+      magicPower = def.magic ? Math.round(Math.round(4 + ilvl * (def.id === 'wand' ? 1.5 : 2)) * nerfScale * line.attack) : undefined,
+      element = elementFor(def, g) || undefined,
+      value = GEAR_VALUE[g],
       skills = rollWeaponSkills(def.id, g),
       passive = rollWeaponPassive(def.id, g);
     DATA.items[id] = {
@@ -1451,10 +1522,10 @@
       statBonus,
       family: def.id,
       weaponStat: def.stat,
-      accuracyBonus: def.acc,
-      critBonus: def.crit || 0,
+      accuracyBonus: acc,
+      critBonus: crit,
       armorPen: def.pen || 0,
-      evasionBonus: def.eva || 0,
+      evasionBonus: eva,
       weaponTrait: def.trait || '',
       magicTier,
       magicPower,
@@ -1463,15 +1534,20 @@
       passive,
       artFamily: def.art,
       value,
-      description: `${ITEM_GRADE_LABELS[g]} 등급 · ${def.trait ? def.trait + ' · ' : ''}공격력 +${attack}${def.acc ? ` · 명중 ${def.acc > 0 ? '+' : ''}${def.acc}%` : ''}${def.crit ? ` · 치명 +${def.crit}%` : ''}${def.pen ? ` · 방어 무시 ${Math.round(def.pen * 100)}%` : ''}${def.eva ? ` · 회피 +${def.eva}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''} · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'}${passive ? ` · 패시브 ${passive.name} — ${passive.short}` : ''} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
+      description: `${ITEM_GRADE_LABELS[g]} 등급 · ${def.trait ? def.trait + ' · ' : ''}공격력 +${attack}${acc ? ` · 명중 ${acc > 0 ? '+' : ''}${acc}%` : ''}${crit ? ` · 치명 +${crit}%` : ''}${def.pen ? ` · 방어 무시 ${Math.round(def.pen * 100)}%` : ''}${def.eva ? ` · 회피 +${def.eva}%` : ''}${statBonus[def.stat] ? ` · ${def.stat === 'might' ? '힘' : def.stat === 'agility' ? '민첩' : '지력'} +${statBonus[def.stat]}` : ''}${def.magic ? ` · 마법 등급 ${magicTier} · 마법 위력 +${magicPower}` : ''}${element ? ` · ${elementText(element)}` : ''} · 스킬 ${skills.length ? skills.map(x => x.name).join(' / ') : '없음'}${passive ? ` · 패시브 ${passive.name} — ${passive.short}` : ''} · 요구 레벨 ${ITEM_GRADE_REQ[g]}`
     };
     generatedBases.push(id);
   }
-  for (const def of [...WEAPON_TYPES, ...CASTER_WEAPONS]) for (let g = 1; g <= 5; g++) buildWeapon(def, g);
+  for (const def of [...WEAPON_TYPES, ...CASTER_WEAPONS])
+    for (let g = 1; g <= 6; g++) {
+      buildWeapon(def, g);
+      buildWeapon({ ...def, line: 'b' }, g);
+    }
   function buildArmor(set, piece) {
     const g = set.grade,
       ilvl = set.ilvl,
-      id = `${piece.id}-g${g}`,
+      line = set.line ? LINE_B.armor : { defense: 1, hp: 1 },
+      id = `${piece.id}${set.line || ''}-g${g}`,
       setPrefix = set.name.replace(/ 세트$/, ''),
       name = `${setPrefix} ${piece.noun}`,
       anchor = ARMOR_CHEST_ANCHOR[g],
@@ -1480,15 +1556,15 @@
       defRatio = (piece.weight * (piece.armorClass === '중갑' ? 1.1 : 0.9)) / (1.6 * 1.1),
       hpRatio = (piece.weight / 1.6) * (piece.armorClass === '중갑' ? 1 : 0.7),
       /* 부동소수점 오차로 4.5가 4.4999…가 되지 않도록 +1e-9 후 반올림(반올림 규칙 고정) */
-      power = Math.max(1, Math.round(anchor.defense * defRatio + 1e-9)),
-      hpBonus = Math.max(1, Math.round(anchor.hp * hpRatio + 1e-9)),
+      power = Math.max(1, Math.round(anchor.defense * defRatio * line.defense + 1e-9)),
+      hpBonus = Math.max(1, Math.round(anchor.hp * hpRatio * line.hp + 1e-9)),
       statBonus =
         piece.armorClass === '중갑'
           ? {}
           : { agility: Math.max(1, Math.round(piece.weight * (0.5 + ilvl / 20))) },
       regenHp = g === 4 ? ARMOR_HERO_REGEN[piece.id] || 0 : 0,
-      lifesteal = g === 5 ? ARMOR_LEGEND_LIFESTEAL[piece.id] || 0 : 0,
-      value = Math.max(3, Math.round(3 * ilvl * piece.weight)),
+      lifesteal = g >= 5 ? ARMOR_LEGEND_LIFESTEAL[piece.id] || 0 : 0,
+      value = Math.max(2, Math.round((GEAR_VALUE[g] * (piece.weight + 0.4)) / 2)),
       extraText = `${regenHp ? ` · 전투 턴마다 생명력 +${regenHp}` : ''}${lifesteal ? ` · 흡혈 ${lifesteal}%` : ''}`;
     DATA.items[id] = {
       name,
@@ -1718,6 +1794,10 @@
     ITEM_STAT_NERF_MIN_REQ,
     ITEM_STAT_NERF_MULT,
     ARMOR_CHEST_ANCHOR,
+    GEAR_VALUE,
+    WEAPON_TUNE,
+    lateMonsterMult,
+    LINE_B,
     ARMOR_HERO_REGEN,
     ARMOR_LEGEND_LIFESTEAL,
     WEAPON_TYPES,

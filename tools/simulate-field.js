@@ -16,6 +16,8 @@ const h = loadGame(),
   G = h.exports,
   W = h.window.CROWN_WORLD,
   api = h.window.CROWN_CAMPAIGN.api;
+/* 화면 그리기는 결과에 영향을 주지 않으므로 건너뛴다 */
+h.run(`for (const f of ['render', 'log', 'renderCombatMeters', 'renderCombatMainChoices', 'renderCombatStatuses', 'spawnCombatFloater', 'spawnCombatHitImage', 'setStageAnimClass', 'crownSfx', 'crownBgm']) if (typeof globalThis[f] === 'function') globalThis[f] = () => {};`);
 h.run(`(() => { let s = 20261229; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
 /* 생명력 손실(이긴 전투 평균)과 승률의 허용 범위 */
 const BANDS = [

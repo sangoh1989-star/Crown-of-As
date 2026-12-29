@@ -13,6 +13,8 @@ const FIGHTS = (() => {
 })();
 
 const h = loadGame();
+/* 화면 그리기는 결과에 영향을 주지 않으므로 건너뛴다 */
+h.run(`for (const f of ['render', 'log', 'renderCombatMeters', 'renderCombatMainChoices', 'renderCombatStatuses', 'spawnCombatFloater', 'spawnCombatHitImage', 'setStageAnimClass', 'crownSfx', 'crownBgm']) if (typeof globalThis[f] === 'function') globalThis[f] = () => {};`);
 const G = h.exports;
 const W = h.window.CROWN_WORLD;
 const town = W.villages[0];

@@ -23,7 +23,7 @@ const DATA = {
       village: '은잎숲',
       desc: '은잎 숲지방의 혈통 — 잃어버린 노래를 기억하는 숲의 사람들',
       stats: { might: 0, agility: 3, intelligence: 1, vitality: -1 },
-      hpGrowth: 3,
+      hpGrowth: 4,
       mpGrowth: 4,
       weapon: 'elfBow',
       item: '은잎 활',
@@ -210,10 +210,11 @@ const BOSS_TUNING = {
   gate: { hp: 3.2, attack: 2.05, defense: 1.25, xp: 4 },
   lair: { hp: 2.6, attack: 1.5, late: 0.05, defense: 1.25, xp: 3.2 },
   lairDeep: { hp: 2.8, attack: 1.6, late: 0.04, defense: 1.25, xp: 5 },
-  guardian: { hp: 4.8, attack: 2.1, defense: 1.3, xp: 8 },
+  seal: { hp: 5.2, attack: 2.6, defense: 1.25, xp: 4.5 },
+  guardian: { hp: 5.5, attack: 3, defense: 1.3, xp: 8 },
   echo: { hp: 4.2, attack: 2.0, defense: 1.3, xp: 4 },
   gateReach: 4,
-  guardianReach: 10,
+  guardianReach: 8,
   enrageAt: 0.5,
   enrageAttack: 1.25,
   enrageTelegraphEvery: 2
@@ -222,7 +223,7 @@ const BOSS_TUNING = {
  * 영웅 장비가 맞춰지는 14~22레벨에서는 재생과 방어가 앞서므로 모든 우두머리의 공격을 28% 더한다. */
 function bossStatsFor(kind, level, grow = 1) {
   const t = BOSS_TUNING[kind],
-    late = (1 + Math.min(0.45, Math.max(0, level - 8) * (t.late || 0))) * (level >= 14 && level <= 22 ? (kind === 'gate' ? 1.24 : 1.34) : 1);
+    late = (1 + Math.min(0.45, Math.max(0, level - 8) * (t.late || 0))) * (level >= 14 && level <= 22 ? (kind === 'gate' ? 1.24 : 1.34) : level > 22 && level <= 30 && kind !== 'lair' ? 1.15 : 1);
   return monsterStatsForLevel(level, { ...t, hp: t.hp * grow, attack: t.attack * late * grow });
 }
 function bossLevelFor(base, reach) {
@@ -378,16 +379,23 @@ function combatPower(enemyLevel) {
   return Math.sqrt(damage * ehp);
 }
 // 기준 플레이어: 인간, 보너스 포인트를 힘 40% / 민첩 30% / 체력 30%로 배분, 해당 레벨 상점 등급 장비를 갖춘 상태
-function referenceGame(level) {
+function referenceGame(level, trained = 0.6) {
   const L = Math.max(1, Math.round(level)),
     race = DATA.races.human,
     points = L - 1,
     asMight = Math.round(points * 0.4),
     asAgility = Math.round(points * 0.3),
     g = itemGradeForLevel(L),
+    /* 0.7.0 — 떨어진 것과 산 것만으로 걸어 보면 방어구는 한 등급 아래, 무기는 새 등급이 열리고 두 레벨쯤 뒤에 갖춘다. */
+    fresh = itemGradeForLevel(Math.max(1, L - 2)) < g,
+    /* 고급(2등급)까지는 진열대에서 바로 살 수 있다 */
+    behind = g > 2 ? 1 : 0,
     id = (family, d = 0) => `${family}-g${Math.max(1, g - d)}`;
+  /* 0.7.0 — 기준 플레이어는 그 레벨에서 할 수 있는 단련의 6할을 마친 것으로 본다. */
+  const training = Object.fromEntries(['weapon', 'armor', 'helmet', 'shield', 'gloves', 'boots'].map(slot => [slot, Math.floor(Math.min(25, Math.floor(L / 2)) * trained)]));
   return {
     level: L,
+    training,
     flags: {},
     stats: {
       might: 5 + race.stats.might + asMight + Math.floor(L / 10),
@@ -398,10 +406,10 @@ function referenceGame(level) {
       luck: 5
     },
     equipment: {
-      weapon: id('longsword'),
-      armor: id('armor'),
-      helmet: id('helmet'),
-      shield: id('shield'),
+      weapon: id('longsword', fresh ? behind : 0),
+      armor: id('armor', behind),
+      helmet: id('helmet', behind),
+      shield: id('shield', behind),
       gloves: id('gloves', 1),
       boots: id('boots', 1)
     },
@@ -429,12 +437,12 @@ function tierForLevel(level) {
  * 레벨 구간: Lv.1~4 초반 · 5~9 중반 · 10~15 중후반 · 16+ 후반~최종장
  * 상점·드롭·보상 모두 이 등급표와 레벨 구간으로만 정해진다. */
 function itemGradeForLevel(level) {
-  const L = Math.max(1, Math.min(30, Math.round(Number(level) || 1)));
-  return L <= 4 ? 1 : L <= 9 ? 2 : L <= 15 ? 3 : L <= 22 ? 4 : 5;
+  const L = Math.max(1, Math.round(Number(level) || 1));
+  return L <= 4 ? 1 : L <= 9 ? 2 : L <= 15 ? 3 : L <= 22 ? 4 : L <= 37 ? 5 : 6;
 }
 function progressBandForLevel(level) {
   const L = Math.max(1, Math.round(Number(level) || 1));
-  return L <= 4 ? 'early' : L <= 9 ? 'mid' : L <= 15 ? 'late' : 'end';
+  return L <= 4 ? 'early' : L <= 9 ? 'mid' : L <= 15 ? 'late' : L <= 37 ? 'end' : 'myth';
 }
 /* 몬스터 등급(4단계) × 레벨 구간별 장비 드롭 등급 확률표([1등급..5등급]) — 드랍 아이템 등급 가중치(0.5.18).
  * 각 행의 합은 1이고, 등급이 높을수록 기대 드롭 등급이 계단식으로 올라간다.
@@ -463,6 +471,13 @@ const DROP_GRADE_TABLE = {
     강화: [0, 0, 0.26, 0.65, 0.09],
     정예: [0, 0, 0.12, 0.6, 0.28],
     보스: [0, 0, 0.02, 0.4, 0.58]
+  },
+  /* 0.7.0 — 다섯 봉인 원정(Lv38~)에서는 신화가 섞여 나온다. */
+  myth: {
+    일반: [0, 0, 0, 0.35, 0.62, 0.03],
+    강화: [0, 0, 0, 0.26, 0.66, 0.08],
+    정예: [0, 0, 0, 0.12, 0.66, 0.22],
+    보스: [0, 0, 0, 0, 0.55, 0.45]
   }
 };
 /* 0.5.18 — 등급별 드랍 확률(절대 수치는 낮게 유지)과 '장비 등급 한 단계 상승' 확률.
@@ -519,13 +534,14 @@ function rollDropGrade(monster, levelOverride) {
   }
   return Math.min(rolled, dropGradeCap(level));
 }
-const DROP_GEAR_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow', 'armor', 'helmet', 'gloves', 'boots', 'shield'];
-const DROP_WEAPON_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow'];
+const DROP_GEAR_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow', 'staff', 'wand', 'armor', 'helmet', 'gloves', 'boots', 'shield'];
+const DROP_WEAPON_FAMILIES = ['dagger', 'shortsword', 'longsword', 'greatsword', 'spear', 'mace', 'battlemace', 'scythe', 'dualsword', 'bow', 'warhammer', 'axe', 'poleaxe', 'longbow', 'crossbow', 'staff', 'wand'];
 const DROP_ARMOR_FAMILIES = ['armor', 'helmet', 'gloves', 'boots', 'shield'];
 function rollEquipDropId(monster, gradeOverride) {
   const family = DROP_GEAR_FAMILIES[Math.floor(Math.random() * DROP_GEAR_FAMILIES.length)],
     grade = gradeOverride || rollDropGrade(monster),
-    id = `${family}-g${grade}`;
+    /* 두 갈래가 반반으로 나온다 */
+    id = `${family}${Math.random() < 0.5 ? 'b' : ''}-g${grade}`;
   return DATA.items[id] ? id : null;
 }
 /* ===== 방어구 세트 효과 (같은 세트 2 / 3 / 5개 착용) ===== */
@@ -537,7 +553,7 @@ const SET_STAGE_LABELS = {
 const PERCENT_BONUS_KEYS = new Set(['critical', 'evasion', 'damageReduction', 'attackPct', 'defensePct', 'hpPct', 'critDamage', 'lifesteal', 'regenPct', 'skillPct', 'bossPct', 'guardPct']);
 /* ===== 0.6.6 — 우두머리 세트 =====
  * 등급마다 하나뿐이던 세트에 더해, 우두머리마다 싸우는 방식이 다른 세트를 남긴다.
- * 2~5등급이 있고 등급이 달라도 같은 세트로 친다. 서로 다른 세트를 두 부위·세 부위로 섞어도 효과가 함께 난다. */
+ * 2~6등급이 있고 등급이 달라도 같은 세트로 친다. 서로 다른 세트를 두 부위·세 부위로 섞어도 효과가 함께 난다. */
 const LINEAGE_SETS = [
   { id: 'lin-raider', name: '약탈왕의 발톱 세트', prefix: '약탈왕의 발톱', act: 1, style: '급소를 노리는 사냥꾼', source: '1막 던전 우두머리 · 되살아난 약탈왕', bonuses: { 2: { attackPct: 12 }, 3: { critical: 12 }, 5: { critDamage: 60 } } },
   { id: 'lin-scale', name: '비늘 군주의 허물 세트', prefix: '비늘 군주의 허물', act: 2, style: '피를 되찾으며 버티는 전사', source: '2막 던전 우두머리 · 되살아난 비늘 군주', bonuses: { 2: { hpPct: 12 }, 3: { regenPct: 2 }, 5: { lifesteal: 8, defensePct: 10 } } },
@@ -548,13 +564,13 @@ const LINEAGE_SETS = [
 const LINEAGE_NOUNS = { armor: '갑옷', helmet: '투구', gloves: '장갑', boots: '신발', shield: '방패' };
 /* 옵션 — 우두머리 세트와 별의 유물 무기에 붙는다. max는 [2등급, 3등급, 4등급, 5등급]의 최고치이며 70~100% 사이에서 굴린다. */
 const GEAR_OPTIONS = {
-  attack: [1, 3, 5, 8], defense: [3, 7, 12, 18], hp: [15, 30, 55, 85], critical: [2, 3, 4, 5], critDamage: [6, 9, 12, 16],
-  evasion: [1, 2, 3, 4], lifesteal: [1, 1, 2, 3], regenHp: [1, 2, 3, 5], skillPct: [4, 6, 8, 11], bossPct: [3, 5, 7, 9],
-  might: [1, 2, 3, 4], agility: [1, 2, 3, 4], intelligence: [1, 2, 3, 4], vitality: [1, 2, 3, 4]
+  attack: [1, 3, 5, 8, 12], defense: [3, 7, 12, 18, 27], hp: [15, 30, 55, 85, 130], critical: [2, 3, 4, 5, 6], critDamage: [6, 9, 12, 16, 21],
+  evasion: [1, 2, 3, 4, 5], lifesteal: [1, 1, 2, 3, 4], regenHp: [1, 2, 3, 5, 8], skillPct: [4, 6, 8, 11, 14], bossPct: [3, 5, 7, 9, 12],
+  might: [1, 2, 3, 4, 6], agility: [1, 2, 3, 4, 6], intelligence: [1, 2, 3, 4, 6], vitality: [1, 2, 3, 4, 6]
 };
-const GEAR_OPTION_COUNT = { 2: 1, 3: 2, 4: 2, 5: 3 };
+const GEAR_OPTION_COUNT = { 2: 1, 3: 2, 4: 2, 5: 3, 6: 3 };
 function gearOptionMax(key, grade) {
-  return GEAR_OPTIONS[key]?.[Math.max(2, Math.min(5, grade)) - 2] || 0;
+  return GEAR_OPTIONS[key]?.[Math.max(2, Math.min(6, grade)) - 2] || 0;
 }
 /* 한 장비에 같은 옵션은 두 번 붙지 않는다. */
 function rollGearOption(grade, taken = []) {
@@ -670,6 +686,12 @@ function equippedSetState() {
 /* 세트 효과와 장비 옵션을 합친 값 */
 function gearBonusTotals(set = equippedSetState()) {
   const sum = { ...set.bonuses };
+  /* 0.7.0 — 오기: 같은 길목에서 쓰러질 때마다 쌓이고 다음 마을에 닿으면 사라진다. 우두머리와 봉인 원정에는 듣지 않는다. */
+  const grit = game.campaign?.grit || 0;
+  if (grit && !game.seals?.run && !(combat && monsterIsBossOf(combat)))
+    for (const [k, v] of [['attackPct', 8], ['damageReduction', 6]]) sum[k] = (sum[k] || 0) + v * grit;
+  /* 0.7.0 — 봉인 원정에서 쌓은 축복 */
+  for (const [k, v] of Object.entries(window.CROWN_SEALS?.bonus?.() || {})) sum[k] = (sum[k] || 0) + v;
   for (const ref of Object.values(game.equipment || {}))
     for (const o of resolveItem(ref)?.opts || []) if (!STAT_KEYS.includes(o.k)) sum[o.k] = (sum[o.k] || 0) + o.v;
   return sum;
@@ -1069,7 +1091,7 @@ function derivedStats() {
     set = equippedSetState(),
     setBonus = gearBonusTotals(set),
     armor =
-      Object.values(game.equipment || {}).reduce((n, ref) => n + (resolveItem(ref)?.defense || 0), 0) +
+      Object.entries(game.equipment || {}).reduce((n, [slot, ref]) => n + (resolveItem(ref)?.defense || 0) * trainMult(slot), 0) +
       (setBonus.defense || 0),
     defense = Math.round(armor * (1 + (setBonus.defensePct || 0) / 100)) + Math.floor(stat('vitality') / 5),
     weapon = equippedItem('weapon') || {},
@@ -1088,9 +1110,9 @@ function derivedStats() {
     perm = game?.permanent || {},
     temperAtk = (game?.campaign?.temperBattles || 0) > 0 ? 2 : 0;
   return {
-    attack: Math.max(1, Math.round((Math.floor(stat(weaponStatKey) / 3) + (weapon.attack || 2) + (setBonus.attack || 0) + (perm.attack || 0) + temperAtk) * (1 + (setBonus.attackPct || 0) / 100))),
+    attack: Math.max(1, Math.round((Math.floor(stat(weaponStatKey) / 3) + (weapon.attack || 2) * trainMult('weapon') + (setBonus.attack || 0) + (perm.attack || 0) + temperAtk) * (1 + (setBonus.attackPct || 0) / 100))),
     defense: defense + (perm.defense || 0),
-    magicAttack: Math.max(0, Math.round((stat('intelligence') + Math.floor(weapon.magicPower || 0)) * (1 + (raceFx.magicPower || 0)))),
+    magicAttack: Math.max(0, Math.round((stat('intelligence') + Math.floor((weapon.magicPower || 0) * trainMult('weapon'))) * (1 + (raceFx.magicPower || 0)))),
     /* 동레벨 기준 명중률 — 전투 중 실제 명중률은 accuracyVs(적 레벨)에 레벨 차이 보정이 더해진다. */
     accuracy: Math.min(
       ACCURACY_MAX,
@@ -1129,6 +1151,16 @@ function derivedStats() {
     gear
   };
 }
+/* ===== 0.7.0 — 자리 단련 =====
+ * 은화로 장비 '자리'를 단련한다. 무기를 바꿔 들어도 그 자리의 단련은 그대로 남는다.
+ * 한 단계마다 그 자리 장비의 공격·방어·생명력이 2% 오르고, 두 레벨마다 한 단계씩 더 단련할 수 있다(최대 25). */
+const TRAIN_STEP = 0.02,
+  TRAIN_MAX = 25;
+const trainCap = (level = game?.level || 1) => Math.min(TRAIN_MAX, Math.floor(level / 2));
+const trainOf = slot => Math.max(0, Math.min(TRAIN_MAX, Math.floor(Number(game?.training?.[slot]) || 0)));
+const trainMult = slot => 1 + TRAIN_STEP * trainOf(slot);
+/* 다음 단계의 삯 — 그 단계를 열 수 있는 레벨의 벌이에 맞춰 오른다. */
+const trainCost = slot => Math.round((4 + 0.95 * Math.pow(trainOf(slot) + 1, 1.75)) * (slot === 'weapon' ? 1.6 : 1));
 /* ===== 장비 장착 전/후 스탯 비교 =====
  * 인벤토리의 장비에 현재 장착 중인 장비와의 증감(공격력·방어력·마법 공격력·명중률·회피율·치명타·
  * 최대 생명력·최대 마력·능력치)을 표시한다. 실제 파생 공식(derivedStats)을 그대로 임시 게임 상태에 적용해 구한다. */
@@ -1236,6 +1268,10 @@ function removeInventoryItem(id) {
 }
 function useItem(id) {
   const item = DATA.items[id];
+  if (item?.heal && window.CROWN_SEALS?.potionsBlocked?.()) {
+    log('메마른 봉인 안에서는 병 속의 물약이 모래로 변합니다.', 'system');
+    return;
+  }
   /* 0.5.29 — 마을 특산품(영구 강화): 먹으면 능력치·최대 생명력·마력·공격·방어가 영구히 오른다. */
   if (item?.permanent && removeInventoryItem(id)) {
     const p = item.permanent,
@@ -1297,10 +1333,10 @@ function useItem(id) {
 }
 function syncEquipmentVitals() {
   if (!game) return;
-  const bonus = Object.values(game.equipment || {}).reduce(
-    (sum, name) => {
+  const bonus = Object.entries(game.equipment || {}).reduce(
+    (sum, [slot, name]) => {
       const item = resolveItem(name);
-      return { hp: sum.hp + (item?.hpBonus || 0), mp: sum.mp + (item?.mpBonus || 0) };
+      return { hp: sum.hp + (item?.hpBonus || 0) * trainMult(slot), mp: sum.mp + (item?.mpBonus || 0) };
     },
     { hp: 0, mp: 0 }
   );
@@ -1342,15 +1378,17 @@ function equipItem(id) {
   );
   render();
 }
-const COIN_RATE = 0.5;
+/* 0.7.0 — 전투 은화. 예전에는 경험치에서 뽑아 초반에는 2~3닢뿐이고 후반에는 수십 닢이 쌓였다.
+ * 이제 레벨에 맞춘 완만한 값에 등급과 무리 크기만 곱한다. */
+const coinBase = level => 9 + 2.1 * Math.max(1, level);
 /* 0.5.16(#2121) — 하급/상급(-low/-high) 품질 변종을 폐기해 gradeDrop은 더 이상 품질을 고르지 않는다. */
-function bumpTier(id, chance = 0.25, maxGrade = 5) {
+function bumpTier(id, chance = 0.25, maxGrade = 6) {
   // 0.5.0 — 1~5등급 체계: 일정 확률로 등급을 한 단계 올린다. 0.5.3부터 몬스터 등급별 확률을 받는다.
   // 0.5.16(#2110) — maxGrade(몬스터 레벨 상한)를 넘기지 않는다.
   const m = /^([a-z]+)-g(\d)$/.exec(id);
   if (!m || !DATA.items[id]?.slot || Math.random() >= chance) return id;
-  const cap = Math.min(5, Math.max(1, Number(maxGrade) || 5)),
-    next = Math.min(5, Number(m[2]) + 1);
+  const cap = Math.min(6, Math.max(1, Number(maxGrade) || 6)),
+    next = Math.min(6, Number(m[2]) + 1);
   if (next > cap) return id;
   const bumped = `${m[1]}-g${next}`;
   return DATA.items[bumped] ? bumped : id;
@@ -2041,12 +2079,14 @@ function continueAfterEnding(note = '') {
         : '마을로 돌아왔습니다.')
   );
 }
+const NARBEL_LEVEL = 52;
 function startFinaleFight(after) {
-  /* 단련을 거듭한 주인공 앞에서는 나르벨도 더 깊은 힘을 드러낸다(레벨 30~40). */
-  const level = bossLevelFor(30, BOSS_TUNING.guardianReach);
-  Object.assign(DATA.monsters.demon, bossStatsFor('guardian', level), { level });
+  /* 단련을 거듭한 주인공 앞에서는 나르벨도 더 깊은 힘을 드러낸다(레벨 52~60). 봉인의 깊은 곳을 풀 때마다 4%씩 약해진다. */
+  const level = bossLevelFor(NARBEL_LEVEL, BOSS_TUNING.guardianReach),
+    deep = window.CROWN_SEALS?.deepCount?.() || 0;
+  Object.assign(DATA.monsters.demon, bossStatsFor('guardian', level, 1 - deep * (window.CROWN_SEALS?.DEEP_WEAKEN || 0)), { level });
   startCombat('demon', '문지기 마족 나르벨', after);
-  const notes = [],
+  const notes = deep ? [`봉인의 깊은 곳 ${deep}곳이 끊어져 나르벨의 힘이 ${Math.round(deep * window.CROWN_SEALS.DEEP_WEAKEN * 100)}% 줄었습니다.`] : [],
     flags = game.flags;
   if (flags.relic) {
     const cut = Math.ceil(combat.maxHp * 0.1);
@@ -2707,7 +2747,7 @@ function weaponArtUrl(item) {
  * 무기 등급이 4·5인 무기만 대상이다(1~3등급 무기·방어구·기타 아이템은 캔버스 자체를 만들지 않는다).
  * 실제 자연 분기형 번개 그리기·애니메이션은 lightning.js의 CrownLightning이 맡고, 여기서는 무기별
  * 스파인에 맞는 data 속성(종류·등급)을 단 캔버스 조각만 돌려준다. */
-const WEAPON_GRADE_LABEL_NUM = { 일반: 1, 고급: 2, 희귀: 3, 영웅: 4, 전설: 5 };
+const WEAPON_GRADE_LABEL_NUM = { 일반: 1, 고급: 2, 희귀: 3, 영웅: 4, 전설: 5, 신화: 6 };
 function weaponLightningGrade(item) {
   if (!item) return 0;
   const isWeapon = item.slot === 'weapon' || WEAPON_ART_GROUPS.includes(item.group);
@@ -4058,6 +4098,8 @@ function combatTurn(action) {
                 ? 'act-gate-fled'
               : c.after === 'echo-won'
                 ? 'echo-fled'
+              : c.after === 'seal-won'
+                ? 'seal-fled'
               : String(c.after).startsWith('ending')
                 ? 'finale'
                 : String(c.after).startsWith('story:')
@@ -4069,6 +4111,7 @@ function combatTurn(action) {
     log('도망치지 못했습니다! 발이 붙잡혀 방어 자세로 돌아섭니다.');
     action = 'defend';
   }
+  window.CROWN_SEALS?.turnStart?.(c);
   const passive = equippedPassive(),
     pe = passive?.effects || {},
     raceFxNow = racePassiveEffects(),
@@ -4608,13 +4651,11 @@ function combatTurn(action) {
     seq.at(impactAt + 200 + 640, () =>
       seq.finish(() => {
         const loot = won.pack ? won.pack.flatMap(enemy => gainMonsterLoot(enemy)) : gainMonsterLoot(won),
-          wonTierForGold = monsterTierOf(won),
-          tierGoldMult = 1 + 0.12 * (wonTierForGold - 1),
-          /* 0.5.18 — 은화 보상도 MONSTER_GRADE_WEIGHTS 하나로 정한다(경험치에 섞인 등급 xp 배율을 빼고 × gold 가중치).
-           * 기본 은화는 기존처럼 경험치에서 나오므로(ceil(xp/5) × COIN_RATE) 적응형 강화(scale)·레벨 차 보정도 그대로 따라간다. */
+          /* 0.5.18 — 은화 보상도 MONSTER_GRADE_WEIGHTS의 gold 가중치를 따른다. */
           goldWeight = monsterGradeWeightOf(won),
-          baseXpForGold = won.xp / (goldWeight.xp || 1),
-          coinValue = Math.ceil(baseXpForGold / 5) * COIN_RATE * (goldWeight.gold || 1) * tierGoldMult,
+          wonLevel = won.level || game.level,
+          herd = won.pack ? 1 + 0.35 * (won.pack.length - 1) : 1,
+          coinValue = coinBase(wonLevel) * herd * (goldWeight.gold || 1),
           /* 0.5.26 — 인간 기질: 전투 승리 경험치·은화 +15% (반올림) */
           rewardMult = raceRewardMult(),
           coins = Math.round((Math.floor(coinValue) + (Math.random() < coinValue - Math.floor(coinValue) ? 1 : 0)) * rewardMult);
@@ -4635,7 +4676,7 @@ function combatTurn(action) {
           openAfterglow();
           const first = !game.flags.narbelPiece;
           game.flags.narbelPiece = true;
-          if (first) loot.push(DATA.items[dropLineage('lin-ash', 30)].name);
+          if (first) loot.push(DATA.items[dropLineage('lin-ash', NARBEL_LEVEL)].name);
           scene('narbel-fallen');
         }
         else if (won.after) scene(won.after);
@@ -5717,7 +5758,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.6.7';
+const V43_APP_VERSION = '0.7.0';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5914,6 +5955,10 @@ function v43SceneForState() {
   const act = document.body.dataset.act || '';
   const raceKingdom = V43_KINGDOM_BY_RACE[game.race] || 'river';
   const kingdom = c.kingdom || raceKingdom;
+  // 0.7.0 — 다섯 봉인 원정
+  const sealScene = { frost: 'field_snow_mountain', ember: 'field_volcano', mirror: 'ruins_chapel', drought: 'field_desert', ash: 'finale_grave' }[game.seals?.run?.id];
+  if (sealScene && /봉인 · \d번째 방/.test(loc)) return sealScene;
+  if (/다섯 봉인의 방/.test(loc)) return 'dungeon_crypt';
   // 최후막 · 결말
   if (
     act === 'finale' ||

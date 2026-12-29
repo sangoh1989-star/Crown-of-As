@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 모든 자동 점검을 차례로 실행한다: 정적 점검 → 데이터 감사 → 무기 감사 → 아이템 일러스트 감사 → 시나리오 스모크 → 전투 밸런스 → 보스 밸런스.
+/* 모든 자동 점검을 차례로 실행한다: 정적 점검 → 데이터 감사 → 무기 감사 → 아이템 일러스트 감사 → 시나리오 스모크 → 전투·보스·길목 밸런스 → 무기 균형 → 봉인 원정.
  * 사용: node tools/run-all.js  (또는 npm test) */
 'use strict';
 const { spawnSync } = require('node:child_process');
@@ -12,7 +12,10 @@ const steps = [
   ['아이템 일러스트 감사', ['tools/audit-item-art.js']],
   ['시나리오 스모크', ['tools/smoke-scenario.js']],
   ['전투 밸런스', ['tools/simulate-combat.js', '--check']],
-  ['보스 밸런스', ['tools/simulate-boss.js', '--check']]
+  ['보스 밸런스', ['tools/simulate-boss.js', '--check']],
+  ['길목 밸런스', ['tools/simulate-field.js', '--check']],
+  ['무기 균형', ['tools/simulate-weapons.js', '--check', '--fights', '60']],
+  ['다섯 봉인 원정', ['tools/simulate-seals.js', '--check', '--runs', '2']]
 ];
 
 const root = path.resolve(__dirname, '..');

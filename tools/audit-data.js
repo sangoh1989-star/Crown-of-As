@@ -212,20 +212,34 @@ for (const [g, setName] of Object.entries(EXPECTED_SETS)) {
 }
 check(armorCount === 25 && armorProblems.length === 0, '방어구 5세트 × 5부위 = 25종(이름·세트 정확)', armorProblems.slice(0, 4).join(' / '));
 check(!allItemArr.some(i => /불멸의 정복자|심연의 군주|용의 지배자|신화의 수호자|창세의 절대자/.test(i.name || '')), '삭제 대상 6~10등급 세트 없음');
-check(!allItemArr.some(i => /신화 등급|고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '6~10등급 아이템 없음');
+check(!allItemArr.some(i => /고대 등급|유물 등급|신성 등급|초월 등급/.test(i.description || '')), '7~10등급 아이템 없음');
 check(W.ARMOR_SETS.every(s => s.bonuses[2] && s.bonuses[3] && s.bonuses[5]), '모든 세트 2/3/5세트 효과 정의');
+/* 0.7.0 — 무기 17종과 방어구 5종이 모두 똑같이 12점씩(6등급 × 2갈래)이고 이름이 겹치지 않는다. */
+{
+  const count = {}, names = new Map();
+  for (const [id, it] of Object.entries(DATA.items)) {
+    const m = /^([a-z]+?)(b?)-g([1-6])$/.exec(id);
+    if (!m || !it.slot) continue;
+    const key = it.slot === 'weapon' ? it.family : it.slot;
+    (count[key] ||= new Set()).add(id);
+    names.set(it.name, (names.get(it.name) || 0) + 1);
+  }
+  const uneven = Object.entries(count).filter(([, v]) => v.size !== 12).map(([k, v]) => `${k} ${v.size}`),
+    dup = [...names].filter(([, n]) => n > 1).map(([n]) => n);
+  check(Object.keys(count).length === 22 && !uneven.length && !dup.length, '0.7.0 무기 17종 · 방어구 5종 = 22종이 모두 12점씩 · 이름 중복 없음', [...uneven, ...dup].slice(0, 5).join(' / '));
+}
 /* 0.5.25 — 등급별 무기 스킬·패시브 규칙(전수 검증)
  *   1~3등급(일반·고급·희귀) = 액티브 0 · 패시브 0 / 4등급 영웅 = 액티브 1 · 패시브 없음 /
  *   5등급 전설 = 액티브 1 + 그 계열 전용 패시브 1. */
-const weaponItems = allItemArr.filter(i => i.slot === 'weapon' && !i.quality && i.grade >= 1 && i.grade <= 5);
+const weaponItems = allItemArr.filter(i => i.slot === 'weapon' && !i.quality && i.grade >= 1);
 const legacyWeapons = allItemArr.filter(i => i.slot === 'weapon' && !i.grade);
 const badSkillCount = weaponItems.filter(i => (i.grade <= 3 && (i.skills || []).length !== 0) || (i.grade >= 4 && (i.skills || []).length !== 1));
 const badPassiveCount = weaponItems.filter(
-  i => (i.grade < 5 && i.passive) || (i.grade === 5 && !(i.passive && i.passive.name && i.passive.short && i.passive.effects))
+  i => (i.grade < 5 && i.passive) || (i.grade >= 5 && !(i.passive && i.passive.name && i.passive.short && i.passive.effects))
 );
 check(
-  weaponItems.length === 85 && badSkillCount.length === 0 && badPassiveCount.length === 0,
-  '0.5.25 등급별 무기 스킬·패시브 전수: 1~3등급 액티브 0·패시브 0 · 4등급 영웅 액티브 1·패시브 없음 · 5등급 전설 액티브 1 + 패시브 1',
+  weaponItems.length === 204 && badSkillCount.length === 0 && badPassiveCount.length === 0,
+  '0.5.25 등급별 무기 스킬·패시브 전수: 1~3등급 액티브 0·패시브 0 · 4등급 영웅 액티브 1·패시브 없음 · 5·6등급 액티브 1 + 패시브 1',
   `무기 ${weaponItems.length} · 스킬 수 위반 ${badSkillCount.length} · 패시브 위반 ${badPassiveCount.length}`
 );
 check(
@@ -474,7 +488,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   check(weaponShop.length >= 4 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성', weaponShop.join(', '));
   check(weaponShop.every(id => /-g[1-5]$/.test(id)), '무기점은 1~5등급 신규 장비만 판매', weaponShop.join(', '));
   check(weaponShop.every(id => DATA.items[id].grade <= 2), '#2088 마을 무기점은 희귀(3등급) 이상 판매 0건', weaponShop.filter(id => DATA.items[id].grade > 2).join(', '));
-  /* 0.5.16(#2088) — 전 마을 · 전 레벨 구간에서 무기점 진열에 희귀 이상 0건 · 재고 비어 있지 않음 */
+  /* 0.5.16(#2088) — 전 마을 · 전 레벨 구간에서 무기점 진열에 구간보다 높은 등급 0건(고급까지는 그 구간, 희귀부터는 한 등급 아래) · 재고 비어 있지 않음 */
   const shopCapProblems = [], rareSold = [];
   {
     const gRef = G.getGame(), savedLevel = gRef.level;
@@ -483,7 +497,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
       const list = dbg.storeItems(dummyTown, '무기점');
       if (list.length < 4) shopCapProblems.push(`Lv${lv} 재고 ${list.length}`);
       for (const id of list) if (!DATA.items[id] || DATA.items[id].slot !== 'weapon' && !DATA.items[id].slot) shopCapProblems.push(`Lv${lv} ${id} 누락`);
-      rareSold.push(...list.filter(id => DATA.items[id] && DATA.items[id].grade > 2));
+      rareSold.push(...list.filter(id => DATA.items[id] && DATA.items[id].grade > Math.max(2, G.itemGradeForLevel(lv) - 1)));
     }
     gRef.level = savedLevel;
   }
@@ -495,12 +509,12 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     gRef.campaign.townIndex = W.villages.filter(x => x.kingdom === v.kingdom).findIndex(x => x.id === v.id);
     const list = dbg.storeItems(v, '무기점');
     if (list.length < 4) villageShopProblems.push(`${v.name} 재고 ${list.length}`);
-    if (list.some(id => DATA.items[id]?.grade > 2)) villageShopProblems.push(`${v.name} 희귀+ 판매`);
+    if (list.some(id => DATA.items[id]?.grade > Math.max(2, dbg.shopTier(v) - 1))) villageShopProblems.push(`${v.name} 구간보다 높은 등급 판매`);
     gRef.campaign.currentTown = oldTown; gRef.campaign.kingdom = oldKingdom; gRef.campaign.townIndex = oldIdx;
   }
-  check(rareSold.length === 0 && shopCapProblems.length === 0, '#2088 무기점 전 레벨(Lv1~30) 희귀 이상 0건 · 진열 4종 이상', [...shopCapProblems, ...rareSold].slice(0, 4).join(' / '));
-  check(villageShopProblems.length === 0, '#2088 마을 32곳 무기점 희귀 이상 0건 · 재고 유지', villageShopProblems.slice(0, 4).join(' / '));
-  check(dbg.price(hpP) === 30 && dbg.price(mpP) === 30, '회복제 고정 기본가 30닢');
+  check(rareSold.length === 0 && shopCapProblems.length === 0, '#2088 무기점 전 레벨(Lv1~30) 구간보다 높은 등급 0건(고급까지는 그 구간, 희귀부터는 한 등급 아래) · 진열 4종 이상', [...shopCapProblems, ...rareSold].slice(0, 4).join(' / '));
+  check(villageShopProblems.length === 0, '#2088 마을 32곳 무기점 구간보다 높은 등급 0건(고급까지는 그 구간, 희귀부터는 한 등급 아래) · 재고 유지', villageShopProblems.slice(0, 4).join(' / '));
+  check(dbg.price(hpP) === dbg.price(mpP) && dbg.price(hpP) === Math.round(9 + 1.2 * G.getGame().level), '회복제 값은 레벨을 따라간다(9 + 1.2 × 레벨)');
   check([...weaponShop, ...shop].every(id => dbg.buyCost(DATA.items[id]) > dbg.sellValue(DATA.items[id])), '모든 상점 품목 buyCost > sellValue');
   const sample = weaponShop[0];
   check(dbg.price(DATA.items[sample]) === Math.round(DATA.items[sample].value * 2.75), '장비 가격 ×2.75 상향');
@@ -533,7 +547,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     if (!(recipe.fee > 0)) forgeProblems.push(`${fromId}: 수수료 0`);
   }
   check(forgeProblems.length === 0, '세공 레시피 8종(등급 승급 g1→g2~g4→g5)', forgeProblems.slice(0, 4).join(' / '));
-  check(dbg.forgeTargetOf('longsword-g5') === null && dbg.forgeTargetOf('longsword-g1-high') === null && dbg.forgeTargetOf('hp-potion-00') === null, '세공 대상 = 전설 미만 등급 장비만(품질 변종·기타 제외)');
+  check(dbg.forgeTargetOf('longsword-g5')?.stage === 5 && dbg.forgeTargetOf('longsword-g6') === null && dbg.forgeTargetOf('longsword-g1-high') === null && dbg.forgeTargetOf('hp-potion-00') === null, '세공 대상 = 신화 미만 등급 장비만(품질 변종·기타 제외)');
   const forgeFees = [1, 2, 3, 4].map(st => dbg.forgeRecipe(DATA.items['longsword-g' + st], 'longsword-g' + (st + 1), st).fee);
   check(forgeFees.every((v, i) => i === 0 || v > forgeFees[i - 1]), '세공 수수료 등급 오를수록 상승', forgeFees.join(' < '));
 
@@ -772,7 +786,7 @@ section('8) 0.5.1 — 인물 대표 일러스트 · 무기군별 특성 · 등�
   const score = b => Object.entries(b || {}).reduce((sum, [k, v]) => sum + v * (WEIGHTS[k] || 1), 0);
   let setProblems = [];
   for (const stage of [2, 3, 5]) {
-    const arr = W.ARMOR_SETS.map(s => score(s.bonuses?.[stage]));
+    const arr = W.ARMOR_SETS.filter(s => !/b$/.test(s.id)).map(s => score(s.bonuses?.[stage]));
     for (let i = 1; i < arr.length; i++) if (!(arr[i] > arr[i - 1])) setProblems.push(`${stage}세트 g${i + 1} ${arr[i]} <= g${i} ${arr[i - 1]}`);
   }
   for (const piece of ['armor', 'helmet', 'gloves', 'boots', 'shield']) {
@@ -1182,20 +1196,20 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   const MIN_REQ = W.ITEM_STAT_NERF_MIN_REQ, NERF = W.ITEM_STAT_NERF_MULT;
   check(MIN_REQ === 15 && NERF === 0.9, '장비 하향 경계 levelReq >= 15 · 배율 ×0.90', `min ${MIN_REQ} · ×${NERF}`);
   /* 0.5.20 — 보스 유물(boss-relic-…)은 앞쪽 절에서 시험 삼아 등록한 런타임 아이템이라 등급 제작 무기 110종 집계에서 뺀다. */
-  const equipItems = Object.entries(DATA.items).filter(([id, it]) => /^[a-z]+-g[1-5]$/.test(id) && it.slot && it.grade >= 1 && it.grade <= 5 && it.gradeLabel);
+  const equipItems = Object.entries(DATA.items).filter(([id, it]) => /^[a-z]+-g[1-6]$/.test(id) && it.slot && it.grade >= 1 && it.gradeLabel);
   const nerfedItems = equipItems.filter(([, it]) => it.levelReq >= MIN_REQ);
   const keptItems = equipItems.filter(([, it]) => it.levelReq < MIN_REQ);
   const reqSet = [...new Set(equipItems.map(([, it]) => it.levelReq))].sort((a, b) => a - b);
-  check(reqSet.join(',') === '1,6,12,18,24', '장비 요구 레벨 분포 1·6·12·18·24(g1~g5) — levelReq >= 15 경계는 g4(18)·g5(24)와 정확히 일치', reqSet.join(','));
-  check(keptItems.length === 66 && keptItems.every(([, it]) => it.grade <= 3), '#2319 하향 제외(g1~g3 · levelReq 1/6/12) 66종 — 등급 g1~g3', `${keptItems.length}종`);
-  check(nerfedItems.length === 44 && nerfedItems.every(([, it]) => it.grade >= 4), 'levelReq >= 15 장비(g4·g5) 44종 — 무기 34(17계열×2등급 ×0.90 하향 유지) + 방어구 10(0.5.26 개편 수치)', `${nerfedItems.length}종`);
+  check(reqSet.join(',') === '1,6,12,18,24,38', '장비 요구 레벨 분포 1·6·12·18·24(g1~g5) — levelReq >= 15 경계는 g4(18)·g5(24)와 정확히 일치', reqSet.join(','));
+  check(keptItems.length === 132 && keptItems.every(([, it]) => it.grade <= 3), '#2319 하향 제외(g1~g3 · levelReq 1/6/12) 132종 — 등급 g1~g3', `${keptItems.length}종`);
+  check(nerfedItems.length === 132 && nerfedItems.every(([, it]) => it.grade >= 4), 'levelReq >= 15 장비(g4~g6) 132종 — 무기 102 + 방어구 30', `${nerfedItems.length}종`);
   const nerfProblems = [];
   const weaponDefs = new Map([...W.WEAPON_TYPES, ...W.CASTER_WEAPONS].map(d => [d.id, d]));
   for (const [defId, def] of weaponDefs)
     for (let g = 1; g <= 5; g++) {
       const id = `${defId}-g${g}`, it = DATA.items[id], ilvl = W.ITEM_GRADE_ANCHOR[g], req = W.ITEM_GRADE_REQ[g], nf = req >= MIN_REQ ? NERF : 1;
       if (!it) { nerfProblems.push(`${id} 없음`); continue; }
-      const wantAttack = Math.max(1, Math.round(Math.max(1, Math.round((2 + 2 * ilvl) * def.scale)) * nf));
+      const wantAttack = Math.max(1, Math.round(Math.max(1, Math.round((2 + 2 * ilvl) * def.scale * (W.WEAPON_TUNE[defId]?.[g - 1] || 1))) * nf));
       const rawStat = Math.max(0, Math.floor(ilvl / 15)), wantStat = rawStat > 0 ? Math.max(1, Math.round(rawStat * nf)) : 0;
       if (it.attack !== wantAttack) nerfProblems.push(`${id} 공격 ${it.attack}≠${wantAttack}`);
       if (it.statBonus?.[def.stat] !== wantStat) nerfProblems.push(`${id} ${def.stat} ${it.statBonus?.[def.stat]}≠${wantStat}`);
@@ -1210,7 +1224,7 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
       if (g < 5 && it.passive) nerfProblems.push(`${id} 4등급 이하인데 패시브 있음`);
       if (g === 5 && !it.passive?.name) nerfProblems.push(`${id} 전설 패시브 없음`);
     }
-  for (const set of W.ARMOR_SETS)
+  for (const set of W.ARMOR_SETS.filter(s => !/b$/.test(s.id)))
     for (const piece of W.ARMOR_PIECES) {
       const id = `${piece.id}-g${set.grade}`, it = DATA.items[id];
       if (!it) { nerfProblems.push(`${id} 없음`); continue; }
@@ -1228,7 +1242,7 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
         if (it.statBonus?.agility !== wantAgi) nerfProblems.push(`${id} 민첩 ${it.statBonus?.agility}≠${wantAgi}`);
       }
       const wantRegen = set.grade === 4 ? W.ARMOR_HERO_REGEN[piece.id] || 0 : 0,
-        wantLife = set.grade === 5 ? W.ARMOR_LEGEND_LIFESTEAL[piece.id] || 0 : 0;
+        wantLife = set.grade >= 5 ? W.ARMOR_LEGEND_LIFESTEAL[piece.id] || 0 : 0;
       if ((it.regenHp || 0) !== wantRegen) nerfProblems.push(`${id} regenHp ${it.regenHp || 0}≠${wantRegen}`);
       if ((it.lifesteal || 0) !== wantLife) nerfProblems.push(`${id} lifesteal ${it.lifesteal || 0}≠${wantLife}`);
       if (it.levelReq !== set.levelReq) nerfProblems.push(`${id} 요구레벨 ${it.levelReq}≠${set.levelReq}`);
@@ -1241,10 +1255,10 @@ section('21) 0.5.18 — 몬스터 등급 4단계 통일(#2299) · MONSTER_GRADE_
   const setBon = Object.fromEntries(W.ARMOR_SETS.map(s => [s.id, s.bonuses]));
   check(JSON.stringify(setBon['set-1']) === JSON.stringify({ 2: { hp: 12 }, 3: { defense: 4 }, 5: { hp: 20, damageReduction: 3 } }) && JSON.stringify(setBon['set-2']) === JSON.stringify({ 2: { defense: 6 }, 3: { hp: 28 }, 5: { attack: 4, hp: 40 } }) && JSON.stringify(setBon['set-3']) === JSON.stringify({ 2: { defense: 12 }, 3: { hp: 50 }, 5: { attack: 6, damageReduction: 6 } }) && JSON.stringify(setBon['set-4']) === JSON.stringify({ 2: { defense: 20 }, 3: { hp: 85, mp: 18 }, 5: { attack: 10, critical: 6, damageReduction: 10 } }) && JSON.stringify(setBon['set-5']) === JSON.stringify({ 2: { defense: 30, hp: 100 }, 3: { attack: 14, critical: 8 }, 5: { attack: 24, defense: 20, damageReduction: 16, hp: 220, mp: 40 } }), '0.5.26 세트 효과: set-1~5 2/3/5세트 방어·생명력 포함 일괄 상향(g4·g5 ×0.90 하향 해제) · 정확한 수치 일치');
   // 가격·요구레벨·등급 이름·dropGradeCap 유지
-  check(DATA.items['longsword-g4'].value === Math.max(3, Math.round(3 * 32 * 0.98)) && DATA.items['longsword-g4'].gradeLabel === '영웅' && DATA.items['longsword-g5'].gradeLabel === '전설' && h.run('dropGradeCap(30)') === 5, '#2319 가격·등급 이름·dropGradeCap 유지');
+  check(DATA.items['longsword-g4'].value === W.GEAR_VALUE[4] && DATA.items['longsword-g4'].gradeLabel === '영웅' && DATA.items['longsword-g5'].gradeLabel === '전설' && h.run('dropGradeCap(30)') === 5, '#2319 가격·등급 이름·dropGradeCap 유지');
   // game.js 은화 보상이 가중치 표를 쓰는지(소스 단일 출처)
   const gameSrc2 = fs.readFileSync(path.join(__dirname, '..', 'game.js'), 'utf8');
-  check(gameSrc2.includes('goldWeight.gold') && gameSrc2.includes('baseXpForGold') && gameSrc2.includes('monsterGradeWeightOf(won)'), '전투 은화 보상이 MONSTER_GRADE_WEIGHTS.gold · xp를 사용(단일 표)');
+  check(gameSrc2.includes('goldWeight.gold') && gameSrc2.includes('coinBase(wonLevel)') && gameSrc2.includes('monsterGradeWeightOf(won)'), '전투 은화 보상이 MONSTER_GRADE_WEIGHTS.gold · xp를 사용(단일 표)');
 }
 
 section('22) 0.5.19 — 비전투 이동 이벤트 2종(#2351) · 버그 전수 점검(#2362)');
