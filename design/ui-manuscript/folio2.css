@@ -1,0 +1,95 @@
+/* ==========================================================================
+   채식 필사본 판 — 늘려 붙인 그림을 걷고 펜으로 그은 선·덩굴·붉은 표제로 짠다.
+   장식은 모두 SVG(assets/folio/*.svg)라 어느 배율에서도 선명하다.
+   ========================================================================== */
+:root {
+  --vine: url('assets/folio/vine.svg') 200 / 138px / 0 stretch;
+  --pen: url('assets/folio/pen.svg') 30 fill / 24px / 0 stretch;
+  --gilt: url('assets/folio/gilt.svg') 40 fill / 30px / 0 stretch;
+  --gilt-red: url('assets/folio/gilt_red.svg') 40 fill / 30px / 0 stretch;
+  --page: radial-gradient(ellipse at 50% 45%, rgba(238,221,182,.62), rgba(196,164,112,.5) 78%, rgba(120,80,38,.5) 100%), url('assets/folio/vellum.jpg') center / 1400px;
+}
+/* ---------- 들보: 어두운 가죽 위 금선 ---------- */
+html body:not(#_) .game-layout .game-hud, html body:not(#_) .topbar, html body:not(#_) .overlay .overlay-head {
+  background: linear-gradient(180deg, #211610, #120b07) !important;
+  box-shadow: inset 0 -1px 0 #0a0503, inset 0 -3px 0 #8a6532, inset 0 -4px 0 #1a0f08, inset 0 -7px 0 #1a0f08, inset 0 -8px 0 rgba(163,122,60,.45), 0 6px 16px rgba(0,0,0,.6) !important;
+}
+html body:not(#_) .game-layout .hud-map-title { background: url('assets/folio/flourish_gold.svg') center bottom / 300px auto no-repeat !important; padding-bottom: 17px !important; min-width: 300px; }
+html body:not(#_) .game-layout .hud-map-title .stage-desc, html body:not(#_) .game-layout .stage-desc { display: none !important; }
+html body:not(#_) .game-layout .hud-map-title strong { font-size: 22px !important; background: none !important; }
+html body:not(#_) .game-layout .bottom-nav-btn .bn-ico::before { content: '' !important; background: var(--ic) center / contain no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; width: 32px !important; height: 32px !important; -webkit-mask: none !important; mask: none !important; filter: none !important; margin: auto; position: static !important; display: block !important; }
+html body:not(#_) .game-layout .bottom-nav-btn .bn-ico { filter: none !important; background: none !important; border: 0 !important; box-shadow: none !important; display: grid !important; place-items: center !important; }
+html body:not(#_) .bottom-nav-btn .bn-ico > * { display: none !important; }
+html body:not(#_) [data-dock='status'] { --ic: url('assets/folio/i_status.svg'); } html body:not(#_) [data-dock='status']:hover { --ic: url('assets/folio/i_status_on.svg'); }
+html body:not(#_) [data-dock='gear'] { --ic: url('assets/folio/i_gear.svg'); } html body:not(#_) [data-dock='gear']:hover { --ic: url('assets/folio/i_gear_on.svg'); }
+html body:not(#_) [data-dock='bag'] { --ic: url('assets/folio/i_bag.svg'); } html body:not(#_) [data-dock='bag']:hover { --ic: url('assets/folio/i_bag_on.svg'); }
+html body:not(#_) [data-dock='quest'] { --ic: url('assets/folio/i_quest.svg'); } html body:not(#_) [data-dock='quest']:hover { --ic: url('assets/folio/i_quest_on.svg'); }
+html body:not(#_) [data-dock='map'] { --ic: url('assets/folio/i_map.svg'); } html body:not(#_) [data-dock='map']:hover { --ic: url('assets/folio/i_map_on.svg'); }
+html body:not(#_) [data-dock='codex'] { --ic: url('assets/folio/i_codex.svg'); } html body:not(#_) [data-dock='codex']:hover { --ic: url('assets/folio/i_codex_on.svg'); }
+
+/* ---------- 장면 그림 ---------- */
+html body:not(#_) .game-layout .scene-frame-edge { border: 0 !important; background: none !important; box-shadow: inset 0 0 0 1px #0a0503, inset 0 0 0 3px #8a6532, inset 0 0 0 4px #0a0503, inset 0 0 0 9px rgba(18,11,7,.86), inset 0 0 0 10px rgba(190,148,80,.6), inset 0 0 60px 10px rgba(6,4,2,.6) !important; border-image: none !important; }
+
+/* ---------- 이야기: 송아지지 한 장 ---------- */
+html body:not(#_) .game-layout .story-window, html body:not(#_) .game-layout.combat-active .story-window {
+  background: var(--page) !important; border: 0 solid transparent !important; border-image: var(--vine) !important; border-radius: 2px !important;
+  box-shadow: 0 0 0 1px #2b1a0c, 0 2px 0 1px #c9b48a, 0 3px 0 1px #6e5330, 0 5px 0 1px #bfa97d, 0 6px 0 1px #58401f, 0 14px 30px rgba(0,0,0,.65) !important;
+}
+html body:not(#_) .game-layout .story-window::before, html body:not(#_) .game-layout .story-window::after { display: none !important; }
+html body:not(#_) .game-layout .story-entry .entry-meta { border: 0 !important; }
+html body:not(#_) .game-layout .story-entry + .story-entry { border-top: 1px solid rgba(110,74,36,.3) !important; }
+html body:not(#_) .game-layout .story-entry p:not(.system-line) { font-size: 17.5px !important; line-height: 1.72 !important; }
+html body:not(#_) .game-layout:not(.combat-active) .story-entry:first-child p:not(.system-line):first-of-type::first-letter { font-size: 1.75em; line-height: 1; color: var(--rubric); }
+/* 선택지: 상자 없이 줄을 그은 목차처럼 */
+html body:not(#_) .game-layout #story-choices { column-gap: 34px !important; row-gap: 0 !important; border-top: 0 !important; background: url('assets/folio/flourish_ink.svg') center top / 340px auto no-repeat !important; padding-top: 24px !important; }
+html body:not(#_) .game-layout #story-choices .story-choice-line { border-image: none !important; border-bottom: 1px solid rgba(110,74,36,.34) !important; padding: 7px 8px 7px 4px !important; min-height: 44px !important; transform: none !important; }
+html body:not(#_) .game-layout #story-choices .story-choice-line:not(:disabled):is(:hover, :focus-visible) { background: linear-gradient(90deg, rgba(140,43,31,.15), rgba(184,133,47,.12) 60%, transparent) !important; border-bottom-color: var(--rubric) !important; filter: none !important; }
+html body:not(#_) .game-layout #story-choices .story-choice-line:hover strong { color: var(--rubric) !important; }
+html body:not(#_) .game-layout .story-window .story-choice-line .sc-num { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--rubric) !important; text-shadow: none !important; font: 700 16px/1 'MaruBuri', serif !important; width: 34px !important; height: auto !important; min-width: 34px; flex: 0 0 34px !important; text-align: center; letter-spacing: 0 !important; }
+html body:not(#_) .game-layout .story-window .story-choice-line .sc-num[data-len]:is([data-len='4'],[data-len='5'],[data-len='6']) { font-size: 13px !important; }
+html body:not(#_) .game-layout .story-window .sc-num::before, html body:not(#_) .game-layout .story-window .sc-num::after { display: none !important; }
+html body:not(#_) .game-layout #story-choices .story-choice-line strong { font-size: 17px !important; }
+
+/* ---------- 전투 ---------- */
+html body:not(#_) #combat-panel .combat-hero-art { object-fit: cover !important; object-position: 50% 18% !important; --art-a: 0%; --art-b: 0%; }
+html body:not(#_) .game-layout .combat-fighter .combat-stage-art { --art-a: 0%; --art-b: 0%; object-fit: cover !important; object-position: 50% 30% !important; }
+html body:not(#_) .game-layout .combat-strip :is(.combat-player-vitals, .combat-enemy-meter) { border-image: var(--gilt) !important; }
+html body:not(#_) .game-layout .combat-choices-slot .choice-button { border-image: var(--gilt) !important; }
+html body:not(#_) .game-layout .combat-choices-slot .choice-button:not(:disabled):is(:hover, :focus-visible) { border-image: var(--gilt-red) !important; }
+html body:not(#_) .game-layout .combat-choices-slot .choice-button:disabled { opacity: .62 !important; }
+html body:not(#_) .game-layout .combat-choices-slot .choice-emblem-img { filter: none !important; width: 36px !important; height: 36px !important; object-fit: contain; }
+html body:not(#_) .choice-attack .choice-emblem-img { content: url('assets/folio/i_attack.svg'); }
+html body:not(#_) .choice-defend .choice-emblem-img { content: url('assets/folio/i_guard.svg'); }
+html body:not(#_) .choice-skill .choice-emblem-img { content: url('assets/folio/i_skill.svg'); }
+html body:not(#_) .choice-flee .choice-emblem-img { content: url('assets/folio/i_flee.svg'); }
+html body:not(#_) .choice-button:not(.choice-attack, .choice-defend, .choice-skill, .choice-flee) .choice-emblem-img { content: url('assets/folio/i_spell.svg'); }
+html body:not(#_) .game-layout .combat-choices-slot .choice-number { background: none !important; border: 0 !important; box-shadow: none !important; color: #c79a55 !important; font: 700 15px/1 'MaruBuri', serif !important; }
+
+/* ---------- 책장(모달) ---------- */
+html body:not(#_) .overlay .overlay-frame { background: var(--page) !important; box-shadow: 0 0 0 1px #0a0503, 0 0 0 7px #24160d, 0 0 0 8px #a37a3c, 0 0 0 9px #0a0503, 0 0 0 13px #24160d, 0 0 0 14px #0a0503, 0 24px 60px 10px rgba(0,0,0,.75) !important; }
+html body:not(#_) .overlay .overlay-tab { font-family: var(--font-heading) !important; font-size: 17px !important; }
+html body:not(#_) .overlay .overlay-tab.is-active { background: linear-gradient(180deg, transparent, rgba(140,43,31,.5)) !important; border: 0 !important; border-image: none !important; box-shadow: inset 0 -3px 0 #d2a24e !important; color: #ffe9b8 !important; text-shadow: none !important; }
+html body:not(#_) .overlay .overlay-tab.is-active::before, html body:not(#_) .overlay .overlay-tab.is-active::after { display: none !important; }
+html body:not(#_) .overlay .overlay-close { background: none !important; border: 1px solid #8a6532 !important; border-radius: 2px !important; box-shadow: none !important; color: #e6c684 !important; }
+html body:not(#_) .overlay .overlay-body .block-title { background: linear-gradient(90deg, rgba(140,43,31,.75), rgba(184,133,47,.6) 34%, rgba(110,74,36,.12)) left bottom / 100% 1px no-repeat, linear-gradient(90deg, rgba(110,74,36,.5), transparent 60%) left calc(100% - 4px) / 100% 1px no-repeat !important; font-size: 23px !important; padding: 0 0 10px 2px !important; }
+html body:not(#_) .overlay .overlay-body .block-title::first-letter { font-size: 1.32em; }
+html body:not(#_) .overlay .overlay-body :is(.inventory-item, .gear-slot, .status-card, .quest-card, .codex-card, .codex-beast, .codex-clan, .codex-kingdom, .standing-card, .osave-card, .event-card, .flag-chip, .charm-chip, .conquest-card, .delivery-card, .set-bonus-card, .special-slot, .current-objective, .quest-log-line, .map-act-strip) { border-image: var(--pen) !important; }
+html body:not(#_) .overlay .overlay-body :is(.item-action, .inventory-filter, .ghost-button, .settings-actions button, .osave-actions button, .stat-add), html body:not(#_) .overlay .overlay-body .settings-layout button { border-image: none !important; background: #23150d !important; border: 1px solid #8a6532 !important; box-shadow: inset 0 0 0 2px #23150d, inset 0 0 0 3px rgba(163,122,60,.45) !important; border-radius: 1px !important; }
+html body:not(#_) .overlay .overlay-body :is(.inventory-filter.active, .item-action:hover, .inventory-filter:hover, .ghost-button:hover, .stat-add:hover), html body:not(#_) .overlay .overlay-body .settings-layout button:hover { background: #5e1a15 !important; border-color: #d2a24e !important; box-shadow: inset 0 0 0 2px #5e1a15, inset 0 0 0 3px rgba(226,180,96,.6) !important; }
+
+/* ---------- 인물 만들기 ---------- */
+html body:not(#_) #setup, html body:not(#_) #prologue { background: radial-gradient(ellipse at 50% 20%, #2a1a10, #0b0604 80%) !important; }
+html body:not(#_) #setup .scroll-roller { display: none !important; }
+html body:not(#_) #setup .creation-scroll, html body:not(#_) #prologue .prologue-card { background: var(--page) !important; border: 0 solid transparent !important; border-image: var(--vine) !important; box-shadow: 0 0 0 1px #2b1a0c, 0 2px 0 1px #c9b48a, 0 3px 0 1px #6e5330, 0 5px 0 1px #bfa97d, 0 14px 40px rgba(0,0,0,.7) !important; padding: 62px 84px 52px !important; }
+html body:not(#_) #setup .choice-grid > button { border-image: var(--pen) !important; }
+html body:not(#_) #setup .choice-grid > button:is(.active, .selected, .is-selected, [aria-pressed='true']) { border-image: var(--gilt-red) !important; }
+html body:not(#_) :is(#setup, #prologue) .primary-button { border-image: var(--gilt-red) !important; }
+@media (max-width: 899px) {
+  html body:not(#_) .game-layout .story-window { border-image: url('assets/folio/vine.svg') 200 / 84px / 0 stretch !important; padding: 34px 26px 34px !important; }
+  html body:not(#_) #setup .creation-scroll, html body:not(#_) #prologue .prologue-card { border-image: url('assets/folio/vine.svg') 200 / 80px / 0 stretch !important; padding: 34px 26px !important; }
+}
+
+html body:not(#_) .game-layout .story-window { padding: 38px 11% 34px !important; }
+html body:not(#_) .game-layout .hud-map-title strong { padding-bottom: 0 !important; }
+html body:not(#_) .overlay .overlay-body .set-bonus-card { padding: 14px 20px !important; }
+html body:not(#_) .overlay .overlay-body :is(.status-card, .gear-slot, .special-slot, .charm-chip, .inventory-item) { padding: 14px 18px !important; }
