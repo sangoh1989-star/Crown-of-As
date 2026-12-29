@@ -1,21 +1,12 @@
 /* ==========================================================================
- * 0.5.27 — 영웅(4등급)·전설(5등급) 이상 무기를 감싸는 붉은 번개 (CrownLightning)
- *   - 2차(자연 번개 · 어두운 톤): 1차의 "균일한 나선 코일"(모양이 늘 같고 밝은 네온 진홍)을
- *     버리고, 실제 번개 사진처럼 **불규칙하게 접히고 갈라지는(fractal) 번개**로 다시 그린다.
- *       · 줄기(trunk): 무기 중심선(스파인) 둘레를 좌우로 불규칙하게 오가며(휘감으며) 지나가고,
- *         여러 단계 중점 변위(midpoint displacement)로 잔물결처럼 잘게 접힌다.
- *       · 가지(1→2→3세대): 줄기에서 비대칭으로 갈라져 나가 거미줄처럼 부챗살을 이루고,
- *         굵기는 뿌리에서 머리카락 같은 실끝까지 가늘어진다(채워 넣지 않고 조각별로 굵기를 바꿔 그림).
- *       · 주기(≈0.65~0.95초)마다 새 시드로 모양을 다시 뽑아 같은 궤적이 얼어붙지 않는다.
- *   - 색: 1차의 밝은 네온 진홍(255,38,58 · 흰빛 분홍 코어)에서 크게 낮춘 **어두운 핏빛 크림슨 +
- *     절제된 잔불(ember) 코어**. 밝기·번짐·불투명도를 1차의 절반 안팎으로 줄였다.
- *   - 무기별 중심선(스파인)을 512×512 주인공 일러스트(hero)와 무기 아이콘(weapon) 좌표(%)로 두고,
- *     그 축 둘레(반지름 rPx)를 감는 영역 안에서만 번개가 그려진다.
- *   - 화면 전체 섬광·깜빡임 없음. 일반·고급·희귀(1~3등급) 무기에는 캔버스 자체가 없다.
- *   - prefers-reduced-motion: reduce 이면 정지된 한 프레임만 그린다.
- *   - 브라우저: <canvas class="hero-lightning|weapon-lightning" data-lightning="hero|weapon"
- *     data-family="scythe" data-grade="4"> 를 DOM에 넣은 뒤 CrownLightning.attach(컨테이너)를 부른다.
- *   - Node 점검 도구(캔버스 없음)에서는 조용히 아무 일도 하지 않는다.
+ * CrownLightning — 영웅(4등급)·전설(5등급) 이상 무기를 감싸는 번개
+ *   0.5.27에 처음 넣고 0.6.1에서 다시 그렸다.
+ *   - 빛깔: 영웅은 붉은 번개, 전설 이상은 보랏빛 번개(PALETTE).
+ *   - 모양: 무기 중심선(스파인)을 나선으로 휘감는 빛줄기 2~3가닥 + 무기에서 솟았다 돌아오는 짧은 방전.
+ *     연속 잡음으로 흔들리므로 모양이 툭툭 바뀌지 않고 흐른다. 앞쪽은 밝고 뒤쪽은 어두워 감긴 느낌이 난다.
+ *   - 번짐: 작은 버퍼에 굵게 그려 늘린다(shadowBlur 없음).
+ *   - 공격 자세(data-pose="attack")에서는 ATTACK_PATHS로 바꿔 무기를 계속 따라간다.
+ *   - 모션 줄이기(prefers-reduced-motion)에서는 멈춘 한 장면만 그린다.
  * ========================================================================== */
 (function (global) {
   'use strict';
@@ -51,7 +42,7 @@
     /* 메이스 — 오른손 아래쪽 자루와 머리(오른쪽 가장자리) */
     mace: [
       [[66.5, 79, 71, 73.5, 75, 68, 79, 62.5, 81.5, 58], 1.5],
-      [[80.5, 60, 82, 56.5], 3.6]
+      [[81.5, 58.5, 85, 54.5, 90, 49], 3.8]
     ],
     /* 대검 — 검날 + 손잡이 */
     greatsword: [
@@ -178,8 +169,32 @@
     ]
   };
 
+  /* 공격 자세 그림(player_*_atk.jpg)의 스파인 — 공격하는 순간에도 번개가 무기를 따라간다. */
+  var ATTACK_PATHS = {
+    axe: [[[82, 37, 75, 28, 68, 19, 62, 11], 1.7], [[65, 5, 60, 7, 56, 11], 3.4]],
+    bow: [[[61, 4, 67, 9, 71, 16, 73.5, 24, 74, 32, 73, 46, 69, 55, 65, 62, 61.5, 69], 1.5], [[48, 32.7, 65, 33.2, 86, 34], 1.0]],
+    crossbow: [[[52, 31, 66, 35.5, 80, 40.5, 95, 47.5], 1.8], [[72, 30, 77, 36, 77.5, 43, 74, 50, 66, 55], 1.4]],
+    dagger: [[[95, 41, 92.5, 47, 88, 51.5, 82, 54.5], 1.7]],
+    dualsword: [[[91.7, 18.5, 89, 28, 83, 38, 73, 51], 1.6], [[65, 33.5, 75, 40.5, 86, 49, 96, 57], 1.6]],
+    greatsword: [[[47, 6.5, 57, 13, 68, 20, 78, 26.5], 2.3], [[79, 27, 86, 33.5], 1.4]],
+    mace: [[[74, 49, 80, 51.5, 86, 54], 1.5], [[87, 53, 93, 56.5], 3.2]],
+    poleaxe: [[[60, 48, 70, 52, 80, 55.5, 95, 60], 1.5], [[84, 57, 86, 62, 80, 65], 2.2]],
+    scythe: [[[60, 47.5, 72, 53, 84, 58, 90, 60.5], 1.5], [[87, 31, 91.5, 41, 91.5, 52, 87, 62, 79, 69.5, 68, 75, 50, 78], 2.2]],
+    spear: [[[24, 61.5, 42, 56, 60, 50, 78, 44, 84, 42], 1.4], [[84, 42, 97, 38], 2.0]],
+    staff: [[[47, 72, 60, 58, 72, 45, 82, 34, 88, 28], 1.5], [[88, 28, 94, 22], 3.0]],
+    sword: [[[72, 47, 79, 39, 86, 31, 93, 23.5], 2.0]],
+    wand: [[[76, 34, 83, 28, 90, 22], 2.1]],
+    warhammer: [[[57, 57, 66, 61, 76, 65, 82, 67], 1.5], [[86, 53, 85, 60, 83, 70], 4.0]]
+  };
+
   /* 주인공 일러스트 파일이 계열을 공유하는 경우(예: 숏소드·롱소드 → player_sword) */
   var HERO_FAMILY_ALIAS = { shortsword: 'sword', longsword: 'sword', battlemace: 'mace', longbow: 'bow' };
+
+  /* 등급별 빛깔 — core: 가장 밝은 심, mid: 줄기, glow: 둘레 번짐 */
+  var PALETTE = {
+    4: { core: [255, 206, 190], mid: [238, 44, 50], glow: [188, 12, 28] }, // 영웅 — 붉은 번개
+    5: { core: [240, 224, 255], mid: [164, 84, 255], glow: [104, 34, 214] } // 전설 이상 — 보랏빛 번개
+  };
 
   function hashStr(text) {
     var h = 2166136261 >>> 0;
@@ -200,43 +215,32 @@
     var t = clamp((x - a) / (b - a), 0, 1);
     return t * t * (3 - 2 * t);
   }
-
-  /* 가벼운 시드 PRNG — 시드가 같으면 언제나 같은 번개가 나온다(모션 줄이기 정지 프레임·재현용). */
-  function makeRng(seed) {
-    var a = seed >>> 0;
-    return function () {
-      a = (a + 0x6d2b79f5) >>> 0;
-      var t = a;
-      t = Math.imul(t ^ (t >>> 15), t | 1);
-      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-
-  /* ------------------------------------------------------------------------
-   * 색 — 1차의 밝고 진한 네온 진홍(255,38,58 · 흰빛 분홍 코어)에서 채도와 밝기를 크게 낮춘
-   *   "어두운 핏빛 크림슨 + 잔불(ember)" 팔레트. 흰빛·분홍빛은 쓰지 않는다.
-   * ---------------------------------------------------------------------- */
-  var INK = {
-    aura: [74, 12, 18],
-    auraGlow: [100, 18, 26],
-    halo: [94, 16, 24],
-    haloGlow: [124, 24, 32],
-    trunk: [122, 34, 38],
-    branch1: [128, 44, 48],
-    branch2: [124, 46, 50],
-    hair: [120, 48, 52],
-    emberL: [202, 130, 114],
-    emberH: [184, 112, 100],
-    spark: [196, 128, 112],
-    sparkGlow: [148, 44, 46]
-  };
   function rgba(c, a) {
     return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.round(clamp(a, 0, 1) * 1000) / 1000 + ')';
   }
 
+  /* 시간과 위치에 따라 끊김 없이 변하는 2차원 잡음(−1~1). 모양을 다시 뽑지 않으므로 번개가 툭툭 바뀌지 않고 흐른다. */
+  function lattice(x, y) {
+    var h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1;
+  }
+  function noise(x, y) {
+    var xi = Math.floor(x),
+      yi = Math.floor(y),
+      fx = x - xi,
+      fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx);
+    fy = fy * fy * (3 - 2 * fy);
+    var a = lattice(xi, yi),
+      b = lattice(xi + 1, yi),
+      c = lattice(xi, yi + 1),
+      d = lattice(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  }
+
   /* ======================================================================
-   * 기하 계산 — 캔버스 크기가 바뀔 때만 다시 만든다(스파인 → 등간격 표본 + 법선)
+   * 기하 계산 — 캔버스 크기나 자세가 바뀔 때만 다시 만든다(스파인 → 매끄러운 곡선의 등간격 표본 + 법선)
    * ==================================================================== */
   function buildGeometry(inst) {
     var c = inst.canvas;
@@ -255,519 +259,151 @@
       iw = Math.max(1, W - pad * 2),
       ih = Math.max(1, H - pad * 2),
       min = Math.min(iw, ih),
-      legend = inst.grade >= 5;
-    var geoms = [];
+      step = icon ? 1.6 : Math.max(2, min * 0.0085),
+      strokes = [];
     for (var si = 0; si < inst.strokes.length; si++) {
-      var st = inst.strokes[si],
-        src = st.pts,
-        P = [];
-      for (var q = 0; q < src.length; q++) P.push([pad + (src[q][0] / 100) * iw, pad + (src[q][1] / 100) * ih]);
-      var step = Math.max(1.05, min * 0.0075);
-      var xs = [],
+      var src = inst.strokes[si].pts,
+        P = [],
+        q;
+      for (q = 0; q < src.length; q++) P.push([pad + (src[q][0] / 100) * iw, pad + (src[q][1] / 100) * ih]);
+      /* Catmull-Rom으로 꺾인 모서리를 둥글게 이은 뒤 같은 간격으로 다시 뽑는다. */
+      var dense = [P[0]];
+      for (q = 0; q < P.length - 1; q++) {
+        var p0 = P[q - 1] || P[q],
+          p1 = P[q],
+          p2 = P[q + 1],
+          p3 = P[q + 2] || P[q + 1];
+        for (var k = 1; k <= 10; k++) {
+          var t = k / 10,
+            t2 = t * t,
+            t3 = t2 * t;
+          dense.push([0, 1].map(function (a) {
+            return 0.5 * (2 * p1[a] + (p2[a] - p0[a]) * t + (2 * p0[a] - 5 * p1[a] + 4 * p2[a] - p3[a]) * t2 + (3 * p1[a] - p0[a] - 3 * p2[a] + p3[a]) * t3);
+          }));
+        }
+      }
+      var L = 0,
+        cum = [0];
+      for (q = 1; q < dense.length; q++) {
+        L += Math.hypot(dense[q][0] - dense[q - 1][0], dense[q][1] - dense[q - 1][1]);
+        cum.push(L);
+      }
+      if (L < 3) continue;
+      var n = Math.max(6, Math.round(L / step)),
+        xs = [],
         ys = [],
         nx = [],
         ny = [],
-        ss = [],
-        acc = 0;
-      for (var k = 0; k < P.length - 1; k++) {
-        var ax = P[k][0],
-          ay = P[k][1],
-          bx = P[k + 1][0],
-          by = P[k + 1][1],
-          dx = bx - ax,
-          dy = by - ay,
-          len = Math.sqrt(dx * dx + dy * dy);
-        if (len < 0.001) continue;
-        var tx = dx / len,
-          ty = dy / len,
-          n = Math.max(1, Math.round(len / step));
-        for (var j = 0; j < n; j++) {
-          var f = j / n;
-          xs.push(ax + dx * f);
-          ys.push(ay + dy * f);
-          nx.push(-ty);
-          ny.push(tx);
-          ss.push(acc + len * f);
-        }
-        acc += len;
+        j = 0;
+      for (q = 0; q <= n; q++) {
+        var want = (q / n) * L;
+        while (j < cum.length - 2 && cum[j + 1] < want) j++;
+        var f = clamp((want - cum[j]) / (cum[j + 1] - cum[j] || 1), 0, 1);
+        xs.push(dense[j][0] + (dense[j + 1][0] - dense[j][0]) * f);
+        ys.push(dense[j][1] + (dense[j + 1][1] - dense[j][1]) * f);
       }
-      if (!xs.length) continue;
-      xs.push(P[P.length - 1][0]);
-      ys.push(P[P.length - 1][1]);
-      nx.push(nx[nx.length - 1]);
-      ny.push(ny[ny.length - 1]);
-      ss.push(acc);
-      /* 꺾이는 모서리의 법선을 이웃과 평균해 가지가 휘어지는 방향이 부드럽게 이어지게 */
-      for (var pass = 0; pass < 2; pass++) {
-        for (var i = 1; i < nx.length - 1; i++) {
-          var mx = nx[i - 1] + nx[i] * 2 + nx[i + 1],
-            my = ny[i - 1] + ny[i] * 2 + ny[i + 1],
-            ml = Math.sqrt(mx * mx + my * my) || 1;
-          nx[i] = mx / ml;
-          ny[i] = my / ml;
-        }
+      for (q = 0; q <= n; q++) {
+        var a0 = Math.max(0, q - 1),
+          b0 = Math.min(n, q + 1),
+          dx = xs[b0] - xs[a0],
+          dy = ys[b0] - ys[a0],
+          dl = Math.hypot(dx, dy) || 1;
+        nx.push(-dy / dl);
+        ny.push(dx / dl);
       }
-      var L = acc;
-      if (L < 2) continue;
-      var rBase = (st.w / 100) * min;
-      /* 아이콘(42×54 등)은 무기 반두께가 1~2px밖에 안 되어, 짧은 변의 10% 이상으로 키워야
-       * 번개가 무기 둘레를 감싸는 것이 보인다. */
-      var rPx = icon ? Math.max(rBase * 1.15, min * 0.1) : rBase + 0.4;
-      if (legend) rPx *= 1.06;
-      geoms.push({ xs: xs, ys: ys, nx: nx, ny: ny, ss: ss, L: L, rPx: rPx });
+      var half = (inst.strokes[si].w / 100) * min;
+      strokes.push({ xs: xs, ys: ys, nx: nx, ny: ny, n: n, L: L, R: icon ? clamp(half, min * 0.055, min * 0.15) : Math.min(half + min * 0.011, Math.max(L * 0.13, min * 0.014)) });
     }
-    if (!geoms.length) return false;
-    inst.geom = { strokes: geoms, W: W, H: H, dpr: dpr, min: min, icon: icon, pad: pad };
+    if (!strokes.length) return false;
+    inst.geom = { strokes: strokes, W: W, H: H, dpr: dpr, min: min, icon: icon };
     inst.gW = W;
     inst.gH = H;
     inst.gDpr = dpr;
     return true;
   }
 
-  /* 스파인 위의 위치(t: 0~1)와 그 지점의 단위 법선 */
-  function spineAt(st, t) {
-    var s = clamp(t, 0, 1) * st.L;
-    var ss = st.ss,
-      lo = 0,
-      hi = ss.length - 1;
-    while (lo < hi - 1) {
-      var m = (lo + hi) >> 1;
-      if (ss[m] <= s) lo = m;
-      else hi = m;
+  /* 무기를 휘감는 빛줄기 한 가닥 — 나선으로 감기고(앞쪽은 밝고 굵게, 뒤쪽은 어둡고 가늘게) 잡음으로 자연스럽게 흔들린다. */
+  function buildFilament(st, seed, time, phase, amp, icon) {
+    var pts = [],
+      lambda = Math.max(st.R * 9, st.L / (icon ? 1.6 : 3.2)),
+      fine = 1 / Math.max(3, st.R * 1.5),
+      wide = 1 / Math.max(8, st.R * 5);
+    for (var i = 0; i <= st.n; i++) {
+      var u = i / st.n,
+        s = u * st.L,
+        turn = (s / lambda) * TAU + phase - time * 2.1 + noise(s * wide, time * 0.5 + seed) * 0.9,
+        ends = 0.22 + 0.78 * smooth(0, 0.14, u) * (1 - smooth(0.86, 1, u)),
+        crackle = Math.abs(noise(s * fine + seed * 3.1, time * 2.6)) * 2 - 0.7,
+        off = st.R * amp * ends * (Math.sin(turn) * 0.86 + noise(s * wide * 1.8 + seed, time * 1.3) * 0.5 + crackle * 0.3),
+        front = 0.5 + 0.5 * Math.cos(turn);
+      pts.push([st.xs[i] + st.nx[i] * off, st.ys[i] + st.ny[i] * off, (0.3 + 0.7 * front) * smooth(0, 0.07, u) * (1 - smooth(0.93, 1, u))]);
     }
-    var span = ss[hi] - ss[lo] || 1;
-    var f = clamp((s - ss[lo]) / span, 0, 1);
-    var x = st.xs[lo] + (st.xs[hi] - st.xs[lo]) * f;
-    var y = st.ys[lo] + (st.ys[hi] - st.ys[lo]) * f;
-    var nx = st.nx[lo] + (st.nx[hi] - st.nx[lo]) * f;
-    var ny = st.ny[lo] + (st.ny[hi] - st.ny[lo]) * f;
-    var nl = Math.sqrt(nx * nx + ny * ny) || 1;
-    return { x: x, y: y, nx: nx / nl, ny: ny / nl };
+    return pts;
   }
 
-  /* ======================================================================
-   * 자연 번개 골격 — 중점 변위(fractal midpoint displacement)
-   *   선분의 중점을 선분에 수직으로 점점 작게 밀어 구불구불한 번개 궤적을 만든다.
-   *   각 단계의 변위를 절반 넘게 줄여(0.56) 고주파 잔접힘이 살아 있는 "실제 번개" 결이 난다.
-   * ==================================================================== */
-  function fractalize(p0, p1, depth, amp, rnd, out) {
-    if (depth <= 0) {
-      out.push(p1);
-      return;
+  /* 무기에서 솟았다가 다시 무기로 돌아오는 짧은 방전 — 생겨나고 사라지는 동안 밝기가 부드럽게 오르내린다. */
+  function buildArc(st, seed, time, slot, icon) {
+    var rate = 0.62 + 0.36 * fract(seed * 0.77 + slot * 0.31),
+      clockAt = time * rate + slot * 0.381 + seed,
+      gen = Math.floor(clockAt),
+      life = clockAt - gen,
+      r = function (k) {
+        return lattice(gen * 7 + k, slot * 131 + Math.floor(seed * 1000)) * 0.5 + 0.5;
+      },
+      span = clamp((st.R * (4.5 + 6 * r(1))) / st.L, 0.12, 0.6),
+      from = r(2) * (1 - span),
+      side = r(3) < 0.5 ? -1 : 1,
+      high = st.R * (icon ? 1.1 : 1.5 + 2.1 * r(4)) * (0.55 + 0.45 * smooth(0, 0.7, life)),
+      glow = Math.pow(Math.sin(Math.PI * life), 1.4) * (r(5) < 0.24 ? 0 : 1),
+      pts = [],
+      n = icon ? 9 : 20;
+    if (glow < 0.03) return null;
+    for (var i = 0; i <= n; i++) {
+      var u = i / n,
+        at = clamp(from + span * (u + 0.05 * noise(u * 3 + gen, time + slot)), 0, 1) * st.n,
+        a = Math.floor(at),
+        b = Math.min(st.n, a + 1),
+        f = at - a,
+        arch = Math.pow(Math.sin(Math.PI * u), 0.72),
+        off = side * (st.R * 0.5 + high * arch) + arch * st.R * (0.75 * noise(u * 5 + gen * 1.7, time * 2.2 + slot * 9) + 0.42 * noise(u * 12 + gen, time * 3.4 + slot * 5));
+      pts.push([
+        st.xs[a] + (st.xs[b] - st.xs[a]) * f + st.nx[a] * off,
+        st.ys[a] + (st.ys[b] - st.ys[a]) * f + st.ny[a] * off,
+        glow * (0.45 + 0.55 * arch)
+      ]);
     }
-    var dx = p1[0] - p0[0],
-      dy = p1[1] - p0[1];
-    var len = Math.sqrt(dx * dx + dy * dy) || 0.0001;
-    var k = rnd() * 2 - 1;
-    /* 0.8제곱으로 꼬리 쪽으로 치우치게 → 뾰족하고 예측 불가능한 꺾임 */
-    var d = (k < 0 ? -1 : 1) * Math.pow(Math.abs(k), 0.8) * Math.min(amp, len * 0.46);
-    var mx = (p0[0] + p1[0]) * 0.5 - (dy / len) * d;
-    var my = (p0[1] + p1[1]) * 0.5 + (dx / len) * d;
-    var m = [mx, my];
-    fractalize(p0, m, depth - 1, amp * 0.56, rnd, out);
-    fractalize(m, p1, depth - 1, amp * 0.56, rnd, out);
+    return pts;
   }
 
-  /* 거친 점(coarse) 배열 → 접힌 폴리라인 { pts, us } (us: 누적 길이 0~1) */
-  function makePoly(coarse, depth, amp, rnd) {
-    var pts = [coarse[0]];
-    for (var i = 0; i < coarse.length - 1; i++) {
-      var a = amp * (0.72 + 0.56 * rnd());
-      fractalize(coarse[i], coarse[i + 1], depth, a, rnd, pts);
-    }
-    var us = [0],
-      total = 0;
-    for (var j = 1; j < pts.length; j++) {
-      var ddx = pts[j][0] - pts[j - 1][0],
-        ddy = pts[j][1] - pts[j - 1][1];
-      total += Math.sqrt(ddx * ddx + ddy * ddy);
-      us.push(total);
-    }
-    if (total > 0) for (j = 0; j < us.length; j++) us[j] /= total;
-    return { pts: pts, us: us };
-  }
-
-  function idxAtU(poly, u) {
-    var us = poly.us,
-      lo = 0,
-      hi = us.length - 1;
-    while (lo < hi - 1) {
-      var m = (lo + hi) >> 1;
-      if (us[m] <= u) lo = m;
-      else hi = m;
-    }
-    return lo;
-  }
-
-  /* 캔버스 안쪽 경계까지 남은 거리 — 가지가 캔버스 밖에서 뚝 잘리지 않게 길이를 제한한다. */
-  function distToEdge(x, y, dx, dy, W, H) {
-    var t = 1e9;
-    if (dx > 1e-5) t = Math.min(t, (W - 1.5 - x) / dx);
-    else if (dx < -1e-5) t = Math.min(t, (1.5 - x) / dx);
-    if (dy > 1e-5) t = Math.min(t, (H - 1.5 - y) / dy);
-    else if (dy < -1e-5) t = Math.min(t, (1.5 - y) / dy);
-    return Math.max(2, t);
-  }
-
-  /* 폴리라인 굵기 — 줄기는 가운데가 살짝 굵고 양끝이 가늘며, 가지는 뿌리에서 실끝으로 가늘어진다. */
-  function polyWidth(poly, t) {
-    if (poly.mode === 0) {
-      var s = Math.sin(Math.PI * clamp(t, 0.02, 0.98));
-      return poly.wRoot * (0.18 + 0.82 * Math.sqrt(s));
-    }
-    return poly.wTip + (poly.wRoot - poly.wTip) * Math.pow(1 - clamp(t, 0, 1), 0.85);
-  }
-
-  /* 가지가 주기 안에서 나타났다 사라지는 창(uneven crackle) */
-  function winAlpha(u, on) {
-    if (!on) return 1;
-    return smooth(on[0] - 0.07, on[0] + 0.07, u) * (1 - smooth(on[1] - 0.08, on[1] + 0.08, u));
-  }
-
-  /* 굵기를 따라가며 폴리라인을 조각내 그린다(캔버스는 한 획에 굵기를 바꿀 수 없으므로). */
-  function strokeTapered(ctx, poly, chunk, wScale, wMin) {
-    var pts = poly.pts,
-      us = poly.us,
-      n = pts.length,
-      i = 0;
-    while (i < n - 1) {
-      var j = i + chunk;
-      if (j > n - 1) j = n - 1;
-      var tm = (us[i] + us[j]) * 0.5;
-      var w = polyWidth(poly, tm) * wScale;
-      if (w < wMin) w = wMin;
-      ctx.lineWidth = w;
+  /* 점들을 2차 곡선으로 부드럽게 이어 굵기·밝기를 따라가며 그린다. */
+  function strokeCurve(ctx, pts, color, width, alpha) {
+    ctx.lineCap = 'butt'; /* 조각 끝이 겹치면 구슬처럼 밝은 점이 생긴다 */
+    for (var i = 1; i < pts.length - 1; i++) {
+      var a = pts[i - 1],
+        b = pts[i],
+        c = pts[i + 1],
+        k = b[2];
+      if (k < 0.02) continue;
+      ctx.strokeStyle = rgba(color, alpha * k);
+      ctx.lineWidth = width * (0.45 + 0.55 * k);
       ctx.beginPath();
-      ctx.moveTo(pts[i][0], pts[i][1]);
-      for (var k = i + 1; k <= j; k++) ctx.lineTo(pts[k][0], pts[k][1]);
-      ctx.stroke();
-      i = j;
-    }
-  }
-
-  /* ======================================================================
-   * 한 주기(cycle) 분의 번개 나무 만들기 — 시드(인스턴스 + 주기)가 바뀌면 모양 전체가 다시 뽑힌다.
-   * ==================================================================== */
-  function buildStrokeBolt(st, rnd, icon, legend, wTrunk, hairMin, W, H) {
-    var R = st.rPx;
-    var polies = [];
-    var depthTrunk = icon ? 3 : 4;
-    var depth1 = icon ? 2 : 3;
-
-    /* 줄기: 무기 축을 따라 불규칙한 마디마다 좌우를 오가며(휘감으며) 지나간다. */
-    function weave(spanA, spanB, coarseN, ampScale) {
-      var ws = [],
-        sum = 0,
-        i;
-      for (i = 0; i < coarseN; i++) {
-        var ww = 0.55 + rnd() * 0.95;
-        ws.push(ww);
-        sum += ww;
-      }
-      var coarse = [];
-      var acc = spanA;
-      var side = rnd() < 0.5 ? -1 : 1;
-      for (i = 0; i <= coarseN; i++) {
-        var tt = i === 0 ? spanA : i === coarseN ? spanB : (acc += (ws[i - 1] / sum) * (spanB - spanA));
-        var sp = spineAt(st, tt);
-        var endEnv = smooth(spanA, spanA + 0.1, tt) * (1 - smooth(spanB - 0.1, spanB, tt));
-        var env = 0.34 + 0.66 * endEnv;
-        if (i > 0) side = rnd() < 0.74 ? -side : side; /* 대개 좌우를 오가며 감는다 */
-        var mag = (0.5 + 0.62 * rnd()) * env * R * ampScale;
-        coarse.push([
-          clamp(sp.x + sp.nx * side * mag, 1, W - 1),
-          clamp(sp.y + sp.ny * side * mag, 1, H - 1)
-        ]);
-      }
-      var amp0 = R * (1.0 + 0.9 * rnd()) * ampScale;
-      return makePoly(coarse, depthTrunk, amp0, rnd);
-    }
-
-    var t0 = 0.02 + rnd() * 0.05,
-      t1 = 0.98 - rnd() * 0.05;
-    var mainN = icon ? 2 + (rnd() < 0.5 ? 1 : 0) : 3 + Math.floor(rnd() * 3);
-    var main = weave(t0, t1, mainN, 1);
-    main.mode = 0;
-    main.gen = 0;
-    main.wRoot = wTrunk * (0.88 + 0.24 * rnd());
-    main.wTip = hairMin;
-    main.alpha = 1;
-    main.ink = INK.trunk;
-    main.chunk = 4;
-    main.on = null;
-    main.fl = 0;
-    main.ph = 0;
-    polies.push(main);
-
-    /* 긴 줄기에는 반대편을 타고 흐르는 보조 아크 한 갈래(더 가늘고 짧게) */
-    if (!icon && st.L > R * 17 && rnd() < 0.55) {
-      var cA = 0.08 + rnd() * 0.16,
-        cB = 0.92 - rnd() * 0.16;
-      var comp = weave(cA, cB, 2 + Math.floor(rnd() * 2), 0.84);
-      comp.mode = 0;
-      comp.gen = 0;
-      comp.wRoot = wTrunk * 0.5;
-      comp.wTip = hairMin;
-      comp.alpha = 0.78;
-      comp.ink = INK.trunk;
-      comp.chunk = 4;
-      comp.on = null;
-      comp.fl = 0;
-      comp.ph = 0;
-      polies.push(comp);
-    }
-
-    /* 1세대 가지 — 몇 곳에 몰리고(군집) 나머지는 띄엄띄엄, 좌우도 제각각으로 뻗는다. */
-    var nF = icon ? (legend ? 3 : 2) + (rnd() < 0.5 ? 1 : 0) : legend ? 8 + Math.floor(rnd() * 3) : 6 + Math.floor(rnd() * 3);
-    var nC = 1 + Math.floor(rnd() * (icon ? 2 : 3));
-    var clusters = [];
-    for (var ci = 0; ci < nC; ci++) clusters.push({ t: 0.1 + rnd() * 0.8, side: rnd() < 0.5 ? -1 : 1, spread: 0.035 + rnd() * 0.075 });
-    var gen1 = [];
-    for (var f = 0; f < nF; f++) {
-      var cl = clusters[f % nC];
-      var tf = clamp(cl.t + (rnd() * 2 - 1) * cl.spread, 0.05, 0.95);
-      var side = rnd() < 0.78 ? cl.side : -cl.side;
-      var sp = spineAt(st, tf);
-      var idx = idxAtU(main, tf);
-      var ax = main.pts[idx][0],
-        ay = main.pts[idx][1];
-      var nAng = Math.atan2(sp.ny * side, sp.nx * side);
-      var ang = nAng + (rnd() * 2 - 1) * 0.7 + (rnd() < 0.5 ? 1 : -1) * (0.1 + rnd() * 0.42);
-      /* 길이도 제각각 — 짧은 가시(35%)와 길게 뻗은 가지(65%)가 섞여야 자연스럽다 */
-      var len = icon
-        ? R * (1.2 + 1.9 * rnd())
-        : rnd() < 0.32
-          ? R * (0.9 + 1.1 * rnd())
-          : R * (3.0 + 4.4 * rnd());
-      if (!icon) len = Math.min(len, st.L * 0.4);
-      len = Math.min(len, distToEdge(ax, ay, Math.cos(ang), Math.sin(ang), W, H) * 0.95);
-      if (len < 3.5) continue;
-      var segs = 3 + Math.floor(rnd() * 2);
-      var coarse = [[ax, ay]];
-      var cx = ax,
-        cy = ay,
-        segLen = len / segs;
-      /* 바깥으로 뻗되 조금씩 휘고(굽이), 조각마다 제각각 꺾인다 — 제자리에서 맴돌지 않게 */
-      var curl = (rnd() * 2 - 1) * 0.7;
-      for (var k = 0; k < segs; k++) {
-        var stepA = ang + curl * ((k + 1) / segs) + (rnd() * 2 - 1) * 0.5;
-        cx += Math.cos(stepA) * segLen;
-        cy += Math.sin(stepA) * segLen;
-        coarse.push([cx, cy]);
-      }
-      var poly = makePoly(coarse, depth1, len * (0.1 + 0.06 * rnd()), rnd);
-      poly.mode = 1;
-      poly.gen = 1;
-      poly.parentLen = len;
-      poly.wRoot = Math.max(hairMin + 0.25, wTrunk * (0.5 + 0.26 * rnd()));
-      poly.wTip = hairMin * (0.95 + 0.25 * rnd());
-      poly.alpha = 0.88 + 0.12 * rnd();
-      poly.ink = INK.branch1;
-      poly.chunk = icon ? 2 : 4;
-      poly.on = rnd() < 0.7 ? null : [rnd() * 0.25, 0.7 + rnd() * 0.3];
-      poly.fl = 2 + rnd() * 2.2;
-      poly.ph = rnd() * TAU;
-      polies.push(poly);
-      gen1.push(poly);
-    }
-
-    /* 2세대 가지 — 1세대 가지에서 한쪽으로 툭 꺾여 나가는 불규칙한 잔가지 */
-    var gen2 = [];
-    function spawnChildren(par, list, gen, maxN, prob, lenMin, lenMax) {
-      var nSub = rnd() < prob ? (rnd() < 0.35 ? 2 : 1) : 0;
-      if (icon) nSub = Math.min(nSub, 1);
-      if (nSub > maxN) nSub = maxN;
-      for (var s2 = 0; s2 < nSub; s2++) {
-        var u2 = 0.22 + rnd() * 0.6;
-        var i2 = idxAtU(par, u2);
-        var bx = par.pts[i2][0],
-          by = par.pts[i2][1];
-        var i3 = i2 + 1 < par.pts.length ? i2 + 1 : i2,
-          i0 = i2 > 0 ? i2 - 1 : i2;
-        var pdx = par.pts[i3][0] - par.pts[i0][0],
-          pdy = par.pts[i3][1] - par.pts[i0][1];
-        if (Math.abs(pdx) + Math.abs(pdy) < 0.0001) continue;
-        var pa = Math.atan2(pdy, pdx) + (rnd() < 0.5 ? 1 : -1) * (0.5 + rnd() * 0.75);
-        var l2 = par.parentLen * (lenMin + (lenMax - lenMin) * rnd()) * (1 - 0.35 * u2);
-        l2 = Math.min(l2, distToEdge(bx, by, Math.cos(pa), Math.sin(pa), W, H) * 0.95);
-        if (l2 < 2.5) continue;
-        var sg2 = 2 + Math.floor(rnd() * 2);
-        var c2 = [[bx, by]],
-          x2 = bx,
-          y2 = by,
-          sl2 = l2 / sg2;
-        var curl2 = (rnd() * 2 - 1) * 0.65;
-        for (var k2 = 0; k2 < sg2; k2++) {
-          var stA2 = pa + curl2 * ((k2 + 1) / sg2) + (rnd() * 2 - 1) * 0.5;
-          x2 += Math.cos(stA2) * sl2;
-          y2 += Math.sin(stA2) * sl2;
-          c2.push([x2, y2]);
-        }
-        var p2 = makePoly(c2, gen === 2 ? (icon ? 2 : 3) : 2, l2 * (0.13 + 0.08 * rnd()), rnd);
-        p2.mode = 1;
-        p2.gen = gen;
-        p2.parentLen = l2;
-        p2.wRoot = Math.max(hairMin + (gen === 2 ? 0.12 : 0.0), polyWidth(par, u2) * (gen === 2 ? 0.5 + 0.18 * rnd() : 0.55 + 0.15 * rnd()));
-        p2.wTip = hairMin * (gen === 2 ? 0.95 : 0.85);
-        p2.alpha = gen === 2 ? 0.78 + 0.12 * rnd() : 0.62 + 0.14 * rnd();
-        p2.ink = gen === 2 ? INK.branch2 : INK.hair;
-        p2.chunk = 2;
-        p2.on = rnd() < 0.65 ? null : [rnd() * 0.3, 0.65 + rnd() * 0.35];
-        p2.fl = 2.4 + rnd() * 2.4;
-        p2.ph = rnd() * TAU;
-        polies.push(p2);
-        list.push(p2);
-      }
-    }
-    for (var g1i = 0; g1i < gen1.length; g1i++) spawnChildren(gen1[g1i], gen2, 2, 2, legend ? 0.92 : 0.8, 0.36, 0.72);
-    var gen3 = [];
-    for (var g2i = 0; g2i < gen2.length; g2i++) spawnChildren(gen2[g2i], gen3, 3, 2, 0.65, 0.34, 0.64);
-
-    /* 불티 — 무기 가장자리를 스치며 천천히 떠오르는 작은 잔불 */
-    var scount = icon ? (legend ? 2 : 1) : legend ? 6 : 3;
-    var sparks = [];
-    for (var spi = 0; spi < scount; spi++) {
-      sparks.push({
-        t: 0.08 + 0.84 * rnd(),
-        side: rnd() < 0.5 ? 1 : -1,
-        off: 0.9 + 0.7 * rnd(),
-        spd: 0.55 + 0.7 * rnd(),
-        seed: rnd() * TAU
-      });
-    }
-    return { st: st, polies: polies, sparks: sparks };
-  }
-
-  function buildBolt(inst, cyc) {
-    var g = inst.geom;
-    if (!g) return null;
-    var icon = g.icon,
-      legend = inst.grade >= 5,
-      min = g.min;
-    var bolt = {
-      wTrunk: clamp(min * 0.0122, 0.75, 2.95) * (legend ? 1.05 : 1),
-      hairMin: clamp(min * 0.0033, 0.6, 0.95),
-      glowBlur: clamp(min * 0.034, 1.6, 7) * (legend ? 1.08 : 1),
-      strokes: []
-    };
-    /* 인스턴스 시드 + 주기 번호 → 주기마다 완전히 다른 번개 모양 */
-    var rnd = makeRng((inst.seed ^ Math.imul(cyc + 1, 2654435761)) >>> 0);
-    for (var si = 0; si < g.strokes.length; si++) {
-      bolt.strokes.push(buildStrokeBolt(g.strokes[si], rnd, icon, legend, bolt.wTrunk, bolt.hairMin, g.W, g.H));
-    }
-    return bolt;
-  }
-
-  /* ======================================================================
-   * 그리기 — 한 프레임
-   * ==================================================================== */
-  function drawStroke(ctx, tree, time, u, env, icon, legend, bolt, noWindows) {
-    var st = tree.st,
-      polies = tree.polies,
-      i,
-      p,
-      k;
-
-    /* 1) 무기 자체를 감싸는 아주 옅은 어둠빛 온기(뒤 레이어) */
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = rgba(INK.aura, (icon ? 0.075 : 0.12) * (legend ? 1.06 : 1) * env);
-    ctx.lineWidth = Math.max(1.1, st.rPx * 1.3);
-    ctx.shadowColor = rgba(INK.auraGlow, 0.36 * env);
-    ctx.shadowBlur = Math.max(2, st.rPx * 1.3);
-    ctx.beginPath();
-    ctx.moveTo(st.xs[0], st.ys[0]);
-    for (i = 1; i < st.xs.length; i += 2) ctx.lineTo(st.xs[i], st.ys[i]);
-    ctx.lineTo(st.xs[st.xs.length - 1], st.ys[st.xs.length - 1]);
-    ctx.stroke();
-    ctx.restore();
-
-    /* 2) 넓고 흐릿한 어두운 번짐 — 줄기 + 1세대 가지만 */
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (i = 0; i < polies.length; i++) {
-      p = polies[i];
-      if (p.gen > 1) continue;
-      var a0 = (p.on && !noWindows ? winAlpha(u, p.on) : 1) * env;
-      if (a0 <= 0.012) continue;
-      ctx.beginPath();
-      ctx.moveTo(p.pts[0][0], p.pts[0][1]);
-      for (k = 1; k < p.pts.length; k++) ctx.lineTo(p.pts[k][0], p.pts[k][1]);
-      if (p.gen === 0) {
-        ctx.strokeStyle = rgba(INK.halo, 0.23 * a0 * (p.alpha < 0.9 ? 0.7 : 1));
-        ctx.lineWidth = Math.max(1.4, p.wRoot * 2.1);
-        ctx.shadowColor = rgba(INK.haloGlow, 0.42 * a0);
-        ctx.shadowBlur = bolt.glowBlur;
-      } else {
-        ctx.strokeStyle = rgba(INK.halo, 0.11 * a0);
-        ctx.lineWidth = Math.max(1.0, p.wRoot * 2.0);
-        ctx.shadowColor = 'rgba(0,0,0,0)';
-        ctx.shadowBlur = 0;
-      }
+      ctx.moveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      ctx.quadraticCurveTo(b[0], b[1], (b[0] + c[0]) / 2, (b[1] + c[1]) / 2);
       ctx.stroke();
     }
-    ctx.restore();
+  }
 
-    /* 3) 본체 — 3세대(실끝)부터 줄기 순서로 겹쳐 그린다(굵기를 따라가며 조각별로). */
-    for (var pass = 3; pass >= 0; pass--) {
-      for (i = 0; i < polies.length; i++) {
-        p = polies[i];
-        if (p.gen !== pass) continue;
-        var wA = p.on && !noWindows ? winAlpha(u, p.on) : 1;
-        if (wA <= 0.02) continue;
-        var fl = p.gen === 0 ? 1 : 0.84 + 0.16 * Math.sin(time * p.fl + p.ph);
-        var al = p.alpha * env * wA * fl * (legend ? 1.04 : 1);
-        if (al <= 0.02) continue;
-        ctx.save();
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.strokeStyle = rgba(p.ink, al);
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        strokeTapered(ctx, p, p.chunk, 1, 0);
-        ctx.restore();
-      }
-    }
-
-    /* 4) 잔불 코어 — 줄기 한가운데만 가늘게 감도는 어두운 불씨(흰빛·분홍빛 없음) */
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.strokeStyle = rgba(legend ? INK.emberL : INK.emberH, (legend ? 0.58 : 0.48) * env);
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    for (i = 0; i < polies.length; i++) {
-      p = polies[i];
-      if (p.gen !== 0 || p.alpha < 0.9) continue;
-      strokeTapered(ctx, p, 4, 0.38, 0.4);
-    }
-    ctx.restore();
-
-    /* 5) 불티 */
-    var n = st.xs.length;
-    for (var spi = 0; spi < tree.sparks.length; spi++) {
-      var spk = tree.sparks[spi];
-      var cyc = fract(time * 0.13 * spk.spd + spk.seed * 0.159);
-      var sa = Math.sin(Math.PI * cyc);
-      if (sa < 0.06) continue;
-      var ti = clamp(spk.t + 0.04 * cyc, 0, 1);
-      var ii = clamp(Math.round(ti * (n - 1)), 0, n - 1);
-      var sd2 = st.rPx * (spk.off + cyc * 0.95) * spk.side;
-      var sxp = st.xs[ii] + st.nx[ii] * sd2 + st.ny[ii] * (cyc - 0.5) * st.rPx * 0.9;
-      var syp = st.ys[ii] + st.ny[ii] * sd2 - st.nx[ii] * (cyc - 0.5) * st.rPx * 0.9;
-      var rad = (icon ? 0.5 : 0.85) * (0.72 + 0.5 * fract(spk.seed * 0.37));
-      ctx.save();
-      ctx.globalCompositeOperation = 'source-over'; /* 더하기 합성 금지 — 잔불 점이 흰빛으로 튀지 않게 */
-      ctx.fillStyle = rgba(INK.spark, 0.66 * sa * env);
-      ctx.shadowColor = rgba(INK.sparkGlow, 0.45);
-      ctx.shadowBlur = bolt.glowBlur * 0.5;
-      ctx.beginPath();
-      ctx.arc(sxp, syp, rad, 0, TAU);
-      ctx.fill();
-      ctx.restore();
-    }
+  /* 작은 버퍼에 굵게 그려 크게 늘리면 가장자리 없는 부드러운 빛 번짐이 된다(shadowBlur보다 훨씬 가볍다). */
+  var glowCanvas = null;
+  function glowBuffer(w, h) {
+    if (!glowCanvas) glowCanvas = global.document.createElement('canvas');
+    if (glowCanvas.width < w) glowCanvas.width = w;
+    if (glowCanvas.height < h) glowCanvas.height = h;
+    var g = glowCanvas.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+    return g;
   }
 
   function draw(inst, time) {
@@ -776,32 +412,68 @@
       W = c.clientWidth || 0,
       H = c.clientHeight || 0;
     if (W < 4 || H < 4) return;
+    var pose = inst.attackStrokes && c.getAttribute('data-pose') === 'attack' ? 'attack' : 'idle';
+    if (pose !== inst.pose) {
+      inst.pose = pose;
+      inst.strokes = pose === 'attack' ? inst.attackStrokes : inst.idleStrokes;
+      inst.geom = null;
+    }
     var dpr = Math.min(2, global.devicePixelRatio || 1);
     if (!inst.geom || inst.gW !== W || inst.gH !== H || inst.gDpr !== dpr) {
       if (!buildGeometry(inst)) return;
-      inst.bolt = null;
     }
-    var g = inst.geom;
+    var g = inst.geom,
+      legend = inst.grade >= 5,
+      ink = PALETTE[legend ? 5 : 4],
+      icon = g.icon,
+      base = inst.seed * 1e-7 + 3,
+      breath = 0.88 + 0.12 * Math.sin(time * 1.7 + base),
+      line = icon ? 1.05 : clamp(g.min * 0.0074, 1.15, 3),
+      curves = [],
+      si,
+      i;
+    for (si = 0; si < g.strokes.length; si++) {
+      var st = g.strokes[si],
+        key = base + si * 5.3,
+        turns = icon ? 2 : legend ? 3 : 2;
+      for (i = 0; i < turns; i++)
+        curves.push({ pts: buildFilament(st, key + i * 2.9, time, (i / turns) * TAU + key, i === 2 ? 1.4 : 1.05, icon), w: i === 0 ? 1 : i === 1 ? 0.78 : 0.5, a: i === 2 ? 0.7 : 1 });
+      var arcs = icon ? 1 : clamp(Math.round(st.L / (g.min * (legend ? 0.085 : 0.11))), 1, legend ? 6 : 4);
+      for (i = 0; i < arcs; i++) {
+        var arc = buildArc(st, fract(key * 0.37) + 1, time, i + si * 11, icon);
+        if (arc) curves.push({ pts: arc, w: 0.55, a: 0.9 });
+      }
+    }
+
+    /* 1) 번짐 */
+    var q = icon ? 0.5 : 0.25,
+      gw = Math.ceil(W * q),
+      gh = Math.ceil(H * q),
+      gx = glowBuffer(gw, gh);
+    gx.setTransform(q, 0, 0, q, 0, 0);
+    gx.globalCompositeOperation = 'lighter';
+    for (si = 0; si < g.strokes.length; si++) {
+      var body = g.strokes[si],
+        spine = [];
+      for (i = 0; i <= body.n; i++) spine.push([body.xs[i], body.ys[i], smooth(0, 0.12, i / body.n) * (1 - smooth(0.88, 1, i / body.n))]);
+      strokeCurve(gx, spine, ink.glow, body.R * 3.4, 0.045 * breath);
+    }
+    for (i = 0; i < curves.length; i++) {
+      strokeCurve(gx, curves[i].pts, ink.glow, line * curves[i].w * (icon ? 4 : 7), 0.13 * curves[i].a * breath);
+      strokeCurve(gx, curves[i].pts, ink.mid, line * curves[i].w * (icon ? 2.4 : 3.6), 0.2 * curves[i].a * breath);
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(glowCanvas, 0, 0, gw, gh, 0, 0, gw * (g.dpr / q), gh * (g.dpr / q));
+
+    /* 2) 줄기와 밝은 심 */
     ctx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-
-    /* 주기마다 새 시드로 번개 모양을 다시 뽑는다(같은 궤적이 얼어붙지 않게). */
-    var ph = time * inst.cycleRate + inst.cyclePhase;
-    var cyc = Math.floor(ph);
-    var u = ph - cyc;
-    if (inst.boltCycle !== cyc || !inst.bolt) {
-      inst.boltCycle = cyc;
-      inst.bolt = buildBolt(inst, cyc);
-    }
-    var bolt = inst.bolt;
-    if (!bolt) return;
-
-    /* 잔불이 튀었다가 서서히 가라앉는 맥박(밝기 변화 폭도 작다) — 화면 섬광·스트로브 없음.
-     * 모션 줄이기 정지 프레임은 가장 또렷한 한 순간으로 고정한다. */
-    var pulse = reducedMotion ? 1 : 0.58 + 0.42 * (1 - smooth(0.22, 0.98, u));
-    var env = pulse * (0.94 + 0.06 * Math.sin(time * 1.3 + inst.seed * 0.001));
-    var legend = inst.grade >= 5;
-    for (var si = 0; si < bolt.strokes.length; si++) drawStroke(ctx, bolt.strokes[si], time, u, env, g.icon, legend, bolt, reducedMotion);
+    ctx.globalCompositeOperation = 'lighter';
+    for (i = 0; i < curves.length; i++) strokeCurve(ctx, curves[i].pts, ink.mid, line * curves[i].w * 1.45, 0.66 * curves[i].a * breath);
+    for (i = 0; i < curves.length; i++) strokeCurve(ctx, curves[i].pts, ink.core, line * curves[i].w * 0.62, 0.82 * curves[i].a * breath);
   }
 
   /* ======================================================================
@@ -829,13 +501,14 @@
     var key = kind === 'hero' ? HERO_FAMILY_ALIAS[family] || family : family;
     var raw = table[key];
     if (!raw || !raw.length) return null;
-    var strokes = [];
-    for (var i = 0; i < raw.length; i++) {
-      var flat = raw[i][0],
-        pts = [];
-      for (var j = 0; j < flat.length; j += 2) pts.push([flat[j], flat[j + 1]]);
-      strokes.push({ pts: pts, w: raw[i][1] });
-    }
+    var unpack = function (list) {
+      return list.map(function (row) {
+        var pts = [];
+        for (var j = 0; j < row[0].length; j += 2) pts.push([row[0][j], row[0][j + 1]]);
+        return { pts: pts, w: row[1] };
+      });
+    };
+    var strokes = unpack(raw);
     var seed = hashStr(kind + ':' + family);
     return {
       canvas: canvas,
@@ -844,18 +517,16 @@
       family: family,
       grade: grade,
       strokes: strokes,
+      idleStrokes: strokes,
+      attackStrokes: kind === 'hero' && ATTACK_PATHS[key] ? unpack(ATTACK_PATHS[key]) : null,
+      pose: 'idle',
       seed: seed,
       geom: null,
       gW: 0,
       gH: 0,
       gDpr: 0,
       next: 0,
-      dead: false,
-      /* 주기 ≈ 0.62~0.95초(주인공) / 0.85~1.25초(아이콘) — 인스턴스마다 조금씩 다르게 */
-      cycleRate: (kind === 'hero' ? 1.05 : 0.8) + 0.4 * fract(seed * 0.000173),
-      cyclePhase: fract(seed * 0.000211) * 97,
-      boltCycle: null,
-      bolt: null
+      dead: false
     };
   }
 
@@ -888,8 +559,8 @@
       }
       alive++;
       if (inst.next > now) continue;
-      /*큰 무대(주인공 일러스트)는 24fps, 작은 아이콘은 10fps — 잔물결처럼 천천히 어른거린다.*/
-      inst.next = now + (inst.kind === 'hero' ? 42 : 100);
+      /* 끊김 없이 흐르도록 큰 무대는 약 40fps, 작은 아이콘은 약 20fps로 그린다. */
+      inst.next = now + (inst.kind === 'hero' ? 24 : 48);
       try {
         draw(inst, clock);
       } catch (e) {
@@ -967,23 +638,7 @@
     instanceCount: function () {
       return instances.length;
     },
-    /* 점검용 — 지금 보이는 주기 번호와 폴리라인 수(모양이 주기마다 바뀌는지 확인) */
-    boltInfo: function () {
-      var out = [];
-      for (var i = 0; i < instances.length; i++) {
-        var inst = instances[i];
-        var polies = 0,
-          pts = 0;
-        if (inst.bolt) {
-          for (var s = 0; s < inst.bolt.strokes.length; s++) {
-            var ps = inst.bolt.strokes[s].polies;
-            polies += ps.length;
-            for (var q = 0; q < ps.length; q++) pts += ps[q].pts.length;
-          }
-        }
-        out.push({ kind: inst.kind, family: inst.family, grade: inst.grade, cycle: inst.boltCycle, rate: inst.cycleRate, polies: polies, pts: pts });
-      }
-      return out;
-    }
+    /* 점검용 — 등급별 빛깔 */
+    palette: PALETTE
   };
 })(typeof window !== 'undefined' ? window : this);

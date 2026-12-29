@@ -2728,6 +2728,7 @@ function buildCombatStage(enemies) {
       `<div class="combat-fighter fighter-hero" data-side="hero">` +
       `<div class="fighter-bg" style="background-image:url('${hero.weaponArt}')" aria-hidden="true"></div>` +
       `<img class="combat-hero-art" src="${hero.weaponArt}" alt="" aria-hidden="true" draggable="false" decoding="async" data-weapon="${combatEsc(hero.weaponArtKey)}" />` +
+      heroLightning +
       `<span class="fighter-aura" aria-hidden="true"></span>` +
       `</div>` +
       `<div class="combat-center" aria-hidden="true"><span class="combat-center-crest">⚔</span></div>` +
@@ -2738,7 +2739,6 @@ function buildCombatStage(enemies) {
       monsterGradePlaqueHtml(main) +
       `</div>` +
       `</div>` +
-      heroLightning +
       `<div class="combat-stage-arrows" aria-hidden="true"></div>` +
       `<div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div>` +
       `<div class="combat-stage-hits" aria-hidden="true"></div>` +
@@ -2755,6 +2755,25 @@ function buildCombatStage(enemies) {
     ariaLabel: `${josa(heroName, '와/과')} ${enemyTitle}의 전투 장면`,
     alt
   };
+}
+/* 번개 캔버스를 주인공 그림 전체(카드 밖으로 잘린 부분 포함)에 정확히 겹친다. 넘치는 부분은 액자가 잘라 낸다. */
+function placeHeroLightning() {
+  const canvas = document.querySelector('#combat-stage .hero-lightning'),
+    img = document.querySelector('#combat-stage .combat-hero-art');
+  if (!canvas || !img || !img.offsetWidth || typeof getComputedStyle !== 'function') return;
+  const css = getComputedStyle(img),
+    nw = img.naturalWidth || 1,
+    nh = img.naturalHeight || 1,
+    fit = css.objectFit === 'cover' ? Math.max : Math.min,
+    scale = fit(img.offsetWidth / nw, img.offsetHeight / nh),
+    at = css.objectPosition.split(' ').map(v => (parseFloat(v) || 0) / 100),
+    w = nw * scale,
+    h = nh * scale;
+  canvas.style.left = `${(img.offsetLeft + (img.offsetWidth - w) * at[0]).toFixed(1)}px`;
+  canvas.style.top = `${(img.offsetTop + (img.offsetHeight - h) * at[1]).toFixed(1)}px`;
+  canvas.style.width = `${w.toFixed(1)}px`;
+  canvas.style.height = `${h.toFixed(1)}px`;
+  canvas.dataset.pose = img.dataset.pose === 'attack' ? 'attack' : 'idle';
 }
 function updateCombatStageArtBox() {
   /* object-fit: contain으로 그려지는 실제 그림 영역을 CSS 변수로 넘겨 이펙트·숫자를 그림 안에 맞춘다.
@@ -2798,6 +2817,7 @@ function updateCombatStageArtBox() {
   };
   const artBox = measure('.combat-stage-art', 'art', [0.42, 0, 0.56, 1], [16, 9]);
   const heroBox = measure('.combat-hero-art', 'hero', [0.02, 0, 0.36, 1], [1, 1]);
+  placeHeroLightning();
   /* 0.5.33 — 생명력 바는 그림(object-fit 영역)이 아니라 좌우 액자(.combat-fighter)의 바깥 좌우 축·폭에 맞춘다. */
   const frameBox = (sel, fallback) => {
     const el = stage.querySelector(sel);
@@ -3250,17 +3270,20 @@ function setHeroAttackPose(on, duration = 440) {
     img.dataset.idleSrc = idle;
     img.dataset.pose = 'attack';
     img.src = hero.attackArt;
+    placeHeroLightning();
     combatHeroPoseTimer = setTimeout(() => {
       combatHeroPoseTimer = null;
       const now = document.querySelector('#combat-stage .combat-hero-art');
       if (now && now.dataset.pose === 'attack') {
         now.dataset.pose = 'idle';
         now.src = now.dataset.idleSrc || hero.weaponArt;
+        placeHeroLightning();
       }
     }, Math.max(120, duration));
   } else if (img.dataset.pose === 'attack') {
     img.dataset.pose = 'idle';
     img.src = img.dataset.idleSrc || hero.weaponArt;
+    placeHeroLightning();
   }
 }
 /* 한 턴의 연출 순서를 예약한다. 모션 줄이기면 모두 즉시 실행되어 기존처럼 한 번에 끝난다. */
@@ -5329,7 +5352,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.6.0';
+const V43_APP_VERSION = '0.6.1';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
