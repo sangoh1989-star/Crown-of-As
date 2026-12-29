@@ -11900,6 +11900,44 @@ body .game-layout .stage-grid,
    - 폰트 3단: 제목·섹션 소제목·모달 탭·카드명·서사 대사·이야기·전투 로그 = 전주완판본 각체 Jeonju_gakR(400) → Hankc → MaruBuri 폴백, UI 버튼·라벨·수치·설명 = Pretendard Variable. (0.5.44)
    - 기존 id·class·이벤트·데이터 계약은 그대로 두고 0.5.8~0.5.10 레이어 위에 덮는다.
    ========================================================================== */
+@font-face {
+  font-family: 'Jeonju_gakR';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('assets/fonts/JeonjuGakR.woff') format('woff'),
+    url('https://cdn.jsdelivr.net/npm/@noonnu/jeonju-gak-r@0.1.0/fonts/jeonjugakr-normal.woff') format('woff');
+}
+@font-face {
+  font-family: 'Hankc';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/korean-webfonts/1/corps/hani/Hankc/Hankc.woff2') format('woff2'),
+    url('https://cdn.jsdelivr.net/korean-webfonts/1/corps/hani/Hankc/Hankc.woff') format('woff');
+}
+@font-face {
+  font-family: 'MaruBuri';
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'MaruBuri';
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'MaruBuri';
+  src: url('https://hangeul.pstatic.net/hangeul_static/webfont/MaruBuri/MaruBuri-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* 콜드 애쉬 팔레트 */
   --ash-950: #0a0c10;
@@ -20241,4 +20279,17 @@ html body .grade-badge.grade-boss { color: #ffdf96 !important; background: #6113
   filter: saturate(0.92) sepia(0.06) brightness(1.02) contrast(1.03);
   -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
   mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%);
+}
+
+/* ==========================================================================
+   0.6.3 — 5프레임 시트와 번개를 주인공 그림이 실제로 그려진 자리에 겹친다(placeHeroLightning이 px로 넣는다)
+   ========================================================================== */
+.game-layout #combat-panel .combat-hero-sheet-sprite { position: absolute; max-width: none; max-height: none; }
+.game-layout #combat-panel .combat-fighter > .hero-lightning {
+  right: auto;
+  bottom: auto;
+  max-width: none;
+  z-index: 4;
+  animation: none !important;
+  mix-blend-mode: screen;
 }

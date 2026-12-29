@@ -734,7 +734,7 @@ const PROLOGUES = {
   }
 };
 /* 인물 생성 대표 일러스트 — 종족마다 한 장 */
-const CHARACTER_ART = { human: 'human_might.jpg', elf: 'elf_might.jpg', dwarf: 'dwarf_might.jpg' };
+const CHARACTER_ART = { human: 'human_hero.jpg', elf: 'elf_hero.jpg', dwarf: 'dwarf_hero.jpg' };
 const CHARACTER_ART_DIR = 'assets/characters/';
 function characterArtFile(race) {
   return CHARACTER_ART[race] || CHARACTER_ART.human;
@@ -5459,7 +5459,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.6.2';
+const V43_APP_VERSION = '0.6.3';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
