@@ -459,7 +459,9 @@
    * 크게 휘두를 준비한다(3·6·9…턴). 읽고 방어하면 큰 피해를 흘려낼 수 있다. */
   function rollTelegraph(c, nextTurn) {
     if (!c || c.telegraph || !telegraphEligible(c)) return null;
-    if (nextTurn < 3 || nextTurn % 3 !== 0) return null;
+    /* 0.6.5 — 격노한 우두머리는 두 턴마다 무거운 한 수를 준비한다. */
+    const every = c.enraged ? BOSS_TUNING.enrageTelegraphEvery : 3;
+    if (nextTurn < 3 || nextTurn % every !== 0) return null;
     return buildTelegraph(c, nextTurn);
   }
 

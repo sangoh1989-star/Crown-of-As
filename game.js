@@ -201,6 +201,33 @@ function monsterStatsForLevel(level, mult = {}) {
     xp: Math.round((8 + 5 * L) * xpCurve * (mult.xp || 1))
   };
 }
+/* ===== 0.6.5 — 우두머리 난이도 =====
+ * 막 관문·던전 우두머리·나르벨·되살아난 메아리의 능력치 배율을 이 표 하나로 정한다(tools/simulate-boss.js도 이 표를 읽는다).
+ *   reach        : 내 레벨이 권장 레벨을 넘으면 우두머리도 이만큼까지 따라 오른다
+ *   enrageAt     : 생명력이 이 비율 아래로 떨어지면 격노한다(공격 × enrageAttack, 전조가 2턴마다) */
+const BOSS_TUNING = {
+  gate: { hp: 3.2, attack: 2.05, defense: 1.25, xp: 4 },
+  lair: { hp: 2.6, attack: 1.5, late: 0.05, defense: 1.25, xp: 3.2 },
+  lairDeep: { hp: 2.8, attack: 1.6, late: 0.04, defense: 1.25, xp: 5 },
+  guardian: { hp: 4.8, attack: 2.1, defense: 1.3, xp: 8 },
+  echo: { hp: 4.2, attack: 2.0, defense: 1.3, xp: 4 },
+  gateReach: 4,
+  guardianReach: 10,
+  enrageAt: 0.5,
+  enrageAttack: 1.25,
+  enrageTelegraphEvery: 2
+};
+/* late가 있는 던전 우두머리는 중반 장비의 방어·재생에 뒤지지 않도록 8레벨부터 레벨당 그만큼(최대 45%) 공격이 더 오른다.
+ * 영웅 장비가 맞춰지는 14~22레벨에서는 재생과 방어가 앞서므로 모든 우두머리의 공격을 20% 더한다. */
+function bossStatsFor(kind, level, grow = 1) {
+  const t = BOSS_TUNING[kind],
+    late = (1 + Math.min(0.45, Math.max(0, level - 8) * (t.late || 0))) * (level >= 14 && level <= 22 ? 1.2 : 1);
+  return monsterStatsForLevel(level, { ...t, hp: t.hp * grow, attack: t.attack * late * grow });
+}
+function bossLevelFor(base, reach) {
+  const lv = Math.max(1, Math.round(Number(game?.level) || 1));
+  return Math.min(base + reach, Math.max(base, lv));
+}
 /* ===== 몬스터 4단계 등급(티어) =====
  * 1티어 일반(Lv.1~4) · 2티어 정예(Lv.4~8) · 3티어 위험(Lv.8~13) · 4티어 재앙(Lv.12+)
  * 경계 레벨은 인접 티어와 겹치며, 생성·스폰 시에는 1–4 / 5–8 / 9–12 / 13–30으로 나눈다.
@@ -582,7 +609,7 @@ for (const [id, level, mult, category, species] of [
   ['goblin', 3, {}, '고블린형', '고블린'],
   ['orc', 3, { hp: 1.1 }, '오크형', '오크'],
   ['dragon', 12, { hp: 1.4, attack: 1.1 }, '용족', '화염룡'],
-  ['demon', 30, { hp: 4.0, attack: 1.9, defense: 1.2, xp: 6 }, '악마형', '상급 마족']
+  ['demon', 30, null, '악마형', '상급 마족']
 ]) {
   const tier = id === 'demon' ? 4 : monsterTierForLevel(level),
     info = monsterTierInfo(tier),
@@ -603,7 +630,7 @@ for (const [id, level, mult, category, species] of [
       category,
       species
     },
-    monsterStatsForLevel(level, mult)
+    mult ? monsterStatsForLevel(level, mult) : bossStatsFor('guardian', level)
   );
 }
 /* ===== 명시적 훅 =====
@@ -1130,6 +1157,12 @@ function useItem(id) {
     render();
     return;
   }
+  /* 0.6.5 — 우두머리 앞에서는 한 턴에 물약 하나만 마실 수 있다(예전에는 한 턴에 몇 병이든 비울 수 있었다). */
+  const bossFight = Boolean(item?.heal && combat && monsterIsBossOf(combat));
+  if (bossFight && combat.potionTurn === combat.turn) {
+    toast('우두머리가 틈을 주지 않습니다. 물약은 한 턴에 하나만 마실 수 있습니다.');
+    return;
+  }
   if (!item?.heal || !removeInventoryItem(id)) return;
   const hp = Math.min(Math.ceil((game.maxHp * (item.heal.hp || 0)) / 100), game.maxHp - game.hp),
     mp = Math.min(Math.ceil((game.maxMp * (item.heal.mp || 0)) / 100), game.maxMp - game.mp);
@@ -1138,6 +1171,7 @@ function useItem(id) {
     toast('생명력과 마력이 이미 가득합니다.');
     return;
   }
+  if (bossFight) combat.potionTurn = combat.turn;
   game.hp += hp;
   game.mp += mp;
   log(
@@ -1321,7 +1355,7 @@ function applyStoryTheme() {
     actLabel = act ? `${act.short} · ${String(act.label).replace(/^제\d막\s*·\s*/, '')}` : '세 지방의 여정';
   }
   if (campaign?.currentTown && campaign.dungeon) phase = 'journey';
-  if (game.node === 'finale' || String(game.node || '').startsWith('ending')) {
+  if (game.node === 'finale' || game.node === 'narbel-fallen' || String(game.node || '').startsWith('ending')) {
     phase = 'finale';
     actLabel = '최후막 · 잿빛 심장의 문';
   }
@@ -1814,8 +1848,30 @@ function sceneImpl(id) {
         startCombat('orc', '나루 외곽의 오크 정찰병', 'crossroads');
       });
     },
+    'narbel-fallen'() {
+      const kind = game.flags.narbelDown || 'seal';
+      game.location = '신들의 무덤 · 잿빛 심장 앞';
+      title.textContent = '문지기가 쓰러진 자리';
+      log(
+        '나르벨의 몸이 재로 흩어지고, 잿빛 심장의 고동이 한 박자 느려집니다. 그러나 재는 바닥에 가라앉지 않고 세 지방 쪽으로 흘러갑니다. 쓰러뜨렸던 우두머리들의 이름이 재 속에서 하나씩 되살아납니다.'
+      );
+      log('길은 아직 끝나지 않았습니다. 여정을 이어 가며 되살아난 우두머리들과 겨룰 수 있고, 결말은 언제든 이곳으로 돌아와 맺을 수 있습니다.', 'system');
+      add('여정을 이어 간다', '마을로 돌아간다 · 되살아난 우두머리의 메아리가 열린다', () => continueAfterEnding());
+      add('이야기를 맺는다', '결말을 본다 · 본 뒤에도 여정을 이어 갈 수 있다', () =>
+        ending(kind === 'dark' ? ENDING_TEXTS.dark : ENDING_TEXTS.seal, kind)
+      );
+      window.autoSave?.();
+    },
     finale() {
       game.location = '신들의 무덤 · 잿빛 심장 앞';
+      if (game.flags.narbelDown) {
+        title.textContent = '문지기 없는 문';
+        log('나르벨이 지키던 자리에는 식은 재만 남았습니다. 잿빛 심장은 당신의 결정을 기다리며 천천히 고동칩니다.');
+        log(`지금까지 모은 인연 — ${endingSummaryLine()}`);
+        add('이야기를 맺는다', '여러 갈래 결말 가운데 하나를 고른다', () => addEndingChoice());
+        add('마을로 돌아간다', '여정을 이어 간다', () => continueAfterEnding());
+        return render();
+      }
       title.textContent = '에하드의 문, 잿빛 심장';
       log(
         '세 길에서 모은 단서가 하나로 이어집니다. 태초의 산 정상 ‘신들의 무덤’ 아래 용암 속에서 드래곤의 알 ‘잿빛 심장’이 고동치고, 사슬에 묶인 새끼 용의 명령서와 동굴 벽의 흔적은 모두 같은 곳을 가리킵니다 — 사람의 필체를 흉내 낸 마족의 발톱 자국. 누군가 훔친 금지된 전승 술식의 파편이 가고일과 골렘에게 ‘깨어 있는 눈’을 심어 드워프의 ‘용화염 문’과 신들의 무덤을 노리고 있습니다.\n500년 전 ‘붉은 밤’, 세 지방은 마안의 유물을 두고 서로가 먼저 손을 댔다고 오해해 등을 돌렸습니다. 세이룬의 <붉은 밤의 장>, 은잎의 <잃어버린 뿌리의 노래>, 돌숨의 <닫힌 문의 맹세>는 서로 다른 범인을 지목하지만, “그 밤 유물은 어느 왕국의 손에도 남지 않았다”는 대목만은 똑같이 적고 있습니다. 그날 밤 유물을 나누어 숨긴 것은 마지막 에하드였고, 그 균열을 파고든 것은 문 너머의 나르벨이었습니다. 500년 전의 ‘거울의 속삭임’도, 지금의 가고일과 골렘도 모두 그 하나의 술식에서 시작되었습니다.\n“평범한 마법으로는 드래곤도 잠재우지 못하지. 에하드가 끊어 버린 계승도, 잃어버린 이름도, 문을 열면 모든 것을 돌려주마.”'
@@ -1838,6 +1894,7 @@ function sceneImpl(id) {
           startFinaleFight('ending-dark');
         }
       });
+      add('마을로 물러난다', '마지막 마을에서 준비를 더 갖춘다', () => continueAfterEnding('신들의 무덤 앞에서 물러나 마을로 돌아왔습니다.'));
     }
   };
   /* 0.5.29 — 옛 세이브의 유년기 노드(child·child2·childAfter·stonegate·southroad)는 새 서막으로 안전하게 잇는다. */
@@ -1845,7 +1902,27 @@ function sceneImpl(id) {
   (scripts[id] || scripts[legacyOpenNodes[id]] || (game.startedJourney ? scripts.oath : scripts.birth))();
   render();
 }
+/* 0.6.5 — 나르벨을 쓰러뜨리거나 결말을 보면 '되살아난 메아리'가 열린다. rank는 지금까지 잠재운 단계. */
+function openAfterglow() {
+  if (!game.afterglow || typeof game.afterglow !== 'object') game.afterglow = { rank: 0 };
+  if (!Number.isFinite(game.afterglow.rank)) game.afterglow.rank = 0;
+  return game.afterglow;
+}
+function continueAfterEnding(note = '') {
+  if (game.endingKind) game.pastEnding = game.endingKind;
+  game.endingKind = '';
+  document.body.classList.remove('ending-view');
+  window.CROWN_CAMPAIGN?.returnFromFinale?.(
+    note ||
+      (game.afterglow
+        ? '재가 된 이름들이 세 지방에서 다시 깨어납니다. 마을마다 되살아난 우두머리의 소문이 돕니다.'
+        : '마을로 돌아왔습니다.')
+  );
+}
 function startFinaleFight(after) {
+  /* 단련을 거듭한 주인공 앞에서는 나르벨도 더 깊은 힘을 드러낸다(레벨 30~40). */
+  const level = bossLevelFor(30, BOSS_TUNING.guardianReach);
+  Object.assign(DATA.monsters.demon, bossStatsFor('guardian', level), { level });
   startCombat('demon', '문지기 마족 나르벨', after);
   const notes = [],
     flags = game.flags;
@@ -3704,6 +3781,11 @@ function renderCombatStatuses() {
   const racePassiveNow = racePassive(),
     raceFxNow = racePassiveEffects();
   /* 0.5.31 — 적 행동 전조 칩 */
+  if (combat.enraged) {
+    const rageChip = el('span', 'status-chip telegraph-chip', '격노');
+    rageChip.title = '생명력이 절반 아래로 떨어져 더 거세고 잦게 몰아친다';
+    host.append(rageChip);
+  }
   if (combat.telegraph) {
     const teleChip = el('span', 'status-chip telegraph-chip', `전조 · ${combat.telegraph.label}`);
     teleChip.title = combat.telegraph.line || '';
@@ -3829,6 +3911,10 @@ function combatTurn(action) {
               ? 'hunt-fled'
               : c.after === 'act-gate'
                 ? 'act-gate-fled'
+              : c.after === 'echo-won'
+                ? 'echo-fled'
+              : String(c.after).startsWith('ending')
+                ? 'finale'
                 : String(c.after).startsWith('story:')
                   ? c.after.replace(/:[^:]+$/, ':fled')
                   : c.after
@@ -4149,6 +4235,11 @@ function combatTurn(action) {
      플레이어 공격(약 520~620ms) → 적 피격 → 적 공격(약 500ms) → 플레이어 피격 → (승리/패배/해제)
      연출이 도는 동안에는 버튼을 잠가 두 번 눌러도 같은 턴이 두 번 처리되지 않는다. */
   const won = combat.hp <= 0 ? combat : null;
+  /* 0.6.5 — 우두머리는 생명력이 절반 아래로 떨어지면 격노한다. */
+  if (!won && !c.enraged && !c.pack && monsterIsBossOf(c) && c.hp <= c.maxHp * BOSS_TUNING.enrageAt) {
+    c.enraged = true;
+    log(`${josa(c.name, '이/가')} 피를 흘리며 격노합니다. 공격이 거세지고 무거운 한 수가 더 자주 옵니다.`, 'system');
+  }
   const kind = action === 'defend' ? 'guard' : weaponSkill ? 'skill' : spell ? 'spell' : 'attack';
   /* 0.5.22 — 공격 효과음이 무기 계열(검·둔기·활 등)에 따라 톤을 가볍게 달리하도록 계열을 넘긴다 */
   const sfxFamily = (() => {
@@ -4189,6 +4280,8 @@ function combatTurn(action) {
         const special = enemy.special || combat.special,
           specialHp = combat.pack ? enemy.hp : combat.hp,
           specialMaxHp = combat.pack ? enemy.maxHp : combat.maxHp;
+        /* 격노와 광폭은 겹치지 않는다 — 광폭한 우두머리는 1.3배, 나머지는 격노 배율을 쓴다. */
+        if (c.enraged && special !== '광폭') specialMult *= BOSS_TUNING.enrageAttack;
         if (special === '광폭' && specialHp < specialMaxHp * 0.5) {
           specialMult *= 1.3;
           specialProse += ' 상처를 입은 괴물이 광폭해져 공세가 거세어집니다.';
@@ -4382,8 +4475,12 @@ function combatTurn(action) {
         combat = null;
         crownBgm(false); // 0.5.20 — 승리: 전투 BGM 페이드 아웃
         $('#combat-panel').classList.add('hidden');
-        if (won.after?.startsWith('ending'))
-          ending(endingFightText(won.after), won.after === 'ending-seal' ? 'seal' : 'dark');
+        if (won.after?.startsWith('ending')) {
+          /* 0.6.5 — 나르벨을 쓰러뜨려도 이야기가 끝나지 않는다. 결말은 원할 때 고른다. */
+          game.flags.narbelDown = won.after === 'ending-seal' ? 'seal' : 'dark';
+          openAfterglow();
+          scene('narbel-fallen');
+        }
         else if (won.after) scene(won.after);
         else render();
         log(
@@ -4599,6 +4696,7 @@ function endingFightText(after) {
 }
 function ending(text, kind = '') {
   document.body.classList.add('ending-view');
+  openAfterglow();
   game.endingKind = kind;
   if (kind) recordEndingSeen(kind);
   game.location = '새 연대기의 첫 장';
@@ -4740,6 +4838,9 @@ function ending(text, kind = '') {
   window.CROWN_LEGACY?.recordEnding?.(kind);
   window.CROWN_LEGACY?.appendEndingBook?.($('#story-feed'));
   $('#story-choices').replaceChildren();
+  const go = storyChoiceButton('여정을 이어 간다', '이 인물 그대로 마을로 돌아가 되살아난 우두머리들과 겨룹니다');
+  go.onclick = () => continueAfterEnding();
+  $('#story-choices').append(go);
   const b = storyChoiceButton('새로운 인물로 다시 시작', '다른 혈통과 선택으로 이야기를 다시 걷습니다');
   b.onclick = reset;
   $('#story-choices').append(b);
@@ -5459,7 +5560,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.6.4';
+const V43_APP_VERSION = '0.6.5';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -5732,7 +5833,7 @@ function v43SetScene(key) {
  * 은빛 고리는 선대 에하드의 유산과 공명하는 계승의 표식으로 남긴다. */
 function v43RelicStates() {
   const flags = game.flags || {};
-  const ending = game.endingKind || '';
+  const ending = game.endingKind || game.pastEnding || '';
   let ringTitle, ringDesc;
   if (ending === 'echad') {
     ringTitle = '완전히 맞물린 은빛 고리';
@@ -5832,7 +5933,7 @@ function v43Objective() {
   const dest = c.currentTown ? W?.villages?.[(c.currentTown.routeIndex ?? 0) + 1] : null;
   if (game.endingKind || String(game.node || '').startsWith('ending')) {
     title = `결말 · ${ENDING_LABELS[game.endingKind] || '연대기의 끝'}`;
-    lines.push('새로운 인물로 다시 시작하면 다른 선택의 연대기를 쓸 수 있습니다.');
+    lines.push('여정을 이어 가거나, 새로운 인물로 다른 선택의 연대기를 쓸 수 있습니다.');
   } else if (game.node === 'finale' || document.body.dataset.act === 'finale') {
     title = '최후막 · 잿빛 심장의 문';
     lines.push('태초의 산 정상 ‘신들의 무덤’ 아래에서 잿빛 심장이 고동칩니다.');
@@ -5841,6 +5942,8 @@ function v43Objective() {
     const town = c.currentTown,
       act = W?.actForLevel?.(town.level);
     title = act ? `${act.short} · ${String(act.label).replace(/^제\d막\s*·\s*/, '')}` : '세 지방의 여정';
+    if (game.afterglow)
+      lines.push(`되살아난 메아리 ${game.afterglow.rank}단계를 잠재웠다 — 마을에서 다음 우두머리에게 도전할 수 있습니다.`);
     const left = Math.max(0, (c.fieldTarget || W.FIELDS_PER_LEG) - (c.fieldStep || 0));
     if (c.dungeon) lines.push(`${c.dungeon.name} 지하 ${c.dungeon.floor}층을 살피는 중 — 깊은 층에는 우두머리가 깃들어 있습니다.`);
     else if (c.currentField) lines.push(`『${c.currentField.name}』을 지나는 중 · ${dest ? dest.name + '까지 ' + left + '곳 남음' : '여정의 끝이 가까워졌습니다'}`);
@@ -6042,10 +6145,11 @@ function v43RefreshQuest() {
       el('small', '', '첫 선택 — 결말의 후일담에 남는다')
     );
     flagHost.append(routeChip);
-    if (game.endingKind) {
+    const seenEnding = game.endingKind || game.pastEnding;
+    if (seenEnding) {
       const eChip = el('div', 'flag-chip on');
       eChip.append(
-        el('strong', '', `◈ 결말: ${ENDING_LABELS[game.endingKind] || game.endingKind}`),
+        el('strong', '', `◈ 결말: ${ENDING_LABELS[seenEnding] || seenEnding}`),
         el('small', '', '한 갈래 결말이 남았다')
       );
       flagHost.append(eChip);
@@ -6191,7 +6295,8 @@ const V44_LORE = [
           g.flags?.events?.dragon ||
           g.flags?.events?.forest ||
           g.level >= 10 ||
-          g.endingKind
+          g.endingKind ||
+          g.pastEnding
       )
   },
   {
@@ -6202,7 +6307,7 @@ const V44_LORE = [
   {
     title: '세 갈래 결말',
     body: '봉인 수호 · 500년 만의 서약 · 에하드의 계승. 잿빛 심장 앞에서 내린 선택이 새로운 시대의 첫 장을 씁니다.',
-    unlocked: g => Boolean(g.endingKind)
+    unlocked: g => Boolean(g.endingKind || g.pastEnding)
   }
 ];
 function v44RefreshCodex() {

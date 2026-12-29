@@ -432,13 +432,17 @@
     const lv = c?.kingdom && c?.currentTown ? storyLevel(c) : Math.max(1, Math.min(30, Math.round(Number(game.level) || 1)));
     return W.actForLevel(lv);
   }
+  /* 0.6.5 — 권장 레벨을 넘겨 찾아가면 우두머리도 네 레벨까지 따라 오른다. */
+  function gateLevelFor(gate) {
+    return bossLevelFor(gate.level, BOSS_TUNING.gateReach);
+  }
   function actGateMonster(act) {
-    const level = act.gate.level,
+    const level = gateLevelFor(act.gate),
       tier = monsterTierForLevel(level),
       info = monsterTierInfo(tier);
     DATA.monsters[act.gate.id] = {
       name: act.gate.name,
-      ...monsterStatsForLevel(level, { hp: 1.9, attack: 1.12, defense: 1.15, xp: 3 }),
+      ...bossStatsFor('gate', level),
       drops: [],
       level,
       tier,
@@ -490,22 +494,26 @@
    * 선택 전투인 보스 관문에 아무 정보 없이 뛰어들던 것을 고친다.
    * 내 한 턴 피해와 보스의 한 턴 피해로 버티는 턴을 견주어 판정을 보여 준다. */
   function actGateOutlook(act) {
-    const gate = act.gate,
-      stats = monsterStatsForLevel(gate.level, { hp: 1.9, attack: 1.12, defense: 1.15 }),
+    const level = gateLevelFor(act.gate);
+    return bossOutlook(act.gate, level, bossStatsFor('gate', level));
+  }
+  function bossOutlook(gate, level, stats) {
+    const enrage = 1 + (BOSS_TUNING.enrageAttack - 1) * BOSS_TUNING.enrageAt,
       d = derivedStats(),
-      hitRate = Math.max(5, Math.min(100, accuracyVs(gate.level))) / 100,
+      hitRate = Math.max(5, Math.min(100, accuracyVs(level))) / 100,
       myHit = Math.max(1, Math.floor(3.5 + d.attack - (stats.defense || 0))),
       myDps = Math.max(0.5, myHit * hitRate),
       foeDps = Math.max(
         1,
-        mitigatedDamage(stats.attack, d.defense, gate.level) * (1 - (d.evasion || 0) / 100)
+        mitigatedDamage(stats.attack * enrage, d.defense, level) * (1 - (d.evasion || 0) / 100)
       ),
       turnsToKill = stats.hp / myDps,
       turnsToDie = game.maxHp / foeDps,
       margin = turnsToDie / Math.max(0.5, turnsToKill),
-      verdict = margin >= 1.8 ? 'ready' : margin >= 1.1 ? 'tight' : 'risky';
+      verdict = margin >= 1.8 ? 'ready' : margin >= 0.85 ? 'tight' : margin >= 0.2 ? 'risky' : 'hopeless';
     return {
       gate,
+      level,
       stats,
       myHit,
       hitPct: Math.round(hitRate * 100),
@@ -521,9 +529,15 @@
     tight: { label: '빠듯하다', line: '아슬아슬합니다. 회복제를 넉넉히 챙기는 편이 좋습니다.' },
     risky: {
       label: '위험하다',
+      line: '힘으로만 맞서면 집니다. 전조를 읽어 방어하고 물약을 갖춰야 승산이 있습니다.'
+    },
+    hopeless: {
+      label: '무모하다',
       line: '지금 전력으로는 이기기 어렵습니다. 장비를 손보거나 더 단련한 뒤 오십시오.'
     }
   };
+  const BOSS_ADVICE =
+    '우두머리는 세 턴마다 무거운 한 수를 준비하고, 생명력이 절반 아래로 떨어지면 격노해 더 거세고 잦게 몰아칩니다. 전조가 보이면 방어로 흘려내십시오. 물약은 한 턴에 하나만 마실 수 있습니다.';
   /* 0.5.36 — 도전 전 전력 안내 화면 */
   function showActGateBriefing(actId) {
     const c = ensureCampaign(),
@@ -553,13 +567,14 @@
     log(`판정 — ${v.label}. ${v.line}`, 'system');
     const gearLine = gearAgeLine();
     if (gearLine) log(gearLine, 'system');
+    log(BOSS_ADVICE, 'system');
     log(
       `관문은 선택입니다. 이기지 못할 것 같으면 전투 중 ${'도망'}을 골라 물러날 수 있고, 권장 레벨 이상이면 도망은 반드시 성공합니다.`,
       'system'
     );
     button(
       `${act.gate.name}에게 도전한다`,
-      o.verdict === 'risky' ? '승산이 낮습니다 — 그래도 맞선다' : `${v.label} — ${v.line}`,
+      `${v.label} — ${v.line}`,
       () => startActGate(act.id)
     );
     button('장비를 먼저 손본다', '무기점 진열대를 본다', () => showShop(c.currentTown, '무기점'));
@@ -607,6 +622,87 @@
     }
     render();
     showTown(note);
+  }
+  /* ===== 0.6.5 — 되살아난 메아리 =====
+   * 나르벨을 쓰러뜨리거나 결말을 본 뒤에 이어지는 도전. 쓰러뜨린 우두머리들이 차례로 되살아나며,
+   * 두 단계마다 레벨이 하나씩 오르고 단계마다 조금씩 단단해진다. 끝은 없다. */
+  function echoFoe(rank) {
+    const pool = [
+        ...(W.WORLD_ACTS || []).map(a => a.gate),
+        { name: '문지기 마족 나르벨', species: '상급 마족', category: '악마형', blurb: '재 속에서 다시 일어선 신들의 무덤의 문지기' }
+      ],
+      gate = pool[(rank - 1) % pool.length],
+      level = bossLevelFor(30 + Math.floor(rank / 2), 5),
+      grow = 1 + 0.01 * (rank - 1);
+    return {
+      gate: { ...gate, name: `되살아난 ${gate.name}`, level },
+      level,
+      stats: bossStatsFor('echo', level, grow)
+    };
+  }
+  function echoReward(rank) {
+    return { gold: 300 + 60 * rank, relic: rank % 3 === 0 };
+  }
+  function showEchoBriefing() {
+    const c = ensureCampaign(),
+      rank = openAfterglow().rank + 1,
+      foe = echoFoe(rank),
+      o = bossOutlook(foe.gate, foe.level, foe.stats),
+      v = ACT_GATE_VERDICT[o.verdict],
+      r = echoReward(rank);
+    game.location = `${c.currentTown?.name || ''} · 되살아난 메아리`;
+    clear();
+    $('#story-title').textContent = foe.gate.name;
+    $('#location-kicker').textContent = `되살아난 메아리 ${rank}단계 · 레벨 ${foe.level}`;
+    render();
+    log(`${foe.gate.blurb}. 재가 된 이름이 다시 몸을 얻어 길목에 섰습니다. 단계가 오를수록 더 강한 모습으로 돌아옵니다.`);
+    log(
+      `전력 — 내 한 방 약 ${o.myHit}(명중 ${o.hitPct}%) · 상대 생명력 ${o.stats.hp} → 쓰러뜨리기까지 약 ${o.turnsToKill}턴. ` +
+        `상대 한 방 약 ${o.foeHit} · 내 생명력 ${game.maxHp} → 버티는 턴 약 ${o.turnsToDie}턴.`,
+      'system'
+    );
+    log(`판정 — ${v.label}. ${v.line}`, 'system');
+    log(`이기면 은화 ${r.gold}닢과 전설 장비 하나${r.relic ? ', 별의 유물 하나' : ''}를 얻습니다. 져도 단계는 줄지 않습니다.`, 'system');
+    log(BOSS_ADVICE, 'system');
+    button(`${foe.gate.name}에게 도전한다`, `${v.label} — ${v.line}`, () => {
+      const tier = monsterTierForLevel(foe.level),
+        info = monsterTierInfo(tier);
+      DATA.monsters.echoBoss = {
+        name: foe.gate.name,
+        ...foe.stats,
+        drops: [],
+        level: foe.level,
+        tier,
+        gradeLabel: '보스',
+        tierName: info.title,
+        minLevel: info.minLevel,
+        maxLevel: info.maxLevel,
+        stage: info.stage,
+        stageLabel: info.stageLabel,
+        category: foe.gate.category,
+        species: foe.gate.species,
+        special: W.monsterSpecialFor(`${foe.gate.species} ${foe.gate.name}`),
+        isBoss: true
+      };
+      startCombat('echoBoss', `되살아난 메아리 ${rank}단계`, 'echo-won');
+    });
+    button('물러난다', '마을 선택지로 돌아간다', () => showTown());
+  }
+  function finishEcho() {
+    const glow = openAfterglow(),
+      rank = glow.rank + 1,
+      r = echoReward(rank),
+      foe = echoFoe(rank),
+      got = [];
+    glow.rank = rank;
+    game.gold += r.gold;
+    const id = rollEquipDropId({ level: 30, gradeLabel: '보스', isBoss: true }, 5);
+    if (id && addItem(id)) got.push(DATA.items[id].name);
+    if (r.relic) got.push(createStarRelic(foe.level));
+    render();
+    showTown(
+      `되살아난 메아리 ${rank}단계를 잠재웠습니다. 은화 ${r.gold}닢${got.length ? ` · ${got.join(' · ')}` : ''}. 다음에는 ${josa(echoFoe(rank + 1).gate.name, '이/가')} 기다립니다.`
+    );
   }
   function actStripHtml(c = ensureCampaign()) {
     const acts = actProgress(c),
@@ -1308,7 +1404,7 @@
     $('#story-title').textContent = '세이룬 왕국과 세 지방';
     $('#location-kicker').textContent = '세 지방의 여정';
     log(
-      '세이룬 왕국은 하나의 왕관입니다. 500년 전 ‘붉은 밤’에 에하드의 유물을 두고 등을 돌렸던 강 지방·은잎 숲지방·돌숨 산지방은 오랜 재앙과 협약 끝에 엘데란 3세의 왕관 아래 모였습니다. 그러나 세 지방의 옛 노래는 아직 서로 다른 범인을 지목하며 앙금을 남기고, 사람들은 하나의 왕관 아래 다시 이어질 새 시대를 기대합니다. 여정은 강 지방의 작은 나루 마을 강물나루에서 시작해, 열여섯 마을을 차례로 지나 용화염 문과 신들의 무덤 앞에 닿습니다.'
+      '세이룬 왕국은 하나의 왕관입니다. 500년 전 ‘붉은 밤’에 에하드의 유물을 두고 등을 돌렸던 강 지방·은잎 숲지방·돌숨 산지방은 오랜 재앙과 협약 끝에 엘데란 3세의 왕관 아래 모였습니다. 그러나 세 지방의 옛 노래는 아직 서로 다른 범인을 지목하며 앙금을 남기고, 사람들은 하나의 왕관 아래 다시 이어질 새 시대를 기대합니다. 여정은 강 지방의 작은 나루 마을 강물나루에서 시작해, 스물네 마을을 차례로 지나 용화염 문과 신들의 무덤 앞에 닿습니다.'
     );
     const card = el('div', '');
     card.innerHTML = buildWorldMap();
@@ -1492,13 +1588,24 @@
         `${nextActGate.short} ${nextActGate.label}의 길목을 막아선 우두머리`,
         () => showActGateBriefing(nextActGate.id)
       );
+    if (game.afterglow)
+      button(
+        `⚔ ${echoFoe(openAfterglow().rank + 1).gate.name}`,
+        `되살아난 메아리 ${game.afterglow.rank + 1}단계 · 전설 장비 확정`,
+        () => showEchoBriefing()
+      );
     if (dest)
       button(
         `길목으로 나간다 · ${dest.name} 방면`,
         `마을 사이 ${c.fieldTarget}곳 안팎의 필드를 지나 다음 마을로`,
         () => continueJourney()
       );
-    else button('신들의 무덤으로 향한다', '용화염 문 너머 마지막 봉인이 기다린다', () => completeKingdom(k));
+    else
+      button(
+        '신들의 무덤으로 향한다',
+        game.flags?.narbelDown ? '문지기 없는 문 앞에서 결말을 고른다' : '용화염 문 너머 마지막 봉인이 기다린다',
+        () => (game.flags?.narbelDown ? baseScene('finale') : completeKingdom(k))
+      );
   }
   function townIndexLabel(i) {
     return (
@@ -1760,7 +1867,7 @@
     const c = ensureCampaign();
     clear();
     game.location = '세이룬 대륙도';
-    $('#story-title').textContent = '세이룬 왕국과 열여섯 마을';
+    $('#story-title').textContent = '세이룬 왕국과 스물네 마을';
     $('#location-kicker').textContent = '세 지방을 잇는 하나의 원정로';
     log(
       '강 지방의 나루 마을 강물나루에서 길이 시작됩니다. 마을을 잇는 외길은 구간마다 서로 다른 필드와 동굴 네댓 곳을 지나며, 은잎 숲지방과 옛 왕도, 돌숨 산지방을 차례로 지나 신들의 무덤 관문에 닿습니다.'
@@ -3960,7 +4067,7 @@
         };
         DATA.monsters.caveBoss = {
           name: d.field.name + '의 ' + bossDef.name,
-          ...monsterStatsForLevel(level, deep ? { hp: 2.2, attack: 1.25, defense: 1.3, xp: 4 } : { hp: 1.7, attack: 1.15, defense: 1.2, xp: 2.6 }),
+          ...bossStatsFor(deep ? 'lairDeep' : 'lair', level),
           loot: 'cave-boss-cache',
           drops: ['longsword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
             gearId(type, bossGrade)
@@ -5827,7 +5934,7 @@
     $('#location-kicker').textContent = `${W.kingdom.name} · 세 지방의 여정`;
     gainXp(25);
     log(
-      '열여섯 마을과 구간마다 이어진 필드의 길을 모두 지나 마침내 용화염 문과 신들의 무덤 앞에 섰습니다. 강 지방의 나루에서 시작한 발자국이 은잎 숲지방의 뿌리와 옛 왕도 드라고니아의 폐허를 지나 돌숨 산지방의 화덕 곁까지 이어졌습니다. 태초의 산 정상에서 잿빛 심장이 고동치고, 문지기 마족 나르벨이 마지막 문 앞에서 기다립니다. 엘데란 3세의 인장과 세 지방의 신뢰가 당신의 등을 밀어 줍니다.'
+      '스물네 마을과 구간마다 이어진 필드의 길을 모두 지나 마침내 용화염 문과 신들의 무덤 앞에 섰습니다. 강 지방의 나루에서 시작한 발자국이 은잎 숲지방의 뿌리와 옛 왕도 드라고니아의 폐허를 지나 돌숨 산지방의 화덕 곁까지 이어졌습니다. 태초의 산 정상에서 잿빛 심장이 고동치고, 문지기 마족 나르벨이 마지막 문 앞에서 기다립니다. 엘데란 3세의 인장과 세 지방의 신뢰가 당신의 등을 밀어 줍니다.'
     );
     c.currentField = null;
     c.currentRegion = null;
@@ -6206,6 +6313,15 @@
       finishActGate(game.campaign?.pendingActGate, false);
       return;
     }
+    // 0.6.5 — 되살아난 메아리
+    if (id === 'echo-won') {
+      finishEcho();
+      return;
+    }
+    if (id === 'echo-fled') {
+      showTown('되살아난 우두머리 앞에서 물러났습니다. 단계는 그대로 남아 있습니다.');
+      return;
+    }
     if (id === 'death-return') {
       returnToLastInn();
       return;
@@ -6226,7 +6342,25 @@
     focusMap: focusWorldMap,
     conquestHtml: conquestHtml,
     actStripHtml: actStripHtml,
+    /* 0.6.5 — 최후막·결말 화면에서 같은 인물로 마지막 마을에 돌아온다. */
+    returnFromFinale(note = '') {
+      const c = ensureCampaign();
+      game.node = 'town';
+      c.currentTown = c.currentTown || c.lastTown;
+      c.currentField = null;
+      c.currentRegion = null;
+      c.dungeon = null;
+      if (c.currentTown) showTown(note);
+      else openCampaign();
+      applyStoryTheme();
+    },
     resumeSaved() {
+      /* 결말 화면에서 저장한 기록도 마을에서 이어진다. */
+      if (game.endingKind) {
+        game.pastEnding = game.endingKind;
+        game.endingKind = '';
+      }
+      document.body.classList.remove('ending-view');
       const c = ensureCampaign(),
         townId = c.currentTown?.id || c.lastTown?.id,
         town = W.villages.find(v => v.id === townId);
@@ -6295,6 +6429,9 @@
     },
     // 자동 점검 도구용 읽기 전용 참조(게임 플레이에는 쓰지 않는다)
     debug: {
+      echoFoe,
+      showEchoBriefing,
+      bossOutlook,
       TOWN_ENCOUNTERS,
       TERRAIN_EVENT_POOLS,
       WORLD_OMENS,

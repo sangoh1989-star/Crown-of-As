@@ -3,7 +3,8 @@
  * 기존 tools/simulate-combat.js는 '동레벨 일반 몬스터'만 굴려서, 1~4막 보스 관문과 던전 우두머리의
  * 난이도는 한 번도 자동으로 검증되지 않았다. 이 도구는 실제 WORLD_ACTS의 관문 능력치(actGateMonster와
  * 같은 배율)와 던전 보스를 기준 플레이어로 굴려 승률·턴·HP 손실을 본다.
- * 사용: node tools/simulate-boss.js [--check] [--fights 200] */
+ * 사용: node tools/simulate-boss.js [--check] [--fights 200] [--part 1/4]
+ *   --part는 우두머리를 나눠 맡는다 — 네 부분을 함께 돌리면 네 배 빨리 끝난다. */
 'use strict';
 const { loadGame } = require('./lib/load-game.js');
 
@@ -30,8 +31,12 @@ h.run(`(() => {
   };
 })()`);
 
-/* actGateMonster(campaign.js)와 같은 배율 */
-const GATE_MULT = { hp: 1.9, attack: 1.12, defense: 1.15, xp: 3 };
+/* 0.6.5 — 배율은 게임이 쓰는 표(BOSS_TUNING)를 그대로 읽는다. */
+const statsFor = h.run('bossStatsFor');
+/* 무거운 한 수의 전조가 보이면 방어하고, 생명력이 40% 아래면 턴마다 물약 하나를 마시는 사람을 흉내 낸다. */
+const POTION_AT = 0.4,
+  POTIONS = 3,
+  POTION_HEAL = 0.35;
 
 function baseGame(level, { armorTierOffset = 0 } = {}) {
   const ref = G.referenceGame(level);
@@ -82,10 +87,10 @@ function baseGame(level, { armorTierOffset = 0 } = {}) {
   return ref;
 }
 
-function simulate(gate, playerLevel, options) {
+function simulate(gate, playerLevel, options, play) {
   const monsterId = `boss-sim-${gate.id}-${playerLevel}`;
   G.DATA.monsters[monsterId] = {
-    ...G.monsterStatsForLevel(gate.level, GATE_MULT),
+    ...(gate.stats || statsFor(gate.kind, gate.level)),
     name: gate.name,
     category: gate.category,
     species: gate.species,
@@ -104,9 +109,15 @@ function simulate(gate, playerLevel, options) {
     G.startCombat(monsterId, '보스 점검', 'smoke-win');
     if (!G.getCombat()) throw new Error('전투 시작 실패');
     const maxHp = game.maxHp;
-    let turns = 0;
+    let turns = 0,
+      potions = POTIONS;
     while (G.getCombat() && turns < 200) {
-      G.combatTurn('attack');
+      const foe = G.getCombat();
+      if (play === 'reader' && game.hp < game.maxHp * POTION_AT && potions > 0) {
+        potions--;
+        game.hp = Math.min(game.maxHp, game.hp + Math.ceil(game.maxHp * POTION_HEAL));
+      }
+      G.combatTurn(play === 'reader' && foe.telegraph ? 'defend' : 'attack');
       turns++;
     }
     turnsTotal += turns;
@@ -122,63 +133,73 @@ function simulate(gate, playerLevel, options) {
   };
 }
 
-const gates = (W.WORLD_ACTS || []).map(a => a.gate);
-const acts = W.WORLD_ACTS || [];
-const scenarios = [
-  { key: 'standard', label: '상점 장비', options: {} },
-  { key: 'behind1', label: '장비 1등급 뒤처짐', options: { armorTierOffset: 1 } }
+/* 관문 넷에 던전 우두머리·나르벨·되살아난 메아리를 더해 굴린다. level은 도전하는 사람의 레벨이다. */
+const lair = (level, deep) => ({
+  id: `lair-${level}${deep ? 'd' : ''}`,
+  name: deep ? '5층 우두머리' : '얕은 층 우두머리',
+  level: level + (deep ? 2 : 0),
+  playerLevel: level,
+  category: '구성체',
+  species: '골렘',
+  kind: deep ? 'lairDeep' : 'lair'
+});
+const echo = (rank, playerLevel) => {
+  baseGame(playerLevel);
+  const foe = h.window.CROWN_CAMPAIGN.debug.echoFoe(rank);
+  return { ...foe.gate, id: `echo-${rank}`, name: `메아리 ${rank}단계`, stats: foe.stats, playerLevel };
+};
+const bosses = [
+  ...(W.WORLD_ACTS || []).map(a => ({ ...a.gate, kind: 'gate' })),
+  lair(8, false), lair(8, true), lair(16, false), lair(16, true), lair(26, false), lair(26, true),
+  { id: 'demon', name: '문지기 나르벨', level: 30, category: '악마형', species: '상급 마족', kind: 'guardian' },
+  echo(1, 31), echo(5, 33),
+  /* 10단계는 그동안 얻은 별의 유물 없이 굴리므로 승률 하한을 두지 않는다. */
+  { ...echo(10, 36), stretch: true }
 ];
-/* 관문은 선택 전투다. 기준은 두 가지다.
- * 1) 권장 레벨에 그 레벨 상점 장비로 왔다면 이길 수 있어야 한다(승률 90% 이상 · 30턴 이내).
- * 2) 도전 전 전력 안내(actGateOutlook)의 판정이 정직해야 한다 —
- *    '해 볼 만하다'고 말했으면 실제로 이기고, '위험하다'고 말했으면 실제로 어려워야 한다. */
-const STANDARD = { winRate: 0.9, turnsMax: 30 };
-const OUTLOOK_READY_MIN = 0.9;
-const OUTLOOK_RISKY_MAX = 0.7;
-
-function outlookFor(gate, playerLevel, options) {
-  baseGame(playerLevel, options);
-  return h.window.CROWN_CAMPAIGN.debug.actGateOutlook({ gate });
-}
-
+const plays = [
+  { key: 'spam', label: '공격만 반복' },
+  { key: 'reader', label: `전조에 방어·물약 ${POTIONS}병` }
+];
+const scenarios = [
+  { key: 'standard', label: '제 등급 장비', options: {} },
+  { key: 'behind1', label: '한 등급 뒤처짐', options: { armorTierOffset: 1 } }
+];
+/* 0.6.5 기준 — 우두머리는 쉽게 이겨서는 안 되지만, 읽고 싸우면 이길 수 있어야 한다.
+ * 1) 제 등급 장비로 공격만 반복하면 승률 80% 이하(거듭 잡는 얕은 층 우두머리는 예외).
+ * 2) 제 등급 장비로 전조에 방어하고 물약을 마시면 승률 75% 이상 · 36턴 이내.
+ * 3) 안내 판정이 정직해야 한다: '해 볼 만하다'면 공격만 반복해도 85% 이상 이기고, '위험하다'면 공격만으로는 50%를 넘지 못하며,
+ *    '무모하다'면 읽고 싸워도 60%를 넘지 못한다. */
+const LIMIT = { spamMax: 0.8, readerMin: 0.75, turnsMax: 36, readyMin: 0.85, riskyMax: 0.5, hopelessMax: 0.6 };
+const pct = v => `${(v * 100).toFixed(0)}%`;
 let failed = 0;
-console.log(`보스 관문 시뮬레이션 — 관문당 ${FIGHTS}전, 기본 공격 반복`);
-console.log('관문 | 권장 레벨 | ' + scenarios.map(s => `${s.label} 판정/승률/턴/HP손실`).join(' | '));
-const rows = [];
-for (const act of acts) {
-  const gate = act.gate,
-    cells = [];
+const issues = [];
+console.log(`우두머리 시뮬레이션 — ${FIGHTS}전씩`);
+const [part, parts] = (args.includes('--part') ? args[args.indexOf('--part') + 1] : '1/1').split('/').map(Number);
+for (const boss of bosses.filter((_, i) => i % parts === part - 1)) {
+  const level = boss.playerLevel || boss.level;
   for (const s of scenarios) {
-    const look = outlookFor(gate, gate.level, s.options),
-      r = simulate(gate, gate.level, s.options);
-    rows.push({ gate, scenario: s, verdict: look.verdict, ...r });
-    cells.push(
-      `${look.verdict} / ${(r.winRate * 100).toFixed(1)}% / ${r.avgTurns.toFixed(1)}턴 / ${r.avgHpLoss.toFixed(0)}%`
+    baseGame(level, s.options);
+    const stats = boss.stats || statsFor(boss.kind, boss.level),
+      look = h.window.CROWN_CAMPAIGN.debug.bossOutlook(boss, boss.level, stats),
+      r = Object.fromEntries(plays.map(p => [p.key, simulate(boss, level, s.options, p.key)]));
+    console.log(
+      `${boss.name} Lv${boss.level} (나 Lv${level}) | ${s.label} | ${look.verdict} ${look.margin.toFixed(2)} | ` +
+        plays.map(p => `${p.label} ${pct(r[p.key].winRate)} · ${r[p.key].avgTurns.toFixed(1)}턴 · 손실 ${r[p.key].avgHpLoss.toFixed(0)}%`).join(' | ')
     );
+    const tag = `${boss.name} Lv${boss.level} ${s.label}`;
+    if (s.key === 'standard') {
+      if (boss.kind !== 'lair' && r.spam.winRate > LIMIT.spamMax) issues.push(`${tag}: 공격만 반복해도 승률 ${pct(r.spam.winRate)}`);
+      if (!boss.stretch && r.reader.winRate < LIMIT.readerMin) issues.push(`${tag}: 읽고 싸워도 승률 ${pct(r.reader.winRate)}`);
+      if (r.reader.avgTurns > LIMIT.turnsMax) issues.push(`${tag}: 평균 ${r.reader.avgTurns.toFixed(1)}턴`);
+    }
+    if (look.verdict === 'ready' && r.spam.winRate < LIMIT.readyMin) issues.push(`${tag}: '해 볼 만하다'인데 공격만으로 ${pct(r.spam.winRate)}`);
+    if (look.verdict === 'risky' && r.spam.winRate > LIMIT.riskyMax) issues.push(`${tag}: '위험하다'인데 공격만으로 ${pct(r.spam.winRate)}`);
+    if (look.verdict === 'hopeless' && r.reader.winRate > LIMIT.hopelessMax) issues.push(`${tag}: '무모하다'인데 승률 ${pct(r.reader.winRate)}`);
   }
-  console.log(`${gate.name} | Lv${gate.level} | ` + cells.join(' | '));
 }
-
 if (CHECK) {
-  console.log('\n기준 점검');
-  for (const r of rows) {
-    const issues = [];
-    if (r.scenario.key === 'standard') {
-      if (r.winRate < STANDARD.winRate)
-        issues.push(`승률 ${(r.winRate * 100).toFixed(1)}% < ${STANDARD.winRate * 100}%`);
-      if (r.avgTurns > STANDARD.turnsMax) issues.push(`평균 턴 ${r.avgTurns.toFixed(1)} > ${STANDARD.turnsMax}`);
-    }
-    /* 안내 판정의 정직성 — 모든 시나리오에 적용 */
-    if (r.verdict === 'ready' && r.winRate < OUTLOOK_READY_MIN)
-      issues.push(`'해 볼 만하다'고 안내했는데 실제 승률 ${(r.winRate * 100).toFixed(1)}%`);
-    if (r.verdict === 'risky' && r.winRate > OUTLOOK_RISKY_MAX)
-      issues.push(`'위험하다'고 안내했는데 실제 승률 ${(r.winRate * 100).toFixed(1)}%`);
-    if (issues.length) {
-      failed++;
-      console.log(`  \u2717 ${r.scenario.label} ${r.gate.name}: ${issues.join(' · ')}`);
-    }
-  }
-  if (!failed) console.log('  \u2713 모든 관문이 기준을 통과했습니다(안내 판정 정직성 포함).');
+  failed = issues.length;
+  for (const x of issues) console.log(`  \u2717 ${x}`);
   console.log(failed ? `\n기준 미달 ${failed}건` : '\n보스 밸런스 점검 통과');
   if (failed) process.exit(1);
 }

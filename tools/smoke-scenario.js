@@ -860,7 +860,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.6\.4/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.6\.4/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.6\.5/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.6\.5/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1202,7 +1202,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.6\.4/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.6\.5/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1280,7 +1280,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.6\.4/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.6\.5/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1786,6 +1786,8 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     const combat = G24.getCombat();
     assert(combat && combat.name === '변경지의 약탈왕' && combat.level === 6 && combat.artFile === 'bandit.jpg', `관문 전투 시작/일러스트 오류: ${combat?.name} ${combat?.artFile}`);
     assert(g.campaign.pendingActGate === 1, 'pendingActGate 미기록');
+    /* 0.6.5 — 우두머리가 공격만으로는 자주 이기지 못할 만큼 세졌으므로 절차만 확인하도록 약하게 만든다. */
+    combat.hp = 1;
     resolveCombat(h24);
     assert(g.campaign.actGates[1]?.cleared === true && g.campaign.pendingActGate === null, '관문 승리 후 돌파 기록 없음');
     assert(g.gold >= gold0 + 70 && (g.level > lv0 || g.xp > xp0), '관문 돌파 보상(은화 70·경험치 45) 미지급');
@@ -3044,6 +3046,82 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     // 탐색 돌발 '기세 센' 개체 완화(1.4/1.22/1.18배)
     const campSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'campaign.js'), 'utf8');
     assert(campSrc.includes('source.hp * 1.4') && campSrc.includes('source.attack * 1.22') && campSrc.includes('source.defense || 0) * 1.18'), '기세 센 개체 완화 수치 미적용');
+  });
+}
+
+{
+  console.log('\n[0.6.5] 우두머리 격노 · 나르벨 이후의 여정');
+  const h65 = loadGame(),
+    G = h65.exports,
+    doc = h65.document,
+    W = h65.window.CROWN_WORLD;
+  const setup = (level, extra = {}) => {
+    const g = G.referenceGame(level),
+      town = W.villages[W.villages.length - 1];
+    Object.assign(g, {
+      race: 'human', name: '시험', route: 'explore', startedJourney: true, gold: 100, inventory: [], customItems: {},
+      schemaVersion: 4, node: 'town', location: town.name, xp: 0, xpNext: G.xpForLevel(level), bonusStatPoints: 0,
+      campaign: { currentTown: town, lastTown: town, kingdom: town.kingdom, visitedTowns: [town.id], actGates: {} }
+    }, extra);
+    G.setGame(g);
+    G.syncEquipmentVitals();
+    g.hp = g.maxHp;
+    g.mp = g.maxMp;
+    return g;
+  };
+  test('0.6.5 우두머리는 절반 아래에서 격노하고 물약은 한 턴에 하나', () => {
+    const g = setup(30, { inventory: [{ id: 'hpSmall', count: 5 }] });
+    G.startFinaleFight('ending-seal');
+    const foe = G.getCombat();
+    g.hp = 1;
+    h65.run(`useItem('hpSmall'); useItem('hpSmall');`);
+    assert(g.inventory.find(x => x.id === 'hpSmall').count === 4, '한 턴에 물약 두 병을 마심');
+    g.hp = g.maxHp = 99999;
+    foe.hp = Math.floor(foe.maxHp * 0.5) + 1;
+    h65.run('Math.random = () => 0.5');
+    G.combatTurn('attack');
+    assert(G.getCombat().enraged === true && /격노/.test(doc.querySelector('#story-feed').textContent), '격노하지 않음');
+  });
+  test('0.6.5 나르벨을 쓰러뜨려도 여정이 이어지고 결말은 따로 고른다', () => {
+    const g = setup(30);
+    G.startFinaleFight('ending-seal');
+    G.getCombat().hp = 1;
+    h65.run('Math.random = () => 0.5');
+    G.combatTurn('attack');
+    assert(!G.getCombat() && !g.endingKind && g.flags.narbelDown === 'seal' && g.afterglow.rank === 0, '승리 직후 결말로 끝남');
+    findChoice(doc, '이야기를 맺는다').click();
+    assert(g.endingKind === 'seal' && h65.document.body.classList.contains('ending-view'), '결말을 고를 수 없음');
+    findChoice(doc, '여정을 이어 간다').click();
+    assert(!g.endingKind && g.pastEnding === 'seal' && !doc.body.classList.contains('ending-view'), '결말 뒤 여정이 이어지지 않음');
+    assert(findChoice(doc, '되살아난 변경지의 약탈왕') && findChoice(doc, '신들의 무덤으로 향한다'), '마을에 메아리 도전 없음');
+  });
+  test('0.6.5 되살아난 메아리 — 승리하면 단계와 전설 장비, 도망하면 그대로', () => {
+    const g = setup(31, { afterglow: { rank: 0 }, equipment: { ...G.referenceGame(30).equipment } });
+    h65.window.CROWN_CAMPAIGN.debug.showTown(g.campaign.currentTown);
+    const start = () => {
+      findChoice(doc, '되살아난 ').click();
+      findChoice(doc, '에게 도전한다').click();
+    };
+    start();
+    h65.run('Math.random = () => 0.0');
+    G.combatTurn('flee');
+    assert(!G.getCombat() && g.afterglow.rank === 0, '도망인데 단계가 오름');
+    start();
+    G.getCombat().hp = 1;
+    h65.run('Math.random = () => 0.5');
+    const gold = g.gold;
+    G.combatTurn('attack');
+    assert(!G.getCombat() && g.afterglow.rank === 1 && g.gold >= gold + 360, '메아리 보상 오류');
+    assert(g.inventory.some(x => G.DATA.items[x.id]?.grade === 5), '전설 장비 미지급');
+    assert(findChoice(doc, '되살아난 늪의 비늘 군주'), '다음 메아리로 바뀌지 않음');
+  });
+  test('0.6.5 나르벨 앞에서 도망하면 문 앞으로 돌아온다', () => {
+    setup(40);
+    G.startFinaleFight('ending-dark');
+    assert(G.getCombat().level === 40, '나르벨 레벨이 따라 오르지 않음');
+    h65.run('Math.random = () => 0.0');
+    G.combatTurn('flee');
+    assert(G.getGame().node === 'finale' && findChoice(doc, '봉인을 다시 묶는다') && findChoice(doc, '마을로 물러난다'), '도망 뒤 장면 오류');
   });
 }
 
