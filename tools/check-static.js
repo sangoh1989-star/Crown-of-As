@@ -190,7 +190,7 @@ else fail('서사·선택지 컬럼 확장 CSS 누락');
 if (css.includes('min-height: 220px;') && css.includes('min-height: 96px;'))
   ok('서사 창·서사 본문 세로 여유 확보(max-height 해제)');
 else fail('서사 창 세로 확장 CSS 누락');
-if (/const COMBAT_ART_VER = '0\.5\.(10|17)'/.test(gameJs) && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
+if (/const COMBAT_ART_VER = '(0\.5\.(10|17)|0\.6\.4)'/.test(gameJs) && gameJs.includes('combatArtUrl(art.file)') && gameJs.includes('combatArtUrl(file)'))
   ok('전투 일러스트 캐시 버스팅(combatArtUrl ?v=)');
 else fail('전투 일러스트 캐시 버스팅 누락');
 if (css.includes('"}') || css.includes("}, {")) fail('CSS 깨진 구문 의심', 'gap: 10px;" 형태');
@@ -234,8 +234,8 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
 if (gameJs.includes("const V43_APP_VERSION = '0.7.0'") && pkg.version === '0.7.0')
   ok('버전 0.7.0', `package.json ${pkg.version}`);
 else fail('버전 0.7.0 미반영', `package.json ${pkg.version}`);
-if (/const COMBAT_ART_VER = '0\.5\.17'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.5.17 유지(0.5.18은 일러스트 변경 없음)');
-else fail('전투 일러스트 캐시 버전이 0.5.17에서 바뀜');
+if (/const COMBAT_ART_VER = '0\.6\.4'/.test(gameJs)) ok('몬스터 전투 일러스트 캐시 0.6.4(0.5.29 신규 14종 전용 일러스트)');
+else fail('전투 일러스트 캐시 버전이 0.6.4가 아님');
 
 console.log('8) 0.5.6 전투 화면 세로 확장 구조 확인');
 const v056Keys = [
@@ -413,7 +413,7 @@ const missingV0510Cache = v0510Cache.filter(k => !html.includes(k));
 if (!missingV0510Cache.length) ok('0.5.16 캐시 버스팅(style 55 · game 58)');
 else fail('0.5.16 캐시 버스팅 누락', missingV0510Cache.join(' | '));
 const combatJpgs = fs.readdirSync(path.join(ROOT, 'assets', 'combat')).filter(f => f.endsWith('.jpg'));
-if (combatJpgs.length === 114) ok('몬스터 일러스트 114종(0.5.1 81 + 0.5.17 신규 33)', `${combatJpgs.length}장`);
+if (combatJpgs.length === 128) ok('몬스터 일러스트 128종(0.5.1 81 + 0.5.17 신규 33 + 0.6.4 신규 14)', `${combatJpgs.length}장`);
 else fail('몬스터 일러스트 수 이상', `${combatJpgs.length}장`);
 
 console.log('13) 0.5.11 CK3형 3단 레이아웃 · 콜드 애쉬 팔레트 · 3단 폰트 · 숫자키 확인');
@@ -818,7 +818,7 @@ const v0517Keys = {
     "enemy.artFile ||= combatArtFor("
   ],
   game: [
-    "const COMBAT_ART_VER = '0.5.17';",
+    "const COMBAT_ART_VER = '0.6.4';",
     "artFile = enemy?.artFile || enemy?.lockedArtFile || combatArtFor(enemy, category, tier, gradeLabel);",
     "combat.artFile = combat.lockedArtFile = combatArtFor(",
     "main = combat?.pack?.length ? combat.pack[0] : enemies[0] || combat,",

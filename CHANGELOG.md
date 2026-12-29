@@ -42,6 +42,15 @@
 
 - 오른쪽 아래에 몰려 있던 24개 마을을 지도 전체로 폈다. 왕도·옛 왕도·아르실라·관문은 그림에 맞는 자리를 지키고, 지방 경계선도 새 자리에 맞췄다. 여정의 순서와 레벨은 그대로다.
 
+## 0.6.4 — 인물 생성 정면 일러스트 3종 교체 · 0.5.29 신규 몬스터 14종 전용 일러스트
+
+- **인물 생성 그림:** 인간·요정·난쟁이 대표 인물 그림(`assets/characters/{human,elf,dwarf}_hero.jpg`, 800×1000 JPEG)을 저니 오브 모나크풍 전투 시안 3종(붉은 망토 검사·이끼 숲의 은발 궁수·횃불 회랑의 룬 판금 전사)과 같은 인물·복장·화풍으로 정면을 바라보는 상반신 흉상으로 새로 그려 넣었다.
+- **인물 생성 캐시:** 인물 생성 그림 주소에 `?v=${V43_APP_VERSION}`를 붙여 교체한 그림이 바로 보이게 했다.
+- **신규 몬스터 14종(`assets/combat/*.jpg`, 960×540 JPEG, 테두리·글자 없음):** 0.5.29에 더한 좀비·언데드 변종 6종과 초반 몬스터 중·후반 변종 8종이 기존 그림을 빌려 쓰던 것을 거두고 한 장씩 새로 그렸다 — `plague_zombie_warrior`·`rotten_zombie_brute`·`drowned_zombie`·`bone_zombie_knight`·`zombie_king`·`ash_zombie_leader`·`giant_plague_bat`·`blackwood_alpha_wolf`·`iron_boar`·`cavern_goblin_chief`·`venom_queen_spider`·`wild_dog_alpha`·`hyena_pack_leader`·`swamp_croc_king`.
+- **매핑:** `COMBAT_ART_NAME_RULES` 맨 위에 14개 좁은 이름 규칙을 두어 넓은 좀비·악어·박쥐·거미·늑대·들개·하이에나·멧돼지·고블린 규칙보다 먼저 걸리게 했다. `COMBAT_ART_SCENES`에 장면 설명 14개를 더했다. 로스터 118종이 모두 1:1 전용 일러스트(118장 · 공유 0)로 매핑된다. 퀘스트·구형 6종(`뿔토끼`·`회색늑대`·`갈퀴고블린`·`흑철 오크 정찰병`·`재비늘 용의 새끼`·`문지기 마족 나르벨`)은 그대로다.
+- **검증 갱신(`tools/audit-data.js` · `tools/check-static.js`):** 전투 일러스트 128종 · 로스터 118종/118장, 0.6.4 신규 14종 매핑 검사 추가.
+- **버전·캐시:** `COMBAT_ART_VER = '0.6.4'`, `V43_APP_VERSION = '0.6.4'`, `package.json` 0.6.4, `index.html` `style.css?v=83` · `game.js?v=92` · `world-content.js?v=38`.
+
 ## 0.6.3 — 인터페이스를 0.6.0 이전 모습으로 되돌림
 
 - **화면:** 필사본 인터페이스(`folio.css`)를 걷고 그 이전의 고서 화면과 글꼴로 되돌렸다. 마을·의뢰·우두머리·활과 양손 무기 규칙·새 주인공 그림·번개는 그대로다.

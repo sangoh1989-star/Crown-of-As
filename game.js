@@ -1,4 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
+const V43_APP_VERSION = '0.7.0';
 const DATA = {
   races: {
     human: {
@@ -899,7 +900,7 @@ function characterArtFile(race) {
   return CHARACTER_ART[race] || CHARACTER_ART.human;
 }
 function characterArtSrc(race) {
-  return `${CHARACTER_ART_DIR}${characterArtFile(race)}`;
+  return `${CHARACTER_ART_DIR}${characterArtFile(race)}?v=${V43_APP_VERSION}`;
 }
 function characterArtFiles() {
   return Object.keys(DATA.races).map(characterArtFile);
@@ -909,7 +910,7 @@ function preloadCharacterArt() {
   for (const file of characterArtFiles()) {
     const img = new Image();
     img.decoding = 'async';
-    img.src = `${CHARACTER_ART_DIR}${file}`;
+    img.src = `${CHARACTER_ART_DIR}${file}?v=${V43_APP_VERSION}`;
   }
 }
 function drawSetup() {
@@ -2156,10 +2157,11 @@ function attackPreview() {
  * 몬스터 유형별로 미리 생성한 중세 다크 판타지 일러스트를 보여준다.
  * 이미지는 ./assets/combat/ 의 상대 경로만 사용하므로 file:// 더블클릭과 GitHub Pages에서 그대로 동작한다. */
 const COMBAT_ART_DIR = './assets/combat/';
-const COMBAT_ART_VER = '0.5.17';
+const COMBAT_ART_VER = '0.6.4';
 /* 0.5.4 — 일러스트가 몬스터 단독 그림으로 바뀌어 브라우저 캐시를 우회한다.
  * 0.5.10 — 81종 JPEG에서 양피지 테두리를 걷어 내고 다시 저장해 캐시를 갱신한다.
- * 0.5.17 — 신규 33종 일러스트를 더하고(총 114종) 캐시를 갱신한다. */
+ * 0.5.17 — 신규 33종 일러스트를 더하고(총 114종) 캐시를 갱신한다.
+ * 0.6.4 — 0.5.29 신규 몬스터 14종의 전용 일러스트를 더하고(총 128종) 캐시를 갱신한다. */
 /* 0.6.7 — 후반 몬스터 전용 그림. 파일이 실제로 있는 것만 쓰고, 없으면 정해 둔 기존 그림을 보여 준다. */
 const LATE_ART_READY = new Set();
 let lateArtProbed = false;
@@ -2313,7 +2315,22 @@ const COMBAT_ART_SCENES = {
   'frost_colossus.jpg': '눈보라 속 얼어붙은 산에 우뚝 선 얼음과 돌의 서리 거신',
   'ruin_golem.jpg': '무너진 유적 한가운데 선 사원 돌과 청동의 폐허의 룬 골렘',
   'forest_titan.jpg': '어두운 안개 숲을 내려다보는 거대한 고목의 고대 숲의 나무 거인',
-  'scorpion_king.jpg': '황혼의 바위 사막 절벽에 군림하는 뼈 왕관의 모래의 스콜피온 왕'
+  'scorpion_king.jpg': '황혼의 바위 사막 절벽에 군림하는 뼈 왕관의 모래의 스콜피온 왕',
+  // 0.6.4 추가 14종 — 0.5.29 신규 몬스터(좀비·언데드 변종 6종 + 초반 몬스터 중·후반 변종 8종) 전용 유화풍 일러스트(단독 · 960×540 · 테두리 없음)
+  'plague_zombie_warrior.jpg': '안개 낀 황혼의 묘지에서 녹슨 사슬 갑옷과 반투구를 걸친 역병 좀비 전사',
+  'rotten_zombie_brute.jpg': '무너진 왕릉 석실에서 녹슨 쇠창살 몽둥이를 치켜든 부패한 좀비 거수',
+  'drowned_zombie.jpg': '물에 잠긴 지하 석실에서 검은 물을 헤치며 손을 뻗는 물에 부푼 익사 좀비',
+  'bone_zombie_knight.jpg': '무너진 왕릉 전당에서 갈비뼈가 갑옷에 얽힌 뿔 투구 좀비 기사가 녹슨 대검을 휘두르는 모습',
+  'zombie_king.jpg': '왕좌 앞에서 녹슨 홀을 치켜든 왕관 쓴 썩은 살의 좀비 왕과 좀비 무리',
+  'ash_zombie_leader.jpg': '재가 흩날리는 불탄 폐허에서 잿빛 갑옷과 너덜한 망토를 걸친 잿빛 좀비 무리장',
+  'giant_plague_bat.jpg': '골격이 널린 어두운 동굴에서 종기 난 거대한 날개를 펼친 역병 박쥐',
+  'blackwood_alpha_wolf.jpg': '달빛 드는 어두운 검은 숲에서 이끼 낀 고목 위에 선 검은 털의 늑대 우두머리',
+  'iron_boar.jpg': '안개 낀 벌판 숲 가장자리에서 쇠판을 두른 몸으로 돌진하는 무쇠 멧돼지',
+  'cavern_goblin_chief.jpg': '횃불 드는 갱도 동굴에서 뼈 목걸이와 철 어깨갑옷을 걸치고 외치는 고블린 대장',
+  'venom_queen_spider.jpg': '거미줄과 알집이 가득한 동굴에서 뿔관을 세운 보랏빛 거미 여왕',
+  'wild_dog_alpha.jpg': '무너진 돌담 옆 안개 낀 황혼의 길에서 무리를 거느린 들개 우두머리',
+  'hyena_pack_leader.jpg': '뼈가 흩어진 황혼의 바위 평원에서 뼈 목걸이를 두른 하이에나 무리장',
+  'swamp_croc_king.jpg': '안개 낀 늪 수로에서 뿔관 같은 등 돌기를 세운 거대한 늪 악어 왕'
 };
 // 몬스터 카테고리별 기본 일러스트(등급 규칙에 해당하지 않을 때)
 const COMBAT_ART_BY_CATEGORY = {
@@ -2381,6 +2398,21 @@ const COMBAT_ART_BY_TIER = {
  * 위에서부터 먼저 걸리는 규칙이 이기므로, 좁은 이름(강철 골렘·박쥐 귀족·악마견)을 넓은 이름보다 앞에 둔다.
  * 값이 함수면 tier를 받아 파일을 돌려준다. */
 const COMBAT_ART_NAME_RULES = [
+  // 0.6.4 — 0.5.29 신규 14종 전용 일러스트. 넓은 좀비·악어·박쥐·거미·늑대·들개·하이에나·멧돼지·고블린 규칙보다 먼저 걸리도록 맨 위에 둔다.
+  [/역병 걸린 좀비 전사/, 'plague_zombie_warrior.jpg'],
+  [/부패한 좀비 거수/, 'rotten_zombie_brute.jpg'],
+  [/물에 부푼 익사 좀비/, 'drowned_zombie.jpg'],
+  [/뼈를 감싼 좀비 기사/, 'bone_zombie_knight.jpg'],
+  [/썩은 살의 좀비 왕/, 'zombie_king.jpg'],
+  [/잿빛 좀비 무리장/, 'ash_zombie_leader.jpg'],
+  [/거대한 역병 박쥐/, 'giant_plague_bat.jpg'],
+  [/검은숲 늑대 우두머리/, 'blackwood_alpha_wolf.jpg'],
+  [/무쇠 멧돼지/, 'iron_boar.jpg'],
+  [/굴의 고블린 대장/, 'cavern_goblin_chief.jpg'],
+  [/독의 여왕 거미/, 'venom_queen_spider.jpg'],
+  [/초안의 들개 우두머리/, 'wild_dog_alpha.jpg'],
+  [/하이에나 무리장/, 'hyena_pack_leader.jpg'],
+  [/늪의 거대 악어 왕/, 'swamp_croc_king.jpg'],
   // 0.5.24 — 신규 후반 수하 12종: 로스터가 쓰지 않던 기존 유화풍 전투 일러스트 12장을 1:1로 매핑한다(신규 생성 0장 · 공유 0종).
   //   각 그림의 장면 설명(COMBAT_ART_SCENES)과 몬스터 이름이 맞는 것만 골랐다.
   [/잿빛 날개의 가고일/, 'gargoyle.jpg'],
@@ -5758,7 +5790,6 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.7.0';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
