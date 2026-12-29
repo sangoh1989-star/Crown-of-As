@@ -20302,3 +20302,13 @@ html body .grade-badge.grade-boss { color: #ffdf96 !important; background: #6113
 .overlay [data-lineage='lin-infernal'] { --lin: #6b2f86; }
 .overlay [data-lineage='lin-crown'] { --lin: #2f5688; }
 .overlay [data-lineage='lin-ash'] { --lin: #55504a; }
+
+/* ===== 0.6.7 — 좁은 화면의 무리 표시 =====
+   칸이 120px 남짓이라 '4마리 남음 · 400/400'이 창 밖으로 잘렸다. 남은 마릿수는 윗줄로 옮긴다. */
+@media (max-width: 640px) {
+  #combat-enemy-meta[data-short] { font-size: 0 !important; }
+  #combat-enemy-meta[data-short] > * { display: none !important; }
+  #combat-enemy-meta[data-short]::after { content: attr(data-short); font-size: 11px; white-space: nowrap; }
+  #combat-enemy-text[data-short] { font-size: 0 !important; }
+  #combat-enemy-text[data-short]::after { content: attr(data-short); font-size: 12px; }
+}

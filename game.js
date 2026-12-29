@@ -3980,12 +3980,16 @@ function renderCombatMeters() {
   set('#combat-player-lv', String(game.level));
   set('#combat-player-atk', String(heroNow.attack));
   set('#combat-player-def', String(heroNow.defense));
-  set(
-    '#combat-enemy-text',
-    combat.pack
-      ? `${combat.pack.filter(enemy => enemy.hp > 0).length}마리 남음 · ${Math.max(0, combat.hp)}/${combat.maxHp}`
-      : `${Math.max(0, combat.hp)}/${combat.maxHp}`
-  );
+  const packLeft = combat.pack ? combat.pack.filter(enemy => enemy.hp > 0).length : 0;
+  set('#combat-enemy-text', `${packLeft ? `${packLeft}마리 남음 · ` : ''}${Math.max(0, combat.hp)}/${combat.maxHp}`);
+  /* 좁은 화면에서는 이 두 값으로 줄여 보여 준다(style.css 0.6.7). */
+  const enemyText = $('#combat-enemy-text');
+  if (enemyText?.dataset) enemyText.dataset.short = `${Math.max(0, combat.hp)}/${combat.maxHp}`;
+  const enemyMeta = $('#combat-enemy-meta');
+  if (enemyMeta?.dataset) {
+    if (packLeft) enemyMeta.dataset.short = `${packLeft}마리 남음 · 공격 ${combat.attack}`;
+    else delete enemyMeta.dataset.short;
+  }
   bar('#combat-player-hp', ((combatHpHold ?? game.hp) / game.maxHp) * 100);
   bar('#combat-player-mp', (game.mp / game.maxMp) * 100);
   bar('#combat-enemy-hp', (combat.hp / combat.maxHp) * 100);
