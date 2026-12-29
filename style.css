@@ -19846,15 +19846,15 @@ html body .game-layout .game-hud .hud-id-row .hud-level {
 .story-choice-line .sc-tip b { font-size: 14px; font-weight: 700; }
 .story-choice-line .sc-tip i { font-style: normal; font-size: 13px; line-height: 1.5; }
 
-/* ===== 0.5.41 — 문장풍 메뉴 아이콘 · 촛불빛 분위기 ===== */
-html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="status"] { --dock-ico: url('assets/ui/icons/crest_status.svg'); }
-html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="gear"] { --dock-ico: url('assets/ui/icons/crest_gear.svg'); }
-html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="bag"] { --dock-ico: url('assets/ui/icons/crest_inventory.svg'); }
-html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="quest"] { --dock-ico: url('assets/ui/icons/crest_quest.svg'); }
-html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="map"] { --dock-ico: url('assets/ui/icons/crest_map.svg'); }
-html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="codex"] { --dock-ico: url('assets/ui/icons/crest_codex.svg'); }
+/* ===== 0.5.41 — 메뉴 메달 아이콘 · 촛불빛 분위기 ===== */
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="status"] { --dock-ico: url('assets/ui/icons/medal_status.png'); }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="gear"] { --dock-ico: url('assets/ui/icons/medal_gear.png'); }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="bag"] { --dock-ico: url('assets/ui/icons/medal_inventory.png'); }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="quest"] { --dock-ico: url('assets/ui/icons/medal_quest.png'); }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="map"] { --dock-ico: url('assets/ui/icons/medal_map.png'); }
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn[data-dock="codex"] { --dock-ico: url('assets/ui/icons/medal_codex.png'); }
 html body .game-layout .game-hud .dock-bar .bn-ico,
-html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 34px !important; height: 34px !important; }
+html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 40px !important; height: 40px !important; }
 html body .game-layout .game-hud .dock-bar .bottom-nav-btn .bn-ico::before { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)) !important; }
 html body .game-layout .game-hud .dock-bar .bottom-nav-btn:hover .bn-ico::before,
 html body .game-layout .game-hud .dock-bar .bottom-nav-btn:focus-visible .bn-ico::before {
@@ -19880,19 +19880,8 @@ html body .game-layout #story-title { position: relative; }
 html body .game-layout #story-title::before {
   content: '❖'; position: absolute; left: 0; bottom: -3px; font-size: 12px; line-height: 9px; color: #c59b52;
 }
-/* 선택지가 아홉 줄을 넘는 마을 화면은 3열로 접어 잘리지 않게 한다 */
-@media (min-width: 1100px) {
-  html body .game-layout #story-choices:has(> :nth-child(9)) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-  html body .game-layout #story-choices:has(> :nth-child(9)) > * { grid-column: auto !important; }
-  html body .game-layout #story-choices:has(> :nth-child(9)) .story-choice-line .sc-body small {
-    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
-  }
-}
-@media (min-width: 1100px) {
-  html body .game-layout #story-choices:has(> :nth-child(9)) { gap: 4px !important; }
-  html body .game-layout #story-choices:has(> :nth-child(9)) > * { min-height: 36px !important; height: 36px !important; padding-top: 3px !important; padding-bottom: 3px !important; overflow: hidden; }
-  html body .game-layout #story-choices:has(> :nth-child(9)) .story-choice-line .sc-body { display: flex !important; flex-direction: row !important; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; overflow: hidden; }
-  html body .game-layout #story-choices:has(> :nth-child(9)) .story-choice-line .sc-body > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  html body .game-layout #story-choices:has(> :nth-child(9)) .story-choice-line .sc-body > :first-child { flex: 0 1 auto; }
-  html body .game-layout #story-choices:has(> :nth-child(9)) .story-choice-line .sc-body small { display: block !important; flex: 1 1 0; }
+/* 선택지는 2열을 유지하고, 넘치면 선택지 창 안에서 스크롤한다 */
+html body .game-layout #story-choices {
+  overflow-y: auto !important; overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: #7a5a32 rgba(90, 62, 30, 0.18); scrollbar-gutter: stable;
 }

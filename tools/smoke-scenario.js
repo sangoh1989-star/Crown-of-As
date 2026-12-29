@@ -853,7 +853,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.41/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.41/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.42/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.42/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1194,7 +1194,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.41/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.42/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1272,7 +1272,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.41/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.42/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2863,7 +2863,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 
   const cnt31 = id => (G31.getGame().inventory || []).filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
-  test('0.5.41 사람에게 받는 의뢰 — 다섯 의뢰인 · 세 건 동시 · 처치 추적 · 보고', () => {
+  test('0.5.42 사람에게 받는 의뢰 — 다섯 의뢰인 · 세 건 동시 · 처치 추적 · 보고', () => {
     const g = setup31(12, 'human');
     const dbg = h31.window.CROWN_CAMPAIGN.debug;
     const c = g.campaign;
@@ -2935,7 +2935,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(clans && clans.querySelectorAll('.codex-clan').length === 9, '무리 도감 9무리가 아님');
   });
 
-  test('0.5.41 구간을 따라가는 상점 장비 · 세공 성공 확률(실패해도 장비 보존)', () => {
+  test('0.5.42 구간을 따라가는 상점 장비 · 세공 성공 확률(실패해도 장비 보존)', () => {
     const g = setup31(13, 'human');
     g.level = 21;
     const dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items;

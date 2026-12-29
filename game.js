@@ -5291,7 +5291,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.41';
+const V43_APP_VERSION = '0.5.42';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -6289,6 +6289,11 @@ function v43InitChoices(root) {
     });
     root.classList.toggle('is-empty', !buttons.length);
     root.classList.toggle('is-many', buttons.length >= 5);
+    /* 0.5.42 — 선택지가 새로 그려지면 스크롤을 맨 위로 돌린다. */
+    if (root.v43FirstChoice !== buttons[0]) {
+      root.v43FirstChoice = buttons[0];
+      root.scrollTop = 0;
+    }
   }
   if (!root.querySelector('.is-hot')) v43SetHotChoice(buttons.find(node => !node.disabled) || null);
 }
