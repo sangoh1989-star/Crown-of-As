@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 0.5.23 — 모든 아이템 일러스트 전수 감사.
- * DATA.items 615종(무기 95 · 방어구 40 · 회복제 121 · 전리품 320 · 잡화/특산품/재료/퀘스트/탐험품 39)을 돌며
- *   1) 615종 전부가 itemArtUrl(item, id)로 비어 있지 않은 자기 그림 주소를 갖는지(분류별 폴더·파일명 규칙 포함)
+ * DATA.items 667종(무기 95 · 방어구 40 · 회복제 126 · 전리품 356 · 잡화/특산품/재료/퀘스트/탐험품 50)을 돌며
+ *   1) 667종 전부가 itemArtUrl(item, id)로 비어 있지 않은 자기 그림 주소를 갖는지(분류별 폴더·파일명 규칙 포함)
  *   2) 분류별 → 그림 파일 수(무기 17 · 방어구 40 · 회복제 31 · 전리품 30 · 잡화 등 17 = 135장)
  *   3) 그 그림 파일이 assets/ 아래에 실제로 있는지(누락 0장)
  *   4) 인벤토리 카드 · 장비 6슬롯 · 상점 구매/판매 줄 · 대장간 세공 · 약제사 조제 줄에 자기 그림이 붙는지
@@ -60,13 +60,13 @@ const KIND_INFO = {
   misc: { label: '잡화·특산품·재료·퀘스트·탐험품', dir: 'assets/items/', expectFiles: 17 }
 };
 
-console.log('\n[1] 615종 분류 · itemArtUrl 매핑');
+console.log('\n[1] 667종 분류 · itemArtUrl 매핑');
 const byKind = { weapon: [], armor: [], potion: [], loot: [], misc: [] };
 for (const entry of ITEMS) byKind[kindOf(entry)].push(entry);
 const totalCounts = Object.fromEntries(Object.entries(byKind).map(([k, v]) => [k, v.length]));
 check(
-  ITEMS.length === 651 && totalCounts.weapon === 95 && totalCounts.armor === 40 && totalCounts.potion === 121 && totalCounts.loot === 356 && totalCounts.misc === 39,
-  '아이템 615종 = 무기 95 · 방어구 40 · 회복제 121 · 전리품 320 · 잡화/특산품/재료/퀘스트/탐험품 39(0.5.29 특산품 16·구간 한정 재료 16 추가)',
+  ITEMS.length === 667 && totalCounts.weapon === 95 && totalCounts.armor === 40 && totalCounts.potion === 126 && totalCounts.loot === 356 && totalCounts.misc === 50,
+  '아이템 667종 = 무기 95 · 방어구 40 · 회복제 126 · 전리품 356 · 잡화/특산품/재료/퀘스트/탐험품 50(특산품 24·구간 한정 재료 24)',
   JSON.stringify(totalCounts)
 );
 
@@ -87,7 +87,7 @@ for (const [id, it] of ITEMS) {
   if (!url.endsWith(`?v=${VERSION}`)) missingVersion.push(`${id} → ${url}`);
   filesByKind[kind].add(url.split('?')[0]);
 }
-check(emptyArt.length === 0, '615종 100% itemArtUrl이 빈 문자열 아님(그림 주소 있음)', emptyArt.slice(0, 8).join(', '));
+check(emptyArt.length === 0, '667종 100% itemArtUrl이 빈 문자열 아님(그림 주소 있음)', emptyArt.slice(0, 8).join(', '));
 check(wrongDir.length === 0, '분류별 그림 폴더 일치(무기 assets/weapons · 방어구 assets/armor · 회복제 assets/potions · 전리품 assets/loot · 잡화 등 assets/items)', wrongDir.slice(0, 6).join(' | '));
 check(missingVersion.length === 0, `모든 그림 주소에 캐시 버스팅 ?v=${VERSION}`, missingVersion.slice(0, 6).join(' | '));
 
@@ -99,7 +99,7 @@ for (const [kind, info] of Object.entries(KIND_INFO)) {
 }
 check(countProblems.length === 0, '분류별 그림 파일 수 — 무기 17 · 방어구 40 · 회복제 31 · 전리품 30 · 잡화 등 17 (합 135장)', countProblems.join(' · ') || Object.entries(KIND_INFO).map(([k, v]) => `${v.label} ${filesByKind[k].size}`).join(' · '));
 const allFiles = [...new Set(Object.values(filesByKind).flatMap(s => [...s]))];
-check(allFiles.length === 135, '서로 다른 그림 파일 135장(615종을 덮는다 · 0.5.29 특산품·한정 재료는 기존 그림 재사용)', `${allFiles.length}장`);
+check(allFiles.length === 135, '서로 다른 그림 파일 135장(667종을 덮는다 · 0.5.29 특산품·한정 재료는 기존 그림 재사용)', `${allFiles.length}장`);
 
 console.log('\n[3] 그림 파일 실제 존재(누락 0장)');
 const missingFiles = allFiles.filter(rel => !fs.existsSync(path.join(ROOT, rel)));

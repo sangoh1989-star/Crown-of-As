@@ -297,11 +297,32 @@ function pluralMonsterName(name) {
   if (!clean) return '괴물 무리';
   return /무리$/.test(clean) ? clean : `${clean} 무리`;
 }
+/* 등급 표지 — 글자만으로는 전투 중에 눈에 들어오지 않아 등급마다 다른 문장과 색을 함께 쓴다.
+ * 강화: 겹친 갈매기 문양 · 정예: 엇갈린 검 · 보스: 왕관. 일반은 표지를 달지 않는다. */
+const GRADE_MARKS = {
+  enhanced: '<path d="M4 12.5 12 6l8 6.5v3.6l-8-6.5-8 6.5z"/><path d="M4 18.4 12 12l8 6.4V22l-8-6.4L4 22z" opacity=".72"/>',
+  elite:
+    '<path d="M3 3l3.6.7 9.9 11.6 1.6-1.4 1.2 1.3-2 1.8 3 3.4-1.7 1.6-3.1-3.4-1.9 1.7-1.2-1.4 1.6-1.4L3.9 6.4z"/><path d="M21 3l-3.6.7-4.3 5 2.1 2.4 5-4.7zM10.6 11.7l-3.1 3.6-1.6-1.4-1.2 1.3 2 1.8-3 3.4 1.7 1.6 3.1-3.4 1.9 1.7 1.2-1.4-1.6-1.4 2.7-3.2z"/>',
+  boss: '<path d="M3 7.2l4.6 4L12 4l4.4 7.2 4.6-4-1.9 10.6H4.9z"/><path d="M5 19.3h14v2.2H5z"/><circle cx="12" cy="14.4" r="1.5" fill="#1a0c08"/><circle cx="8" cy="15" r="1" fill="#1a0c08"/><circle cx="16" cy="15" r="1" fill="#1a0c08"/>'
+};
+function gradeMarkSvg(key) {
+  return GRADE_MARKS[key]
+    ? `<svg class="grade-mark" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${GRADE_MARKS[key]}</svg>`
+    : '';
+}
 function monsterGradeBadgeHtml(enemy) {
   const label = monsterGradeLabelOf(enemy),
-    key = MONSTER_GRADE_KEYS[label] || 'normal',
-    tier = monsterTierOf(enemy);
-  return `<span class="grade-badge grade-${key}" data-tier="${tier}" data-grade="${combatEsc(label)}">${combatEsc(label)}</span>`;
+    key = MONSTER_GRADE_KEYS[label] || 'normal';
+  if (key === 'normal') return '';
+  return `<span class="grade-badge grade-${key}" data-grade="${combatEsc(label)}">${gradeMarkSvg(key)}<b>${combatEsc(label)}</b></span>`;
+}
+/* 전투 무대 위에 거는 등급 현판 */
+function monsterGradePlaqueHtml(enemy) {
+  const label = monsterGradeLabelOf(enemy),
+    key = MONSTER_GRADE_KEYS[label] || 'normal';
+  if (key === 'normal') return '';
+  const line = { enhanced: '보통보다 억센 개체', elite: '특별한 힘을 지닌 개체', boss: '귀한 장비를 남기는 우두머리' }[key];
+  return `<div class="grade-plaque grade-${key}">${gradeMarkSvg(key)}<strong>${combatEsc(label)}</strong><small>${line}</small></div>`;
 }
 function xpForLevel(level) {
   return Math.round(15 * Math.pow(Math.max(1, level), 1.5) + 15);
@@ -509,9 +530,14 @@ function setBonusLabel(bonus) {
     .map(([key, value]) => `${SET_STAGE_LABELS[key] || key} +${value}${key === 'critical' || key === 'evasion' || key === 'damageReduction' ? '%' : ''}`)
     .join(' · ');
 }
-// 자기보다 낮은 레벨 적에게서는 경험치가 줄고(−10%/레벨, 최소 25%), 높은 적에게서는 늘어난다(+10%/레벨, 최대 150%)
+/* 레벨 차에 따른 경험치 배율.
+ * 약한 적: 한두 레벨 차는 거의 그대로, 그 뒤로 차근차근 줄어 10레벨 넘게 차이 나면 5%만 남는다.
+ * 센 적: 한 레벨마다 +10%, 최대 150%. */
+const XP_LOW_LEVEL_STEPS = [1, 0.95, 0.88, 0.78, 0.66, 0.53, 0.4, 0.28, 0.18, 0.1, 0.05];
 function xpLevelFactor(enemyLevel, playerLevel) {
-  return Math.max(0.25, Math.min(1.5, 1 + 0.1 * (enemyLevel - playerLevel)));
+  const gap = Math.round(playerLevel - enemyLevel);
+  if (gap <= 0) return Math.min(1.5, 1 - 0.1 * gap);
+  return XP_LOW_LEVEL_STEPS[Math.min(gap, XP_LOW_LEVEL_STEPS.length - 1)];
 }
 /* ===== 한국어 조사: 이름 뒤에 받침 유무에 따라 와/과, 을/를 등을 붙인다 ===== */
 /* 숫자로 끝나는 말은 한글로 읽은 소리로 조사를 고른다(0 영 · 1 일 · 3 삼 · 6 육 · 7 칠 · 8 팔은 받침 소리). */
@@ -2677,9 +2703,11 @@ function buildCombatStage(enemies) {
       `<div class="fighter-bg" style="background-image:url('${src}')" aria-hidden="true"></div>` +
       `<img class="combat-stage-art" src="${src}" alt="${combatEsc(alt)}" draggable="false" decoding="async" />` +
       `<span class="fighter-aura" aria-hidden="true"></span>` +
+      monsterGradePlaqueHtml(main) +
       `</div>` +
       `</div>` +
       heroLightning +
+      `<div class="combat-stage-arrows" aria-hidden="true"></div>` +
       `<div class="combat-stage-fx" aria-hidden="true"><span class="fx-shield"></span><span class="fx-shatter"></span></div>` +
       `<div class="combat-stage-hits" aria-hidden="true"></div>` +
       `<div class="combat-stage-floaters" aria-hidden="true"></div>` +
@@ -2971,6 +2999,84 @@ function spawnCombatFloater(text, opts = {}) {
   while (layer.children.length > 6) layer.firstElementChild.remove();
   setTimeout(() => node.remove(), 1050);
 }
+/* ===== 활·석궁 — 화살이 날아가 꽂힌다 =====
+ * 시위를 놓는 순간 주인공 쪽에서 화살이 떠나 타격 순간에 몬스터에게 닿는다. 맞으면 촉이 박힌 채 떨리다 그 전투 동안 남고,
+ * 빗나가면 몸을 스쳐 무대 밖으로 사라진다. */
+const ARCHERY_FAMILIES = ['bow', 'longbow', 'crossbow'];
+const ARROWS_KEPT = 6;
+function arrowSvg(bolt) {
+  const tail = bolt ? 58 : 8;
+  return (
+    `<svg viewBox="0 0 200 24" aria-hidden="true">` +
+    `<defs><linearGradient id="arrow-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b27a"/><stop offset=".5" stop-color="#8d6234"/><stop offset="1" stop-color="#3d2713"/></linearGradient>` +
+    `<linearGradient id="arrow-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f8"/><stop offset=".48" stop-color="#9aa3ac"/><stop offset=".52" stop-color="#5a626b"/><stop offset="1" stop-color="#2b3036"/></linearGradient></defs>` +
+    `<rect x="${tail}" y="10.4" width="${172 - tail}" height="3.2" rx="1.4" fill="url(#arrow-wood)"/>` +
+    `<path d="M${tail + 4} 11 L${tail - 6} 2.5 L${tail + 22} 2.5 L${tail + 34} 11z" fill="#a3987f"/><path d="M${tail + 4} 13 L${tail - 6} 21.5 L${tail + 22} 21.5 L${tail + 34} 13z" fill="#6d6450"/>` +
+    `<path d="M${tail + 2} 3.6l8 7M${tail + 9} 3.2l8 7.6M${tail + 16} 3.2l8 7.6M${tail + 2} 20.4l8-7M${tail + 9} 20.8l8-7.6M${tail + 16} 20.8l8-7.6" stroke="#3f392d" stroke-width=".7" fill="none"/>` +
+    `<path d="M${tail + 36} 9.6h5v4.8h-5zM160 9.6h6v4.8h-6z" fill="#6e2a1e"/>` +
+    `<path class="arrow-head" d="M168 9.4h5l3-4.6L198 12l-22 7.2-3-4.6h-5z" fill="url(#arrow-steel)" stroke="#23272b" stroke-width=".6"/>` +
+    `</svg>`
+  );
+}
+function launchArrow({ hit = true, crit = false, bolt = false, flight = 220 } = {}) {
+  if (combatMotionReduced()) return;
+  const stage = $('#combat-stage'),
+    layer = stage?.querySelector('.combat-stage-arrows');
+  if (!layer) return;
+  const node = document.createElement('span');
+  node.className = `combat-arrow${bolt ? ' is-bolt' : ''}${crit ? ' is-crit' : ''}`;
+  node.innerHTML = arrowSvg(bolt);
+  layer.append(node);
+  const w = stage.clientWidth || 0,
+    h = stage.clientHeight || 0;
+  if (!w || typeof node.animate !== 'function') {
+    node.remove();
+    return;
+  }
+  const css = getComputedStyle(stage),
+    v = (name, fallback) => {
+      const n = parseFloat(css.getPropertyValue(name));
+      return Number.isFinite(n) ? n : fallback;
+    },
+    artL = v('--art-l', 0.5),
+    artT = v('--art-t', 0),
+    artW = v('--art-w', 0.45),
+    artH = v('--art-h', 1),
+    from = {
+      x: (v('--hero-l', 0.02) + v('--hero-w', 0.36) * 0.72) * w,
+      y: (v('--hero-t', 0) + v('--hero-h', 1) * 0.44) * h
+    },
+    to = hit
+      ? { x: (artL + artW * (0.5 + Math.random() * 0.18)) * w, y: (artT + artH * (0.36 + Math.random() * 0.26)) * h }
+      : { x: w * 1.12, y: (artT + artH * (0.08 + Math.random() * 0.08)) * h },
+    length = Math.max(74, Math.min(210, artW * w * 0.34)) * (crit ? 1.12 : 1),
+    lift = Math.min(26, Math.abs(to.x - from.x) * 0.05),
+    mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 - lift },
+    deg = (a, b) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI,
+    /* 화살촉 끝이 좌표에 오도록 오른쪽 끝을 기준점으로 삼는다 */
+    at = (p, angle) => `translate(${(p.x - length).toFixed(1)}px, ${(p.y - (length * 0.12) / 2).toFixed(1)}px) rotate(${angle.toFixed(1)}deg)`,
+    a0 = deg(from, mid),
+    a1 = deg(mid, to);
+  node.style.width = `${length.toFixed(0)}px`;
+  node.style.transform = at(to, a1);
+  node.animate(
+    [
+      { transform: at(from, a0), opacity: 0.2 },
+      { transform: at({ x: from.x + (mid.x - from.x) * 0.2, y: from.y + (mid.y - from.y) * 0.24 }, a0), opacity: 1, offset: 0.12 },
+      { transform: at(mid, (a0 + a1) / 2), offset: 0.52 },
+      { transform: at(to, a1), opacity: hit ? 1 : 0 }
+    ],
+    { duration: hit ? flight : flight * 1.5, easing: 'linear', fill: 'both' }
+  ).onfinish = () => {
+    if (!hit) return node.remove();
+    node.classList.add('is-stuck');
+    node.animate(
+      [0, 3.2, -2.4, 1.5, -0.8, 0].map(d => ({ transform: at(to, a1 + d) })),
+      { duration: 380, easing: 'ease-out', fill: 'forwards' }
+    );
+  };
+  while (layer.children.length > ARROWS_KEPT) layer.firstElementChild.remove();
+}
 function spawnCombatHitImage(kind, opts = {}) {
   if (combatMotionReduced()) return;
   const stage = $('#combat-stage'),
@@ -3224,7 +3330,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
   const bossCombat = monsterIsBossOf(combat);
   if (strip) {
     /* 0.5.28 — 무대 바로 아래: 왼쪽 주인공 생명력·마력(유리관), 오른쪽 몬스터 체력 — 같은 높이·톤의 대칭 박스.
-     * 등급 배지·적응형 강화·보스 전투 같은 메타 표기는 없앴다. 우두머리는 이름으로만 드러난다. */
+     * 등급은 이름 앞의 문장과 무대 위 현판으로 드러낸다. */
     const specialProse = {
       광폭: '상처를 입으면 더 거세게 날뛴다',
       맹독: '독기를 품어 이따금 더 아프게 물어뜯는다',
@@ -3252,7 +3358,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
       },
       enemyMeta = `Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}`;
     combat.description = specialLine || traitProse[combat.trait] || traitProse.plain;
-    strip.innerHTML = `<div class="combat-head"><small id="combat-enemy-meta-text" class="combat-special-line">${combatEsc(specialLine)}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label hero-meter-label"><span class="meter-name">${combatEsc(game.name || '여행자')}</span><small class="meter-stats combat-player-stats"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></small></div><div class="cgauge hp" title="생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp" title="마력"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div><span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span></div><div class="combat-enemy-meter"><div class="combat-meter-label enemy-meter-label"><span class="meter-name">${combatEsc(m.name)}${bossCombat ? '<i class="meter-crown" aria-hidden="true">♛</i>' : ''}</span><small id="combat-enemy-meta" class="meter-stats">${combatEsc(enemyMeta)}</small></div><div class="cgauge hp" title="적의 생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-enemy-hp" style="width:100%"></i></div><b id="combat-enemy-text"></b></div><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+    strip.innerHTML = `<div class="combat-head"><small id="combat-enemy-meta-text" class="combat-special-line">${combatEsc(specialLine)}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label hero-meter-label"><span class="meter-name">${combatEsc(game.name || '여행자')}</span><small class="meter-stats combat-player-stats"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></small></div><div class="cgauge hp" title="생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp" title="마력"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div><span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span></div><div class="combat-enemy-meter"><div class="combat-meter-label enemy-meter-label"><span class="meter-name">${monsterGradeBadgeHtml(combat)}${combatEsc(m.name)}</span><small id="combat-enemy-meta" class="meter-stats">${combatEsc(enemyMeta)}</small></div><div class="cgauge hp" title="적의 생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-enemy-hp" style="width:100%"></i></div><b id="combat-enemy-text"></b></div><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
   }
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
@@ -3888,8 +3994,11 @@ function combatTurn(action) {
     const w = equippedItem('weapon');
     return w ? weaponFamilyOf(w) : '';
   })();
-  const impactAt = { attack: 210, skill: 250, spell: 300, guard: 0 }[kind];
-  const playerBeatEnd = { attack: 520, skill: 560, spell: 620, guard: 440 }[kind];
+  /* 활·석궁은 화살이 날아가는 만큼 타격이 조금 늦게 닿는다 */
+  const archery = ARCHERY_FAMILIES.includes(sfxFamily) && (kind === 'attack' || kind === 'skill'),
+    archeryLag = archery ? 130 : 0;
+  const impactAt = { attack: 210, skill: 250, spell: 300, guard: 0 }[kind] + archeryLag;
+  const playerBeatEnd = { attack: 520, skill: 560, spell: 620, guard: 440 }[kind] + archeryLag;
   const enemyHits = [];
   let noCounter = false;
   if (!won) {
@@ -4053,6 +4162,14 @@ function combatTurn(action) {
     if (kind !== 'guard') setHeroAttackPose(true, impactAt + 300);
   });
 
+  if (archery) {
+    const shots = kind === 'skill' ? 2 : 1,
+      flight = 230;
+    for (let i = 0; i < shots; i++)
+      seq.at(Math.max(0, impactAt - flight - i * 70), () =>
+        launchArrow({ hit: didHit, crit: didCrit, bolt: sfxFamily === 'crossbow', flight })
+      );
+  }
   if (kind !== 'guard') {
     seq.at(impactAt, () => {
       renderCombatMeters();
@@ -4065,7 +4182,7 @@ function combatTurn(action) {
           impactKind = didCrit ? 'crit' : kind === 'spell' ? 'magic' : 'slash';
         setStageAnimClass('is-enemy-hit', 420);
         if (didCrit) setStageAnimClass('is-critical', 460);
-        spawnCombatHitImage(impactKind, { side: 'enemy' });
+        if (!archery || didCrit) spawnCombatHitImage(impactKind, { side: 'enemy' });
         spawnCombatFloater((didCrit ? '치명타 -' : '-') + dealtDamage, { side: 'enemy', kind: hitKind });
         pulseCombatHud('.combat-enemy-meter', 'is-hurt', 460);
       } else {
@@ -4109,6 +4226,7 @@ function combatTurn(action) {
         else render();
         log(
           `${josa(won.name, '을/를')} 쓰러뜨렸습니다 — 경험 ${xpGain}` +
+            (xpFactor < 0.7 ? `(레벨 차이로 ${Math.round(xpFactor * 100)}%만)` : '') +
             (loot.length ? ` · 전리품: ${loot.join(' · ')}` : '') +
             (coins ? ` · 은화 ${coins}닢` : '') +
             (rewardMult > 1 ? ' · 전투의 재치가 보상을 불려 주었습니다.' : ''),
@@ -5336,19 +5454,27 @@ function v44FieldScene(field, kingdom = 'river') {
 const TOWN_SCENES = {
   강물나루: 'village_river',
   초안여울: 'plains_road',
+  풍차마루: 'field_hills',
   메벤포구: 'field_coast',
   '세이룬 왕도': 'capital_human',
   은잎숲: 'capital_elf',
+  이슬골: 'field_lake',
   마로스잎터: 'kingdom_leaf',
+  옹이마루: 'field_forest_path',
   아르실라: 'ruins_chapel',
   카칸뜰: 'field_meadow',
   데벤울: 'forest_deep',
+  묵은종터: 'field_graveyard',
   '옛 왕도 드라고니아': 'hero_ruins',
   '돌심장 성도': 'kingdom_stone',
   포탄굴뚝: 'field_rock_mountain',
+  무쇠다리: 'field_canyon',
   부빈광산촌: 'field_mine',
-  리온봉: 'field_snow_mountain',
+  서리목: 'field_snow_mountain',
+  리온봉: 'field_volcano',
+  검은모래터: 'field_desert',
   무로스재: 'mountain_pass',
+  등불터: 'field_ruins_field',
   '용화염 문·신들의 무덤 관문': 'finale_grave'
 };
 function v44TownScene(kingdom = 'river', capital = false, townName = '') {
@@ -5552,7 +5678,7 @@ function v43Objective() {
     const town = c.currentTown,
       act = W?.actForLevel?.(town.level);
     title = act ? `${act.short} · ${String(act.label).replace(/^제\d막\s*·\s*/, '')}` : '세 지방의 여정';
-    const left = Math.max(0, (c.fieldTarget || 5) - (c.fieldStep || 0));
+    const left = Math.max(0, (c.fieldTarget || W.FIELDS_PER_LEG) - (c.fieldStep || 0));
     if (c.dungeon) lines.push(`${c.dungeon.name} 지하 ${c.dungeon.floor}층을 살피는 중 — 깊은 층에는 우두머리가 깃들어 있습니다.`);
     else if (c.currentField) lines.push(`『${c.currentField.name}』을 지나는 중 · ${dest ? dest.name + '까지 ' + left + '곳 남음' : '여정의 끝이 가까워졌습니다'}`);
     else if (dest) lines.push(`『${town.name}』에서 여관 · 상점 · 광장을 이용하고, ${dest.name}까지 ${left}곳의 필드를 지나야 합니다.`);
@@ -5569,12 +5695,6 @@ function v43Objective() {
             ? ` — ${ready.map(q => `${q.giver.townName}의 ${q.giver.name}에게 보고 (${q.title})`).join(' · ')}`
             : ` — ${quests.map(q => api.questGoalText(q)).join(' · ')}`)
       );
-    }
-    if (c.request) {
-      const item = DATA.items[c.request.itemId],
-        need = Math.max(1, c.request.count || 1),
-        owned = (game.inventory || []).filter(s => s.id === c.request.itemId).reduce((n, s) => n + s.count, 0);
-      lines.push(`납품 의뢰 — ${item?.name || c.request.itemId} ${owned}/${need} (보상: 은화 ${c.request.rewardGold || 0}닢 · 경험 ${c.request.rewardXp || 0})`);
     }
   } else if (game.startedJourney) {
     title = '세 지방의 여정';
@@ -5718,7 +5838,7 @@ function v43RefreshQuest() {
       limit = api?.QUEST_LIMIT || 3;
     if (!quests.length)
       reqHost.append(
-        el('p', 'inventory-empty', '맡은 의뢰가 없습니다. 마을 광장의 공고판 앞에서 사람들에게 일을 받으세요.')
+        el('p', 'inventory-empty', '맡은 의뢰가 없습니다. 마을 광장에서 사람들에게 일을 받으세요.')
       );
     for (const q of quests) {
       const p = api.questProgress(q),
@@ -5736,7 +5856,7 @@ function v43RefreshQuest() {
           'small',
           '',
           p.ready
-            ? `끝났습니다 — ${q.giver.townName}의 ${q.giver.name}에게 보고하세요. 다른 마을 공고판에서 전령 편에 전해도 됩니다.`
+            ? `끝났습니다 — ${q.giver.townName}의 ${q.giver.name}에게 보고하세요. 다른 마을 광장에서 전령 편에 전해도 됩니다.`
             : `보상: ${[`은화 ${q.rewardGold}닢`, `경험 ${q.rewardXp}`].join(' · ')}`
         )
       );
@@ -5744,15 +5864,6 @@ function v43RefreshQuest() {
     }
     if (quests.length)
       reqHost.append(el('p', 'pane-note', `맡은 일 ${quests.length} / ${limit}건 · 끝낸 일 ${c.questsDone || 0}건`));
-    /* 옛 세이브에 남은 단일 납품 의뢰도 끝까지 낼 수 있게 함께 보인다. */
-    if (c.request) {
-      const need = Math.max(1, c.request.count || 1),
-        owned = (game.inventory || []).filter(s => s.id === c.request.itemId).reduce((n, s) => n + s.count, 0),
-        card = el('article', 'quest-card delivery-card' + (owned >= need ? ' done' : ''));
-      card.append(el('strong', 'quest-objective-title', `지난 납품 의뢰 · ${DATA.items?.[c.request.itemId]?.name || ''} ${owned}/${need}`));
-      card.append(el('small', '', '마을 광장에서 마저 건넬 수 있습니다.'));
-      reqHost.append(card);
-    }
   }
   const flagHost = $('#quest-flags');
   if (flagHost) {    flagHost.replaceChildren();
@@ -5994,6 +6105,7 @@ function v44RefreshCodex() {
           chip = el('div', 'codex-beast' + (beast.boss ? ' boss' : '') + ` tier-${tier}`),
           head = el('div', 'codex-beast-head');
         head.append(el('strong', '', beast.name));
+        head.insertAdjacentHTML('beforeend', monsterGradeBadgeHtml(beast.boss ? { ...beast, gradeLabel: '보스' } : beast));
         chip.append(
           head,
           el('small', '', `${beast.category || '기타'} · Lv ${beast.level || 1} 무렵 · ${beast.seen || 1}번 마주침`)

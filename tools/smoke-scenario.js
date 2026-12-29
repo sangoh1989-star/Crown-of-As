@@ -105,26 +105,20 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(/폐하|여왕|2세|브로간|아엘리온|엘데란/.test(feed), '인연 대사에 삼왕국 인물 연결이 없음');
     clickChoice(doc, '광장으로 돌아간다');
     assert(!choiceLabels(doc).some(l => l.includes('✦ 지방 인연')), '인연 선택지가 반복됨');
-    clickChoice(doc, '촌장의 소문');
+    clickChoice(doc, '길목 소문을 듣는다');
     assert(g.campaign.rumor?.monster, '소문이 기록되지 않음');
     assert(doc.querySelector('#story-feed').textContent.includes('목격') || doc.querySelector('#story-feed').textContent.includes(g.campaign.rumor.monster), '소문 로그 없음');
   });
 
-  test(`${race}: 의뢰 수락·전달 템플릿`, () => {
+  test(`${race}: 옛 세이브의 납품 의뢰는 대장장이 의뢰로 옮겨진다`, () => {
     const g = G.getGame(),
       c = g.campaign;
-    // 의뢰가 있는 광장 화면
-    const monId = Object.keys(h.window.CROWN_WORLD.monsters)[0];
-    const mon = h.window.CROWN_WORLD.monsters[monId];
-    const lootId = mon.lootId;
-    c.request = { townId: town.id, requester: '오르반', monsterId: monId, itemId: lootId, rewardId: 'sword-01' };
-    G.addItem(lootId);
+    c.quests = [];
+    c.request = { townId: town.id, itemId: 'mat-beast-1', count: 2, rewardGold: 9, rewardXp: 5, rewardId: 'longsword-g1' };
+    h.window.CROWN_CAMPAIGN.debug.convertOldRequest(c);
+    assert(!('request' in c) && c.quests.length === 1 && c.quests[0].kind === 'gather' && c.quests[0].need === 2, '옛 납품 의뢰가 옮겨지지 않음');
+    c.quests = [];
     h.window.CROWN_CAMPAIGN.debug.showSquare(town);
-    assert(doc.querySelector('#story-feed').textContent.includes('구해 주기로'), '의뢰 알림 문구 없음');
-    const btn = findChoice(doc, '건넨다');
-    assert(btn, '의뢰 전달 선택지 없음');
-    btn.click();
-    assert(!G.getGame().campaign.request, '의뢰가 완료되지 않음');
     clickChoice(doc, '광장을 떠난다');
     assert(choiceLabels(doc).some(l => l.includes('길목으로 나간다')), '광장을 떠나지 못함');
   });
@@ -195,6 +189,34 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(doc.querySelector('#story-title').textContent === beforeTown, '이전 마을 화면으로 돌아가지 않음');
     clickChoice(doc, '길목으로 나간다');
     if (G.getCombat()) resolveCombat(h);
+  });
+
+  test(`${race}: 던전 우두머리 — 맞서기·물러나기·장비 확정`, () => {
+    const dbg = h.window.CROWN_CAMPAIGN.debug,
+      c = dbg.ensureCampaign(),
+      g = G.getGame(),
+      W = h.window.CROWN_WORLD,
+      keep = { level: g.level, xp: g.xp, field: c.currentField };
+    const region = W.regions[3];
+    let gear = 0;
+    for (const floor of [2, 3, 4, 5]) {
+      c.dungeon = { type: 'cave', name: '젖은 굴', field: { ...keep.field, name: region.name, region, monsterId: 'bestiary-030' }, floor, encounters: 2, encounterTarget: 2, lair: true, confront: false };
+      G.scene('dungeon-floor');
+      if (!G.getCombat()) clickChoice(doc, '우두머리에게 맞선다');
+      const foe = G.getCombat();
+      assert(foe && /우두머리|보스/.test(h.run('monsterGradeLabelOf(combat)')), `${floor}층 우두머리 전투 아님`);
+      h.run('combat.hp = 1; combat.attack = 1; combat.dodge = 0; game.hp = game.maxHp;');
+      const before = (g.inventory || []).filter(s => s.slot).reduce((n, s) => n + s.count, 0);
+      resolveCombat(h);
+      const after = (g.inventory || []).filter(s => s.slot).reduce((n, s) => n + s.count, 0);
+      gear += after - before;
+      assert(after - before >= (floor === 5 ? 2 : 1), `${floor}층 우두머리 장비 ${after - before}점`);
+    }
+    c.dungeon = null;
+    c.currentField = keep.field;
+    g.level = keep.level;
+    g.xp = keep.xp;
+    h.run('window.CROWN_CAMPAIGN.debug.showField(game.campaign.currentField, "")');
   });
 
   test(`${race}: 0.5.39 던전 사건 풀 12종 · 깊은 층일수록 큰 보상 · 5층 우두머리 확정`, () => {
@@ -288,7 +310,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     // 지도 표시
     const map = h.window.CROWN_CAMPAIGN.mapHtml();
     assert(map.includes('map-status'), '지도 상태 표시 없음');
-    assert(/방문한 마을 [1-9]\d*\/16/.test(map), '지도 방문 마을 집계 없음');
+    assert(/방문한 마을 [1-9]\d*\/24/.test(map), '지도 방문 마을 집계 없음');
     assert(map.includes('map-next-fork'), '지도 다음 목적지 표시 없음');
     assert(map.includes('map-visited-ring') || map.includes('map-visited-tick'), '지도 방문 표시 없음');
   });
@@ -595,70 +617,21 @@ console.log('\n[0.4.9] 회복제·상점 가격·대장간 세공·잡화점 조
     assert(g.inventory.find(s => s.id === 'hpPotion').count === 10, '보관 한도 10개 초과');
   });
 
-  test('광장 납품 의뢰 — 수락·일지 진행도·정확히 소모·보상·중복 방지·갱신', () => {
+  test('마을의 은인 — 의뢰 셋을 끝낸 마을은 값을 깎아 준다', () => {
     const g = G2.getGame(),
-      c = g.campaign,
-      D = G2.DATA.items,
-      W2 = h2.window.CROWN_WORLD;
-    g.inventory = [];
-    g.gold = 100;
-    c.request = null;
-    c.requestOffer = null;
-    c.deliverySerial = 0;
-    dbg2.showSquare(town2);
-    let btn = findChoice(doc2, '공고판 의뢰 수락');
-    assert(btn, '공고판 납품 의뢰 선택지 없음');
-    const offer = c.requestOffer;
-    assert(offer && D[offer.itemId]?.group === '전리품', '의뢰 품목이 전리품이 아님');
-    assert(W2.monsters[offer.monsterId]?.lootId === offer.itemId, '의뢰 품목이 해당 몬스터의 실제 전리품이 아님');
-    assert(offer.count >= 1 && offer.rewardGold > 0 && offer.rewardXp > 0 && D[offer.rewardId], '의뢰 보상 정보 이상');
-    btn.click();
-    assert(c.request && c.request.itemId === offer.itemId && c.request.count === offer.count, '의뢰 수락 실패');
-    const need = c.request.count;
-    assert(doc2.querySelector('#story-feed').textContent.includes(D[offer.itemId].name), '의뢰 수락 안내에 전리품 이름 없음');
-    // 진행도 0/need 표시·부족 시 납품 버튼 없음
-    dbg2.showSquare(town2);
-    const feed0 = doc2.querySelector('#story-feed').textContent;
-    assert(feed0.includes(`${D[offer.itemId].name} 0/${need}`), '일지/광장 진행도 0/need 없음');
-    assert(!findChoice(doc2, '개를 건넨다'), '전리품 없이 납품 버튼 노출');
-    const objective = G2.v43Objective();
-    assert(objective.lines.some(l => l.includes('납품 의뢰') && l.includes(`${need}`)), '퀘스트 목표에 납품 의뢰 없음');
-    G2.v43RefreshQuest();
-    const reqBox = doc2.querySelector('#quest-requests').textContent;
-    assert(reqBox.includes(D[offer.itemId].name) && reqBox.includes(`0/${need}`), '퀘스트 일지 납품 의뢰 카드 누락');
-    assert(reqBox.includes('마을 광장'), '퀘스트 일지 납품 의뢰 안내 누락');
-    // need-1개만: 여전히 납품 불가
-    for (let i = 0; i < need - 1; i++) G2.addItem(offer.itemId);
-    dbg2.showSquare(town2);
-    assert(!findChoice(doc2, '개를 건넨다'), `${need - 1}/${need}인데 납품 버튼 노출`);
-    // 다른 전리품 하나를 섞어 둔 뒤 need개 채워 납품
-    const otherLoot = Object.keys(D).find(id => /^mat-/.test(id) && id !== offer.itemId);
-    G2.addItem(otherLoot);
-    G2.addItem(offer.itemId);
-    dbg2.showSquare(town2);
-    btn = findChoice(doc2, '개를 건넨다');
-    assert(btn, '전리품 충분한데 납품 버튼 없음');
-    const goldBefore = g.gold,
-      serialBefore = c.deliverySerial;
-    btn.click();
-    assert(c.request === null, '납품 후 의뢰가 완료되지 않음');
-    assert(!g.inventory.some(s => s.id === offer.itemId), '납품한 전리품이 남아 있음');
-    assert(g.inventory.some(s => s.id === otherLoot), '관계없는 전리품이 소모됨');
-    /* 0.5.26 — 인간 기질(전투의 재치): 의뢰 보상 은화·경험치 +15% */
-    const wantQuestGold = h2.run(`raceRewardAmount(${offer.rewardGold})`);
-    assert(wantQuestGold === Math.round(offer.rewardGold * 1.15), `인간 의뢰 보상 +15% 계산 오류: ${wantQuestGold}`);
-    assert(g.gold === goldBefore + wantQuestGold, `은화 보상 오류: ${g.gold - goldBefore} vs ${wantQuestGold}(기본 ${offer.rewardGold} ×1.15)`);
-    assert(g.inventory.some(s => s.id === offer.rewardId), '장비 보상 미지급');
-    assert(c.deliveries[town2.kingdom] === 1, '왕국 납품 실적 미기록');
-    assert(c.deliverySerial === serialBefore + 1, '의뢰 순번 미증가');
-    // 중복 수령 방지: 다시 showSquare 해도 같은 의뢰의 납품 버튼이 없다
-    dbg2.showSquare(town2);
-    assert(!findChoice(doc2, '개를 건넨다'), '완료된 의뢰로 중복 납품 가능');
-    // 새 의뢰 갱신
-    assert(findChoice(doc2, '공고판 의뢰 수락'), '완료 후 새 공고판 의뢰가 갱신되지 않음');
-    assert(c.requestOffer.itemId !== offer.itemId || c.requestOffer.count !== offer.count || c.requestOffer.serial !== offer.serial, '새 의뢰가 이전 의뢰와 동일');
-    // 우호도 반영
-    assert(G2.v43StandingFor(town2.kingdom).basis.some(b => b.includes('전리품 납품 의뢰')), '왕국 우호도 근거에 납품 의뢰 없음');
+      c = g.campaign;
+    c.quests = [];
+    c.townQuests = {};
+    const before = dbg2.townHonored(town2, c);
+    for (let i = 0; i < 3; i++) {
+      const q = dbg2.makeQuest(town2, dbg2.questGiver(town2, 'guard'), i, c);
+      dbg2.acceptQuest(q, c);
+      c.quests.find(x => x.id === q.id).done = q.need;
+      const goldBefore = g.gold;
+      assert(dbg2.completeQuest(q.id, c), '의뢰 보고 실패');
+      assert(g.gold - goldBefore === h2.run(`raceRewardAmount(${q.rewardGold})`), `은화 보상 오류: ${g.gold - goldBefore}`);
+    }
+    assert(!before && dbg2.townHonored(town2, c), '의뢰 셋을 끝냈는데 마을의 은인이 아님');
   });
 }
 
@@ -1088,7 +1061,7 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
     assert(W_.보스.xp === 3 && W_.보스.gold === 3.2 && W_.보스.dropRate === 2, '보스 보상 가중치 오류');
   });
 
-  test('#2299 · 0.5.28 등급 배지·메타 제거(등급은 이름과 서사로만) · 보스는 우두머리 표기 · 은화 보상은 가중치 표대로', () => {
+  test('#2299 · 등급 표지(정예·보스 문장과 글자) · 은화 보상은 가중치 표대로', () => {
     const entries = Object.entries(W6.monsters);
     const L = 16;
     const eliteEntry = entries.find(([, m]) => m.level === L && m.gradeLabel === '정예');
@@ -1102,18 +1075,19 @@ console.log('\n[0.5.18] 몬스터 등급 4단계 통일 · MONSTER_GRADE_WEIGHTS
       const stripHtml = doc6.querySelector('#combat-strip').innerHTML;
       const meta = (/<small id="combat-enemy-meta"[^>]*>([\s\S]*?)<\/small>/.exec(stripHtml) || ['', ''])[1];
       const special = (/<small id="combat-enemy-meta-text"[^>]*>([\s\S]*?)<\/small>/.exec(stripHtml) || ['', ''])[1];
-      const nameHtml = (/<span class="meter-name">([\s\S]*?)<\/span>/.exec(stripHtml) || ['', ''])[1];
+      const nameHtmlFull = doc6.querySelector('#combat-strip').innerHTML,
+        nameHtml = nameHtmlFull;
       const goldBefore = g6.gold;
       c.hp = 1;
       resolveCombat(h6);
-      return { meta, special, nameHtml, stripHtml, goldGain: g6.gold - goldBefore, xp: W6.monsters[id].xp };
+      return { meta, special, nameHtml, nameHtmlFull, stripHtml, goldGain: g6.gold - goldBefore, xp: W6.monsters[id].xp };
     };
     const e = killFor(eliteEntry[0]);
-    assert(!/grade-badge/.test(e.stripHtml) && !/정예|보스/.test(e.meta) && /Lv 16 · 공격 \d+ · 방어 \d+/.test(e.meta), `정예 메타 태그 제거/수치 칩 오류: ${e.meta}`);
+    assert(/grade-badge grade-elite/.test(e.nameHtmlFull) && !/정예|보스/.test(e.meta) && /Lv 16 · 공격 \d+ · 방어 \d+/.test(e.meta), `정예 표지/수치 칩 오류: ${e.meta}`);
     const b = killFor(bossEntry[0]);
-    assert(!/grade-badge/.test(b.stripHtml) && !/보스 전투/.test(b.stripHtml), '보스 등급 배지/보스 전투 표기 잔존');
-    assert(/meter-crown/.test(b.stripHtml) && (b.special.includes('우두머리') || b.nameHtml.includes('아린')), `보스(우두머리) 표기 오류: ${b.special}`);
-    assert(!e.stripHtml.includes('meter-crown') && !e.special.includes('우두머리'), '정예 등급인데 우두머리로 표기됨');
+    assert(/grade-badge grade-boss/.test(b.stripHtml), '보스 등급 표지 없음');
+    assert((b.special.includes('우두머리') || b.nameHtml.includes('아린')), `보스(우두머리) 표기 오류: ${b.special}`);
+    assert(!/grade-boss/.test(e.stripHtml) && !e.special.includes('우두머리'), '정예 등급인데 우두머리로 표기됨');
     assert(!/%|확률/.test(e.special + b.special), `특수 능력 문구에 확률 메타 잔존: ${e.special} / ${b.special}`);
     const xpRatio = b.xp / e.xp;
     assert(xpRatio > 1.5 && xpRatio < 1.75, `보스/정예 XP 비 ${xpRatio.toFixed(2)} (기대 3.00/1.85≈1.62)`);
@@ -1748,7 +1722,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     const map = h24.window.CROWN_CAMPAIGN.mapHtml();
     assert(map.includes('map-act-strip') && (map.match(/map-act-chip/g) || []).length === 5, '지도 여정의 네 구간 막대/칩(4개) 누락');
     assert(map.includes('여정의 네 구간') && map.includes('지금 걷는 구간') && map.includes('아직 먼 구간') && map.includes('1막') && map.includes('4막'), `지도 구간 칩 서사 표시 오류`);
-    assert(map.includes('방문한 마을 1/16') && (map.match(/pm-act-/g) || []).length >= 16 && map.includes('pm-road-route') && !/양갈래|갈림길/.test(map), '지도 구간 집계/단일 원정로 표시 누락');
+    assert(map.includes('방문한 마을 1/24') && (map.match(/pm-act-/g) || []).length >= 16 && map.includes('pm-road-route') && !/양갈래|갈림길/.test(map), '지도 구간 집계/단일 원정로 표시 누락');
     // 새 세이브 Lv25(actGates 없음 → 새 세이브로 취급): 이전 막이 막히지 않고 도전 가능(open)
     const { g: g25, town: town25 } = makeTownGame(25, 'stone', 4, { actGates: {} });
     api24.ensureCampaign();
@@ -1909,7 +1883,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     const { g: g3, town: town3 } = makeTownGame(15, 'stone', 0, { actGates: { 1: { cleared: true }, 2: { cleared: true } } });
     api24.ensureCampaign();
     dbg24.showSquare(town3);
-    assert(doc24.querySelector('#story-feed').textContent.includes('붉은 밤'), `3막 광장 세계 사건 문구 없음: ${doc24.querySelector('#story-feed').textContent.slice(0, 120)}`);
+    assert(ev[3].omens.some(l => doc24.querySelector('#story-feed').textContent.includes(l)), `3막 광장 세계 사건 문구 없음: ${doc24.querySelector('#story-feed').textContent.slice(0, 120)}`);
     dbg24.showShop(town3, '무기점');
     const shopFeed = doc24.querySelector('#story-feed').textContent;
     assert(shopFeed.includes('붉은 별') || shopFeed.includes('유적'), '3막 상점 인사 문구 없음');
@@ -2458,8 +2432,8 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(variants.every(n => W29.MONSTER_ROSTER.some(r => r[0] === n)), '0.5.29 변종 14종 누락');
   });
 
-  test('0.5.29 마을 특화 — 지방별 특화 시설 16곳 · 고유 사연 16개 · 특산품/한정 재료 32종 · 시세', () => {
-    assert(api29.TOWN_SPECIAL_LIST.length === 16 && api29.TOWN_UNIQUE.length === 16, '마을별 특산품·고유 사연 16개 아님');
+  test('0.5.29 마을 특화 — 지방별 특화 시설 24곳 · 고유 사연 24개 · 특산품/한정 재료 48종 · 시세', () => {
+    assert(api29.TOWN_SPECIAL_LIST.length === 24 && api29.TOWN_UNIQUE.length === 24, '마을별 특산품·고유 사연 24개 아님');
     const facNames = new Set(W29.villages.map(v => api29.townFacility(v).name));
     assert(['나루터 정보상·교역소', '약초 조제소·숲길 안내', '고급 대장간·세공', '원정 보급소'].every(n => facNames.has(n)), `지방별 특화 시설 4종 누락: ${[...facNames].join(', ')}`);
     for (const v of W29.villages) {
@@ -2469,8 +2443,8 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       assert(dbg29.buyCost(sp.specialtyItem, v, '잡화점') > dbg29.sellValue(sp.specialtyItem, v), `${v.name}: 특산품 buyCost ≤ sellValue`);
     }
     const river = W29.villages.find(v => v.kingdom === 'river'), leaf = W29.villages.find(v => v.kingdom === 'leaf'), stone = W29.villages.find(v => v.kingdom === 'stone');
-    assert(api29.townFacility(river).name === '나루터 정보상·교역소' && api29.townFacility(leaf).name === '약초 조제소·숲길 안내' && api29.townFacility(stone).name === '고급 대장간·세공' && api29.townFacility(W29.villages[15]).name === '원정 보급소', '지방별 특화 시설 배치 오류');
-    assert(api29.townTradeBias(stone).weapon < 1 && api29.townTradeBias(W29.villages[3]).goods > 1 && api29.townTradeBias(W29.villages[2]).goods < 1, '마을별 시세 성격 오류');
+    assert(api29.townFacility(river).name === '나루터 정보상·교역소' && api29.townFacility(leaf).name === '약초 조제소·숲길 안내' && api29.townFacility(stone).name === '고급 대장간·세공' && api29.townFacility(W29.villages.at(-1)).name === '원정 보급소', '지방별 특화 시설 배치 오류');
+    assert(api29.townTradeBias(stone).weapon < 1 && api29.townTradeBias(W29.villages.find(v => v.id === 'v-3')).goods > 1 && api29.townTradeBias(W29.villages.find(v => v.id === 'v-2')).goods < 1, '마을별 시세 성격 오류');
     assert(W29.TOWN_SPECIALS.every(s => G29.DATA.items[s.localMat.id] && G29.DATA.items[s.specialty.id]), '특산품·한정 재료 아이템 미등록');
   });
 }
@@ -2481,7 +2455,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   const G29 = h29b.exports, doc29 = h29b.document, W29 = h29b.window.CROWN_WORLD;
   const api29 = h29b.window.CROWN_CAMPAIGN.api, dbg29 = h29b.window.CROWN_CAMPAIGN.debug;
   function setup29(extra = {}) {
-    const town = W29.villages[5], g = G29.referenceGame(11);
+    const town = W29.villages.find(v => v.id === 'v-5'), g = G29.referenceGame(11);
     g.flags = { waystone: true, trust: true, events: {} };
     g.campaign = Object.assign({ completed: {}, visitedFields: 5, completedFieldKeys: [], visitedTowns: [town.id], currentTown: town, lastTown: town, kingdom: 'leaf', kingdomIndex: 1, townIndex: 5, fieldStep: 2, fieldTarget: 5, townEncounters: {}, townContacts: {}, recentFieldEvents: [], actGates: {}, townUnique: {}, temperBattles: 0 }, extra);
     g.node = 'town'; g.startedJourney = true; g.location = town.name; g.race = 'human'; g.name = '시험'; g.calendar = { year: 860, month: 6 };
@@ -2577,7 +2551,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   const G31 = h31.exports, doc31 = h31.document, W31 = h31.window.CROWN_WORLD, L31 = h31.window.CROWN_LEGACY;
   const api31 = h31.window.CROWN_CAMPAIGN.api, dbg31 = h31.window.CROWN_CAMPAIGN.debug;
   function setup31(idx, race = 'human', extra = {}) {
-    const town = W31.villages[idx], g = G31.referenceGame(Math.max(town.level, 5));
+    const town = W31.villages.find(v => v.id === `v-${idx}`), g = G31.referenceGame(Math.max(town.level, 5));
     g.race = race; g.name = '시험'; g.startedJourney = true; g.age = 17;
     g.flags = { waystone: true, trust: true, events: {} };
     g.campaign = Object.assign(
@@ -2798,7 +2772,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 
   const cnt31 = id => (G31.getGame().inventory || []).filter(s => s.id === id).reduce((n, s) => n + s.count, 0);
-  test('0.5.42 사람에게 받는 의뢰 — 다섯 의뢰인 · 세 건 동시 · 처치 추적 · 보고', () => {
+  test('0.5.42 사람에게 받는 의뢰 — 세 의뢰인 · 세 건 동시 · 처치 추적 · 보고', () => {
     const g = setup31(12, 'human');
     const dbg = h31.window.CROWN_CAMPAIGN.debug;
     const c = g.campaign;
@@ -2806,15 +2780,15 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     c.questSerial = 0;
     c.questsDone = 0;
     const town = c.currentTown;
-    // 마을마다 다섯 의뢰인이 있고, 같은 마을·직분은 늘 같은 사람이다
+    // 마을마다 세 의뢰인이 있고, 같은 마을·직분은 늘 같은 사람이다
     const givers = dbg.questGiversOf(town);
-    assert(givers.length === 5 && new Set(givers.map(x => x.role)).size === 5, '의뢰인 다섯 직분이 아님');
+    assert(givers.length === 3 && new Set(givers.map(x => x.role)).size === 3, '의뢰인 세 직분이 아님');
     assert(dbg.questGiver(town, 'smith').name === dbg.questGiver(town, 'smith').name, '같은 의뢰인이 매번 달라짐');
-    // 공고판에 다섯 사람이 선다
-    dbg.showQuestBoard(town);
-    assert(givers.every(x => choiceLabels(doc31).some(l => l.includes(x.name))), '공고판에 의뢰인이 모두 없음');
+    // 광장에 세 사람이 선다
+    dbg.showSquare(town);
+    assert(givers.every(x => choiceLabels(doc31).some(l => l.includes(x.name))), '광장에 의뢰인이 모두 없음');
     // 사냥 의뢰 — 그 레벨대에 실제로 나오는 무리만
-    const hunt = dbg.makeQuest(town, dbg.questGiver(town, 'innkeep'), 0, c);
+    const hunt = [0, 1].map(n => dbg.makeQuest(town, dbg.questGiver(town, 'guard'), n, c)).find(q => q.kind === 'hunt');
     assert(hunt && hunt.kind === 'hunt' && hunt.need >= 1, '사냥 의뢰 구성 오류');
     assert(W31.MATERIAL_GROUPS[hunt.group], `무리 키 오류: ${hunt.group}`);
     const spawnable = dbg.spawnableMonsterIds ? null : null;
@@ -2831,7 +2805,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(dbg.questProgress(after).ready, `사냥 진행도 미달: ${dbg.questGoalText(after)}`);
     assert(after.done === hunt.need, '진행도가 목표를 넘겨 쌓임');
     // 보고는 그 의뢰인 앞에서
-    dbg.showGiver(town, 'innkeep');
+    dbg.showGiver(town, 'guard');
     const report = findChoice(doc31, '보고한다');
     assert(report, '보고 선택지 없음');
     const gold = g.gold, xp = g.xp;
@@ -2848,7 +2822,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(cnt31(gather.matId) === 0 && cnt31('hpPotion') === 1, '납품 재료 소모 오류');
     // 동시 세 건 한도
     c.quests = [];
-    const roles = ['guard', 'smith', 'herbalist', 'innkeep'];
+    const roles = ['guard', 'smith', 'scribe', 'guard'];
     let taken = 0;
     for (let i = 0; i < roles.length; i++) {
       const q = dbg.makeQuest(town, dbg.questGiver(town, roles[i]), 10 + i, c);
@@ -2877,12 +2851,12 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       town = c.currentTown,
       past = W31.villages.find(v => v.id !== town.id);
     const seed = (t, role, id, done) => {
-      const q = dbg.makeQuest(t, dbg.questGiver(t, 'innkeep'), 0, c);
+      const q = dbg.makeQuest(t, dbg.questGiver(t, 'guard'), 0, c);
       return { ...q, id, done: done ? q.need : 0, giver: { ...q.giver, role, title: role === 'guide' ? '길잡이' : q.giver.title } };
     };
-    c.quests = [seed(past, 'innkeep', 'past', true), seed(town, 'guide', 'guide:x', true), seed(past, 'guide', 'guide:y', false)];
+    c.quests = [seed(past, 'guard', 'past', true), seed(town, 'guide', 'guide:x', true), seed(past, 'guide', 'guide:y', false)];
     c.questsDone = 0;
-    dbg.showQuestBoard(town);
+    dbg.showSquare(town);
     const reports = () => choiceLabels(doc31).filter(l => l.includes('전령 편에 보고한다')).length;
     assert(reports() === 2, `전령 보고 선택지 ${reports()}개`);
     const gold = g.gold;
@@ -2893,11 +2867,11 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     findChoice(doc31, '전령 편에 돌려준다').click();
     assert(dbg.activeQuests(c).length === 0, '진행 중인 길잡이 의뢰를 돌려줄 수 없음');
     // 이 마을 사람의 의뢰는 여전히 본인에게 보고한다
-    c.quests = [seed(town, 'innkeep', 'here', true)];
-    dbg.showQuestBoard(town);
+    c.quests = [seed(town, 'guard', 'here', true)];
+    dbg.showSquare(town);
     assert(reports() === 0, '이 마을 의뢰가 전령 보고로 나옴');
     c.quests = [];
-    // 마을별 목소리 — 16마을 모두 있고, 순서가 맞고, 서로 겹치지 않고, 빈칸이 남지 않는다
+    // 마을별 목소리 — 24마을 모두 있고, 순서가 맞고, 서로 겹치지 않고, 빈칸이 남지 않는다
     assert(W31.TOWN_VOICES.length === W31.villages.length, '마을 목소리 수 불일치');
     const seen = new Set();
     W31.villages.forEach((v, i) => {
@@ -2909,7 +2883,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       }
       for (const giver of dbg.questGiversOf(v)) seen.add(dbg.giverLine(v, giver));
     });
-    assert(seen.size === W31.villages.length * 7, `마을 대사 중복: ${seen.size}`);
+    assert(seen.size === W31.villages.length * 5, `마을 대사 중복: ${seen.size}`);
   });
 
   test('0.5.42 구간을 따라가는 상점 장비 · 세공 성공 확률(실패해도 장비 보존)', () => {
@@ -2953,14 +2927,12 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(mats.length === 36 && mats.every(id => G31.DATA.items[id].group === '전리품' && G31.DATA.items[id].matGroup), '재료 36종 구성 오류');
     // 옛 세이브의 loot-N은 새 재료로 합쳐진다(수량 보존)
     g.inventory = [{ id: 'loot-1', count: 2 }, { id: 'loot-2', count: 3 }, { id: 'hpPotion', count: 1 }];
-    g.campaign.request = { itemId: 'loot-1', count: 1, monsterId: Object.keys(W31.monsters)[0] };
     dbg.mergeLegacyLoot(g.campaign);
     assert(!g.inventory.some(s => /^loot-\d+$/.test(s.id)), '옛 전리품이 남아 있음');
     const movedTo = G31.DATA.items['loot-1'].mergedInto;
     assert(movedTo && g.inventory.some(s => s.id === movedTo), '옛 전리품이 새 재료로 옮겨지지 않음');
     assert(g.inventory.reduce((n, s) => n + (/^mat-/.test(s.id) ? s.count : 0), 0) === 5, '합칠 때 수량이 보존되지 않음');
     assert(g.inventory.find(s => s.id === 'hpPotion')?.count === 1, '관계없는 물건이 바뀜');
-    assert(g.campaign.request.itemId === movedTo, '진행 중인 의뢰 품목이 새 재료를 가리키지 않음');
     // 맞바꾸기 — 같은 등급 3개 → 원하는 무리 1개
     g.inventory = [{ id: 'mat-beast-1', count: 2, ...G31.DATA.items['mat-beast-1'] }, { id: 'mat-undead-1', count: 1, ...G31.DATA.items['mat-undead-1'] }];
     assert(dbg.exchangeMaterials(1, 'demon'), '재료 맞바꾸기 실패');

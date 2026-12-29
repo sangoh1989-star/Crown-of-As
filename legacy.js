@@ -23,7 +23,7 @@
   /* ---------- 3개 지방 옛 유산 퀘스트 ---------- */
   const LEGACY_QUESTS = {
     river: {
-      id: 'river', kingdom: 'river', routeIndex: 3, stat: 'wisdom', boon: { stat: 'wisdom' },
+      id: 'river', kingdom: 'river', townId: 'v-3', stat: 'wisdom', boon: { stat: 'wisdom' },
       title: '왕도의 잿빛 우물',
       sealTitle: '통합 왕관의 첫 조각',
       place: '세이룬 왕도 · 남쪽 성벽 아래',
@@ -62,7 +62,7 @@
       ]
     },
     leaf: {
-      id: 'leaf', kingdom: 'leaf', routeIndex: 8, stat: 'agility', boon: { stat: 'agility' },
+      id: 'leaf', kingdom: 'leaf', townId: 'v-8', stat: 'agility', boon: { stat: 'agility' },
       title: '무너진 돌문 아래 뿌리의 노래',
       sealTitle: '잃어버린 노래의 한 소절',
       place: '데벤울 · 무너진 돌문 아래',
@@ -101,7 +101,7 @@
       ]
     },
     stone: {
-      id: 'stone', kingdom: 'stone', routeIndex: 14, stat: 'vitality', boon: { stat: 'vitality' },
+      id: 'stone', kingdom: 'stone', townId: 'v-14', stat: 'vitality', boon: { stat: 'vitality' },
       title: '재의 고개, 닫힌 문의 첫 열쇠',
       sealTitle: '통합 왕관의 자물쇠',
       place: '무로스재 · 재가 쏠리는 고개',
@@ -223,10 +223,9 @@
   function offerTown(town) {
     const c = camp();
     if (!town) return;
-    const idx = town.routeIndex ?? -1;
     for (const key of LEGACY_ORDER) {
       const q = LEGACY_QUESTS[key];
-      if (q.routeIndex !== idx || c.legacyQuests[key]) continue;
+      if (q.townId !== town.id || c.legacyQuests[key]) continue;
       button(`◈ 옛 유산 · ${q.title}`, '500년 전 잿빛 재와 통합 왕관의 진실 한 조각 — 이 지방에 남은 이야기', () =>
         showLegacyQuest(q, town)
       );

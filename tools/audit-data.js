@@ -44,15 +44,16 @@ check(
   '지방 대표·지방 성소 전환(아르실라 · 돌심장 성도)'
 );
 const ROUTE_EXPECT = [
-  ['강물나루', 1], ['초안여울', 3], ['메벤포구', 5], ['세이룬 왕도', 6],
-  ['은잎숲', 7], ['마로스잎터', 9], ['아르실라', 11], ['카칸뜰', 12],
-  ['데벤울', 13], ['옛 왕도 드라고니아', 16], ['돌심장 성도', 18], ['포탄굴뚝', 19],
-  ['부빈광산촌', 21], ['리온봉', 24], ['무로스재', 27], ['용화염 문·신들의 무덤 관문', 30]
+  ['강물나루', 1], ['초안여울', 3], ['풍차마루', 4], ['메벤포구', 5], ['세이룬 왕도', 6],
+  ['은잎숲', 7], ['이슬골', 8], ['마로스잎터', 9], ['옹이마루', 10], ['아르실라', 11], ['카칸뜰', 12],
+  ['데벤울', 13], ['묵은종터', 15], ['옛 왕도 드라고니아', 16], ['돌심장 성도', 18], ['포탄굴뚝', 19], ['무쇠다리', 20],
+  ['부빈광산촌', 21], ['서리목', 22], ['리온봉', 24], ['검은모래터', 26], ['무로스재', 27], ['등불터', 28], ['용화염 문·신들의 무덤 관문', 30]
 ];
-check(W.villages.length === 16, '마을 총 16곳', String(W.villages.length));
+const FIELD_EXPECT = { river: 24, leaf: 32, stone: 36 };
+check(W.villages.length === 24, '마을 총 24곳', String(W.villages.length));
 check(
   W.villages.every((v, i) => v.name === ROUTE_EXPECT[i][0] && v.level === ROUTE_EXPECT[i][1] && v.routeIndex === i && v.mapIndex === i),
-  '16마을 순서·이름·레벨(노선 인덱스 하나로 계산) 일치'
+  '24마을 순서·이름·레벨(노선 인덱스 하나로 계산) 일치'
 );
 check(
   W.villages.every((v, i) => i === 0 || v.level > W.villages[i - 1].level),
@@ -70,14 +71,14 @@ check(
 );
 check(W.villages.find(v => v.name === '세이룬 왕도').capital === true, '왕도 세이룬 왕도');
 check(
-  W.routeTownLevel(0) === 1 && W.routeTownLevel(15) === 30 && W.routeFieldLevel(0, 1, 4, 5) === 3,
+  W.routeTownLevel(0) === 1 && W.routeTownLevel(23) === 30 && W.routeFieldLevel(0, 1, 4, 5) === 3,
   '노선 레벨 표(routeTownLevel · routeFieldLevel — 도착 마을 레벨과 필드 레벨 일치)'
 );
 const villageNames = W.villages.map(v => v.name);
 check(new Set(villageNames).size === villageNames.length, '마을 이름 고유');
 
 section('2) 지역·지명');
-check(W.regions.length === 75, '지역 75곳(15구간×5 고정 길목)', String(W.regions.length));
+check(W.regions.length === 92, '지역 92곳(23구간×4 고정 길목)', String(W.regions.length));
 const regionNames = W.regions.map(r => r.name);
 check(new Set(regionNames).size === regionNames.length, '지역 이름 고유');
 check(
@@ -97,7 +98,7 @@ const allPlaceNames = [];
 for (const k of W.kingdoms) {
   const list = W.placeNames[k.id] || [];
   placeTotal += list.length;
-  check(list.length === 25, `${k.name} 고정 필드 지명 25개`, String(list.length));
+  check(list.length === FIELD_EXPECT[k.id], `${k.name} 고정 필드 지명 ${FIELD_EXPECT[k.id]}개`, String(list.length));
   check(
     list.every(p => p.name && p.terrain && terrainClasses.has(p.terrainClass)),
     `${k.name} 지명 terrainClass 유효`
@@ -108,12 +109,12 @@ for (const k of W.kingdoms) {
   );
   allPlaceNames.push(...list.map(p => p.name));
 }
-check(placeTotal === 75, '고정 필드 지명 총 75개(랜덤 1,080개 폐기)', String(placeTotal));
+check(placeTotal === 92, '고정 필드 지명 총 92개(랜덤 1,080개 폐기)', String(placeTotal));
 const uniquePlaces = new Set(allPlaceNames).size;
 check(uniquePlaces === allPlaceNames.length, '필드 지명 서로 겹치지 않음', `${uniquePlaces}/${allPlaceNames.length}`);
 const allNames = new Set([...villageNames, ...regionNames, ...allPlaceNames]).size;
-/* 0.5.29 — 15구간×5 고정 길목이 지역과 필드 지명을 함께 이룬다(16마을 + 75길목 = 91). */
-check(allNames === W.villages.length + 75 && new Set(regionNames).size === 75, '마을 16 + 고정 길목 75 지명 전체 고유(지역=필드 지명)', `${allNames}`);
+/* 0.5.29 — 23구간×4 고정 길목이 지역과 필드 지명을 함께 이룬다(24마을 + 92길목 = 116). */
+check(allNames === W.villages.length + 92 && new Set(regionNames).size === 92, '마을 24 + 고정 길목 92 지명 전체 고유(지역=필드 지명)', `${allNames}`);
 
 section('3) 몬스터 — 고정 로스터 118종 · 4티어 · 4단계 등급(일반·강화·정예·보스)');
 const bestiaryIds = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
@@ -328,7 +329,7 @@ for (const [terrain, list] of Object.entries(pools)) {
 check(eventProblems.length === 0, '지형 사건 필드·판정 능력치·보상', eventProblems.slice(0, 4).join(' / '));
 check(new Set(eventIds).size === eventIds.length, '지형 사건 id 고유', `${eventIds.length}개`);
 
-check(dbg.TOWN_ENCOUNTERS.length >= 9, '광장 재회 사건 9종 이상', String(dbg.TOWN_ENCOUNTERS.length));
+check(dbg.TOWN_ENCOUNTERS.length >= 8, '광장 재회 사건 8종 이상', String(dbg.TOWN_ENCOUNTERS.length));
 check(new Set(dbg.TOWN_ENCOUNTERS.map(e => e.id)).size === dbg.TOWN_ENCOUNTERS.length, '재회 사건 id 고유');
 check(
   dbg.TOWN_ENCOUNTERS.every(e => DATA.stats[e.stat] && e.title && typeof e.requires === 'function'),
@@ -388,14 +389,6 @@ for (const k of rumorKeys) {
     check(sample.includes('안개 낀 여울') && sample.includes('황금눈 늑대'), `소문 템플릿 치환 ${k}`);
   }
 }
-check(dbg.REQUEST_TEMPLATES.length >= 5, '의뢰 템플릿 ≥5', String(dbg.REQUEST_TEMPLATES.length));
-check(
-  dbg.REQUEST_TEMPLATES.every(
-    t =>
-      typeof t({ who: '오르반', town: '강물나루', monsterName: '갈퀴고블린', itemName: '검댕 동전 주머니' }) === 'string'
-  ),
-  '의뢰 템플릿 실행'
-);
 check(
   Array.isArray(dbg.WORLD_OMENS) && dbg.WORLD_OMENS.some(o => o.includes('마안')) &&
     dbg.WORLD_OMENS.some(o => o.includes('전승 마법사들만이 지녔던 제3의 눈')),
@@ -422,9 +415,9 @@ const pmIcons = dbg.PM_ICON_SVG || {};
 const pmIconCount = (mapHtml.match(/class="pm-icon-img/g) || []).length;
 const pmNameCount = (mapHtml.match(/class="pm-name/g) || []).length;
 /* 0.5.32 — 세계지도 아이콘: SVG 라인 아이콘 → 손그림 세피아·황동 미니어처 PNG 7종(assets/ui/map/pm_icon_*.png) */
-check(['village', 'frontier', 'capital', 'sanctuary', 'grave', 'ruin', 'gate'].every(k => pmIcons[k] && pmIcons[k].includes('pm-icon-img') && pmIcons[k].includes(`assets/ui/map/pm_icon_${k}.png`)) && pmIconCount === W.villages.length + 1, '#2152/0.5.32 지도 미니어처 PNG 아이콘 · 마커 17개(마을 16 + 신들의 무덤) 모두 아이콘', String(pmIconCount));
+check(['village', 'frontier', 'capital', 'sanctuary', 'grave', 'ruin', 'gate'].every(k => pmIcons[k] && pmIcons[k].includes('pm-icon-img') && pmIcons[k].includes(`assets/ui/map/pm_icon_${k}.png`)) && pmIconCount === W.villages.length + 1, '#2152/0.5.32 지도 미니어처 PNG 아이콘 · 마커 25개(마을 24 + 신들의 무덤) 모두 아이콘', String(pmIconCount));
 check(!/<span class="pm-dot">\s*(?:\d+|★)/.test(mapHtml), '#2152 지도 마커에 숫자·★ 글자 잔존 0');
-check(pmNameCount === 16 && W.villages.every(v => mapHtml.includes(`>${v.name}</span>`)), '#2152 마을 16곳 이름 전부 지도 위 라벨로 표시', String(pmNameCount));
+check(pmNameCount === W.villages.length && W.villages.every(v => mapHtml.includes(`>${v.name}</span>`)), '#2152 마을 24곳 이름 전부 지도 위 라벨로 표시', String(pmNameCount));
 check(!mapHtml.includes('map-kingdom-lists') && !mapHtml.includes('map-kingdom-list'), '#2152 지도 아래 숫자↔이름 목록 제거');
 check(mapHtml.includes('parchment-map-canvas'), '#2152 확대 지도 캔버스(.parchment-map-canvas) 구조');
 check(G.SCHEMA_VERSION === 4, 'SCHEMA_VERSION 4 (0.5.0 등급 장비 마이그레이션)', String(G.SCHEMA_VERSION));
@@ -550,15 +543,20 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   }
   check(brewProblems.length === 0, '조제 레시피 2종', brewProblems.join(' / '));
 
-  // (e) 마을 납품 의뢰
+  // (e) 마을 의뢰 — 세 의뢰인, 모든 레벨대에서 사정·보상이 갖춰진다
   const gameRef = G.getGame();
-  const offer = dbg.makeDeliveryOffer(dummyTown, gameRef.campaign);
-  check(Boolean(offer), '납품 의뢰 생성');
-  if (offer) {
-    check(DATA.items[offer.itemId]?.group === '전리품' && W.monsters[offer.monsterId]?.lootId === offer.itemId, '납품 의뢰 품목 = 실제 몬스터 전리품');
-    check(offer.count >= 1 && offer.rewardGold > 0 && offer.rewardXp > 0 && Boolean(DATA.items[offer.rewardId]), '납품 의뢰 수량·보상');
-    check(/-g[1-5]$/.test(offer.rewardId), '납품 의뢰 보상 = 1~5등급 장비', offer.rewardId);
-  }
+  const questProblems = [];
+  for (const town of W.villages)
+    for (const giver of dbg.questGiversOf(town))
+      for (let serial = 0; serial < 4; serial++) {
+        const q = dbg.makeQuest(town, giver, serial, gameRef.campaign);
+        if (!q || !(q.rewardGold > 0) || !(q.rewardXp > 0) || !DATA.items[q.rewardId]) questProblems.push(`${town.name} ${giver.role} ${serial}`);
+        else {
+          const story = dbg.questStory(q);
+          if (!story?.ask || !story?.thanks || /[{}]|undefined/.test(story.ask + story.thanks)) questProblems.push(`${q.kind} 사정 누락`);
+        }
+      }
+  check(questProblems.length === 0, '마을 의뢰 사정·보상', [...new Set(questProblems)].slice(0, 4).join(' / '));
 
   // (f) 0.5.0 등급 분포 — 레벨 구간별 스폰·드롭·상점 (시드 고정 200회 이상)
   h.run(`(() => { let s = 20261224; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
@@ -660,13 +658,12 @@ section('11) 0.5.16 — #2110 전 맵 몬스터·보스 드랍 등급 상한 · 
     for (let lv = 1; lv <= 30; lv += 3) {
       const gRef = G.getGame(), old = { ...gRef.campaign };
       gRef.campaign.kingdom = 'river'; gRef.campaign.townIndex = Math.min(11, Math.floor((lv - 1) * 11 / 29));
-      gRef.campaign.deliverySerial = 1;
-      const offer = dbg.makeDeliveryOffer(W.villages[0], gRef.campaign);
+      const offer = dbg.makeQuest(W.villages[0], dbg.questGiversOf(W.villages[0])[0], 1, gRef.campaign);
       if (offer && DATA.items[offer.rewardId].grade > capFor(offer.level)) offerProblems.push(`Lv${offer.level} ${offer.rewardId}`);
       Object.assign(gRef.campaign, old);
     }
   }
-  check(offerProblems.length === 0, '#2110 납품 의뢰 보상 장비 등급 상한 준수', offerProblems.slice(0, 4).join(' / '));
+  check(offerProblems.length === 0, '#2110 의뢰 보상 장비 등급 상한 준수', offerProblems.slice(0, 4).join(' / '));
   // (e) 전 맵/구간 요약(보고용): 구간별 등장 몬스터 레벨 범위 · 최대 등급 · 드랍 최대 등급
   for (const band of [
     { key: '초반', min: 1, max: 4, cap: 1 }, { key: '중반', min: 5, max: 9, cap: 2 },

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 0.5.31 전수 검증 — ① 결말 분기 매트릭스(모든 결말 도달·충돌 0·후일담 오매칭 0)
- *                       ② 3혈통(인간/요정/드워프) × 전 16마을 전체 페이싱 자동 시뮬레이션
+ *                       ② 3혈통(인간/요정/드워프) × 전 24마을 전체 페이싱 자동 시뮬레이션
  * 사용: node tools/verify-0531.js [--json out.json] */
 'use strict';
 const fs = require('node:fs');
@@ -118,7 +118,7 @@ function setupEndingProbe() {
   const g = G.getGame();
   g.campaign = {
     completed: {}, visitedFields: 40, completedFieldKeys: [], visitedTowns: W.villages.map(v => v.id),
-    currentTown: W.villages[15], lastTown: W.villages[15], kingdom: 'stone', kingdomIndex: 2, townIndex: 15,
+    currentTown: W.villages.at(-1), lastTown: W.villages.at(-1), kingdom: 'stone', kingdomIndex: 2, townIndex: W.villages.length - 1,
     fieldStep: 0, fieldTarget: 5, townEncounters: {}, townContacts: {}, recentFieldEvents: [], actGates: {}, townUnique: {}, temperBattles: 0
   };
   g.startedJourney = true; g.age = 17; g.location = '신들의 무덤 · 잿빛 심장 앞';
@@ -168,7 +168,7 @@ for (const kind of L.ENDING_IDS) {
 }
 
 /* ============================================================
- * ② 3혈통 × 16마을 전체 페이싱 자동 시뮬레이션
+ * ② 3혈통 × 24마을 전체 페이싱 자동 시뮬레이션
  * ============================================================ */
 let lastCombatInfo = null;
 function resolveCombatSmart(hh) {
@@ -631,14 +631,14 @@ for (const race of RACES) {
     issues
   };
   pacingReports[race] = { report, rows };
-  console.log(`\n=== ② [${race}] 16마을 페이싱 ===`);
+  console.log(`\n=== ② [${race}] 24마을 페이싱 ===`);
   console.table(rows);
-  console.log(`도달 마을: ${finalTown} (${rows.length}/16) · 사망 ${deaths} · 데드엔드 ${deadEnds} · 전투 ${totalCombats} · 최종 Lv ${g.level}`);
+  console.log(`도달 마을: ${finalTown} (${rows.length}/24) · 사망 ${deaths} · 데드엔드 ${deadEnds} · 전투 ${totalCombats} · 최종 Lv ${g.level}`);
   console.log(`옛 유산: ${report.legacyQuests.join(', ') || '없음'} · 연대기 봉랍 ${report.chronicle.length}개`);
   if (repeated.map(r => r).length) console.log(`반복 문장: ${report.repeatedLines.join(' / ')}`);
   if (issues.length) console.log(`문제 ${issues.length}건:\n  - ${issues.join('\n  - ')}`);
   else console.log('문제 0건');
-  assert(rows.length === 16, `[${race}] 16마을을 모두 걷지 못함 (${rows.length})`);
+  assert(rows.length === 24, `[${race}] 24마을을 모두 걷지 못함 (${rows.length})`);
   assert(deaths <= 1, `[${race}] 사망 ${deaths}회(1회 초과)`);
   assert(deadEnds === 0, `[${race}] 데드엔드 ${deadEnds}건`);
   assert(issues.length === 0, `[${race}] 페이싱 문제 ${issues.length}건`);
@@ -646,7 +646,7 @@ for (const race of RACES) {
 
 console.log('\n=== 요약 ===');
 console.log(`결말 매트릭스: ${combos.toLocaleString()}조합 · 결말 ${L.ENDING_IDS.length}갈래 모두 도달 ${unreachable.length === 0 ? 'O' : 'X'} · 도달 불가 ${unreachable.length} · 오매칭 ${mismatches.length}`);
-console.log(`페이싱: 3혈통 × 16마을 · 실패 ${failures}건`);
+console.log(`페이싱: 3혈통 × 24마을 · 실패 ${failures}건`);
 if (OUT_JSON) {
   fs.writeFileSync(
     OUT_JSON,

@@ -49,32 +49,41 @@
     usedNames.add(name);
     return true;
   };
-  // ===== 0.5.28 — 16마을 단일 직선 노선 (4막 × 4곳, 15구간, 구간당 4~6필드) =====
+  // ===== 단일 직선 노선 — 24마을 · 23구간 · 구간당 길목 4곳 =====
+  //   id 는 옛 세이브가 가리키는 이름표라 순서와 상관없이 바꾸지 않는다(새 마을은 v-16부터). 순서는 이 표의 줄 순서다.
   //   village.level 은 이 표 하나가 유일한 근거다. 지도 툴팁·도착 마을 레벨·필드 레벨(fieldLevel)이
   //   모두 이 표에서 파생되어 서로 100% 일치한다(옛 왕국마다 1→30으로 리셋되던 모순 해소).
   const ROUTE_TOWNS = [
-    { name: '강물나루', province: 'river', kind: '변경 마을', frontier: true, level: 1, description: '세이룬 왕국 강 지방의 나루. 낯선 순례자가 이 나루터에서 첫 발을 떼고, 뱃사공들이 강 너머 소문을 실어 나른다.' },
-    { name: '초안여울', province: 'river', kind: '마을', level: 3, description: '강 지방 초입의 여울가 마을. 물살이 잦아드는 자리에 집들이 모여 섰다.' },
-    { name: '메벤포구', province: 'river', kind: '마을', level: 5, description: '강 지방의 큰 포구. 왕도로 실려 가는 곡식과 소금이 이곳에 먼저 내린다.' },
-    { name: '세이룬 왕도', province: 'river', capital: true, kind: '왕도', level: 6, description: '엘데란 3세의 왕관이 자리한 세이룬 왕국의 수도. 세 지방의 길이 모두 이 왕도 앞에서 시작된다.' },
-    { name: '은잎숲', province: 'leaf', kind: '마을', level: 7, description: '은잎 숲지방의 첫 마을. 달빛이 스며든 나무들이 지붕처럼 길을 덮는다.' },
-    { name: '마로스잎터', province: 'leaf', kind: '마을', level: 9, description: '은잎 숲지방 깊은 곳의 잎터 마을. 사냥꾼과 약초지기가 오가는 작은 쉼터다.' },
-    { name: '아르실라', province: 'leaf', capital: true, kind: '지방 성소', level: 11, description: '은잎 숲지방의 지방 성소. 사원 아래 뿌리 깊은 곳에 옛 봉인의 흔적이 잠들어 있다.' },
-    { name: '카칸뜰', province: 'leaf', kind: '마을', level: 12, description: '은잎 숲지방이 끝나는 뜰 마을. 늪지의 안개가 숲의 끝자락에 걸려든다.' },
-    { name: '데벤울', province: 'leaf', kind: '마을', level: 13, description: '옛 유적을 등에 진 숲지방의 마을. 울타리 너머로 무너진 돌문이 보인다.' },
-    { name: '옛 왕도 드라고니아', province: 'river', kind: '폐허', level: 16, ruin: true, description: '칼루소스의 옛 왕도가 폐허로 남은 땅. 지방의 경계가 맞닿는 자리에 무너진 성벽이 길을 가른다.' },
-    { name: '돌심장 성도', province: 'stone', capital: true, kind: '지방 성소', level: 18, description: '돌숨 산지방의 지방 성소. 화덕의 불이 꺼지지 않는 성도이며, 지방 대표 브로간의 자리가 있다.' },
-    { name: '포탄굴뚝', province: 'stone', kind: '마을', level: 19, description: '돌숨 산지방의 굴뚝 마을. 화덕 연기가 골짜기마다 길잡이처럼 떠 있다.' },
-    { name: '부빈광산촌', province: 'stone', kind: '마을', level: 21, description: '산맥 깊은 곳의 광산촌. 광부들의 등불이 갱도 입구에서 깜박인다.' },
-    { name: '리온봉', province: 'stone', kind: '마을', level: 24, description: '바람이 거센 돌숨 산지방의 봉우리 마을. 용암의 열기가 바람에 섞여 불어온다.' },
-    { name: '무로스재', province: 'stone', kind: '마을', level: 27, description: '신들의 무덤으로 넘어가는 마지막 고개 마을. 재의 냄새가 옷깃에 배어 든다.' },
-    { name: '용화염 문·신들의 무덤 관문', province: 'stone', kind: '관문', level: 30, gate: true, description: '용화염 문과 신들의 무덤으로 이어지는 마지막 관문. 태초의 산 정상에서 잿빛 심장의 고동이 들려온다.' }
+    { id: 'v-0', name: '강물나루', province: 'river', kind: '변경 마을', frontier: true, level: 1, description: '세이룬 왕국 강 지방의 나루. 낯선 순례자가 이 나루터에서 첫 발을 떼고, 뱃사공들이 강 너머 소문을 실어 나른다.' },
+    { id: 'v-1', name: '초안여울', province: 'river', kind: '마을', level: 3, description: '강 지방 초입의 여울가 마을. 물살이 잦아드는 자리에 집들이 모여 섰다.' },
+    { id: 'v-16', name: '풍차마루', province: 'river', kind: '마을', level: 4, description: '강바람이 쉬지 않는 언덕 마을. 세 지방의 밀이 이곳 풍차에서 가루가 되고, 날개 도는 소리로 날씨를 점친다.' },
+    { id: 'v-2', name: '메벤포구', province: 'river', kind: '마을', level: 5, description: '강 지방의 큰 포구. 왕도로 실려 가는 곡식과 소금이 이곳에 먼저 내린다.' },
+    { id: 'v-3', name: '세이룬 왕도', province: 'river', capital: true, kind: '왕도', level: 6, description: '엘데란 3세의 왕관이 자리한 세이룬 왕국의 수도. 세 지방의 길이 모두 이 왕도 앞에서 시작된다.' },
+    { id: 'v-4', name: '은잎숲', province: 'leaf', kind: '마을', level: 7, description: '은잎 숲지방의 첫 마을. 달빛이 스며든 나무들이 지붕처럼 길을 덮는다.' },
+    { id: 'v-17', name: '이슬골', province: 'leaf', kind: '마을', level: 8, description: '새벽마다 잎끝의 이슬을 받아 모으는 골짜기 마을. 유리 병 부딪는 소리가 숲의 아침을 연다.' },
+    { id: 'v-5', name: '마로스잎터', province: 'leaf', kind: '마을', level: 9, description: '은잎 숲지방 깊은 곳의 잎터 마을. 사냥꾼과 약초지기가 오가는 작은 쉼터다.' },
+    { id: 'v-18', name: '옹이마루', province: 'leaf', kind: '마을', level: 10, description: '천 년 묵은 고목의 옹이마다 집을 들인 마을. 나무를 베지 않고 깎아 쓰는 목각장이들이 산다.' },
+    { id: 'v-6', name: '아르실라', province: 'leaf', capital: true, kind: '지방 성소', level: 11, description: '은잎 숲지방의 지방 성소. 사원 아래 뿌리 깊은 곳에 옛 봉인의 흔적이 잠들어 있다.' },
+    { id: 'v-7', name: '카칸뜰', province: 'leaf', kind: '마을', level: 12, description: '은잎 숲지방이 끝나는 뜰 마을. 늪지의 안개가 숲의 끝자락에 걸려든다.' },
+    { id: 'v-8', name: '데벤울', province: 'leaf', kind: '마을', level: 13, description: '옛 유적을 등에 진 숲지방의 마을. 울타리 너머로 무너진 돌문이 보인다.' },
+    { id: 'v-19', name: '묵은종터', province: 'leaf', kind: '마을', level: 15, description: '부서진 수도원의 종탑에 기대어 선 마을. 종은 오래전에 떨어졌지만, 사람들은 아직 종 치던 시각에 맞춰 문을 닫는다.' },
+    { id: 'v-9', name: '옛 왕도 드라고니아', province: 'river', kind: '폐허', level: 16, ruin: true, description: '칼루소스의 옛 왕도가 폐허로 남은 땅. 지방의 경계가 맞닿는 자리에 무너진 성벽이 길을 가른다.' },
+    { id: 'v-10', name: '돌심장 성도', province: 'stone', capital: true, kind: '지방 성소', level: 18, description: '돌숨 산지방의 지방 성소. 화덕의 불이 꺼지지 않는 성도이며, 지방 대표 브로간의 자리가 있다.' },
+    { id: 'v-11', name: '포탄굴뚝', province: 'stone', kind: '마을', level: 19, description: '돌숨 산지방의 굴뚝 마을. 화덕 연기가 골짜기마다 길잡이처럼 떠 있다.' },
+    { id: 'v-20', name: '무쇠다리', province: 'stone', kind: '마을', level: 20, description: '불구덩이 협곡에 걸린 무쇠 다리 양 끝에 선 마을. 다리지기가 통행세 대신 쇠붙이를 받는다.' },
+    { id: 'v-12', name: '부빈광산촌', province: 'stone', kind: '마을', level: 21, description: '산맥 깊은 곳의 광산촌. 광부들의 등불이 갱도 입구에서 깜박인다.' },
+    { id: 'v-21', name: '서리목', province: 'stone', kind: '마을', level: 22, description: '화산재와 첫눈이 함께 내리는 길목 마을. 처마마다 말린 가죽과 고드름이 나란히 걸려 있다.' },
+    { id: 'v-13', name: '리온봉', province: 'stone', kind: '마을', level: 24, description: '바람이 거센 돌숨 산지방의 봉우리 마을. 용암의 열기가 바람에 섞여 불어온다.' },
+    { id: 'v-22', name: '검은모래터', province: 'stone', kind: '마을', level: 26, description: '용암이 식어 부서진 검은 모래밭의 마을. 모래를 녹여 유리를 굽는 가마가 밤새 붉다.' },
+    { id: 'v-14', name: '무로스재', province: 'stone', kind: '마을', level: 27, description: '신들의 무덤으로 넘어가는 마지막 고개 마을. 재의 냄새가 옷깃에 배어 든다.' },
+    { id: 'v-23', name: '등불터', province: 'stone', kind: '마을', level: 28, description: '신들의 무덤을 지켜보는 순례자들의 야영지에서 자라난 마을. 돌아오지 않은 이의 등불도 끄지 않는다.' },
+    { id: 'v-15', name: '용화염 문·신들의 무덤 관문', province: 'stone', kind: '관문', level: 30, gate: true, description: '용화염 문과 신들의 무덤으로 이어지는 마지막 관문. 태초의 산 정상에서 잿빛 심장의 고동이 들려온다.' }
   ];
   const villages = ROUTE_TOWNS.map((t, i) => {
     const p = kingdoms.find(k => k.id === t.province) || kingdoms[0];
     unique(t.name);
     return {
-      id: `v-${i}`,
+      id: t.id,
       name: t.name,
       kingdom: p.id,
       kingdomName: p.name,
@@ -99,49 +108,65 @@
     return ROUTE_LEVELS[idx];
   }
   // 노선의 두 마을 사이(구간)에서 필드 단계별 권장 레벨 — 마을 레벨 사이를 선형 보간한다(끝 필드 = 도착 마을 레벨).
-  function routeFieldLevel(fromIdx, toIdx, stage = 0, fieldTarget = 5) {
+  function routeFieldLevel(fromIdx, toIdx, stage = 0, fieldTarget = FIELDS_PER_LEG) {
     const a = routeTownLevel(fromIdx),
       b = routeTownLevel(toIdx),
       ratio = Math.max(0, Math.min(1, ((Number(stage) || 0) + 1) / Math.max(1, Number(fieldTarget) || 1)));
     return Math.max(1, Math.min(30, Math.round(a + (b - a) * ratio)));
   }
-  // ===== 0.5.29 — 16마을·15구간·75개 고정 테마 길목 =====
-  //   랜덤 지명(지역 80곳·지명 360×3)을 없애고, 마을과 마을 사이 15구간마다 5곳씩 고정된 길목을 둔다.
+  // ===== 24마을·23구간·92개 고정 테마 길목 =====
+  //   마을과 마을 사이 23구간마다 4곳씩 고정된 길목을 둔다.
   //   각 길목은 [이름, 지형, 지형분류]이며, 4막(강 지방 → 은잎 숲지방 → 유적·왕릉 → 돌숨 산지방·용화염 문)의
   //   테마와 권장 레벨이 땅에 붙어 있다. 같은 여정이면 누구나 같은 길을 걸는다.
   const ROUTE_LEGS = [
     // 1막 · 잿빛 변경지 (강 지방) — 강물나루(1) → 초안여울(3)
-    [['강물나루 어귀', '나루', 'water'], ['안개 낀 갈대밭', '갈대밭', 'water'], ['초안의 들길', '들길', 'plain'], ['바람 부는 보리밭', '보리밭', 'plain'], ['돌다리 여울', '여울', 'water']],
-    // 초안여울(3) → 메벤포구(5)
-    [['버드나무 나루터', '나루터', 'water'], ['메마른 자작숲', '자작숲', 'forest'], ['풍차 언덕 길', '언덕', 'hill'], ['빈 수레길', '수레길', 'road'], ['은빛 물안개 강가', '물가', 'water']],
+    [['강물나루 어귀', '나루', 'water'], ['안개 낀 갈대밭', '갈대밭', 'water'], ['바람 부는 보리밭', '보리밭', 'plain'], ['돌다리 여울', '여울', 'water']],
+    // 초안여울(3) → 풍차마루(4)
+    [['버드나무 나루터', '나루터', 'water'], ['초안의 들길', '들길', 'plain'], ['메마른 자작숲', '자작숲', 'forest'], ['풍차 언덕 길', '언덕', 'hill']],
+    // 풍차마루(4) → 메벤포구(5)
+    [['빈 수레길', '수레길', 'road'], ['무너진 방앗간 터', '방앗간 터', 'ruin'], ['까마귀 앉은 허수아비 밭', '밭', 'plain'], ['은빛 물안개 강가', '물가', 'water']],
     // 메벤포구(5) → 세이룬 왕도(6)
-    [['소금 창고 앞 포구길', '포구', 'water'], ['황금 밀밭 평원', '평원', 'plain'], ['왕도 성로', '성로', 'road'], ['낡은 석교', '석교', 'water'], ['왕도 외곽 장터터', '장터 터', 'ruin']],
+    [['소금 창고 앞 포구길', '포구', 'water'], ['황금 밀밭 평원', '평원', 'plain'], ['낡은 석교', '석교', 'water'], ['왕도 외곽 장터터', '장터 터', 'ruin']],
     // 세이룬 왕도(6) → 은잎숲(7)
-    [['왕도 성벽 아래 길', '성벽길', 'road'], ['녹음이 스며드는 숲길', '숲길', 'forest'], ['달빛 연못', '연못', 'water'], ['이끼 낀 구릉', '구릉', 'hill'], ['은잎숲 입구', '숲 입구', 'forest']],
-    // 2막 · 숲과 늪의 경계 (은잎 숲지방) — 은잎숲(7) → 마로스잎터(9)
-    [['큰키나무 군락', '큰키나무 군락', 'forest'], ['잎새 터널', '잎새 터널', 'forest'], ['새벽 이슬 숲길', '숲길', 'forest'], ['숲 가장자리 갈림길', '갈림길', 'forest'], ['마로스 늪가 숲', '늪가 숲', 'marsh']],
-    // 마로스잎터(9) → 아르실라(11)
-    [['안개 늪', '늪', 'marsh'], ['뿌리 얽힌 고목길', '고목길', 'forest'], ['숨겨진 샘터', '샘터', 'water'], ['속삭이는 숲', '숲', 'forest'], ['아르실라 옛 사원터', '사원 터', 'ruin']],
+    [['왕도 성벽 아래 길', '성벽길', 'road'], ['녹음이 스며드는 숲길', '숲길', 'forest'], ['이끼 낀 구릉', '구릉', 'hill'], ['은잎숲 입구', '숲 입구', 'forest']],
+    // 2막 · 숲과 늪의 경계 (은잎 숲지방) — 은잎숲(7) → 이슬골(8)
+    [['큰키나무 군락', '큰키나무 군락', 'forest'], ['달빛 연못', '연못', 'water'], ['잎새 터널', '잎새 터널', 'forest'], ['새벽 이슬 숲길', '숲길', 'forest']],
+    // 이슬골(8) → 마로스잎터(9)
+    [['거미줄 걸린 덤불길', '덤불길', 'forest'], ['숲 가장자리 갈림길', '갈림길', 'forest'], ['사슴 뿔 언덕', '언덕', 'hill'], ['마로스 늪가 숲', '늪가 숲', 'marsh']],
+    // 마로스잎터(9) → 옹이마루(10)
+    [['안개 늪', '늪', 'marsh'], ['뿌리 얽힌 고목길', '고목길', 'forest'], ['쓰러진 거목 다리', '계곡', 'ravine'], ['속 빈 나무 굴', '나무 굴', 'cave']],
+    // 옹이마루(10) → 아르실라(11)
+    [['숨겨진 샘터', '샘터', 'water'], ['속삭이는 숲', '숲', 'forest'], ['돌이 된 나무 군락', '돌숲', 'rock'], ['아르실라 옛 사원터', '사원 터', 'ruin']],
     // 아르실라(11) → 카칸뜰(12)
-    [['사원 아래 뿌리굴 입구', '뿌리굴', 'cave'], ['달빛 드는 잎터', '잎터', 'forest'], ['버섯 구름 숲', '숲', 'forest'], ['카칸 못', '못', 'water'], ['끝자락 안개 늪', '늪', 'marsh']],
+    [['사원 아래 뿌리굴 입구', '뿌리굴', 'cave'], ['버섯 구름 숲', '숲', 'forest'], ['카칸 못', '못', 'water'], ['끝자락 안개 늪', '늪', 'marsh']],
     // 카칸뜰(12) → 데벤울(13)
-    [['수몰된 논길', '논길', 'marsh'], ['버려진 봉분 터', '봉분 터', 'graveyard'], ['무너진 돌문 숲', '숲', 'forest'], ['데벤 늪지 갈대', '갈대밭', 'marsh'], ['잊힌 돌길', '돌길', 'ruin']],
-    // 3막 · 유적과 왕릉 — 데벤울(13) → 옛 왕도 드라고니아(16)
-    [['부서진 수도원 터', '수도원 터', 'ruin'], ['허물어진 시장 터', '시장 터', 'ruin'], ['드라고니아 성벽 밖', '성벽길', 'road'], ['옛 왕도 공동묘지', '공동묘지', 'graveyard'], ['잿빛 돌산 길', '돌산', 'rock']],
+    [['수몰된 논길', '논길', 'marsh'], ['버려진 봉분 터', '봉분 터', 'graveyard'], ['무너진 돌문 숲', '숲', 'forest'], ['잊힌 돌길', '돌길', 'ruin']],
+    // 3막 · 유적과 왕릉 — 데벤울(13) → 묵은종터(15)
+    [['데벤 늪지 갈대', '갈대밭', 'marsh'], ['이름 지워진 비석길', '비석길', 'graveyard'], ['떨어진 종이 누운 골짜기', '골짜기', 'ravine'], ['부서진 수도원 터', '수도원 터', 'ruin']],
+    // 묵은종터(15) → 옛 왕도 드라고니아(16)
+    [['허물어진 시장 터', '시장 터', 'ruin'], ['드라고니아 성벽 밖', '성벽길', 'road'], ['옛 왕도 공동묘지', '공동묘지', 'graveyard'], ['잿빛 돌산 길', '돌산', 'rock']],
     // 옛 왕도 드라고니아(16) → 돌심장 성도(18)
-    [['왕릉 입구', '왕릉', 'crypt'], ['납골당 회랑', '납골당', 'crypt'], ['뼈 마른 언덕', '언덕', 'hill'], ['돌숨 산길 초입', '산길', 'mountain'], ['철맥 바위 고개', '바위 고개', 'rock']],
+    [['왕릉 입구', '왕릉', 'crypt'], ['납골당 회랑', '납골당', 'crypt'], ['돌숨 산길 초입', '산길', 'mountain'], ['철맥 바위 고개', '바위 고개', 'rock']],
     // 돌심장 성도(18) → 포탄굴뚝(19)
-    [['화덕 골짜기', '골짜기', 'hill'], ['포탄 광산 폐갱', '광산', 'mine'], ['검은 돌산 능선', '돌산', 'rock'], ['불티 나는 화덕길', '화덕길', 'road'], ['불구덩이 협곡', '협곡', 'ravine']],
-    // 포탄굴뚝(19) → 부빈광산촌(21)
-    [['부빈 광산 갱도 앞', '광산', 'mine'], ['지하 수로 입구', '지하 수로', 'underground'], ['용암 대지 가장자리', '용암 지대', 'volcano'], ['붉은 바위산', '돌산', 'rock'], ['재 내리는 산길', '산길', 'mountain']],
-    // 4막 · 용화염 문과 신들의 무덤 (돌숨 산지방) — 부빈광산촌(21) → 리온봉(24)
-    [['잿빛 안개 광산', '광산', 'mine'], ['화산재 협곡', '협곡', 'ravine'], ['리온 화산 능선', '화산', 'volcano'], ['첫눈 내린 설산 길', '설산', 'snow'], ['얼어붙은 폭포', '설산', 'snow']],
-    // 리온봉(24) → 무로스재(27)
-    [['눈보라 설산 고개', '설산', 'snow'], ['바람 부는 돌산 정상', '돌산', 'rock'], ['용암 동굴 입구', '동굴', 'cave'], ['잿빛 사막 황무지', '사막', 'desert'], ['무너진 고대 유적', '유적', 'ruin']],
-    // 무로스재(27) → 용화염 문·신들의 무덤 관문(30)
-    [['용화염 문 앞 화산길', '화산', 'volcano'], ['재의 사원 터', '사원 터', 'ruin'], ['봉인 동굴', '동굴', 'cave'], ['신들의 무덤 설산 잔도', '설산', 'snow'], ['잿빛 심장 앞 용암 틈', '화산', 'volcano']]
+    [['화덕 골짜기', '골짜기', 'hill'], ['포탄 광산 폐갱', '광산', 'mine'], ['검은 돌산 능선', '돌산', 'rock'], ['불티 나는 화덕길', '화덕길', 'road']],
+    // 포탄굴뚝(19) → 무쇠다리(20)
+    [['식은 쇳물 도랑', '도랑', 'ravine'], ['버려진 망루 터', '망루 터', 'ruin'], ['지하 수로 입구', '지하 수로', 'underground'], ['불구덩이 협곡', '협곡', 'ravine']],
+    // 무쇠다리(20) → 부빈광산촌(21)
+    [['용암 대지 가장자리', '용암 지대', 'volcano'], ['붉은 바위산', '돌산', 'rock'], ['재 내리는 산길', '산길', 'mountain'], ['부빈 광산 갱도 앞', '광산', 'mine']],
+    // 4막 · 용화염 문과 신들의 무덤 (돌숨 산지방) — 부빈광산촌(21) → 서리목(22)
+    [['잿빛 안개 광산', '광산', 'mine'], ['화산재 협곡', '협곡', 'ravine'], ['얼음 맺힌 돌계단', '산길', 'mountain'], ['첫눈 내린 설산 길', '설산', 'snow']],
+    // 서리목(22) → 리온봉(24)
+    [['얼어붙은 폭포', '설산', 'snow'], ['눈 덮인 사냥꾼 묘지', '공동묘지', 'graveyard'], ['김 오르는 온천 골짜기', '골짜기', 'ravine'], ['리온 화산 능선', '화산', 'volcano']],
+    // 리온봉(24) → 검은모래터(26)
+    [['눈보라 설산 고개', '설산', 'snow'], ['바람 부는 돌산 정상', '돌산', 'rock'], ['용암 동굴 입구', '동굴', 'cave'], ['식은 용암 벌판', '용암 지대', 'volcano']],
+    // 검은모래터(26) → 무로스재(27)
+    [['잿빛 사막 황무지', '사막', 'desert'], ['모래에 묻힌 석상길', '석상길', 'desert'], ['무너진 고대 유적', '유적', 'ruin'], ['재바람 부는 고개', '고개', 'mountain']],
+    // 무로스재(27) → 등불터(28)
+    [['재의 사원 터', '사원 터', 'ruin'], ['봉인 동굴', '동굴', 'cave'], ['순례자의 돌무덤 길', '돌무덤', 'graveyard'], ['꺼진 등불의 비탈', '비탈', 'mountain']],
+    // 등불터(28) → 용화염 문·신들의 무덤 관문(30)
+    [['용화염 문 앞 화산길', '화산', 'volcano'], ['용의 뼈 골짜기', '골짜기', 'ravine'], ['신들의 무덤 설산 잔도', '설산', 'snow'], ['잿빛 심장 앞 용암 틈', '화산', 'volcano']]
   ];
-  const FIELDS_PER_LEG = 5;
+  const FIELDS_PER_LEG = 4;
   const FIELD_BIOME_BY_CLASS = {
     water: '강·물가', marsh: '늪·습지', forest: '숲·구릉', plain: '평원·들판', hill: '언덕·구릉', mountain: '산·고개',
     ravine: '협곡·계곡', road: '길·도로', ruin: '유적·폐허', desert: '황무지·모래', rock: '돌산·바위산', snow: '설산·한랭',
@@ -723,26 +748,34 @@
     monster.loot = monster.lootId = matId;
   }
 
-  // ===== 0.5.29 — 마을별 전용 특산품 16종 + 그 마을 구간 한정 재료 16종 =====
+  // ===== 0.5.29 — 마을별 전용 특산품 24종 + 그 마을 구간 한정 재료 24종 =====
   //   특산품은 그 마을에서만 살 수 있고, 구간 한정 재료는 그 마을에서 다음 마을로 가는 필드·던전에서만 나온다.
   //   힐 특산품은 회복제 그림을, 영구 강화·재료는 기존 잡화 그림(artKey)을 재사용한다(새 그림 파일 0장).
   const TOWN_SPECIALS = [
     { routeIndex: 0, town: '강물나루', specialty: { id: 'specSaltFish', name: '소금 절임 건어', heal: { hp: 28 }, value: 24, price: 26, description: '강물나루 나루터에서 소금에 절여 말린 건어. 사용하면 생명력을 28% 회복한다.' }, localMat: { id: 'matReedShell', name: '강나루 갈대조개', value: 10, artKey: 'wildHerbs', description: '강물나루 앞 여울에서만 잡히는 갈대조개. 강물나루 구간 필드와 던전에서만 나온다.' } },
     { routeIndex: 1, town: '초안여울', specialty: { id: 'specHeronEgg', name: '초안 청둥오리 알', heal: { hp: 22 }, value: 18, price: 20, description: '초안여울 갈대밭에서 주운 청둥오리 알. 사용하면 생명력을 22% 회복한다.' }, localMat: { id: 'matMistClam', name: '안갯길 여울조개', value: 11, artKey: 'bandage', description: '초안여울 구간의 물가에서만 캐는 여울조개.' } },
-    { routeIndex: 2, town: '메벤포구', specialty: { id: 'specSaltPork', name: '메벤 소금 절임 돈육', heal: { hp: 34 }, value: 30, price: 32, description: '메벤포구 교역소의 명물 소금 절임 돈육. 사용하면 생명력을 34% 회복한다.' }, localMat: { id: 'matPortSalt', name: '포구 굵은 소금', value: 12, artKey: 'bandage', description: '메벤포구 구간 소금밭에서만 걷히는 굵은 소금.' } },
-    { routeIndex: 3, town: '세이룬 왕도', specialty: { id: 'specRoyalElixir', name: '왕실 비약', heal: { hp: 40, mp: 20 }, value: 54, price: 58, description: '세이룬 왕도 왕실 약방의 비약. 사용하면 생명력을 40%, 마력을 20% 회복한다.' }, localMat: { id: 'matSealWax', name: '왕도 봉랍 조각', value: 14, artKey: 'starPact', description: '세이룬 왕도 구간의 폐장터에서만 주워지는 왕실 봉랍 조각.' } },
-    { routeIndex: 4, town: '은잎숲', specialty: { id: 'specLeafDew', name: '은잎 이슬', heal: { mp: 30 }, value: 26, price: 28, description: '은잎숲 새벽 잎끝에 맺힌 이슬. 사용하면 마력을 30% 회복한다.' }, localMat: { id: 'matSilverLeaf', name: '은빛 잎사귀', value: 12, artKey: 'wildHerbs', description: '은잎숲 구간의 숲길에서만 떨어지는 은빛 잎사귀.' } },
-    { routeIndex: 5, town: '마로스잎터', specialty: { id: 'specHerbBalm', name: '마로스 약초 연고', heal: { hp: 24, mp: 12 }, value: 28, price: 30, description: '마로스잎터 약초지기의 연고. 사용하면 생명력을 24%, 마력을 12% 회복한다.' }, localMat: { id: 'matHerbRoot', name: '이끼 약초 뿌리', value: 13, artKey: 'hareHide', description: '마로스잎터 구간의 고목길에서만 캐지는 약초 뿌리.' } },
-    { routeIndex: 6, town: '아르실라', specialty: { id: 'specMoonWater', name: '아르실라 달빛 샘물', heal: { mp: 36 }, value: 32, price: 34, description: '아르실라 성소의 달빛 샘에서 떠 올린 물. 사용하면 마력을 36% 회복한다.' }, localMat: { id: 'matSanctuaryMoss', name: '성소 이끼', value: 14, artKey: 'wildHerbs', description: '아르실라 구간의 사원 터와 늪가에서만 자라는 이끼.' } },
-    { routeIndex: 7, town: '카칸뜰', specialty: { id: 'specMarshHoney', name: '카칸 늪꽃 꿀', permanent: { maxMp: 6 }, value: 44, price: 48, artKey: 'villageCharm', description: '카칸뜰 늪꽃에서 딴 진한 꿀. 한 번 먹으면 최대 마력이 영구히 6 오른다.' }, localMat: { id: 'matMarshFlower', name: '늪꽃 꽃잎', value: 14, artKey: 'wildHerbs', description: '카칸뜰 구간의 늪지에서만 피는 늪꽃 꽃잎.' } },
-    { routeIndex: 8, town: '데벤울', specialty: { id: 'specRuinInk', name: '데벤 유적 먹물', permanent: { stat: 'intelligence' }, value: 50, price: 56, artKey: 'starScribble', description: '데벤울 유적의 벽먹으로 갈아 만든 먹물. 한 번 마시면 지력이 영구히 1 오른다.' }, localMat: { id: 'matRuinShard', name: '유적 룬 파편', value: 16, artKey: 'sealedRune', description: '데벤울 구간의 유적에서만 주워지는 룬 파편.' } },
-    { routeIndex: 9, town: '옛 왕도 드라고니아', specialty: { id: 'specOldCrownWine', name: '옛 왕도 숙성주', heal: { hp: 30, mp: 15 }, value: 44, price: 46, description: '드라고니아 폐허 지하에서 발굴된 숙성주. 사용하면 생명력을 30%, 마력을 15% 회복한다.' }, localMat: { id: 'matDragonGlass', name: '옛 왕도 검은 유리', value: 18, artKey: 'dragonScale', description: '옛 왕도 드라고니아 구간의 왕릉·폐허에서만 나오는 검은 유리.' } },
-    { routeIndex: 10, town: '돌심장 성도', specialty: { id: 'specBlackIronWhet', name: '돌심장 흑철 숫돌', permanent: { attack: 1 }, value: 60, price: 66, artKey: 'sealedRune', description: '돌심장 성도 명장이 벼린 흑철 숫돌. 한 번 갈면 공격력이 영구히 1 오른다.' }, localMat: { id: 'matForgeCinder', name: '화덕 숯검정', value: 16, artKey: 'goblinPouch', description: '돌심장 성도 구간의 화덕과 광산에서만 나오는 숯검정.' } },
-    { routeIndex: 11, town: '포탄굴뚝', specialty: { id: 'specCinderBread', name: '포탄 화덕 빵', permanent: { maxHp: 7 }, value: 46, price: 50, artKey: 'villageCharm', description: '포탄굴뚝 화덕에서 구워 낸 검은 빵. 한 덩이 먹으면 최대 생명력이 영구히 7 오른다.' }, localMat: { id: 'matChimneyAsh', name: '굴뚝 재가루', value: 16, artKey: 'goblinPouch', description: '포탄굴뚝 구간의 굴뚝과 협곡에서만 걷히는 재가루.' } },
-    { routeIndex: 12, town: '부빈광산촌', specialty: { id: 'specDeepVeinOre', name: '부빈 심맥 광석', permanent: { defense: 1 }, value: 58, price: 64, artKey: 'starFragment', description: '부빈광산촌 깊은 갱도의 심맥 광석. 한 번 벼리면 방어력이 영구히 1 오른다.' }, localMat: { id: 'matMineCrystal', name: '갱도 수정', value: 18, artKey: 'starFragment', description: '부빈광산촌 구간의 광산·지하 수로에서만 빛나는 수정.' } },
-    { routeIndex: 13, town: '리온봉', specialty: { id: 'specVolcanoPepper', name: '리온 화산 고추', heal: { hp: 38 }, value: 34, price: 36, description: '리온봉 화산흙에서 자란 매운 고추. 사용하면 생명력을 38% 회복한다.' }, localMat: { id: 'matLavaSulfur', name: '용암 유황', value: 18, artKey: 'dragonScale', description: '리온봉 구간의 화산 능선과 설산에서만 나오는 유황.' } },
-    { routeIndex: 14, town: '무로스재', specialty: { id: 'specAshTea', name: '무로스 재내음 차', heal: { hp: 12, mp: 34 }, value: 38, price: 40, description: '무로스재의 재향이 스민 차. 사용하면 생명력을 12%, 마력을 34% 회복한다.' }, localMat: { id: 'matAshBlossom', name: '재꽃', value: 20, artKey: 'wildHerbs', description: '무로스재 구간의 설산·사막 황무지에서만 피는 재꽃.' } },
-    { routeIndex: 15, town: '용화염 문·신들의 무덤 관문', specialty: { id: 'specGraveRelic', name: '관문 성물', permanent: { maxHp: 6, defense: 1 }, value: 88, price: 96, artKey: 'demonShard', description: '용화염 문 관문에 남은 성물. 한 번 지니면 최대 생명력 6, 방어력 1이 영구히 오른다.' }, localMat: { id: 'matGraveEmber', name: '무덤 불씨', value: 24, artKey: 'dragonScale', description: '관문 구간의 봉인 동굴과 용암 틈에서만 피어오르는 불씨.' } }
+    { routeIndex: 2, town: '풍차마루', specialty: { id: 'specMillBread', name: '풍차마루 통밀빵', heal: { hp: 30 }, value: 26, price: 28, description: '풍차마루에서 갓 빻은 밀로 구운 빵. 사용하면 생명력을 30% 회복한다.' }, localMat: { id: 'matStoneFlour', name: '맷돌 밀가루', value: 11, artKey: 'goblinPouch', description: '풍차마루 구간의 언덕과 밀밭에서만 구하는 고운 밀가루.' } },
+    { routeIndex: 3, town: '메벤포구', specialty: { id: 'specSaltPork', name: '메벤 소금 절임 돈육', heal: { hp: 34 }, value: 30, price: 32, description: '메벤포구 교역소의 명물 소금 절임 돈육. 사용하면 생명력을 34% 회복한다.' }, localMat: { id: 'matPortSalt', name: '포구 굵은 소금', value: 12, artKey: 'bandage', description: '메벤포구 구간 소금밭에서만 걷히는 굵은 소금.' } },
+    { routeIndex: 4, town: '세이룬 왕도', specialty: { id: 'specRoyalElixir', name: '왕실 비약', heal: { hp: 40, mp: 20 }, value: 54, price: 58, description: '세이룬 왕도 왕실 약방의 비약. 사용하면 생명력을 40%, 마력을 20% 회복한다.' }, localMat: { id: 'matSealWax', name: '왕도 봉랍 조각', value: 14, artKey: 'starPact', description: '세이룬 왕도 구간의 폐장터에서만 주워지는 왕실 봉랍 조각.' } },
+    { routeIndex: 5, town: '은잎숲', specialty: { id: 'specLeafDew', name: '은잎 이슬', heal: { mp: 30 }, value: 26, price: 28, description: '은잎숲 새벽 잎끝에 맺힌 이슬. 사용하면 마력을 30% 회복한다.' }, localMat: { id: 'matSilverLeaf', name: '은빛 잎사귀', value: 12, artKey: 'wildHerbs', description: '은잎숲 구간의 숲길에서만 떨어지는 은빛 잎사귀.' } },
+    { routeIndex: 6, town: '이슬골', specialty: { id: 'specDewVial', name: '이슬골 유리병 이슬', heal: { hp: 16, mp: 22 }, value: 28, price: 30, description: '이슬골 사람들이 새벽마다 받아 모은 이슬 한 병. 사용하면 생명력을 16%, 마력을 22% 회복한다.' }, localMat: { id: 'matSpiderSilk', name: '이슬 맺힌 거미줄', value: 13, artKey: 'bandage', description: '이슬골 구간의 덤불에서만 걷히는 질긴 거미줄.' } },
+    { routeIndex: 7, town: '마로스잎터', specialty: { id: 'specHerbBalm', name: '마로스 약초 연고', heal: { hp: 24, mp: 12 }, value: 28, price: 30, description: '마로스잎터 약초지기의 연고. 사용하면 생명력을 24%, 마력을 12% 회복한다.' }, localMat: { id: 'matHerbRoot', name: '이끼 약초 뿌리', value: 13, artKey: 'hareHide', description: '마로스잎터 구간의 고목길에서만 캐지는 약초 뿌리.' } },
+    { routeIndex: 8, town: '옹이마루', specialty: { id: 'specKnotCharm', name: '옹이 목각 부적', permanent: { maxHp: 5 }, value: 42, price: 46, artKey: 'villageCharm', description: '옹이마루 목각장이가 고목의 옹이로 깎은 부적. 한 번 지니면 최대 생명력이 영구히 5 오른다.' }, localMat: { id: 'matAmberResin', name: '고목 송진', value: 14, artKey: 'starFragment', description: '옹이마루 구간의 고목에서만 흐르는 호박빛 송진.' } },
+    { routeIndex: 9, town: '아르실라', specialty: { id: 'specMoonWater', name: '아르실라 달빛 샘물', heal: { mp: 36 }, value: 32, price: 34, description: '아르실라 성소의 달빛 샘에서 떠 올린 물. 사용하면 마력을 36% 회복한다.' }, localMat: { id: 'matSanctuaryMoss', name: '성소 이끼', value: 14, artKey: 'wildHerbs', description: '아르실라 구간의 사원 터와 늪가에서만 자라는 이끼.' } },
+    { routeIndex: 10, town: '카칸뜰', specialty: { id: 'specMarshHoney', name: '카칸 늪꽃 꿀', permanent: { maxMp: 6 }, value: 44, price: 48, artKey: 'villageCharm', description: '카칸뜰 늪꽃에서 딴 진한 꿀. 한 번 먹으면 최대 마력이 영구히 6 오른다.' }, localMat: { id: 'matMarshFlower', name: '늪꽃 꽃잎', value: 14, artKey: 'wildHerbs', description: '카칸뜰 구간의 늪지에서만 피는 늪꽃 꽃잎.' } },
+    { routeIndex: 11, town: '데벤울', specialty: { id: 'specRuinInk', name: '데벤 유적 먹물', permanent: { stat: 'intelligence' }, value: 50, price: 56, artKey: 'starScribble', description: '데벤울 유적의 벽먹으로 갈아 만든 먹물. 한 번 마시면 지력이 영구히 1 오른다.' }, localMat: { id: 'matRuinShard', name: '유적 룬 파편', value: 16, artKey: 'sealedRune', description: '데벤울 구간의 유적에서만 주워지는 룬 파편.' } },
+    { routeIndex: 12, town: '묵은종터', specialty: { id: 'specBellWine', name: '종지기의 약술', heal: { hp: 26, mp: 18 }, value: 42, price: 44, description: '묵은종터 수도원의 약초 술. 사용하면 생명력을 26%, 마력을 18% 회복한다.' }, localMat: { id: 'matBellShard', name: '떨어진 종 조각', value: 17, artKey: 'sealedRune', description: '묵은종터 구간의 수도원 터에서만 나오는 청동 조각.' } },
+    { routeIndex: 13, town: '옛 왕도 드라고니아', specialty: { id: 'specOldCrownWine', name: '옛 왕도 숙성주', heal: { hp: 30, mp: 15 }, value: 44, price: 46, description: '드라고니아 폐허 지하에서 발굴된 숙성주. 사용하면 생명력을 30%, 마력을 15% 회복한다.' }, localMat: { id: 'matDragonGlass', name: '옛 왕도 검은 유리', value: 18, artKey: 'dragonScale', description: '옛 왕도 드라고니아 구간의 왕릉·폐허에서만 나오는 검은 유리.' } },
+    { routeIndex: 14, town: '돌심장 성도', specialty: { id: 'specBlackIronWhet', name: '돌심장 흑철 숫돌', permanent: { attack: 1 }, value: 60, price: 66, artKey: 'sealedRune', description: '돌심장 성도 명장이 벼린 흑철 숫돌. 한 번 갈면 공격력이 영구히 1 오른다.' }, localMat: { id: 'matForgeCinder', name: '화덕 숯검정', value: 16, artKey: 'goblinPouch', description: '돌심장 성도 구간의 화덕과 광산에서만 나오는 숯검정.' } },
+    { routeIndex: 15, town: '포탄굴뚝', specialty: { id: 'specCinderBread', name: '포탄 화덕 빵', permanent: { maxHp: 7 }, value: 46, price: 50, artKey: 'villageCharm', description: '포탄굴뚝 화덕에서 구워 낸 검은 빵. 한 덩이 먹으면 최대 생명력이 영구히 7 오른다.' }, localMat: { id: 'matChimneyAsh', name: '굴뚝 재가루', value: 16, artKey: 'goblinPouch', description: '포탄굴뚝 구간의 굴뚝과 협곡에서만 걷히는 재가루.' } },
+    { routeIndex: 16, town: '무쇠다리', specialty: { id: 'specIronRation', name: '다리지기의 쇠솥 스튜', heal: { hp: 36 }, value: 36, price: 38, description: '무쇠다리 다리지기가 온종일 끓인 스튜. 사용하면 생명력을 36% 회복한다.' }, localMat: { id: 'matBridgeRivet', name: '무쇠 대갈못', value: 17, artKey: 'goblinPouch', description: '무쇠다리 구간의 협곡과 돌산에서만 줍는 묵직한 대갈못.' } },
+    { routeIndex: 17, town: '부빈광산촌', specialty: { id: 'specDeepVeinOre', name: '부빈 심맥 광석', permanent: { defense: 1 }, value: 58, price: 64, artKey: 'starFragment', description: '부빈광산촌 깊은 갱도의 심맥 광석. 한 번 벼리면 방어력이 영구히 1 오른다.' }, localMat: { id: 'matMineCrystal', name: '갱도 수정', value: 18, artKey: 'starFragment', description: '부빈광산촌 구간의 광산·지하 수로에서만 빛나는 수정.' } },
+    { routeIndex: 18, town: '서리목', specialty: { id: 'specFrostFur', name: '서리목 털안감', permanent: { maxHp: 6 }, value: 56, price: 62, artKey: 'hareHide', description: '서리목 사냥꾼이 갑옷 안에 덧대는 털가죽. 한 번 대면 최대 생명력이 영구히 6 오른다.' }, localMat: { id: 'matFrostPelt', name: '서리 맺힌 털가죽', value: 18, artKey: 'hareHide', description: '서리목 구간의 설산에서만 얻는 두툼한 털가죽.' } },
+    { routeIndex: 19, town: '리온봉', specialty: { id: 'specVolcanoPepper', name: '리온 화산 고추', heal: { hp: 38 }, value: 34, price: 36, description: '리온봉 화산흙에서 자란 매운 고추. 사용하면 생명력을 38% 회복한다.' }, localMat: { id: 'matLavaSulfur', name: '용암 유황', value: 18, artKey: 'dragonScale', description: '리온봉 구간의 화산 능선과 설산에서만 나오는 유황.' } },
+    { routeIndex: 20, town: '검은모래터', specialty: { id: 'specBlackGlass', name: '검은모래 유리 렌즈', permanent: { stat: 'wisdom' }, value: 62, price: 70, artKey: 'starFragment', description: '검은모래터 가마에서 구운 맑은 렌즈. 한 번 들여다보면 지혜가 영구히 1 오른다.' }, localMat: { id: 'matBlackSand', name: '용암 모래', value: 19, artKey: 'dragonScale', description: '검은모래터 구간의 식은 용암 벌판에서만 거르는 검은 모래.' } },
+    { routeIndex: 21, town: '무로스재', specialty: { id: 'specAshTea', name: '무로스 재내음 차', heal: { hp: 12, mp: 34 }, value: 38, price: 40, description: '무로스재의 재향이 스민 차. 사용하면 생명력을 12%, 마력을 34% 회복한다.' }, localMat: { id: 'matAshBlossom', name: '재꽃', value: 20, artKey: 'wildHerbs', description: '무로스재 구간의 설산·사막 황무지에서만 피는 재꽃.' } },
+    { routeIndex: 22, town: '등불터', specialty: { id: 'specPilgrimOil', name: '순례자의 등불 기름', heal: { hp: 28, mp: 28 }, value: 52, price: 56, description: '등불터에서 나누는 향 짙은 기름. 상처에 바르고 향을 들이마시면 생명력을 28%, 마력을 28% 회복한다.' }, localMat: { id: 'matLampWick', name: '꺼지지 않는 심지', value: 21, artKey: 'demonShard', description: '등불터 구간의 돌무덤 길에서만 줍는 오래된 심지.' } },
+    { routeIndex: 23, town: '용화염 문·신들의 무덤 관문', specialty: { id: 'specGraveRelic', name: '관문 성물', permanent: { maxHp: 6, defense: 1 }, value: 88, price: 96, artKey: 'demonShard', description: '용화염 문 관문에 남은 성물. 한 번 지니면 최대 생명력 6, 방어력 1이 영구히 오른다.' }, localMat: { id: 'matGraveEmber', name: '무덤 불씨', value: 24, artKey: 'dragonScale', description: '관문 구간의 봉인 동굴과 용암 틈에서만 피어오르는 불씨.' } }
   ];
   // ===== 0.5.43 — 마을의 목소리: 마을마다 다른 소문 2종(촌장 · 떠돌이 상인)과 다섯 의뢰인의 말 =====
   //   순서는 ROUTE_TOWNS와 같다. {place}·{monster}·{item} 자리에 이름이 들어가고, {item:을/를}처럼 적으면 조사를 맞춘다.
@@ -773,6 +806,20 @@
         herbalist: '안개 낀 날이면 기침하는 아이가 늘어요. 약재가 벌써 바닥을 보입니다.',
         innkeep: '여울 건너던 손님이 신발 한 짝만 신고 뛰어왔어요. 저 길 좀 어떻게 해 주세요.',
         scribe: '여울이 흐려진 날과 괴물이 나온 날이 겹칩니다. 기록을 맞춰 볼 증거가 필요합니다.'
+      }
+    },
+    {
+      town: '풍차마루',
+      rumors: [
+        '풍차 날개가 거꾸로 돈 밤에 {place} 쪽에서 {monster:이/가} 울었소. {item:을/를} 떨어뜨리고 갔다더군.',
+        '밀 싣고 {place:을/를} 넘다가 {monster:을/를} 봤지. {item:이/가} 탐났지만 밀가루값이 먼저였소.'
+      ],
+      givers: {
+        guard: '풍차가 멈추면 온 강 지방이 굶소. 언덕길의 괴물부터 치워 주시오.',
+        smith: '맷돌 축이 닳아 헛돌고 있소. 단단한 재료를 구해 오면 값을 치르리다.',
+        herbalist: '밀가루 먼지에 목이 상한 이들이 많아요. 약에 넣을 것을 구해 주세요.',
+        innkeep: '방앗간 일꾼들이 해 지기 전에 방을 다 채워요. 밤길이 무섭다면서요.',
+        scribe: '가루로 빻아 낸 자루보다 사라진 자루가 많습니다. 까닭을 적어야 합니다.'
       }
     },
     {
@@ -818,6 +865,20 @@
       }
     },
     {
+      town: '이슬골',
+      rumors: [
+        '이슬 받으러 간 아이가 {place}에서 {monster:을/를} 보고 병을 다 깨고 왔소. {item:이/가} 반짝였다더군.',
+        '{place}의 덤불에 {item:이/가} 걸려 있소. 다만 {monster:이/가} 그 아래서 잠을 자오.'
+      ],
+      givers: {
+        guard: '이슬 받는 새벽길이 가장 위험하오. 해 뜨기 전 길목을 비워 주시오.',
+        smith: '유리 가마에 넣을 재료가 떨어졌소. 병이 없으면 이슬도 못 받지.',
+        herbalist: '이슬이 탁해진 날에는 약효가 반이에요. 대신 쓸 재료를 부탁드려요.',
+        innkeep: '손님들이 새벽 산책을 나갔다 헐레벌떡 돌아와요. 방값도 잊고 떠난다니까요.',
+        scribe: '이슬의 양과 괴물의 발자국을 나란히 적어 왔습니다. 빈칸 하나만 채워 주십시오.'
+      }
+    },
+    {
       town: '마로스잎터',
       rumors: [
         '약초꾼들이 {place}에 가기를 꺼린다네. {monster:이/가} {item:을/를} 지키고 앉았다는구먼.',
@@ -829,6 +890,20 @@
         herbalist: '이끼 약초만으로는 독이 빠지지 않아요. 괴물에게서 얻는 재료가 꼭 있어야 합니다.',
         innkeep: '약초꾼 손님들이 빈 바구니로 돌아와요. 저녁상도 덩달아 허전하네요.',
         scribe: '약초지기의 채집 일지가 어느 날 뚝 끊겼습니다. 그 뒤를 이어 적어야 합니다.'
+      }
+    },
+    {
+      town: '옹이마루',
+      rumors: [
+        '나무가 {place}에서 신음하오. {monster:이/가} 껍질을 벗기고 {item:을/를} 박아 두었다지.',
+        '옹이 속에 숨어 {monster:이/가} 지나가길 기다렸소. {place}에 {item:을/를} 흘리고 가더군.'
+      ],
+      givers: {
+        guard: '나무 위에서는 다 보이지. 오늘은 아래가 괴물로 까맣소. 내려가 주시겠소?',
+        smith: '우리는 산 나무를 베지 않소. 대신 괴물의 뼈와 가죽을 깎지. 좀 구해 오시오.',
+        herbalist: '고목의 상처에도 약을 발라요. 사람 몫까지 하려면 재료가 늘 모자라죠.',
+        innkeep: '사다리를 걷어 올려야 잠이 온다는 손님이 늘었어요. 걷지 않아도 되는 밤이 그리워요.',
+        scribe: '나이테에 새겨진 옛일을 옮겨 적고 있습니다. 땅속 기록까지 있으면 맞춰 볼 수 있겠습니다.'
       }
     },
     {
@@ -874,6 +949,20 @@
       }
     },
     {
+      town: '묵은종터',
+      rumors: [
+        '치지 않은 종이 {place}에서 울렸소. 가 보니 {monster:이/가} {item:을/를} 쥐고 서 있더라는구려.',
+        '{place}에 수도사의 유품이 남았다오. {item}인데, {monster:이/가} 제 것인 양 지키더군.'
+      ],
+      givers: {
+        guard: '종이 울리면 문을 닫는 게 규칙이오. 요즘은 종 없이도 닫고 있소. 나가서 봐 주시오.',
+        smith: '떨어진 종을 다시 걸 쇠고리가 없소. 재료만 있으면 하룻밤이면 되오.',
+        herbalist: '수도원 약초밭이 묘지가 됐어요. 들어갈 수가 없으니 대신 구해 주세요.',
+        innkeep: '손님들이 종소리를 들었다며 새벽에 짐을 싸요. 우리 종은 땅에 누워 있는데요.',
+        scribe: '수도원 지하의 장서 목록이 있습니다. 책이 아직 남아 있는지 확인이 필요합니다.'
+      }
+    },
+    {
       town: '옛 왕도 드라고니아',
       rumors: [
         '무너진 왕도에도 사람은 산다오. {place}의 {monster:은/는} 옛 근위병처럼 {item:을/를} 지키고 있지.',
@@ -916,6 +1005,20 @@
       }
     },
     {
+      town: '무쇠다리',
+      rumors: [
+        '다리 한가운데서 {place:을/를} 내려다보니 {monster:이/가} {item:을/를} 끌고 가더이다.',
+        '통행세로 {item:을/를} 내겠다던 자가 {place}에서 {monster:을/를} 만나 빈손으로 왔소.'
+      ],
+      givers: {
+        guard: '다리는 하나뿐이오. 여기가 막히면 산 전체가 갇히오. 건너편을 치워 주시오.',
+        smith: '대갈못 하나 빠질 때마다 다리가 한 뼘씩 우는 것 같소. 재료를 가져오시오.',
+        herbalist: '협곡 김에 데인 사람이 줄을 섰어요. 식히는 약에 넣을 것이 필요해요.',
+        innkeep: '다리를 건너온 손님은 술부터 찾아요. 아래서 뭘 봤는지는 말을 안 하고요.',
+        scribe: '다리를 건넌 이와 돌아온 이의 수를 적습니다. 두 수가 달라진 까닭을 찾아 주십시오.'
+      }
+    },
+    {
       town: '부빈광산촌',
       rumors: [
         '갱도 등불이 {place} 앞에서 꺼진다오. {monster:이/가} 있고, 캐다 만 {item}도 그대로라 하오.',
@@ -927,6 +1030,20 @@
         herbalist: '갱도의 나쁜 공기를 마신 분들이 누워 있어요. 숨길을 틔울 재료를 찾아 주세요.',
         innkeep: '교대 시간이 지나도 빈 잔이 그대로예요. 돌아올 사람들 길을 좀 살펴 주세요.',
         scribe: '갱도 지도에 없는 굴이 하나 생겼습니다. 사람이 판 것은 아닌 듯합니다.'
+      }
+    },
+    {
+      town: '서리목',
+      rumors: [
+        '눈 위의 발자국이 {place}에서 끊겼소. {monster:이/가} 덮친 게요. {item:이/가} 떨어져 있었고.',
+        '{place}에서 불을 피우지 마시오. {monster:이/가} 불빛을 보고 오오. {item} 값은 했지만.'
+      ],
+      givers: {
+        guard: '눈이 발자국을 지워 주니 괴물 좋은 일만 하는 셈이오. 오늘 안에 쫓아야 하오.',
+        smith: '쇠가 얼면 유리처럼 깨지지. 추위를 견디는 재료를 찾아 주시오.',
+        herbalist: '동상 약이 벌써 바닥이에요. 기름기 있는 재료라면 뭐든 좋아요.',
+        innkeep: '난로 곁자리를 두고 손님들이 다퉈요. 길이 열려야 자리도 비죠.',
+        scribe: '눈 녹은 자리에서 옛 표석이 나왔습니다. 땅속까지 이어지는지 확인해 주십시오.'
       }
     },
     {
@@ -944,6 +1061,20 @@
       }
     },
     {
+      town: '검은모래터',
+      rumors: [
+        '{place}의 모래가 스스로 움직이오. 그 밑에 {monster:이/가} 있소. {item}도 함께 묻혔고.',
+        '가마 불빛에 비친 게 {monster}였소. {place}에서 {item:을/를} 물고 이쪽을 보고 있더군.'
+      ],
+      givers: {
+        guard: '모래밭에서는 소리가 안 나오. 등 뒤를 봐 줄 사람이 필요하오.',
+        smith: '가마가 식기 전에 재료를 넣어야 하오. 오늘 밤을 넘기면 벽돌부터 갈라지오.',
+        herbalist: '모래 바람에 눈이 상한 이들이 많아요. 씻어 낼 약을 만들어야 해요.',
+        innkeep: '침상마다 모래가 버석거린다고들 해요. 그래도 바깥보다는 낫다며 안 나가요.',
+        scribe: '모래에 묻힌 석상의 수가 해마다 줄어듭니다. 걸어 나간 것이 아니기를 바랍니다.'
+      }
+    },
+    {
       town: '무로스재',
       rumors: [
         '마지막 고개라 숨길 것도 없소. {place}에 {monster:이/가} 있고, {item:을/를} 가지러 간 이는 못 돌아왔소.',
@@ -955,6 +1086,20 @@
         herbalist: '재 냄새가 배면 상처가 검게 변해요. 그걸 막을 재료가 거의 떨어졌습니다.',
         innkeep: '고개를 넘겠다던 손님들이 숙박을 하루씩 늘려요. 벌써 열흘째예요.',
         scribe: '고개를 넘은 이들의 이름을 적습니다. 돌아온 이름을 적는 쪽은 아직 비어 있습니다.'
+      }
+    },
+    {
+      town: '등불터',
+      rumors: [
+        '등불 하나가 {place}에서 꺼졌소. 옆에는 {monster}의 발자국과 {item:이/가} 있었고.',
+        '{place:을/를} 지나온 이는 드물지. {monster:이/가} {item:을/를} 품고 길을 막고 있으니.'
+      ],
+      givers: {
+        guard: '떠난 이들의 등불을 지키는 게 우리 일이오. 등불까지 꺼뜨리는 놈들을 맡아 주시오.',
+        smith: '등잔을 고칠 쇠도 모자라오. 좋은 재료라면 그대 무기도 손봐 드리리다.',
+        herbalist: '여기 오는 분들은 아프다는 말을 안 해요. 그래서 약을 미리 만들어 둬야 해요.',
+        innkeep: '돌아오면 마시겠다고 술을 맡긴 손님이 많아요. 선반이 가득 찼어요.',
+        scribe: '등불마다 이름이 있습니다. 무덤 아래에서 이름표를 찾으면 알려 주십시오.'
       }
     },
     {

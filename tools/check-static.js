@@ -743,7 +743,6 @@ const v0516Keys = {
     'if (next > cap) return id;',
     'bossGrade = itemGradeForLevel(Math.min(30, level)),',
     'const grade = itemGradeForLevel(Math.min(30, Math.max(1, level || 1))),',
-    'rewardId = gearId(rewardFamily, itemGradeForLevel(level));',
     'id = gearId(family, itemGradeForLevel(level()));'
   ],
   quality: [
@@ -1530,7 +1529,7 @@ const v0526Keys = {
     'race-counter-chip',
     'grit-chip'
   ],
-  camp: ['setId: base.setId,', 'lifesteal: base.lifesteal', 'raceRewardAmount(gold)', 'raceRewardAmount(xp)']
+  camp: ['setId: base.setId,', 'lifesteal: base.lifesteal', 'raceRewardAmount(q.rewardGold || 0)', 'raceRewardAmount(q.rewardXp || 0)']
 };
 const v0526Src = { world: worldContentJs, game: gameJs, camp: campaignJs };
 const missingV0526 = [];
