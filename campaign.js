@@ -797,6 +797,11 @@
     $('#story-feed').replaceChildren();
     $('#story-choices').replaceChildren();
   }
+  /* 이미 가득 찼을 때는 쉬어도 얻는 것이 없으므로, 값을 치르거나 습격을 겪지 않게 선택지를 잠근다. */
+  const RESTED_TEXT = '생명력과 마력이 이미 가득하다';
+  function isRested() {
+    return game.hp >= game.maxHp && game.mp >= game.maxMp;
+  }
   function button(label, sub, fn, opts = {}) {
     const b = el('button', 'story-choice-line' + (opts.disabled ? ' is-disabled' : ''));
     b.type = 'button';
@@ -1167,16 +1172,19 @@
     };
     if (fac.id === 'ferry') {
       const fee = 4 + Math.floor(level / 2);
-      button('정보상에게 다음 두 길목을 묻는다', `은화 ${fee}닢 · 다음 길목 이름과 출몰 괴물, 전리품 소문을 얻는다`, () => {
+      const askedKey = `${town.id}:${Number(c.fieldStep) || 0}`,
+        asked = c.brokerAsked === askedKey;
+      button('정보상에게 다음 두 길목을 묻는다', asked ? '이 길목들의 소식은 이미 들었다' : `은화 ${fee}닢 · 다음 길목 이름과 출몰 괴물, 전리품 소문을 얻는다`, () => {
         if (game.gold < fee) return showTownFacility(town, '은화가 부족합니다.');
         game.gold -= fee;
         const info = nextFieldsInfo();
         const o = previewNextField(c);
         c.rumor = { ...rumorFor(o), branch: 'path' };
+        c.brokerAsked = askedKey;
         gainXp(2 + level);
         render();
         showTownFacility(town, `정보상이 지도를 두드리며 일러 줍니다 — ${info.join(' · ')}. 다음 길 소문도 함께 얻었습니다.`);
-      });
+      }, { disabled: asked });
     } else if (fac.id === 'herbal') {
       const fee = 5 + Math.floor(level / 3);
       button('숲길 안내를 받는다', `은화 ${fee}닢 · 다음 두 길목을 안내받고 생명력·마력 15% 회복`, () => {
@@ -1190,7 +1198,7 @@
         const o = previewNextField(c);
         c.rumor = { ...rumorFor(o), branch: 'path' };
         render();
-        showTownFacility(town, `숲길 안내자가 앞장섭니다 — ${info.join(' · ')}. 안내를 받으며 생명력 ${hp}, 마력 ${mp}를 회복했습니다.`);
+        showTownFacility(town, `숲길 안내자가 앞장섭니다 — ${info.join(' · ')}. 안내를 받으며 생명력 ${hp}, 마력 ${josa(mp, '을/를')} 회복했습니다.`);
       });
     } else if (fac.id === 'forge') {
       const fee = 8 + Math.floor(level / 2);
@@ -1200,7 +1208,7 @@
         c.temperBattles = 3;
         render();
         showTownFacility(town, `명장이 모루 위에서 무기를 벼려 냈습니다. 다음 3전투 동안 공격력이 2 오릅니다.`);
-      });
+      }, { disabled: c.temperBattles >= 3 });
     } else {
       const cost = Math.max(1, Math.round((price(DATA.items.hpPotion) + price(DATA.items.mpPotion)) * 0.8 * marketBuyMult(town, '잡화점')));
       button('원정 보급품 꾸리기', `은화 ${cost}닢 · 생명력 회복제 + 마력 회복제 + 생명력·마력 10% 회복`, () => {
@@ -1214,7 +1222,7 @@
         game.hp += hp;
         game.mp += mp;
         render();
-        showTownFacility(town, `원정 보급소에서 회복제 두 병을 챙기고, 몸을 추스르며 생명력 ${hp}·마력 ${mp}를 회복했습니다.`);
+        showTownFacility(town, `원정 보급소에서 회복제 두 병을 챙기고, 몸을 추스르며 생명력 ${hp}·마력 ${josa(mp, '을/를')} 회복했습니다.`);
       });
     }
     // 4) 한정 재료 판매
@@ -1704,7 +1712,7 @@
       if (innLine) log(`${innkeeper}: “${innLine}”`);
     }
     const fee = innCost();
-    button('하룻밤 묵는다', `은화 ${fee}닢 · 생명력과 마력을 모두 회복`, () => {
+    button('하룻밤 묵는다', isRested() ? RESTED_TEXT : `은화 ${fee}닢 · 생명력과 마력을 모두 회복`, () => {
       if (game.gold < fee) {
         log('은화가 모자라 방값을 치르지 못했습니다.', 'system');
         return;
@@ -1714,7 +1722,7 @@
       game.mp = game.maxMp;
       render();
       showInn(town, `숙박비 ${fee}닢을 내고 생명력 ${game.maxHp}, 마력 ${game.maxMp}까지 회복했습니다.`);
-    });
+    }, { disabled: isRested() });
     button('주인과 이야기한다', '최근 길을 오간 손님들의 소식', () => {
       const [field, monster] = showRumorPreview();
       log(`${innkeeper}: “${field} 쪽에서 ${monster} 흔적을 보았다는 사냥꾼이 있었어요.”`);
@@ -2042,7 +2050,7 @@
           if (!removeInventoryItem(o.stack.id)) return showForge(town, '세공에 실패했습니다.', bst);
           addItem(o.target);
           render();
-          showForge(town, `${result.name}(으)로 세공했습니다. (성공률 ${chance}%)`, bst);
+          showForge(town, `${josa(result.name, '으로/로')} 세공했습니다. (성공률 ${chance}%)`, bst);
         },
         {
           disabled: !ready,
@@ -3820,7 +3828,7 @@
       restMpRate = 0.05,
       ambushRate = 0.4;
     const restInCave = () =>
-      button('잠시 휴식한다', '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
+      button('잠시 휴식한다', isRested() ? RESTED_TEXT : '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
         if (Math.random() < ambushRate) {
           const pool = dungeonMonsterPool(d),
             id = pool[Math.floor(Math.random() * pool.length)];
@@ -3838,9 +3846,9 @@
         game.mp += mp;
         render();
         showDungeonFloor(
-          '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + mp + '를 회복했습니다.'
+          '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + josa(mp, '을/를') + ' 회복했습니다.'
         );
-      });
+      }, { disabled: isRested() });
     if (d.betweenWaves) {
       log('이 층의 괴물 중 ' + d.encounters + '마리를 쓰러뜨렸습니다. 더 안쪽으로 갈지 물러날지 고르세요.');
       button(n + '층 탐험을 계속한다', '남은 괴물 조우를 살핀다', () => {
@@ -4331,13 +4339,12 @@
           '이 지역을 더 살핀다 — 예상 못 한 강적이 숨어 있을지 모른다',
           () => exploreField(field)
         );
-      button('잠시 휴식한다', '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
-        if (Math.random() < 0.4) {
-          const id = pickFieldMonster(o.region, o.region.level || fieldLevel(c), o.terrainClass || o);
-          if (!id) {
-            showField(field, '조용한 밤이 지나갔습니다. 생명력과 마력이 조금 회복되었습니다.');
-            return;
-          }
+      button('잠시 휴식한다', isRested() ? RESTED_TEXT : '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
+        const id =
+          Math.random() < 0.4
+            ? pickFieldMonster(o.region, o.region.level || fieldLevel(c), o.terrainClass || o)
+            : null;
+        if (id) {
           log(
             '휴식 중 ' +
               DATA.monsters[id].name +
@@ -4354,9 +4361,9 @@
         render();
         showField(
           field,
-          '몬스터를 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + mp + '를 회복했습니다.'
+          '몬스터를 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + josa(mp, '을/를') + ' 회복했습니다.'
         );
-      });
+      }, { disabled: isRested() });
       if (!slipped && field.dungeonAvailable && !field.dungeonVisited)
         button(
           (field.dungeonType === 'crypt' ? '잊힌 왕릉' : '수상한 동굴') + ' 입구를 살핀다',

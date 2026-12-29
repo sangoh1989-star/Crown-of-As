@@ -553,14 +553,20 @@ function xpLevelFactor(enemyLevel, playerLevel) {
   return Math.max(0.25, Math.min(1.5, 1 + 0.1 * (enemyLevel - playerLevel)));
 }
 /* ===== 한국어 조사: 이름 뒤에 받침 유무에 따라 와/과, 을/를 등을 붙인다 ===== */
+/* 숫자로 끝나는 말은 한글로 읽은 소리로 조사를 고른다(0 영 · 1 일 · 3 삼 · 6 육 · 7 칠 · 8 팔은 받침 소리). */
+const DIGIT_SOUNDS = ['영', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+function lastSoundCode(word) {
+  const ch = String(word).trim().slice(-1);
+  return (DIGIT_SOUNDS[ch] || ch).charCodeAt(0) - 0xac00;
+}
 function hasBatchim(word) {
-  const code = String(word).trim().slice(-1).charCodeAt(0) - 0xac00;
+  const code = lastSoundCode(word);
   return code >= 0 && code <= 11171 && code % 28 !== 0;
 }
 function josa(word, pair) {
   // 짝은 '받침 있을 때/없을 때' 순서. 와/과만 관용상 반대로 적으므로 뒤집어 받는다.
   const [withBatchim, without] = (pair === '와/과' ? '과/와' : pair).split('/'),
-    code = String(word).trim().slice(-1).charCodeAt(0) - 0xac00,
+    code = lastSoundCode(word),
     rieul = code >= 0 && code <= 11171 && code % 28 === 8,
     useFirst = pair === '으로/로' ? hasBatchim(word) && !rieul : hasBatchim(word);
   return word + (useFirst ? withBatchim : without);

@@ -771,7 +771,8 @@
       active
         ? '손질해 둔 무기와 갑옷이 아직 단단하다 — 다음 전투들의 첫 일격과 방어가 받쳐 준다'
         : '무기와 갑옷을 다듬는다 — 다음 전투들의 첫 일격이 날카로워지고 첫 공격을 단단히 받아 낸다',
-      () => doGearCare(town)
+      () => doGearCare(town),
+      { disabled: active }
     );
   }
   function doGearCare(town) {
