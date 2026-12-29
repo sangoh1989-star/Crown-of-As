@@ -462,6 +462,35 @@ test('장비 착용 전/후 스탯 비교 표시', () => {
   assert(!G.getGame().inventory.some(s => s.id === 'longsword-g2'), '장착 후 인벤토리 잔존');
 });
 
+test('0.6.0 활·양손 무기와 방패는 함께 낄 수 없다', () => {
+  const g = G.getGame(),
+    keep = { equipment: { ...g.equipment }, inventory: g.inventory, level: g.level };
+  const count = id => g.inventory.filter(s => s.id === id).reduce((n, s) => n + (s.count || 1), 0);
+  g.level = 30;
+  for (const family of ['bow', 'longbow', 'crossbow', 'greatsword', 'scythe', 'warhammer', 'battlemace', 'poleaxe', 'dualsword', 'staff']) {
+    g.inventory = [];
+    g.equipment = { ...g.equipment, weapon: 'longsword-g2', shield: 'shield-g2' };
+    G.addItem(`${family}-g2`);
+    const cmp = G.equipmentComparison({ ...G.DATA.items[`${family}-g2`], id: `${family}-g2` });
+    assert(cmp.deltas.some(d => d.label === '방어력' && d.delta < 0), `${family}: 비교에 방패 손실이 빠짐`);
+    G.equipItem(`${family}-g2`);
+    assert(g.equipment.weapon === `${family}-g2` && g.equipment.shield === '비어 있음', `${family}: 방패가 남음`);
+    assert(count('shield-g2') === 1 && count('longsword-g2') === 1, `${family}: 벗은 장비가 가방에 없음`);
+    G.equipItem('shield-g2');
+    assert(g.equipment.shield === '비어 있음' && count('shield-g2') === 1, `${family}: 방패가 장착됨`);
+  }
+  for (const family of ['dagger', 'shortsword', 'longsword', 'spear', 'mace', 'axe', 'wand']) {
+    g.inventory = [];
+    g.equipment = { ...g.equipment, weapon: `${family}-g2`, shield: '비어 있음' };
+    G.addItem('shield-g2');
+    G.equipItem('shield-g2');
+    assert(g.equipment.shield === 'shield-g2' && !count('shield-g2'), `${family}: 한손 무기인데 방패를 못 낌`);
+  }
+  g.equipment = { ...keep.equipment };
+  g.inventory = keep.inventory;
+  g.level = keep.level;
+});
+
 test('0.5.45 간략 로그 제거 — 전체 로그 유지', () => {
   assert(typeof G.compactCombatLines === 'undefined', '간략 로그 축약 함수 잔존');
 });
@@ -831,7 +860,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.47/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.47/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.6\.0/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.6\.0/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1173,7 +1202,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.47/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.6\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1251,7 +1280,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.47/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.6\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 

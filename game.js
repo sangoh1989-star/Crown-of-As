@@ -502,6 +502,16 @@ function rollEquipDropId(monster, gradeOverride) {
 }
 /* ===== 방어구 세트 효과 (같은 세트 2 / 3 / 5개 착용) ===== */
 const SET_STAGE_LABELS = { hp: '생명력', mp: '마력', attack: '공격력', defense: '방어력', critical: '치명타', evasion: '회피', damageReduction: '피해 감소' };
+/* 두 손으로 쓰는 무기 — 활 계열과 양손 무기를 들면 방패를 낄 수 없다. */
+const TWO_HANDED_FAMILIES = ['bow', 'longbow', 'crossbow', 'greatsword', 'scythe', 'warhammer', 'battlemace', 'poleaxe', 'dualsword', 'staff'];
+function isTwoHanded(item) {
+  return Boolean(item && item.slot === 'weapon' && TWO_HANDED_FAMILIES.includes(weaponFamilyOf(item)));
+}
+/* 양손 무기를 든 장비 묶음에서는 방패 칸을 비운다(비교·저장 데이터 공용). */
+function withoutBlockedShield(equipment) {
+  if (!isTwoHanded(resolveItem(equipment?.weapon)) || !resolveItem(equipment?.shield)) return equipment;
+  return { ...equipment, shield: '비어 있음' };
+}
 function equippedSetState() {
   const pieces = (window.CROWN_WORLD?.ARMOR_SETS || []);
   const counts = {};
@@ -516,9 +526,11 @@ function equippedSetState() {
     if (!best || count > best.count) best = { def, count };
   }
   if (!best) return { count: 0, def: null, bonuses: {}, stages: [] };
+  /* 양손 무기는 방패 칸을 쓸 수 없으므로 나머지 네 부위를 모두 갖추면 5세트로 친다. */
+  const worth = best.count === 4 && isTwoHanded(equippedItem('weapon')) ? 5 : best.count;
   const bonuses = {};
   const stages = [2, 3, 5].map(need => {
-    const active = best.count >= need,
+    const active = worth >= need,
       bonus = best.def.bonuses?.[need] || {};
     if (active) for (const [key, value] of Object.entries(bonus)) bonuses[key] = (bonuses[key] || 0) + value;
     return { need, active, bonus };
@@ -1004,7 +1016,7 @@ function equipmentDerivedSnapshot(equipment) {
 function equipmentComparison(item) {
   if (!item?.slot || item.slot === 'quest' || !game?.equipment) return null;
   const before = equipmentDerivedSnapshot(game.equipment);
-  const after = equipmentDerivedSnapshot({ ...game.equipment, [item.slot]: item.id });
+  const after = equipmentDerivedSnapshot(withoutBlockedShield({ ...game.equipment, [item.slot]: item.id }));
   const deltas = [];
   const add = (label, a, b, unit = '') => {
     if (b !== a) deltas.push({ label, before: a, after: b, delta: b - a, unit });
@@ -1024,6 +1036,8 @@ function equipmentComparison(item) {
   return { currentName: resolveItem(game.equipment[item.slot])?.name || null, deltas };
 }
 function equipmentComparisonHtml(item) {
+  if (item?.slot === 'shield' && isTwoHanded(equippedItem('weapon')))
+    return `<span class="inventory-compare">양손 무기를 들고 있어 낄 수 없습니다</span>`;
   const cmp = equipmentComparison(item);
   if (!cmp) return '';
   const cur = cmp.currentName || '없음';
@@ -1147,6 +1161,14 @@ function syncEquipmentVitals() {
   game.hp = Math.min(game.hp, game.maxHp);
   game.mp = Math.min(game.mp, game.maxMp);
 }
+/* 양손 무기를 들고 있으면 끼고 있던 방패를 가방으로 옮긴다(장착할 때와 옛 세이브를 열 때). */
+function stowBlockedShield() {
+  const shield = isTwoHanded(equippedItem('weapon')) ? equippedItem('shield') : null;
+  if (!shield) return null;
+  addItem(itemIdOf(game.equipment.shield, shield));
+  game.equipment.shield = '비어 있음';
+  return shield;
+}
 function equipItem(id) {
   const item = DATA.items[id];
   if (!item?.slot) return;
@@ -1154,13 +1176,21 @@ function equipItem(id) {
     toast(`레벨 ${item.levelReq}부터 착용할 수 있습니다.`);
     return;
   }
+  if (item.slot === 'shield' && isTwoHanded(equippedItem('weapon'))) {
+    toast(`${josa(equippedItem('weapon').name, '은/는')} 두 손으로 쓰는 무기라 방패를 낄 수 없습니다.`);
+    return;
+  }
   if (!removeInventoryItem(id)) return;
   const prior = game.equipment[item.slot],
     priorId = resolveItem(prior) ? (DATA.items[prior] ? prior : ITEM_BY_NAME[prior]?.id) : null;
   if (priorId) addItem(priorId);
   game.equipment[item.slot] = id;
+  const shield = stowBlockedShield();
   syncEquipmentVitals();
-  log(`${josa(item.name, '을/를')} 착용했습니다.`, 'system');
+  log(
+    `${josa(item.name, '을/를')} 착용했습니다.${shield ? ` 두 손이 필요해 ${josa(shield.name, '은/는')} 가방에 넣었습니다.` : ''}`,
+    'system'
+  );
   render();
 }
 const COIN_RATE = 0.5;
@@ -1334,7 +1364,7 @@ function inventoryEffectCore(item) {
     skillSuffix = item.skills?.length ? ` · 스킬 ${item.skills.map(s => s.name).join(' / ')}` : '',
     passiveSuffix = item.passive ? ` · 패시브 ${item.passive.name} — ${item.passive.short}` : '';
   if (item.slot === 'weapon')
-    return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}${item.weaponTrait ? item.weaponTrait + ' · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''}${item.critBonus ? ` · 치명 +${item.critBonus}%` : ''}${item.armorPen ? ` · 방어 무시 ${Math.round(item.armorPen * 100)}%` : ''}${item.evasionBonus ? ` · 회피 +${item.evasionBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${passiveSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
+    return `${gradePrefix}${item.specialSkill ? '유물 · ' : ''}${isTwoHanded(item) ? '양손 · ' : ''}${item.weaponTrait ? item.weaponTrait + ' · ' : ''}공격력 +${item.attack || 2}${item.accuracyBonus ? ` · 명중 ${item.accuracyBonus > 0 ? '+' : ''}${item.accuracyBonus}%` : ''}${item.critBonus ? ` · 치명 +${item.critBonus}%` : ''}${item.armorPen ? ` · 방어 무시 ${Math.round(item.armorPen * 100)}%` : ''}${item.evasionBonus ? ` · 회피 +${item.evasionBonus}%` : ''} · 관련 능력치 ${DATA.stats[item.weaponStat || 'might']}${item.magicTier ? ` · 마법 등급 ${item.magicTier}` : ''}${elementSuffix}${skillSuffix}${passiveSuffix}${item.specialSkill ? ` · ${item.specialSkill.name} ${item.specialSkill.chance}% 발동` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   if (['helmet', 'armor', 'gloves', 'boots', 'shield'].includes(item.slot))
     return `${gradePrefix}${item.setName ? item.setName + ' · ' : ''}${item.armorClass ? item.armorClass + ' · ' : ''}방어력 +${item.defense || 1}${item.statBonus?.agility ? ` · 민첩 +${item.statBonus.agility}` : ''}${item.hpBonus ? ` · 생명력 +${item.hpBonus}` : ''}${item.mpBonus ? ` · 마력 +${item.mpBonus}` : ''}${item.regenHp ? ` · 전투 턴마다 생명력 +${item.regenHp}` : ''}${item.regenMp ? ` · 전투 턴마다 마력 +${item.regenMp}` : ''}${item.lifesteal ? ` · 흡혈 ${item.lifesteal}%` : ''}${item.levelReq ? ` · 요구 레벨 ${item.levelReq}` : ''}`;
   return item.description || '특별한 능력치 효과 없음';
@@ -1471,7 +1501,8 @@ function renderEquipment() {
       icon.className = 'gear-icon';
       icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[key]}</svg>`;
       const item = equippedItem(key),
-        name = item?.name || '비어 있음',
+        blocked = key === 'shield' && !item && isTwoHanded(equippedItem('weapon')),
+        name = item?.name || (blocked ? '양손 무기 사용 중' : '비어 있음'),
         effects = [];
       /* 0.5.23 — 여섯 장비 슬롯 모두 아이템 일러스트를 그린다(무기는 종류별, 방어구는 세트 등급·부위별). */
       if (item) {
@@ -1491,6 +1522,7 @@ function renderEquipment() {
         if (item.gradeLabel) effects.push(`${item.gradeLabel} 등급`);
         if (item.setName) effects.push(item.setName);
         if (item.slot === 'weapon') {
+          if (isTwoHanded(item)) effects.push('양손');
           if (item.weaponTrait) effects.push(item.weaponTrait);
           effects.push(`공격력 +${item.attack || 2}`);
           if (item.accuracyBonus)
@@ -1519,7 +1551,7 @@ function renderEquipment() {
         icon,
         el('span', 'gear-label', label),
         el('strong', 'gear-item', name),
-        el('small', 'gear-stats', effects.join(' · ') || '능력치 보너스 없음')
+        el('small', 'gear-stats', effects.join(' · ') || (blocked ? '두 손으로 쓰는 무기라 방패를 낄 수 없습니다' : '능력치 보너스 없음'))
       );
       return card;
     })
@@ -1532,7 +1564,7 @@ function renderEquipment() {
     if (setState.def) {
       bonusHost.append(
         el('strong', 'set-bonus-title', `${setState.def.name} · ${setState.count}/5`),
-        el('span', 'set-bonus-summary', `착용 ${setState.count}부위 — 2 / 3 / 5세트 효과`)
+        el('span', 'set-bonus-summary', `착용 ${setState.count}부위 — 2 / 3 / 5세트 효과${isTwoHanded(equippedItem('weapon')) ? ' · 양손 무기는 네 부위면 5세트' : ''}`)
       );
       for (const stage of setState.stages)
         bonusHost.append(
@@ -1545,7 +1577,7 @@ function renderEquipment() {
       if (Object.keys(setState.bonuses).length)
         bonusHost.append(el('small', 'set-bonus-total', `적용 중 · ${setBonusLabel(setState.bonuses)}`));
     } else {
-      bonusHost.append(el('small', 'set-bonus-empty', '같은 세트 방어구 2 / 3 / 5개를 갖추면 세트 효과가 발동합니다.'));
+      bonusHost.append(el('small', 'set-bonus-empty', '같은 세트 방어구 2 / 3 / 5개를 갖추면 세트 효과가 발동합니다. 양손 무기를 들면 방패를 뺀 네 부위로 5세트가 됩니다.'));
     }
   }
 }
@@ -5010,6 +5042,7 @@ function loadSavedGame(payload = null) {
     if (!data) throw new Error('저장 자료를 읽을 수 없습니다.');
     // 읽어 온 객체를 직접 고치지 않도록 복제한 뒤 예전 저장 형식을 보정한다.
     game = upgradeSavedCharacter(JSON.parse(JSON.stringify(data.game)));
+    stowBlockedShield();
     resetCombatAnimState();
     combat = null;
     crownBgm(false); // 0.5.20 — 불러오기로 전투가 끊기면 BGM도 멈춘다
@@ -5296,7 +5329,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.47';
+const V43_APP_VERSION = '0.6.0';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
