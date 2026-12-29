@@ -8,7 +8,7 @@
                  Web Audio API로 그 자리에서 합성한다(리미터·리버브 포함).
                  0.5.22 — attack/skill/crit을 날렵한 베기(whoosh) + 짧은 파열 타격 + 90~160Hz 저역 + 얇은 고역 날 스침으로
                  재설계하고, 무기 계열(family)별로 검·둔기·활 톤을 가볍게 달리한다(피치 ±5% · 필터 ±8% 변주).
-   · 음소거    : 상단 상태 바 버튼(#hud-audio)이 toggleMuted()를 부르고 상태는 localStorage('crown-of-ash-muted-v1')에 남는다.
+   · 음소거    : 설정 모달의 소리 스위치(#setting-sound)가 setMuted()를 부르고 상태는 localStorage('crown-of-ash-muted-v1')에 남는다.
    · AudioContext가 없는 환경(Node 점검 도구 등)에서는 조용한 no-op으로 동작하며, 트리거 횟수는 getStats()로 확인할 수 있다.
    ============================================================ */
 (function (global) {

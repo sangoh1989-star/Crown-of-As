@@ -19893,3 +19893,237 @@ html body .game-layout #story-choices {
   overflow-y: auto !important; overscroll-behavior: contain;
   scrollbar-width: thin; scrollbar-color: #7a5a32 rgba(90, 62, 30, 0.18); scrollbar-gutter: stable;
 }
+
+/* ==========================================================================
+   0.5.45 — 상단 바 3열 정렬 · 중복 정보 제거 · 전투 상태바 여백 · 양피지 확대
+   ① 명판 글자 뒤 검은 배경 투명화
+   ② 상단 우측 메달 아이콘 축소 (칸 안에 여유 있게)
+   ③ 상단 바 3열 정렬 (좌: 초상화·아이디 / 중앙: 명판 / 우: 메뉴 + 설정)
+   ④ 비전투 중복 지명·메타 숨김
+   ⑤ 일러스트 위 이름표 숨김 (비전투 지명 배지 · 전투 주인공/몬스터 이름표)
+   ⑥ 주인공·몬스터 상태바 여백 정상화
+   ⑦ 상단 당겨 올려 양피지 상황글·전투 로그 창 확대
+   ⑧ 간략 로그 제거(버튼·기능) 및 그 줄 공간 활용
+   ⑨ 몬스터 특성/상태 배지 줄은 UI에서 숨김 (전투 로직·효과는 그대로)
+   ⑩ 소리 켜기/끄기는 설정 모달 안으로
+   ⑪ 전투 중 몬스터 설명 1줄(#stage-desc.is-combat-lore) 숨김
+   ========================================================================== */
+
+/* ① 명판 글자 뒤 검은 배경 제거 — 황동 명판 배경이 글자 뒤로 그대로 이어지게 */
+html body .game-layout .game-hud .hud-map-title :is(strong, b),
+html body .game-layout .game-hud .hud-map-title strong {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* ⑤⑨ 숨김 — DOM과 로직은 그대로 두고 화면에서만 감춘다 */
+html body .game-layout .scene-location,
+html body .game-layout .combat-stage-tags,
+html body .game-layout .combat-statuses,
+html body .game-layout #combat-panel .combat-statuses {
+  display: none !important;
+}
+
+/* ④ 일러스트 아래 큰 제목·메타 줄이 상단 명판과 같은 지명이면 중복이므로 숨긴다 (game.js가 is-dup-loc 토글) */
+html body .game-layout .story-top.is-dup-loc { display: none !important; }
+
+/* ⑪ 전투 중 몬스터 설명 1줄은 상단 바에서 감춘다 (combat.description 데이터는 유지) */
+html body .game-layout .game-hud .stage-desc.is-combat-lore { display: none !important; }
+
+/* ② 상단 우측 메달 — 32px로 줄이고 라벨까지 버튼 칸 안에 여유 있게 */
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn {
+  width: 44px !important;
+  height: 48px !important;
+  gap: 1px !important;
+  justify-content: center !important;
+}
+html body .game-layout .game-hud .dock-bar .bn-ico,
+html body .game-layout .game-hud .dock-bar .bn-ico::before {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+/* ③ 상단 바 3열 정렬 — 아래 일러스트 구역(1260px 가운데 정렬)과 같은 좌·우 기준선에 맞춘다 */
+@media (min-width: 900px) {
+  html body .game-layout .game-hud {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+    padding-left: max(22px, calc((100% - 1260px) / 2 + 12px)) !important;
+    padding-right: max(22px, calc((100% - 1260px) / 2 + 12px)) !important;
+  }
+  html body .game-layout .game-hud .hud-left {
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    justify-self: start;
+  }
+  html body .game-layout .game-hud .hud-center {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    justify-self: center;
+  }
+  html body .game-layout .game-hud .hud-right {
+    grid-column: 3;
+    justify-self: end;
+    margin-left: 0 !important;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  /* 명판·부제는 absolute가 아니라 가운데 열 안에서 위아래로 쌓인다 */
+  html body .game-layout .game-hud .hud-center .hud-map-title {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    flex: none;
+    max-width: min(38vw, 520px);
+    padding: 2px 26px;
+  }
+  html body .game-layout .game-hud .hud-center .stage-desc {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    width: auto;
+    max-width: min(40vw, 560px);
+    height: 15px;
+    margin: 0;
+    padding: 0 18px;
+    background: none;
+    border: 0;
+    justify-content: center;
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  html body .game-layout .game-hud .dock-bar .bottom-nav-btn { width: 34px !important; }
+}
+
+/* 좁은 화면(≤899px): 새 래퍼(hud-left·hud-center·hud-right)도 기존처럼 세로로 쌓이게 */
+@media (max-width: 899px) {
+  html body .game-layout .game-hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  html body .game-layout .game-hud .hud-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  html body .game-layout .game-hud .hud-center {
+    order: 5;
+    flex: 1 0 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  html body .game-layout .game-hud .hud-center .hud-map-title {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    transform: none !important;
+    max-width: 100%;
+  }
+  html body .game-layout .game-hud .hud-center .stage-desc { display: none !important; }
+  html body .game-layout .game-hud .hud-right {
+    flex: 1 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px 8px;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+  html body .game-layout .game-hud .dock-bar .bottom-nav-btn { height: 46px !important; width: 46px !important; }
+  html body .game-layout .game-hud .dock-bar .bn-ico,
+  html body .game-layout .game-hud .dock-bar .bn-ico::before { width: 30px !important; height: 30px !important; }
+}
+
+/* ⑧ 간략 로그 버튼은 사라지고, '이전 행동 다시'만 흐름에서 빼서 무대 오른쪽 아래에 겹쳐 둔다 */
+html body .game-layout .combat-strip { position: relative; }
+html body .game-layout .combat-strip .combat-head {
+  position: absolute !important;
+  top: -27px !important;
+  right: 6px !important;
+  left: auto !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  z-index: 12;
+}
+html body .game-layout .combat-strip .combat-head-tools { margin-left: 0 !important; gap: 0 !important; }
+html body .game-layout .combat-strip .combat-head .combat-special-line { display: none !important; }
+
+/* ⑥ 상태바 박스 여백 정상화 — 이름·수치·유리관이 금색 테두리 안쪽에 여유 있게 */
+html body .game-layout .combat-strip .combat-health-row .combat-player-vitals,
+html body .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+  row-gap: 2px !important;
+  align-content: center !important;
+}
+html body .game-layout .combat-strip .cgauge-track,
+html body .game-layout .combat-strip .enemy-hp { height: 15px !important; }
+html body .game-layout .combat-strip .combat-meter-label { line-height: 1.1 !important; }
+
+@media (min-width: 900px) {
+  html body .game-layout .combat-strip .combat-health-row .combat-player-vitals,
+  html body .game-layout .combat-strip .combat-health-row .combat-enemy-meter {
+    height: 62px !important;
+    min-height: 0 !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+  }
+
+  /* ⑦⑧ 상단을 위로 바짝 — 일러스트 여유분을 줄이고, 남는 세로 공간은 전부 양피지 로그 창이 흡수한다 */
+  html body .game-layout.combat-active .stage-grid {
+    grid-template-rows: auto minmax(0, 1fr) auto 0 !important;
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    row-gap: 4px !important;
+  }
+  html body .game-layout.combat-active #combat-panel .combat-stage {
+    height: clamp(190px, 30vh, 360px) !important;
+    min-height: 0 !important;
+  }
+  html body .game-layout.combat-active .story-column {
+    min-height: 0 !important;
+    height: 100%;
+    gap: 4px !important;
+  }
+  html body .game-layout.combat-active .story-window {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    display: flex !important;
+    flex-direction: column;
+    padding: 6px 14.5% 11px !important;
+  }
+  html body .game-layout.combat-active .story-window .story-feed {
+    flex: 1 1 auto !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+  }
+}
+
+/* ⑫ 전투 중 주인공·몬스터 일러스트 사이 중앙의 원형 교차 검(⚔) 문양 배지 숨김
+   (가운데 칸(.combat-center)은 3열 그리드 자리를 지키도록 남기고 문양만 감춘다) */
+html body .game-layout #combat-panel .combat-center-crest { display: none !important; }

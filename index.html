@@ -12,7 +12,7 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <link rel="stylesheet" href="style.css?v=76" />
+    <link rel="stylesheet" href="style.css?v=77" />
     <link rel="preload" href="assets/audio/battle_bgm.mp3" as="audio" type="audio/mpeg" />
   </head>
   <body>
@@ -144,6 +144,7 @@
 
           <header class="game-hud" aria-label="모험 상태 바">
             <span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-tr" aria-hidden="true"></span>
+            <div class="hud-left">
             <button
               class="hud-portrait"
               id="hud-portrait"
@@ -171,8 +172,11 @@
                 </div>
               </div>
             </div>
-            <div class="hud-map-title" aria-live="polite"><strong id="stage-title">강물나루</strong></div>
-            <p class="stage-desc" id="stage-desc" aria-live="polite"></p>
+            </div>
+            <div class="hud-center">
+              <div class="hud-map-title" aria-live="polite"><strong id="stage-title">강물나루</strong></div>
+              <p class="stage-desc" id="stage-desc" aria-live="polite"></p>
+            </div>
             <div class="hud-right">
             <div class="dock-bar" aria-label="모험 상태 및 메뉴">
               <div class="compact-gauges" aria-label="생명력 · 마력">
@@ -226,24 +230,6 @@
                 </button>
               </nav>
             </div>
-              <button
-                type="button"
-                class="hud-audio"
-                id="hud-audio"
-                aria-label="소리 끄기"
-                aria-pressed="true"
-                title="소리 끄기 (전투 BGM · 효과음)"
-              >
-                <svg class="ico-on" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 9.4h3.6L12 5.8v12.4l-4.4-3.6H4z" />
-                  <path d="M15.4 9.3a3.9 3.9 0 0 1 0 5.4M18 6.8a7.4 7.4 0 0 1 0 10.4" />
-                </svg>
-                <svg class="ico-off" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 9.4h3.6L12 5.8v12.4l-4.4-3.6H4z" />
-                  <path d="M16 9.4l4.6 5.2M20.6 9.4 16 14.6" />
-                </svg>
-                <span id="hud-audio-label">소리</span>
-              </button>
               <button
                 type="button"
                 class="hud-settings"
@@ -503,7 +489,12 @@
                   </div>
                 </section>
                 <section class="settings-col">
-                  <h4 class="block-title">화면 설정 <span>DISPLAY</span></h4>
+                  <h4 class="block-title">소리 · 화면 설정 <span>SOUND &amp; DISPLAY</span></h4>
+                  <label class="setting-toggle">
+                    <input type="checkbox" id="setting-sound" checked /><span
+                      >소리 — 전투 BGM · 효과음</span
+                    >
+                  </label>
                   <label class="setting-toggle">
                     <input type="checkbox" id="setting-reduce-motion" /><span
                       >모션 줄이기 — 전투 · 배경 전환의 움직임을 멈춥니다</span
@@ -570,7 +561,7 @@
     </div>
     <script src="lightning.js?v=3"></script>
     <script src="audio.js?v=4"></script>
-    <script src="game.js?v=84"></script>
+    <script src="game.js?v=85"></script>
     <script src="world-content.js?v=36"></script>
     <script src="campaign.js?v=57"></script>
     <script src="story-events.js?v=15"></script>
