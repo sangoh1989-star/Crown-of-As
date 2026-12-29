@@ -147,7 +147,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     actionBtn.click();
     assert(doc.querySelector('#story-title').textContent === field.name, '조사 후 필드로 돌아오지 않음');
     assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '조사 판정에 심안 문구 잔존');
-    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.35: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
+    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.36: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
     clickChoice(doc, '길을 이어간다');
     const nextEnc = G.getGame().campaign.currentField?.encounter,
       nextLabels = choiceLabels(doc);
@@ -165,7 +165,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(!G.getGame().campaign.forkOptions, '두 갈래 길 상태(forkOptions)가 남음');
   });
 
-  test(`${race}: 0.5.35 길목 유형 3종(괴물·흔적·조용) · 도망 성공 후 재전투 강요 없음 · 이전 마을 귀환`, () => {
+  test(`${race}: 0.5.36 길목 유형 3종(괴물·흔적·조용) · 도망 성공 후 재전투 강요 없음 · 이전 마을 귀환`, () => {
     const g0 = G.getGame(),
       c0 = g0.campaign;
     // 흔적 길목: 쫓아 사냥 / 피해 가기 두 선택지가 모두 열린다
@@ -195,6 +195,47 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(doc.querySelector('#story-title').textContent === beforeTown, '이전 마을 화면으로 돌아가지 않음');
     clickChoice(doc, '길목으로 나간다');
     if (G.getCombat()) resolveCombat(h);
+  });
+
+  test(`${race}: 0.5.36 마을의 하루 · 장비 노후 경고`, () => {
+    const dbg = h.window.CROWN_CAMPAIGN.debug,
+      g = G.getGame(),
+      c = dbg.ensureCampaign();
+    // 다섯 가지 하루가 모두 정의되어 있고 가중치 합이 100이다
+    const moods = dbg.TOWN_MOODS;
+    assert(moods.length === 5 && moods.reduce((n, m) => n + m.weight, 0) === 100, '마을의 하루 구성/가중치 오류');
+    // 같은 방문이면 늘 같은 하루다(Math.random 미사용 — 저장·재현이 어긋나지 않는다)
+    const town = c.currentTown || c.lastTown;
+    c.moodSerial = 4;
+    const a1 = dbg.rollTownMood(c, town);
+    c.moodSerial = 4;
+    const a2 = dbg.rollTownMood(c, town);
+    assert(a1.id === a2.id, '같은 방문인데 마을의 하루가 달라짐');
+    // 방문을 거듭하면 하루가 바뀐다(한 가지로 고정되지 않는다)
+    const seen = new Set();
+    for (let i = 0; i < 40; i++) {
+      c.moodSerial = i;
+      seen.add(dbg.rollTownMood(c, town).id);
+    }
+    assert(seen.size >= 3, `마을의 하루가 다양하지 않음(${[...seen].join(',')})`);
+    // 축일은 숙박이 공짜, 돌림병은 숙박비가 오른다
+    c.townMood = 'calm';
+    const base = dbg.innCost();
+    c.townMood = 'festival';
+    assert(dbg.innCost() === 0, '축일 무료 숙박 미반영');
+    c.townMood = 'blight';
+    assert(dbg.innCost() > base, '돌림병 숙박비 상승 미반영');
+    c.townMood = 'calm';
+    // 장비 노후: 레벨에 맞는 등급보다 낮으면 알려 준다
+    const keep = { ...g.equipment };
+    g.equipment.weapon = 'longsword-g1';
+    g.level = 12;
+    const report = dbg.gearAgeReport(12);
+    assert(report.want === 3 && report.behind.some(x => x.slot === 'weapon'), '장비 노후 판정 실패');
+    assert(/1등급/.test(dbg.gearAgeLine(12)), '장비 노후 안내 문구 누락');
+    g.equipment = keep;
+    g.level = 1;
+    assert(dbg.gearAgeLine(1) === '' || typeof dbg.gearAgeLine(1) === 'string', '장비 노후 안내 반환형 오류');
   });
 
   test(`${race}: 전투 이전 행동 다시 · 간략 로그 · 방문 지도(주인공 심안 없음)`, () => {
@@ -779,7 +820,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.35/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.35/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.36/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.36/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1120,7 +1161,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.35/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.36/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1198,7 +1239,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.35/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.36/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1694,6 +1735,13 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
       xp0 = g.xp,
       lv0 = g.level;
     gateBtn.click();
+    /* 0.5.36 — 도전 전 전력 안내를 한 번 거친다 */
+    const briefFeed = doc24.querySelector('#story-feed').textContent;
+    assert(/전력 — 내 한 방/.test(briefFeed) && /판정 — /.test(briefFeed), '관문 전력 안내가 뜨지 않음');
+    const briefBtn = findChoice(doc24, '에게 도전한다');
+    assert(briefBtn && !briefBtn.innerHTML.includes('은화 70닢'), '전력 안내에 메타 보상 노출');
+    assert(findChoice(doc24, '물러난다'), '전력 안내에 물러나기 선택지 없음');
+    briefBtn.click();
     const combat = G24.getCombat();
     assert(combat && combat.name === '변경지의 약탈왕' && combat.level === 6 && combat.artFile === 'bandit.jpg', `관문 전투 시작/일러스트 오류: ${combat?.name} ${combat?.artFile}`);
     assert(g.campaign.pendingActGate === 1, 'pendingActGate 미기록');
@@ -1708,6 +1756,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     const { g: g2, town: town2 } = makeTownGame(6, 'river', 0, { actGates: {} });
     api24.ensureCampaign();
     dbg24.showTown(town2);
+    findChoice(doc24, '에게 도전한다').click();
     findChoice(doc24, '에게 도전한다').click();
     assert(G24.getCombat(), '도망 시험 전투 시작 실패');
     h24.run('Math.random = () => 0.01');

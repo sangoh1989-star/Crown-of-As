@@ -210,6 +210,116 @@
     };
     return act.gate.id;
   }
+  /* ===== 0.5.36 — 장비 노후 판정 =====
+   * 레벨에 맞는 등급(itemGradeForLevel)보다 낮은 장비를 차고 있으면 알려 준다.
+   * 1막 관문(Lv6)은 한 등급 뒤처진 장비로는 승률 0%인데(tools/simulate-boss.js) 그동안 아무 신호도 없었다. */
+  const GEAR_SLOT_LABELS = {
+    weapon: '무기',
+    armor: '갑옷',
+    helmet: '투구',
+    shield: '방패',
+    gloves: '장갑',
+    boots: '신발'
+  };
+  function gearAgeReport(level = game.level) {
+    const want = itemGradeForLevel(level),
+      behind = [];
+    for (const [slot, label] of Object.entries(GEAR_SLOT_LABELS)) {
+      const item = resolveItem(game.equipment?.[slot]);
+      if (!item) {
+        behind.push({ slot, label, grade: 0, gap: want });
+        continue;
+      }
+      const g = Number(item.grade || item.tier || 1);
+      if (g < want) behind.push({ slot, label, grade: g, gap: want - g });
+    }
+    return { want, behind, worst: behind.reduce((n, x) => Math.max(n, x.gap), 0) };
+  }
+  function gearAgeLine(level = game.level) {
+    const r = gearAgeReport(level);
+    if (!r.behind.length) return '';
+    const names = r.behind.map(x => `${x.label}(${x.grade ? x.grade + '등급' : '없음'})`).join(' · ');
+    return `지금 레벨에 맞는 장비는 ${r.want}등급입니다. 뒤처진 자리 — ${names}. 무기점에서 손보는 편이 안전합니다.`;
+  }
+  /* ===== 0.5.36 — 관문 전력 안내 =====
+   * 선택 전투인 보스 관문에 아무 정보 없이 뛰어들던 것을 고친다.
+   * 내 한 턴 피해와 보스의 한 턴 피해로 버티는 턴을 견주어 판정을 보여 준다. */
+  function actGateOutlook(act) {
+    const gate = act.gate,
+      stats = monsterStatsForLevel(gate.level, { hp: 1.9, attack: 1.12, defense: 1.15 }),
+      d = derivedStats(),
+      hitRate = Math.max(5, Math.min(100, accuracyVs(gate.level))) / 100,
+      myHit = Math.max(1, Math.floor(3.5 + d.attack - (stats.defense || 0))),
+      myDps = Math.max(0.5, myHit * hitRate),
+      foeDps = Math.max(
+        1,
+        mitigatedDamage(stats.attack, d.defense, gate.level) * (1 - (d.evasion || 0) / 100)
+      ),
+      turnsToKill = stats.hp / myDps,
+      turnsToDie = game.maxHp / foeDps,
+      margin = turnsToDie / Math.max(0.5, turnsToKill),
+      verdict = margin >= 1.8 ? 'ready' : margin >= 1.1 ? 'tight' : 'risky';
+    return {
+      gate,
+      stats,
+      myHit,
+      hitPct: Math.round(hitRate * 100),
+      foeHit: Math.round(foeDps),
+      turnsToKill: Math.max(1, Math.round(turnsToKill)),
+      turnsToDie: Math.max(1, Math.round(turnsToDie)),
+      margin,
+      verdict
+    };
+  }
+  const ACT_GATE_VERDICT = {
+    ready: { label: '해 볼 만하다', line: '지금 전력이면 충분히 맞설 수 있습니다.' },
+    tight: { label: '빠듯하다', line: '아슬아슬합니다. 회복제를 넉넉히 챙기는 편이 좋습니다.' },
+    risky: {
+      label: '위험하다',
+      line: '지금 전력으로는 이기기 어렵습니다. 장비를 손보거나 더 단련한 뒤 오십시오.'
+    }
+  };
+  /* 0.5.36 — 도전 전 전력 안내 화면 */
+  function showActGateBriefing(actId) {
+    const c = ensureCampaign(),
+      act = actProgress(c).find(a => a.id === Number(actId));
+    if (!act) return showTown('');
+    if (act.cleared)
+      return showTown(`${act.short} ${act.label}의 우두머리는 이미 쓰러졌습니다. 다음 구간의 우두머리를 찾아보십시오.`);
+    if (!act.challengeAvailable) {
+      const msg = !act.unlocked
+        ? `${act.short} ${act.label}의 길은 아직 열리지 않았습니다. 먼저 몸을 충분히 단련해야 합니다.`
+        : `${act.gate.name}의 기세가 아직 이르지 않습니다. 조금 더 강해진 뒤(현재 레벨 ${game.level}) 다시 도전하십시오.`;
+      return showTown(msg);
+    }
+    const o = actGateOutlook(act),
+      v = ACT_GATE_VERDICT[o.verdict];
+    game.location = `${c.currentTown?.name || ''} · ${act.gate.name}`;
+    clear();
+    $('#story-title').textContent = act.gate.name;
+    $('#location-kicker').textContent = `${act.short} ${act.label} · 권장 레벨 ${act.gate.level}`;
+    render();
+    log(`${act.gate.blurb}. ${act.gate.name}${josa(act.gate.name, '은/는').slice(act.gate.name.length)} 권장 레벨 ${act.gate.level}의 우두머리입니다.`);
+    log(
+      `전력 — 내 한 방 약 ${o.myHit}(명중 ${o.hitPct}%) · 상대 생명력 ${o.stats.hp} → 쓰러뜨리기까지 약 ${o.turnsToKill}턴. ` +
+        `상대 한 방 약 ${o.foeHit} · 내 생명력 ${game.maxHp} → 버티는 턴 약 ${o.turnsToDie}턴.`,
+      'system'
+    );
+    log(`판정 — ${v.label}. ${v.line}`, 'system');
+    const gearLine = gearAgeLine();
+    if (gearLine) log(gearLine, 'system');
+    log(
+      `관문은 선택입니다. 이기지 못할 것 같으면 전투 중 ${'도망'}을 골라 물러날 수 있고, 권장 레벨 이상이면 도망은 반드시 성공합니다.`,
+      'system'
+    );
+    button(
+      `${act.gate.name}에게 도전한다`,
+      o.verdict === 'risky' ? '승산이 낮습니다 — 그래도 맞선다' : `${v.label} — ${v.line}`,
+      () => startActGate(act.id)
+    );
+    button('장비를 먼저 손본다', '무기점 진열대를 본다', () => showShop(c.currentTown, '무기점'));
+    button('물러난다', '마을 선택지로 돌아간다', () => showTown());
+  }
   function startActGate(actId) {
     const c = ensureCampaign(),
       act = actProgress(c).find(a => a.id === Number(actId));
@@ -404,7 +514,6 @@
         c.currentField = null;
         c.currentRegion = null;
         c.dungeon = null;
-        c.forkOptions = null;
         c.rumor = null;
       }
       // 옛 '완료한 왕국' 기록은 세 지방 신뢰 계산을 노선 진행도로 바꿨으므로 비운다
@@ -477,12 +586,110 @@
   function townTradeBias(town) {
     return TOWN_TRADE_BIAS[townIndexFor(town)] || { weapon: 1, goods: 1, sell: 1 };
   }
+  /* ===== 0.5.36 — 마을의 하루 =====
+   * 마을이 방문할 때마다 똑같던 것을 고친다. 마을에 들어설 때 하루의 사정을 뽑아
+   * 상점가·숙박비·의뢰 보상에 실제로 반영하고, 광장과 여관의 말에도 묻어난다.
+   * 평온한 날이 가장 흔하고(35%), 나머지 넷이 나눠 가진다. */
+  const TOWN_MOODS = [
+    {
+      id: 'calm',
+      weight: 35,
+      name: '평온한 날',
+      line: '별다른 일 없는 하루입니다. 장이 느슨하게 서고 사람들은 제 일을 봅니다.',
+      buy: 1,
+      sell: 1,
+      inn: 1,
+      request: 1
+    },
+    {
+      id: 'market',
+      weight: 20,
+      name: '장날',
+      line: '장날입니다. 좌판이 길게 늘어서고 흥정 소리가 담을 넘습니다 — 물건이 싸고, 들고 온 짐도 값을 더 받습니다.',
+      buy: 0.88,
+      sell: 1.12,
+      inn: 1,
+      request: 1
+    },
+    {
+      id: 'festival',
+      weight: 15,
+      name: '축일',
+      line: '마을의 축일입니다. 광장에 등이 걸리고, 여관 주인이 길손에게도 방 하나를 거저 내줍니다.',
+      buy: 1,
+      sell: 1,
+      inn: 0,
+      request: 1
+    },
+    {
+      id: 'levy',
+      weight: 15,
+      name: '징발령',
+      line: '왕실 징발령이 붙었습니다. 쇠붙이가 모두 끌려가 무기값이 올랐지만, 사람이 모자라 의뢰 삯은 후합니다.',
+      buy: 1.18,
+      sell: 1.05,
+      inn: 1,
+      request: 1.3
+    },
+    {
+      id: 'blight',
+      weight: 15,
+      name: '돌림병 기운',
+      line: '돌림병 기운이 돕니다. 약재가 동나 회복제값이 뛰었고, 여관은 방값을 올려 받습니다.',
+      buy: 1.25,
+      sell: 0.95,
+      inn: 1.6,
+      request: 1.15
+    }
+  ];
+  function townMoodById(id) {
+    return TOWN_MOODS.find(m => m.id === id) || TOWN_MOODS[0];
+  }
+  /* 마을 방문 순서에서 바로 뽑는다(Math.random 미사용).
+   * 전역 난수를 건드리지 않아 저장·재현이 어긋나지 않고, 같은 방문은 늘 같은 하루가 된다. */
+  function moodFraction(c, town) {
+    const key = `${town?.id || c.currentTown?.id || ''}#${c.moodSerial || 0}`;
+    let hsh = 2166136261;
+    for (let i = 0; i < key.length; i++) {
+      hsh ^= key.charCodeAt(i);
+      hsh = Math.imul(hsh, 16777619);
+    }
+    /* FNV만으로는 연속한 방문 번호가 뭉쳐 두세 가지 하루만 나왔다(스모크 점검에서 잡힘).
+     * 마지막에 한 번 더 섞어 고르게 흩뜨린다. */
+    hsh ^= hsh >>> 15;
+    hsh = Math.imul(hsh, 2246822507);
+    hsh ^= hsh >>> 13;
+    hsh = Math.imul(hsh, 3266489909);
+    hsh ^= hsh >>> 16;
+    return (hsh >>> 0) / 4294967296;
+  }
+  function rollTownMood(c = ensureCampaign(), town = c.currentTown) {
+    c.moodSerial = (c.moodSerial || 0) + 1;
+    const total = TOWN_MOODS.reduce((n, m) => n + m.weight, 0);
+    let r = moodFraction(c, town) * total;
+    for (const m of TOWN_MOODS) {
+      r -= m.weight;
+      if (r < 0) {
+        c.townMood = m.id;
+        return m;
+      }
+    }
+    c.townMood = TOWN_MOODS[0].id;
+    return TOWN_MOODS[0];
+  }
+  function currentTownMood(c = ensureCampaign()) {
+    return townMoodById(c.townMood);
+  }
   function marketBuyMult(town, shop) {
-    const b = townTradeBias(town);
-    return shop === '무기점' ? b.weapon : b.goods;
+    const b = townTradeBias(town),
+      mood = currentTownMood();
+    /* 돌림병은 약재(잡화점)만, 징발은 쇠붙이(무기점)만 크게 흔든다. */
+    const moodMult =
+      mood.id === 'blight' ? (shop === '잡화점' ? mood.buy : 1.05) : mood.id === 'levy' ? (shop === '무기점' ? mood.buy : 1.05) : mood.buy;
+    return (shop === '무기점' ? b.weapon : b.goods) * moodMult;
   }
   function marketSellMult(town) {
-    return townTradeBias(town).sell;
+    return townTradeBias(town).sell * currentTownMood().sell;
   }
   /* 지방·지역별 특화 시설: 강 지방(나루터 정보상·교역소) · 은잎(약초 조제소·숲길 안내) · 돌숨(고급 대장간·세공) · 화산/변경(원정 보급소) */
   function townFacility(town) {
@@ -789,8 +996,6 @@
     c.currentField = null;
     c.currentRegion = null;
     c.dungeon = null;
-    c.routeBase = null;
-    c.forkOptions = null;
     showTown();
   }
   const beginKingdom = beginRoute; // 옛 이름 호환(자동 점검 도구)
@@ -858,6 +1063,13 @@
       const reaction = raceTownReaction(town);
       if (reaction) log(reaction, 'system');
     }
+    /* 0.5.36 — 오늘 이 마을의 사정 */
+    if (!c.townMood) rollTownMood(c);
+    const mood = currentTownMood(c);
+    log(`${town.name}의 오늘 — ${mood.name}. ${mood.line}`, 'system');
+    /* 0.5.36 — 레벨에 견줘 장비가 뒤처졌으면 알려 준다 */
+    const townGearLine = gearAgeLine();
+    if (townGearLine) log(townGearLine, 'system');
     const townAct = actForStory(c),
       townActEvent = actEvent(c);
     if (!note && townActEvent?.town?.length) log(actAtmosphere(c, 'town', townOrder(town)), 'system');
@@ -866,7 +1078,11 @@
     /* 0.5.31 — 동행 대화 · 인연 합류 · 용병 계약 · 옛 유산 퀘스트 선택지 */
     window.CROWN_LEGACY?.offerTown?.(town);
     const encounter = availableTownEncounter(town);
-    button('여관 · 은촛불 여관', `주인 ${npcFor(town, 0)} · 숙박으로 생명력·마력 회복`, () => showInn(town));
+    button(
+      '여관 · 은촛불 여관',
+      `주인 ${npcFor(town, 0)} · 숙박 ${innCost() === 0 ? '무료(축일)' : `은화 ${innCost()}닢`} · 생명력·마력 회복`,
+      () => showInn(town)
+    );
     button('무기점 · 모루와 별', `대장장이 ${npcFor(town, 3)} · 무기와 갑옷 구입·판매`, () =>
       showShop(town, '무기점')
     );
@@ -895,7 +1111,7 @@
       button(
         `⚔ ${nextActGate.gate.name}에게 도전한다`,
         `${nextActGate.short} ${nextActGate.label}의 길목을 막아선 우두머리`,
-        () => startActGate(nextActGate.id)
+        () => showActGateBriefing(nextActGate.id)
       );
     if (dest)
       button(
@@ -1210,7 +1426,10 @@
     button('마을 거리로 나간다', '상점과 광장 보기', showTown);
   }
   function innCost() {
-    return 3 + Math.floor(game.level * 0.8);
+    /* 0.5.36 — 마을의 하루(축일 무료 · 돌림병 1.6배)가 숙박비에 반영된다. */
+    const base = 3 + Math.floor(game.level * 0.8),
+      mult = currentTownMood().inn;
+    return mult === 0 ? 0 : Math.max(1, Math.round(base * mult));
   }
   function storyChapter(c) {
     // 0.5.28 — 단일 직선 노선의 마을 인덱스(0..15). 레벨은 마을 표(village.level)가 유일한 근거다.
@@ -1745,11 +1964,10 @@
     c.fieldStep = 0;
     c.fieldTarget = randomFieldCount();
     c.rumor = null;
-    c.routeBase = null;
-    c.forkOptions = null;
     c.currentField = null;
     c.currentRegion = null;
     c.dungeon = null;
+    rollTownMood(c); // 0.5.36 — 마을에 들어설 때 그날의 사정을 뽑는다
     const arrivalGoodwill = consumeTravelGoodwill(c);
     showTown(`${arrivalGoodwill ? arrivalGoodwill + ' ' : ''}${dest.name}에 도착했습니다.`);
   }
@@ -2006,7 +2224,7 @@
       monster = W.monsters[monsterId],
       tier = Math.max(1, Math.min(4, monster.tier || monsterTierForLevel(monster.level || level))),
       count = tier >= 4 ? 3 : tier >= 2 ? 2 : 1 + ((townIdx + serial) % 2),
-      rewardGold = 18 + level * 5 + count * 9 + (tier - 1) * 8,
+      rewardGold = Math.round((18 + level * 5 + count * 9 + (tier - 1) * 8) * currentTownMood().request),
       rewardXp = 12 + level * 4 + count * 5,
       rewardFamily = GEAR_FAMILIES[(townIdx + serial) % GEAR_FAMILIES.length],
       // 0.5.16(#2110) — 의뢰 보상 장비도 현재 진행도 레벨의 등급을 넘기지 않는다.
@@ -3035,8 +3253,6 @@
     c.currentRegion = null;
     c.dungeon = null;
     c.rumor = null;
-    c.routeBase = null;
-    c.forkOptions = null;
     game.hp = 1;
     showInn(town, '쓰러진 당신은 마지막으로 머문 마을 여관에서 깨어났습니다. 생명력은 1입니다.');
     render();
@@ -3059,11 +3275,10 @@
     c.fieldStep = 0;
     c.fieldTarget = randomFieldCount();
     c.rumor = null;
-    c.routeBase = null;
-    c.forkOptions = null;
     c.currentField = null;
     c.currentRegion = null;
     c.dungeon = null;
+    rollTownMood(c);
     showTown(`왔던 길을 되짚어 ${town.name}에 돌아왔습니다.`);
   }
   function showField(field, note = '') {
@@ -4238,9 +4453,6 @@
     }
     startCombat(id, DATA.monsters[id].name, 'field-won');
   }
-  function scoutField(field) {
-    exploreField(field);
-  }
   function advanceField() {
     const c = ensureCampaign();
     let note = '';
@@ -4251,8 +4463,6 @@
     if (c.currentField?.rumor && !c.currentField.rumorUsed)
       note = `광장 소문에 적힌 ${josa(c.currentField.rumor.item, '은/는')} 이 필드에 남겨 두고 길을 이어갑니다.`;
     c.rumor = null;
-    c.routeBase = null;
-    c.forkOptions = null;
     c.fieldStep++;
     const dest = getLegDestinations(c);
     if (c.fieldStep >= (c.fieldTarget || 5)) {
@@ -5122,6 +5332,18 @@
       showSquare,
       showField,
       returnToPreviousTown,
+      /* 0.5.36 — 마을의 하루 · 장비 노후 · 관문 전력 안내 */
+      TOWN_MOODS,
+      rollTownMood,
+      moodFraction,
+      currentTownMood,
+      townMoodById,
+      innCost,
+      gearAgeReport,
+      gearAgeLine,
+      actGateOutlook,
+      showActGateBriefing,
+      routeOptions,
       showFork,
       showKingdomContact,
       showInn,
@@ -5175,7 +5397,6 @@
       lootItemForPattern,
       storeItems,
       storyLevel,
-      routeOptions,
       nextField,
       continueJourney,
       enterField,
