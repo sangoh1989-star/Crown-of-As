@@ -2888,6 +2888,31 @@ function syncHeroMeterBox(heroBox, stageRect) {
   strip.style.setProperty('--hero-hp-w', `${w.toFixed(1)}px`);
 }
 window.addEventListener('resize', () => updateCombatStageArtBox());
+/* 0.5.46 — 양피지(parchment_sheet_spread 1440×333) 안전 영역 계산.
+   배경은 100% 100%로 창에 늘어나므로 창 높이 비율이 곧 양피지 비율이다(위 크림 시작 18/333 = 5.4%,
+   아래 크림 끝 300/333 = 90.1%). 스크롤되는 #story-feed의 클립 경계가 항상 밝은 크림 안쪽에 오도록
+   외곽 .story-window의 위아래 패딩을 실제 높이에 비례해 CSS 변수로 넘긴다. */
+function syncStoryWindowPadding() {
+  const win = document.querySelector('.story-window');
+  if (!win) return;
+  const h = win.getBoundingClientRect().height;
+  if (!h) return;
+  const top = `${(h * 0.054 + 2).toFixed(1)}px`,
+    bottom = `${(h * 0.099 + 2).toFixed(1)}px`;
+  if (win.style.getPropertyValue('--parch-pad-top') !== top) win.style.setProperty('--parch-pad-top', top);
+  if (win.style.getPropertyValue('--parch-pad-bottom') !== bottom) win.style.setProperty('--parch-pad-bottom', bottom);
+}
+/* 패딩을 바꾸면 창 높이가 조금 달라져(모바일 내용 크기 창) ResizeObserver가 다시 불리므로,
+   같은 프레임 안에서 반복하지 않도록 다음 프레임에 한 번만 다시 잰다. */
+let storyPadRaf = 0;
+function scheduleStoryWindowPadding() {
+  if (storyPadRaf) return;
+  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 0);
+  storyPadRaf = raf(() => {
+    storyPadRaf = 0;
+    syncStoryWindowPadding();
+  });
+}
 function syncCombatStage(force = false) {
   const stage = $('#combat-stage');
   if (!stage || !combat) return;
@@ -3312,7 +3337,7 @@ function startCombatImpl(monsterId, label, after, opening = null) {
       },
       enemyMeta = `Lv ${level} · 공격 ${combat.attack} · 방어 ${combat.defense}`;
     combat.description = specialLine || traitProse[combat.trait] || traitProse.plain;
-    strip.innerHTML = `<div class="combat-head"><small id="combat-enemy-meta-text" class="combat-special-line">${combatEsc(specialLine)}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label hero-meter-label"><span class="meter-name">${combatEsc(game.name || '여행자')}</span><small class="meter-stats combat-player-stats"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></small></div><div class="cgauge hp" title="생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp" title="마력"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div><span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span></div><div class="combat-enemy-meter"><div class="combat-meter-label enemy-meter-label"><span class="meter-name">${combatEsc(m.name)}${bossCombat ? '<i class="meter-crown" aria-hidden="true">♛</i>' : ''}</span><small id="combat-enemy-meta" class="meter-stats">${combatEsc(enemyMeta)}</small></div><div class="enemy-hp" title="적의 생명력"><i id="combat-enemy-hp" style="width:100%"></i></div><div class="combat-enemy-foot"><span>생명력</span><b id="combat-enemy-text"></b></div><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
+    strip.innerHTML = `<div class="combat-head"><small id="combat-enemy-meta-text" class="combat-special-line">${combatEsc(specialLine)}</small><div class="combat-head-tools"><button type="button" id="repeat-action" class="combat-log-toggle hidden" title="이전 행동 되풀이">↻ 이전 행동</button></div></div><div class="combat-health-row"><div class="combat-player-vitals"><div class="combat-meter-label hero-meter-label"><span class="meter-name">${combatEsc(game.name || '여행자')}</span><small class="meter-stats combat-player-stats"><span class="cstat cstat-lv"><span class="cstat-label">Lv</span><b id="combat-player-lv"></b></span><span class="cstat-sep cstat-sep-lv" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">공격</span><b id="combat-player-atk"></b></span><span class="cstat-sep" aria-hidden="true">·</span><span class="cstat"><span class="cstat-label">방어</span><b id="combat-player-def"></b></span></small></div><div class="cgauge hp" title="생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-player-hp"></i></div><b id="combat-player-hp-text"></b></div><div class="cgauge mp" title="마력"><span class="cgauge-label">마력</span><div class="cgauge-track"><i id="combat-player-mp"></i></div><b id="combat-player-mp-text"></b></div><span class="frame-clasp clasp-tl" aria-hidden="true"></span><span class="frame-clasp clasp-bl" aria-hidden="true"></span></div><div class="combat-enemy-meter"><div class="combat-meter-label enemy-meter-label"><span class="meter-name">${combatEsc(m.name)}${bossCombat ? '<i class="meter-crown" aria-hidden="true">♛</i>' : ''}</span><small id="combat-enemy-meta" class="meter-stats">${combatEsc(enemyMeta)}</small></div><div class="cgauge hp" title="적의 생명력"><span class="cgauge-label">생명력</span><div class="cgauge-track"><i id="combat-enemy-hp" style="width:100%"></i></div><b id="combat-enemy-text"></b></div><span class="frame-clasp clasp-tr" aria-hidden="true"></span><span class="frame-clasp clasp-br" aria-hidden="true"></span></div></div><div class="combat-statuses" id="combat-statuses" aria-live="polite"></div>`;
   }
   const slot = $('#combat-choices-slot');
   if (slot) slot.innerHTML = `<div class="choices combat-main-choices" id="combat-choices"></div>`;
@@ -5261,7 +5286,7 @@ const V43_PORTRAITS = {
   elf: 'assets/portraits/elf.jpg',
   dwarf: 'assets/portraits/dwarf.jpg'
 };
-const V43_APP_VERSION = '0.5.45';
+const V43_APP_VERSION = '0.5.46';
 const V43_TABS = {
   status: { eyebrow: 'CHARACTER', title: '상태 · 능력치' },
   inventory: { eyebrow: 'EQUIPMENT & INVENTORY', title: '장비 · 인벤토리' },
@@ -6469,4 +6494,11 @@ log = function (text, kind = 'story') {
 
   document.body.classList.toggle('is-playing', !gameEl.classList.contains('hidden'));
   v43InitChoices(choicesRoot);
+  /* 0.5.46 — 양피지 로그 창 높이가 바뀔 때마다(전투 전환·창 크기 변경·선택지 변화) 안전 패딩을 다시 계산한다. */
+  const storyWindowEl = document.querySelector('.story-window');
+  if (storyWindowEl) {
+    syncStoryWindowPadding();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scheduleStoryWindowPadding()).observe(storyWindowEl, { box: 'border-box' });
+    else window.addEventListener('resize', () => scheduleStoryWindowPadding());
+  }
 })();
