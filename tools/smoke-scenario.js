@@ -56,7 +56,7 @@ function resolveCombat(h, max = 300) {
 function playToTown(h, race) {
   const G = h.exports,
     doc = h.document;
-  G.setBuild({ race, nature: 'might' });
+  G.setBuild({ race });
   G.begin();
   doc.querySelector('#enter-world').click();
   // 0.5.29 — 토끼·지도 유년기 도입부 삭제: 서막(재의 별) → 성년의 첫 길목 → 첫 전투 → 강물나루
@@ -471,7 +471,7 @@ test('결말 분기 서술·삼왕국 우호도·요약', () => {
 
 test('다회차 결말 계승(기억 문장·보너스 스탯·열람)', () => {
   G.reset();
-  G.setBuild({ race: 'elf', nature: 'agility' });
+  G.setBuild({ race: 'elf' });
   G.begin();
   const g = G.getGame();
   assert(g.bonusStatPoints === 1, '다회차 보너스 스탯 미지급');
@@ -1645,7 +1645,6 @@ console.log('\n[0.5.20] 전투 사운드 트리거(audio.js) · 소리 토글 ·
     assert(D.items.mpPotion.name === '마력 회복제' && D.items.mpPotion.group === '마력 회복제', `마력 회복제 이름/분류 오류: ${D.items.mpPotion.name} / ${D.items.mpPotion.group}`);
     assert(D.items.hpPotion.group === '생명력 회복제', `생명력 회복제 분류 오류: ${D.items.hpPotion.group}`);
     assert(D.items.mpSmall.name === '소형 마력 회복 물약' && D.items.mpPotion.heal.mp === 25 && D.items.mpPotion.heal.hp === undefined, '옛 회복 물약 이름/수치 오류');
-    assert(D.natures.wisdom.desc.includes('마력'), `천성 설명에 마력 누락: ${D.natures.wisdom.desc}`);
     // 회복 로그
     g8.mp = 1;
     g8.inventory = [{ id: 'mpPotion', count: 1 }];
@@ -1716,7 +1715,6 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     g.xp = 0;
     g.xpNext = G24.xpForLevel(level);
     g.bonusStatPoints = 0;
-    g.natureMilestonesApplied = 0;
     g.age = 17;
     g.schemaVersion = 4;
     G24.setGame(g);
@@ -2284,13 +2282,13 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
   });
 
   test('0.5.26 종족 기질 UI — 생성 카드 배지 · 상태 창 카드 · 전투 상태 칩', () => {
-    G26.setBuild({ race: 'human', nature: 'might' });
+    G26.setBuild({ race: 'human' });
     G26.drawSetup();
     let raceUi = dump26(doc26.querySelector('#race-options'));
     assert(['전투의 재치', '숲혈의 몸놀림', '산혈의 뚝심'].every(n => raceUi.includes(n)) && raceUi.includes('race-passive-badge') && raceUi.includes('치명타 +10%') && raceUi.includes('회피 +15%') && raceUi.includes('피해 감소 +12%'), '생성 창 종족 카드 기질 표시 누락');
     const tagsUi = dump26(doc26.querySelector('#creation-tags'));
     assert(tagsUi.includes('전투의 재치') && tagsUi.includes('race-passive-tag'), '생성 창 대표 태그에 종족 기질 누락');
-    G26.setBuild({ race: 'elf', nature: 'agility' });
+    G26.setBuild({ race: 'elf' });
     G26.drawSetup();
     raceUi = dump26(doc26.querySelector('#race-options'));
     assert(raceUi.includes('숲혈의 몸놀림') && raceUi.includes('마력 +2') && dump26(doc26.querySelector('#creation-tags')).includes('숲혈의 몸놀림'), '요정 선택 시 기질 표시 오류');
@@ -2428,7 +2426,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     for (const race of ['human', 'elf', 'dwarf']) {
       const h = loadGame(); seedRandom(h, SEED + race.length);
       const G = h.exports, doc = h.document;
-      G.setBuild({ race, nature: 'might' });
+      G.setBuild({ race });
       G.begin(); doc.querySelector('#enter-world').click();
       const birth = doc.querySelector('#story-feed').textContent;
       assert(/세이룬 왕국은 하나의 왕관/.test(birth) && /500년 전/.test(birth), `${race}: 서막 통합 역사 누락`);
@@ -2573,14 +2571,14 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
 
 
 {
-  /* ===== 0.5.31 — 붉은 봉랍 연대기 · 동행/용병 · 적 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말 ===== */
+  /* ===== 0.5.31 — 붉은 봉랍 연대기 · 적 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말 ===== */
   const h31 = loadGame();
   seedRandom(h31, SEED + 531);
   const G31 = h31.exports, doc31 = h31.document, W31 = h31.window.CROWN_WORLD, L31 = h31.window.CROWN_LEGACY;
   const api31 = h31.window.CROWN_CAMPAIGN.api, dbg31 = h31.window.CROWN_CAMPAIGN.debug;
   function setup31(idx, race = 'human', extra = {}) {
     const town = W31.villages[idx], g = G31.referenceGame(Math.max(town.level, 5));
-    g.race = race; g.name = '시험'; g.nature = 'might'; g.startedJourney = true; g.age = 17;
+    g.race = race; g.name = '시험'; g.startedJourney = true; g.age = 17;
     g.flags = { waystone: true, trust: true, events: {} };
     g.campaign = Object.assign(
       { completed: {}, visitedFields: 12, completedFieldKeys: [], visitedTowns: [town.id], currentTown: town, lastTown: town, kingdom: town.kingdom, kingdomIndex: W31.kingdoms.findIndex(k => k.id === town.kingdom), townIndex: idx, fieldStep: 0, fieldTarget: 5, townEncounters: {}, townContacts: {}, recentFieldEvents: [], actGates: {}, townUnique: {}, temperBattles: 0 },
@@ -2623,94 +2621,30 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(/연대기/.test(tmp.textContent), '결말 연대기 제목 누락');
   });
 
-  test('0.5.31 동행 인연 3명 · 용병 4종 — 합류·대화 신뢰·계약·작별·신뢰 바닥 해산', () => {
-    assert(L31.COMPANIONS.filter(d => d.kind === 'bond').length === 3 && L31.COMPANIONS.filter(d => d.kind === 'mercenary').length === 4, '동행 인연 3명/용병 4종 수 오류');
-    const g = setup31(1, 'human');
-    assert(choiceLabels(doc31).some(l => l.includes('동행의 인연 · 세리안')), '초안여울에 세리안 인연 버튼 없음');
-    findChoice(doc31, '동행의 인연 · 세리안').click();
-    assert(choiceLabels(doc31).some(l => l.includes('동행으로 받아들인다')), '인연 합류 선택지 없음');
-    assert(!/undefined/.test(doc31.querySelector('#story-feed').textContent), '동행 인연 화면에 undefined 문구');
-    findChoice(doc31, '동행으로 받아들인다').click();
-    assert(g.campaign.companion?.id === 'serian' && g.campaign.companion.trust === 55, `세리안 합류 오류: ${JSON.stringify(g.campaign.companion)}`);
-    assert(g.campaign.chronicle.some(e => e.seal === 'bond' && e.title.includes('세리안')), '동행 합류 봉랍 누락');
-    // 대화 선택지 → 신뢰 상승 · 마을 1회
-    findChoice(doc31, '동행 · 세리안').click();
-    assert(!/undefined/.test(doc31.querySelector('#story-feed').textContent), '동행 대화 화면에 undefined 문구');
-    const talkLabels = choiceLabels(doc31);
-    assert(talkLabels.length >= 4, `동행 대화 선택지 부족: ${talkLabels.length}`);
-    const trustBefore = g.campaign.companion.trust;
-    const posKey = ['노래를 청한다', '되짚는다', '이야기를'].find(k => talkLabels.some(l => l.includes(k) && !l.includes('혼자')));
-    assert(Boolean(posKey), `긍정 대화 선택지 없음: ${talkLabels.join(' | ')}`);
-    findChoice(doc31, posKey).click();
-    assert(g.campaign.companion.trust > trustBefore, `대화 후 신뢰 상승 없음: ${trustBefore} → ${g.campaign.companion.trust}`);
-    assert(g.campaign.companionTalk[g.campaign.currentTown.id] === 'serian', '마을 대화 1회 기록 누락');
-    findChoice(doc31, '마을로 돌아간다').click();
+  test('동행·용병·천성(직업) 제거 — 마을 선택지 · 상태 창 · 옛 세이브 정리', () => {
+    const banned = /동행|용병|천성|모험가/;
+    for (const idx of [0, 1, 3, 4, 5, 10, 12, 14]) {
+      for (const race of ['human', 'elf', 'dwarf']) {
+        setup31(idx, race);
+        const hit = choiceLabels(doc31).filter(l => banned.test(l));
+        assert(!hit.length, `${W31.villages[idx].name} 선택지에 제거한 기능 잔존: ${hit.join(' | ')}`);
+      }
+    }
+    // 동행이 저장된 옛 세이브 — 동행 상태와 그 봉랍만 걷히고 나머지 기록은 남는다
+    const g = setup31(1, 'human', {
+      companion: { id: 'serian', since: 'v-0', trust: 80, zeroAt: '' }, companionTalk: {}, companionOffers: { serian: 'joined' },
+      chronicle: [{ seal: 'oath', title: '첫 길목' }, { seal: 'bond', title: '세리안과의 인연' }, { seal: 'farewell', title: '작별' }]
+    });
+    assert(!('companion' in g.campaign) && !('companionOffers' in g.campaign), '옛 세이브의 동행 상태 잔존');
+    assert(g.campaign.chronicle.length === 1 && g.campaign.chronicle[0].seal === 'oath', '옛 세이브 봉랍 정리 오류');
     h31.run('v43RefreshStatus()');
-    const card = doc31.querySelector('#status-companion .companion-card');
-    assert(card && card.dataset.companion === 'serian' && /세리안/.test(card.textContent) && !/undefined/.test(card.textContent), '상태 창 동행 카드 누락/undefined');
-    assert(!/\d+%|\d+\/\d+|신뢰 \d/.test(card.textContent.replace(/함께한 뒤로|첫 길을|여러 길을/g, '')), `동행 카드에 숫자 메타 잔존: ${card.textContent}`);
-    // 작별 → 봉랍 farewell
-    findChoice(doc31, '동행 · 세리안').click();
-    findChoice(doc31, '작별을 고하고 동행을 푼다').click();
-    assert(g.campaign.companion === null, '자발적 작별 후 동행 잔존');
-    assert(g.campaign.chronicle.some(e => e.seal === 'farewell'), '작별 봉랍 누락');
-    // 용병 계약 — 세이룬 왕도 오르반
-    const g2 = setup31(3, 'elf');
-    assert(choiceLabels(doc31).some(l => l.includes('용병 계약 · 오르반')), '세이룬 왕도 오르반 계약 버튼 없음');
-    const cost = L31.companionCost(L31.COMPANION_BY_ID.orvan);
-    const goldBefore = g2.gold;
-    findChoice(doc31, '용병 계약 · 오르반').click();
-    assert(!/undefined/.test(doc31.querySelector('#story-feed').textContent), '용병 계약 화면에 undefined 문구');
-    assert(choiceLabels(doc31).some(l => l.includes(`은화 ${cost}닢으로 계약을 맺는다`)), `용병 계약가 문구 오류: ${choiceLabels(doc31).join(' | ')}`);
-    findChoice(doc31, `은화 ${cost}닢으로 계약을 맺는다`).click();
-    assert(g2.campaign.companion?.id === 'orvan' && g2.campaign.companion.trust === 40 && g2.gold === goldBefore - cost, `용병 계약 오류: ${JSON.stringify(g2.campaign.companion)} gold ${goldBefore}→${g2.gold}`);
-    assert(g2.campaign.chronicle.some(e => e.seal === 'bond' && e.title.includes('오르반')), '용병 계약 봉랍 누락');
-    // 다른 혈통 용병 대화 — 혈통 전용 대화(crossLine) + 긍정 대화 보너스
-    findChoice(doc31, '동행 · 오르반').click();
-    assert(doc31.querySelector('#story-feed').textContent.length > 30, '동행 화면 서사 없음');
-    findChoice(doc31, '마을로 돌아간다').click();
-    // 신뢰 바닥 → 다음 마을 도착 시 작별·해산
-    const g3 = setup31(1, 'human', { companion: { id: 'serian', since: 'v-0', trust: 0, zeroAt: 'v-0' }, companionTalk: {}, companionOffers: {}, legacyLogs: {} });
-    assert(g3.campaign.companion === null, '신뢰 0 동행이 다음 마을에서 해산되지 않음');
-    assert(g3.campaign.chronicle.some(e => e.seal === 'farewell' && (e.choice || '').includes('신뢰가 바닥')), '신뢰 바닥 작별 봉랍 누락');
-    assert(/파티가 해산/.test(doc31.querySelector('#story-feed').textContent), '해산 서사 누락');
-    assert(choiceLabels(doc31).some(l => l.includes('동행의 인연 · 세리안')), '해산 후 다시 곁을 청하는 버튼 없음');
-    // 낮은 신뢰(16 이하)는 해산 전에 태도로만 미리 알린다
-    const g4 = setup31(4, 'human', { companion: { id: 'arlen', since: 'v-3', trust: 10, zeroAt: 'v-4' }, companionTalk: {}, companionOffers: {}, legacyLogs: {} });
-    assert(g4.campaign.companion?.id === 'arlen' && doc31.querySelector('#story-feed').textContent.includes(L31.COMPANION_BY_ID.arlen.attitude.drift), '낮은 신뢰 사전 암시 대사 누락');
-    assert(!/\d+%|신뢰 \d|경고/.test(doc31.querySelector('#story-feed').textContent), '신뢰 숫자 메타 경고 누락 검사 실패');
-  });
-
-  test('0.5.31 동행 전투 보조 — 방패 흘려내기 · 궁수/광전사 협공 · 약초사 치유 · 전투 칩', () => {
-    const g = setup31(2, 'human');
-    g.equipment.weapon = 'longsword-g3'; G31.syncEquipmentVitals(); g.hp = g.maxHp;
-    const id = Object.keys(W31.monsters).find(k => k.startsWith('bestiary-') && W31.monsters[k].level <= 6 && !['정예', '보스'].includes(W31.monsters[k].gradeLabel));
-    G31.startCombat(id, '보조 시험', 'smoke-after');
-    let c = G31.getCombat(); c.hp = c.maxHp = 300;
-    g.campaign.companion = { id: 'serian', since: 'v-1', trust: 80, zeroAt: '' };
-    g.hp = g.maxHp;
-    const guard = L31.companionGuard(c, { action: 'defend' });
-    assert(guard && guard.mult < 1 && guard.line.includes('세리안') && guard.line.includes('방패'), `방패 보조 오류: ${JSON.stringify(guard)}`);
-    assert(L31.companionGuard(c, { action: 'attack' }) !== undefined, '방패 확률 보조 반환 오류');
-    g.campaign.companion = { id: 'isel', since: 'v-5', trust: 80, zeroAt: '' };
-    h31.run('Math.random = () => 0.01');
-    const arrow = L31.companionAttackAssist(c, { didHit: true });
-    assert(arrow && arrow.damage > 0 && arrow.line.includes('활시위') && c.hp === 300 - arrow.damage, `궁수 협공 오류: ${JSON.stringify(arrow)} / c.hp ${c.hp}`);
-    g.campaign.companion = { id: 'dov', since: 'v-10', trust: 80, zeroAt: '' };
-    c.hp = 80; c.maxHp = 300;
-    const hammer = L31.companionAttackAssist(c, { didHit: true });
-    assert(hammer && hammer.damage > 0 && hammer.line.includes('망치'), `광전사 협공 오류: ${JSON.stringify(hammer)}`);
-    g.campaign.companion = { id: 'miren', since: 'v-12', trust: 80, zeroAt: '' };
-    g.hp = Math.floor(g.maxHp * 0.4); g.mp = 0;
-    const heal = L31.companionTurnHeal(c);
-    assert(heal && heal.hp > 0 && heal.line.includes('약초') && g.hp > Math.floor(g.maxHp * 0.4), `약초사 치유 오류: ${JSON.stringify(heal)}`);
-    // 통합 — 방어 자세에서 방패 동행 서사 + 전투 칩
-    h31.run('Math.random = () => 0.2');
-    g.campaign.companion = { id: 'serian', since: 'v-1', trust: 80, zeroAt: '' };
-    c = G31.getCombat(); c.hp = c.maxHp = 5000; g.hp = g.maxHp;
-    G31.combatTurn('defend');
-    assert(/방패를 나란히 세워/.test(doc31.querySelector('#story-feed').textContent), '전투 방어 시 방패 동행 서사 미출력');
-    assert(Boolean(doc31.querySelector('#combat-statuses .companion-chip')), '전투 동행 상태 칩 누락');
+    assert(!banned.test(doc31.querySelector('#status-identity').textContent), '상태 창에 직업 표기 잔존');
+    // 천성이 저장된 옛 캐릭터 — 오류 없이 불러오고 오른 능력치는 그대로
+    const old = JSON.parse(JSON.stringify(G31.getGame()));
+    old.nature = 'might'; old.natureMilestonesApplied = 1; old.level = 12; old.stats.might = 17;
+    h31.window.__old = old;
+    const up = h31.run('upgradeSavedCharacter(window.__old) || window.__old');
+    assert(!('nature' in up) && up.stats.might === 17, '옛 천성 세이브 변환 오류');
   });
 
   test('0.5.31 적 행동 전조 1줄 — 정예는 3턴마다 전조 · 일반은 없음 · 방어로 흘려내면 5%만', () => {
@@ -2795,7 +2729,6 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(hLabels.join('|') !== eLabels.join('|'), '혈통별 유산 선택지 문구가 같음');
     assert(eLabels.some(l => l.includes('고향 지방의 혈통 +2')), '요정이 은잎 유산에 고향 혈통 보너스를 못 받음');
     assert(L31.liveEndingState('home').home === 'leaf' && L31.liveEndingState('home').race === 'elf', '요정 고향 지방 오류');
-    assert(L31.COMPANION_BY_ID.isel.kingdom !== L31.playerHome?.() && true, '');
     assert(doc31.querySelector('#story-feed').textContent.includes('요정') || doc31.querySelector('#story-feed').textContent.length > 60, '혈통별 유산 서사 누락');
     // 세 번째 — 무로스재 돌숨
     const gs = setup31(14, 'dwarf');
@@ -2840,7 +2773,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(!G31.getCombat() && g.campaign.gearCare === 2, `전투 승리 후 손질 횟수 ${g.campaign.gearCare}`);
   });
 
-  test('0.5.31 다중 결말 — 7갈래 분기 · 후일담 · 결말 연대기 봉랍', () => {
+  test('0.5.31 다중 결말 — 6갈래 분기 · 후일담 · 결말 연대기 봉랍', () => {
     const E = L31.resolveEnding.bind(L31);
     assert(E({ choice: 'seal' }) === 'seal' && E({ choice: 'dark' }) === 'dark', '봉인/검은 문 결말 오류');
     assert(E({ choice: 'covenant', standings: { river: 78, leaf: 78, stone: 78 }, legacyCount: 2, seals: { sanctuary: 1, dragon: 1 } }) === 'harmony', '혈통의 화해 조건 오류');
@@ -2850,12 +2783,10 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(E({ choice: 'echad', legacyCount: 2 }) === 'echad' && E({ choice: 'echad', legacyCount: 1 }) === 'seal', '에하드 결말 조건 오류');
     assert(E({ choice: 'home', home: 'river', standings: { river: 85, leaf: 70, stone: 55 } }) === 'hegemony', '패권 조건 오류');
     assert(E({ choice: 'home', home: 'river', standings: { river: 85, leaf: 71, stone: 55 } }) === 'oath', '패권 경계 조건 오류');
-    assert(E({ choice: 'bond', companion: { trust: 60 } }) === 'bonds' && E({ choice: 'bond', companion: { trust: 59 } }) === 'oath' && E({ choice: 'bond', companion: null }) === 'oath', '동행 결말 조건 오류');
-    assert(L31.ENDING_IDS.length === 7 && L31.ENDING_IDS.every(k => G31.ENDING_LABELS[k] && G31.ENDING_TEXTS[k] && G31.ENDING_MEMORIES[k]), '결말 7갈래 라벨/본문/기억 누락');
-    assert(new Set(L31.ENDING_IDS.map(k => G31.ENDING_TEXTS[k])).size === 7 && new Set(L31.ENDING_IDS.map(k => G31.ENDING_LABELS[k])).size === 7, '결말 본문/라벨 중복');
+    assert(L31.ENDING_IDS.length === 6 && L31.ENDING_IDS.every(k => G31.ENDING_LABELS[k] && G31.ENDING_TEXTS[k] && G31.ENDING_MEMORIES[k]), '결말 6갈래 라벨/본문/기억 누락');
+    assert(new Set(L31.ENDING_IDS.map(k => G31.ENDING_TEXTS[k])).size === 6 && new Set(L31.ENDING_IDS.map(k => G31.ENDING_LABELS[k])).size === 6, '결말 본문/라벨 중복');
     // 게임 상태로 결말 화면 — 후일담이 그 결말의 이야기만 말한다
     const g = setup31(15, 'human');
-    g.campaign.companion = { id: 'serian', since: 'v-1', trust: 80, zeroAt: '' };
     g.campaign.legacyQuests = { river: 'cleared', leaf: 'cleared', stone: 'cleared' };
     G31.ending(G31.ENDING_TEXTS.harmony, 'harmony');
     const feed = doc31.querySelector('#story-feed').textContent;
@@ -2863,10 +2794,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(Boolean(doc31.querySelector('.ending-chronicle .chronicle-entry')), '결말 연대기 책 누락');
     assert(g.campaign.chronicle.some(e => e.seal === 'ending'), '결말 봉랍 누락');
     assert(g.endingKind === 'harmony', `endingKind ${g.endingKind}`);
-    const choicesWithComp = L31.buildEndingChoices();
-    assert(choicesWithComp.length === 5 && choicesWithComp.some(c => c.kind === 'bonds'), `동행 결말 선택지 ${choicesWithComp.length}개`);
-    g.campaign.companion = null;
-    assert(L31.buildEndingChoices().length === 4, '동행 없을 때 결말 선택지 4개 아님');
+    assert(L31.buildEndingChoices().length === 4, '결말 선택지 4개 아님');
   });
 
   const cnt31 = id => (G31.getGame().inventory || []).filter(s => s.id === id).reduce((n, s) => n + s.count, 0);

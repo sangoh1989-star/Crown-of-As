@@ -35,7 +35,7 @@ function fixedRng(v) {
   h.run(`Math.random = () => ${v}`);
 }
 fixedRng(0.5);
-G.setBuild({ race: 'human', nature: 'might' });
+G.setBuild({ race: 'human' });
 G.begin();
 doc.querySelector('#enter-world').click();
 const g = G.getGame();

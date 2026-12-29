@@ -40,18 +40,9 @@ const L = h.window.CROWN_LEGACY;
 const W = h.window.CROWN_WORLD;
 
 const RACES = ['human', 'elf', 'dwarf'];
-const CHOICES = ['seal', 'covenant', 'echad', 'home', 'bond', 'dark'];
+const CHOICES = ['seal', 'covenant', 'echad', 'home', 'dark'];
 const TRUST_TIERS = [30, 55, 70, 78, 85, 100];
 const LEGACY_TIERS = [0, 1, 2, 3];
-const COMPANION_STATES = [
-  null,
-  { kind: 'bond', trust: 0 },
-  { kind: 'bond', trust: 35 },
-  { kind: 'bond', trust: 60 },
-  { kind: 'bond', trust: 85 },
-  { kind: 'mercenary', trust: 20 },
-  { kind: 'mercenary', trust: 70 }
-];
 const SANCTUARY_SEALS = [0, 1, 2, 3];
 
 const counts = Object.fromEntries(L.ENDING_IDS.map(k => [k, 0]));
@@ -66,26 +57,23 @@ for (const race of RACES) {
       for (const b of TRUST_TIERS) {
         for (const c of TRUST_TIERS) {
           for (const legacyCount of LEGACY_TIERS) {
-            for (const comp of COMPANION_STATES) {
-              for (const sanc of SANCTUARY_SEALS) {
-                combos++;
-                const state = {
-                  choice,
-                  race,
-                  home,
-                  standings: { river: a, leaf: b, stone: c },
-                  legacyCount,
-                  seals: { sanctuary: sanc, dragon: 0 },
-                  companion: comp ? { ...comp } : null
-                };
-                const kind = L.resolveEnding(state);
-                if (!L.ENDING_IDS.includes(kind)) {
-                  invalid++;
-                  continue;
-                }
-                counts[kind]++;
-                if (!examples[kind]) examples[kind] = { race, choice, standings: state.standings, legacyCount, companion: comp, sanctuarySeals: sanc };
+            for (const sanc of SANCTUARY_SEALS) {
+              combos++;
+              const state = {
+                choice,
+                race,
+                home,
+                standings: { river: a, leaf: b, stone: c },
+                legacyCount,
+                seals: { sanctuary: sanc, dragon: 0 }
+              };
+              const kind = L.resolveEnding(state);
+              if (!L.ENDING_IDS.includes(kind)) {
+                invalid++;
+                continue;
               }
+              counts[kind]++;
+              if (!examples[kind]) examples[kind] = { race, choice, standings: state.standings, legacyCount, sanctuarySeals: sanc };
             }
           }
         }
@@ -95,7 +83,7 @@ for (const race of RACES) {
 }
 
 console.log('=== ① 결말 분기 매트릭스 ===');
-console.log(`조합 수: ${combos.toLocaleString()} (3혈통 × 6선택 × 지방신뢰 ${TRUST_TIERS.length}단계³ × 유산 ${LEGACY_TIERS.length} × 동행 ${COMPANION_STATES.length}상태 × 성소봉랍 ${SANCTUARY_SEALS.length}단계)`);
+console.log(`조합 수: ${combos.toLocaleString()} (3혈통 × 5선택 × 지방신뢰 ${TRUST_TIERS.length}단계³ × 유산 ${LEGACY_TIERS.length} × 성소봉랍 ${SANCTUARY_SEALS.length}단계)`);
 const matrixRows = L.ENDING_IDS.map(k => {
   const label = G.ENDING_LABELS[k] || '';
   return { ending: k, label, count: counts[k], reachable: counts[k] > 0, example: examples[k] };
@@ -120,12 +108,12 @@ for (const k of L.ENDING_IDS) {
   assert(Boolean(G.ENDING_MEMORIES[k]), `ENDING_MEMORIES 누락: ${k}`);
   assert(Boolean(L.ENDINGS[k]), `ENDINGS 누락: ${k}`);
   // 같은 상태가 두 결말로 갈리지 않는지: 결정성 재확인
-  const s1 = { choice: 'covenant', standings: { river: 80, leaf: 80, stone: 80 }, legacyCount: 2, seals: { sanctuary: 2 }, companion: { trust: 80 } };
+  const s1 = { choice: 'covenant', standings: { river: 80, leaf: 80, stone: 80 }, legacyCount: 2, seals: { sanctuary: 2 } };
   assert(L.resolveEnding(s1) === L.resolveEnding({ ...s1, standings: { ...s1.standings } }), `resolveEnding 비결정: ${k}`);
 }
 // 후일담 텍스트 오매칭 0 — 실제 게임 상태를 하나 만들어 각 결말의 본문 + 후일담을 뽑아 서명 키워드 검사
 function setupEndingProbe() {
-  G.setBuild({ race: 'human', nature: 'might' });
+  G.setBuild({ race: 'human' });
   G.begin();
   const g = G.getGame();
   g.campaign = {
@@ -143,17 +131,15 @@ function setupEndingProbe() {
   L.recordSanctuary('forge', 'outwit');
   L.recordSanctuary('dragon', 'outwit');
   g.campaign.legacyQuests = { river: 'cleared', leaf: 'cleared', stone: 'cleared' };
-  g.campaign.companion = { id: 'serian', since: 'v-1', trust: 85, zeroAt: '' };
   return g;
 }
 setupEndingProbe();
 const SIGNATURES = {
   harmony: { own: ['혈통의 화해', '세 지방의 신뢰', '같은 붉은 봉랍'], ban: ['한 혈통의 패권', '고독한 봉인', '다음 천 년의 에하드', '검은 문의 유혹'] },
   oath: { own: ['500년 만의 서약'], ban: ['한 혈통의 패권', '고독한 봉인 수호', '혈통의 화해', '다음 천 년의 에하드'] },
-  hegemony: { own: ['한 혈통의 패권'], ban: ['혈통의 화해', '고독한 봉인', '다음 천 년의 에하드', '동행과 걷는 새 길'] },
-  seal: { own: ['고독한 봉인 수호', '홀로 잿빛 심장'], ban: ['혈통의 화해', '한 혈통의 패권', '동행과 걷는 새 길', '다음 천 년의 에하드'] },
+  hegemony: { own: ['한 혈통의 패권'], ban: ['혈통의 화해', '고독한 봉인', '다음 천 년의 에하드'] },
+  seal: { own: ['고독한 봉인 수호', '홀로 잿빛 심장'], ban: ['혈통의 화해', '한 혈통의 패권', '다음 천 년의 에하드'] },
   echad: { own: ['에하드', '감시자'], ban: ['혈통의 화해', '한 혈통의 패권', '고독한 봉인 수호'] },
-  bonds: { own: ['동행과 걷는 새 길', '세리안'], ban: ['혈통의 화해', '한 혈통의 패권', '고독한 봉인'] },
   dark: { own: ['검은 문의 유혹'], ban: ['혈통의 화해', '한 혈통의 패권', '고독한 봉인'] }
 };
 const epilogueByKind = {};
@@ -276,7 +262,7 @@ for (const race of RACES) {
   const hh = loadGame();
   seedRandom(hh, 20261231 + race.length * 17);
   const GG = hh.exports, doc = hh.document, hw = hh.window;
-  GG.setBuild({ race, nature: 'might' });
+  GG.setBuild({ race });
   GG.begin();
   doc.querySelector('#enter-world').click();
   clickChoice(doc, '첫 길에 오른다');
@@ -296,7 +282,6 @@ for (const race of RACES) {
   let minTurnsField = 999;
   let totalCombats = 0;
   let telegraphSeen = 0;
-  let companionAssistSeen = 0;
   let lastFeedLen = 0;
 
   const captureFeed = () => {
@@ -366,34 +351,6 @@ for (const race of RACES) {
       }
     }
     if (!innOk) issues.push(`${town.name}: 여관 소문/손질 버튼 누락`);
-
-    // 동행 인연 합류(첫 제안) · 용병 계약(은화 충분하면)
-    const bondBtn = choiceLabels(doc).find(b => b.includes('동행의 인연 ·'));
-    if (bondBtn && !g.campaign.companion) {
-      findChoice(doc, '동행의 인연 ·').click();
-      const acc = findChoice(doc, '동행으로 받아들인다');
-      if (acc) acc.click();
-      captureFeed();
-    }
-    const mercBtn = choiceLabels(doc).find(b => b.includes('용병 계약 ·'));
-    if (mercBtn && !g.campaign.companion && (g.gold || 0) > 200) {
-      findChoice(doc, '용병 계약 ·').click();
-      const sign = findChoice(doc, '계약을 맺는다');
-      if (sign && !sign.classList.contains('is-disabled')) sign.click();
-      else findChoice(doc, '다음에 다시 찾아온다')?.click();
-      captureFeed();
-    }
-    // 동행과 대화 1회
-    if (g.campaign.companion) {
-      const talkBtn = findChoice(doc, '동행 ·');
-      if (talkBtn) {
-        talkBtn.click();
-        const t = findChoice(doc, '옛 노래') || findChoice(doc, '되짚는다') || findChoice(doc, '조건을') || findChoice(doc, '이야기를') || findChoice(doc, '약초를 배운다');
-        if (t) t.click();
-        captureFeed();
-        findChoice(doc, '마을로 돌아간다')?.click();
-      }
-    }
 
     // 옛 유산 퀘스트
     let legacyDone = false;
@@ -472,7 +429,6 @@ for (const race of RACES) {
           deaths: 0,
           inn: innOk ? 'O' : 'X',
           legacy: legacyDone ? 'O' : '',
-          companion: g.campaign.companion ? `${L.COMPANION_BY_ID[g.campaign.companion.id].name}` : '—',
           chronicle: g.campaign.chronicle.length
         });
         if (finaleChoices.length < 2) issues.push(`${town.name}: 최후막 선택지 ${finaleChoices.length}개`);
@@ -648,7 +604,6 @@ for (const race of RACES) {
       inn: innOk ? 'O' : 'X',
       legacy: legacyDone ? 'O' : '',
       story: storyDone ? 'O' : '',
-      companion: g.campaign.companion ? `${L.COMPANION_BY_ID[g.campaign.companion.id].name}` : '—',
       chronicle: g.campaign.chronicle.length
     });
     if (legStats.deaths >= 2) issues.push(`${town.name}: 사망 ${legStats.deaths}회(벽)`);
@@ -670,7 +625,6 @@ for (const race of RACES) {
     maxTurnsField,
     minTurnsField,
     finalLevel: g.level,
-    companion: g.campaign.companion ? L.COMPANION_BY_ID[g.campaign.companion.id].name : null,
     legacyQuests: Object.keys(g.campaign.legacyQuests || {}),
     chronicle: (g.campaign.chronicle || []).map(e => `${e.seal}:${e.title}`),
     repeatedLines: repeated.map(([line, n]) => `${n}회 · ${line.slice(0, 48)}`),
@@ -680,7 +634,7 @@ for (const race of RACES) {
   console.log(`\n=== ② [${race}] 16마을 페이싱 ===`);
   console.table(rows);
   console.log(`도달 마을: ${finalTown} (${rows.length}/16) · 사망 ${deaths} · 데드엔드 ${deadEnds} · 전투 ${totalCombats} · 최종 Lv ${g.level}`);
-  console.log(`동행: ${report.companion || '없음'} · 옛 유산: ${report.legacyQuests.join(', ') || '없음'} · 연대기 봉랍 ${report.chronicle.length}개`);
+  console.log(`옛 유산: ${report.legacyQuests.join(', ') || '없음'} · 연대기 봉랍 ${report.chronicle.length}개`);
   if (repeated.map(r => r).length) console.log(`반복 문장: ${report.repeatedLines.join(' / ')}`);
   if (issues.length) console.log(`문제 ${issues.length}건:\n  - ${issues.join('\n  - ')}`);
   else console.log('문제 0건');

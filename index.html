@@ -59,7 +59,7 @@
                 <h1>너의 첫 페이지</h1>
               </div>
               <p class="creation-lede">
-                혈통과 천성을 고르면 그 길에 어울리는 대표 인물의 모습이 드러납니다.<br />작은 선택과 굴림이 쌓여
+                혈통을 고르면 그 길에 어울리는 대표 인물의 모습이 드러납니다.<br />작은 선택과 굴림이 쌓여
                 언젠가 세계의 운명을 바꿀 서약이 됩니다.
               </p>
               <span class="step-count">01 — 03</span>
@@ -75,14 +75,14 @@
                     id="creation-portrait"
                     class="creation-portrait-img"
                     src="assets/characters/human_might.jpg"
-                    alt="인간 · 불꽃 같은 용기의 대표 인물 일러스트"
+                    alt="인간 대표 인물 일러스트"
                     decoding="async"
                   />
                   <figcaption class="creation-portrait-caption">
                     <span class="creation-wax" aria-hidden="true">⚜</span>
                     <div>
                       <span class="creation-village" id="creation-village">강물나루</span>
-                      <strong id="creation-hero-title">인간 · 불꽃 같은 용기</strong>
+                      <strong id="creation-hero-title">인간</strong>
                     </div>
                   </figcaption>
                 </figure>
@@ -90,7 +90,6 @@
                   <p class="creation-desc" id="creation-desc"></p>
                   <div class="creation-tags" id="creation-tags"></div>
                   <div class="creation-stats" id="creation-stats" aria-label="초기 능력치 미리보기"></div>
-                  <p class="creation-nature-note" id="creation-nature-note"></p>
                 </div>
               </div>
               <div class="creation-panel">
@@ -100,20 +99,11 @@
                   태어난 혈통 <span>혈통의 고향과 시작 무기가 달라집니다</span>
                 </div>
                 <div class="choice-grid race-grid" id="race-options" role="group" aria-labelledby="race-label"></div>
-                <div class="field-label nature-label" id="nature-label">
-                  타고난 천성 <span>고른 천성과 맞는 재주 +1 · 10레벨마다 해당 능력치 +1</span>
-                </div>
-                <div
-                  class="choice-grid nature-grid"
-                  id="nature-options"
-                  role="group"
-                  aria-labelledby="nature-label"
-                ></div>
                 <button id="begin" class="primary-button creation-begin" type="button">
                   <span class="begin-seal" aria-hidden="true">✦</span>
                   <span class="begin-copy"><strong>인물 만들기 완료</strong><small>종족 서막 보기 →</small></span>
                 </button>
-                <p class="fine-print">혈통과 천성이 첫 페이지의 글씨를 정합니다.</p>
+                <p class="fine-print">혈통이 첫 페이지의 글씨를 정합니다.</p>
               </div>
             </div>
             <span class="scroll-roller scroll-roller-bottom" aria-hidden="true"></span>
@@ -162,8 +152,6 @@
                 <strong class="hud-name" id="character-title">아린</strong>
                 <span class="hud-dot" aria-hidden="true">·</span>
                 <span class="hud-value" id="character-race">인간</span>
-                <span class="hud-dot" aria-hidden="true">·</span>
-                <span class="hud-value" id="character-class">모험가</span>
                 <span class="hud-level" id="hud-level">Lv. 1</span>
               </div>
               <div class="hud-xp-wrap">
@@ -247,7 +235,7 @@
                 <span>설정</span>
               </button>
             </div>
-            <span class="hud-sub hidden" id="character-sub">인간 · 모험가</span>
+            <span class="hud-sub hidden" id="character-sub">인간</span>
           </header>
           <div class="stage-grid">
             <div class="frame-stack">
@@ -322,7 +310,7 @@
                       </div>
                     </div>
                     <h3 class="status-name" id="status-name">아린</h3>
-                    <p class="status-identity" id="status-identity">인간 · 강물나루 · 모험가</p>
+                    <p class="status-identity" id="status-identity">인간 · 강물나루</p>
                     <div class="status-meta-row">
                       <span id="level-label">레벨 1</span><span>은화 <b id="status-gold">3</b></span>
                     </div>
@@ -343,19 +331,12 @@
                     <dl class="status-facts">
                       <div><dt>현재 위치</dt><dd id="status-location"></dd></div>
                       <div><dt>연대기</dt><dd id="status-act"></dd></div>
-                      <div><dt>천성</dt><dd id="status-nature"></dd></div>
                     </dl>
                   </article>
                   <article class="status-card race-passive-card">
                     <h4 class="block-title">종족 기질 <span>HERITAGE</span></h4>
                     <div class="race-passive-name" id="status-race-passive-name"></div>
                     <p id="status-race-passive-desc"></p>
-                  </article>
-                  <article class="status-card trait-card">
-                    <h4 class="block-title">타고난 천성 <span>APTITUDE</span></h4>
-                    <div class="trait-name" id="nature-name"></div>
-                    <p id="nature-desc"></p>
-                    <div class="trait-progress" id="nature-progress"></div>
                   </article>
                   <article class="status-card relic-card">
                     <h4 class="block-title">손목 은빛 고리 <span>SILVER RING</span></h4>
@@ -378,10 +359,6 @@
                   <article class="status-card">
                     <h4 class="block-title">세 지방의 신뢰 <span>TRUST</span></h4>
                     <div id="kingdom-standings" class="standings"></div>
-                  </article>
-                  <article class="status-card companion-card-wrap">
-                    <h4 class="block-title">곁을 걷는 동행 <span>COMPANION</span></h4>
-                    <div id="status-companion" class="status-companion"></div>
                   </article>
                 </div>
               </div>

@@ -40,7 +40,7 @@ function queueRng(values) {
 }
 
 fixedRng(0.5);
-G.setBuild({ race: 'human', nature: 'might' });
+G.setBuild({ race: 'human' });
 G.begin();
 doc.querySelector('#enter-world').click();
 const g = G.getGame();

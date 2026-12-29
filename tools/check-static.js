@@ -1675,65 +1675,65 @@ if (['open_tome_spread', 'wax_seal_blank', 'bookmark_ribbon_active', 'dock_shiel
   ok('설계서 0.5.30 절 — 실제 PNG 파츠 6종·적용 규칙 기록');
 else fail('설계서 0.5.30 PNG 파츠 기록 누락');
 
-/* ---- 0.5.31: 연대기(붉은 봉랍) · 동행/용병 · 적 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말 ---- */
-console.log('32) 0.5.31 연대기 봉랍 · 동행/용병 · 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말');
+/* ---- 0.5.31: 연대기(붉은 봉랍) · 적 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말 ---- */
+console.log('32) 0.5.31 연대기 봉랍 · 전조 · 옛 유산 · 여관 손질/소문 · 다중 결말');
 const legacyJs = fs.readFileSync(path.join(ROOT, 'legacy.js'), 'utf8');
 const v0531Legacy = [
-  'const SEALS = {', 'const COMPANIONS = [', 'const LEGACY_QUESTS = {',
+  'const SEALS = {', 'const LEGACY_QUESTS = {',
   'function resolveEnding(state = {})', 'function buildEndingChoices()', 'function rollTelegraph(c, nextTurn)',
   'function offerTown(town)', 'function offerInn(town)', 'function showInnRumor(town', 'function doGearCare(town',
-  'function renderChronicle(host)', 'function appendEndingBook(host)', 'function renderCompanionCard(host)',
-  'function endingEpilogue(kind)', 'function companionAttackAssist(c', 'function companionGuard(c',
-  'function companionTurnHeal(c', 'function onCombatWin(won)', 'function standingFor(id, c)',
-  "assets/ui/wax_seal_burgundy.png", "id: 'serian'", "id: 'arlen'", "id: 'ragni'",
-  "id: 'orvan'", "id: 'isel'", "id: 'dov'", "id: 'miren'", "kind: 'mercenary'", "kind: 'bond'",
+  'function renderChronicle(host)', 'function appendEndingBook(host)',
+  'function endingEpilogue(kind)', 'function onCombatWin(won)', 'function standingFor(id, c)',
+  "assets/ui/wax_seal_burgundy.png",
   "title: '왕도의 잿빛 우물'", "title: '무너진 돌문 아래 뿌리의 노래'", "title: '재의 고개, 닫힌 문의 첫 열쇠'"
 ];
 const missing531Legacy = v0531Legacy.filter(k => !legacyJs.includes(k));
 if (!missing531Legacy.length)
-  ok('legacy.js — 봉랍 8종 · 동행 인연 3명 · 용병 4종 · 옛 유산 3편 · 결말 7갈래 · 전조 · 여관 소문/손질');
+  ok('legacy.js — 봉랍 6종 · 옛 유산 3편 · 결말 6갈래 · 전조 · 여관 소문/손질');
 else fail('legacy.js 0.5.31 핵심 키 누락', missing531Legacy.join(' | '));
-const bondCount = (legacyJs.match(/kind: 'bond'/g) || []).length;
-const mercCount = (legacyJs.match(/kind: 'mercenary'/g) || []).length;
-if (bondCount === 3 && mercCount === 4)
-  ok('동행 슬롯 — 지방별 동행 인연 3명 · 혈통별 용병 4종', `bond ${bondCount} · mercenary ${mercCount}`);
-else fail('동행 인연/용병 수 오류', `bond ${bondCount} · mercenary ${mercCount}`);
+/* 동행·용병·천성(직업)은 없앴다 — 코드와 화면에 되살아나지 않는지 본다. */
+const removedKeys = [
+  [legacyJs, /COMPANION|noteCompanion|kind: 'mercenary'|kind: 'bond'/, 'legacy.js 동행·용병'],
+  [gameJs, /companion(Guard|TurnHeal|AttackAssist|Chip)|DATA\.natures|grantNatureMilestones|모험가`|bonds:/, 'game.js 동행·천성'],
+  [campaignJs, /noteCompanionAction/, 'campaign.js 동행 신뢰'],
+  [html, /nature-options|status-companion|status-nature|character-class|천성/, 'index.html 동행·천성']
+].filter(([text, re]) => re.test(text)).map(([, , name]) => name);
+if (!removedKeys.length) ok('동행·용병·천성(직업) 제거 유지');
+else fail('제거한 기능이 남아 있음', removedKeys.join(' | '));
 const v0531Game = [
   "window.CROWN_LEGACY?.recordOath?.('explore')", "window.CROWN_LEGACY?.recordOath?.('guard')",
   'window.CROWN_LEGACY?.buildEndingChoices', 'CROWN_LEGACY?.endingEpilogue', 'CROWN_LEGACY?.recordEnding',
-  'CROWN_LEGACY?.appendEndingBook', 'CROWN_LEGACY?.companionTurnHeal', 'CROWN_LEGACY?.companionGuard',
-  'CROWN_LEGACY?.companionAttackAssist', 'CROWN_LEGACY?.companionAfterTurn', 'CROWN_LEGACY?.gearCareTurnStart',
+  'CROWN_LEGACY?.appendEndingBook', 'CROWN_LEGACY?.gearCareTurnStart',
   'CROWN_LEGACY?.rollTelegraph', 'CROWN_LEGACY?.onCombatWin', 'CROWN_LEGACY?.standingFor',
-  'CROWN_LEGACY?.renderCompanionCard', 'CROWN_LEGACY?.renderChronicle', 'CROWN_LEGACY?.companionChip',
-  'telegraph-chip', "document.body.classList.add('ending-view')", "document.body.classList.remove('ending-view')", "harmony: '혈통의 화해'", "hegemony: '한 혈통의 패권'", "bonds: '동행과 걷는 새 길'",
+  'CROWN_LEGACY?.renderChronicle',
+  'telegraph-chip', "document.body.classList.add('ending-view')", "document.body.classList.remove('ending-view')", "harmony: '혈통의 화해'", "hegemony: '한 혈통의 패권'",
   'const V43_APP_VERSION = \'0.5.47\';'
 ];
 const missing531Game = v0531Game.filter(k => !gameJs.includes(k));
 if (!missing531Game.length)
-  ok('game.js — 성년 봉랍 · 전조/동행 전투 훅 · 장비 손질 · 지방 신뢰 연동 · 상태/일지/결말 연동');
+  ok('game.js — 성년 봉랍 · 전조 전투 훅 · 장비 손질 · 지방 신뢰 연동 · 상태/일지/결말 연동');
 else fail('game.js 0.5.31 훅 누락', missing531Game.join(' | '));
 const v0531Camp = [
   'window.CROWN_LEGACY?.ensure', 'window.CROWN_LEGACY?.offerTown?.(town)', 'window.CROWN_LEGACY?.offerInn?.(town)',
-  "window.CROWN_LEGACY?.noteCompanionAction?.('help-cart')", "window.CROWN_LEGACY?.noteCompanionAction?.('steal-cart')",
-  "window.CROWN_LEGACY?.noteCompanionAction?.('guide-merchant')", 'showInn,'
+  'showInn,'
 ];
 const missing531Camp = v0531Camp.filter(k => !campaignJs.includes(k));
-if (!missing531Camp.length) ok('campaign.js — 마을/여관 0.5.31 버튼 · 원정 행동 신뢰 연동');
+if (!missing531Camp.length) ok('campaign.js — 마을/여관 0.5.31 버튼');
 else fail('campaign.js 0.5.31 연동 누락', missing531Camp.join(' | '));
 if (storyJs.includes('window.CROWN_LEGACY?.recordSanctuary')) ok('story-events.js — 성소 사건 붉은 봉랍 기록');
 else fail('story-events.js 봉랍 기록 누락');
-const v0531Html = ['id="quest-chronicle"', 'id="status-companion"', 'legacy.js?v=2', 'style.css?v=79', 'game.js?v=87'];
+const v0531Html = ['id="quest-chronicle"', 'legacy.js?v=2', 'style.css?v=79', 'game.js?v=87'];
 const missing531Html = v0531Html.filter(k => !html.includes(k));
-if (!missing531Html.length) ok('index.html — 봉랍 연대기 · 동행 카드 · legacy.js 로드 · 캐시 갱신');
+if (!missing531Html.length) ok('index.html — 봉랍 연대기 · legacy.js 로드 · 캐시 갱신');
 else fail('index.html 0.5.31 누락', missing531Html.join(' | '));
 const v0531Css = [
   '.chronicle-book', '.chronicle-entry', '.chronicle-seal-mark', '.ending-chronicle',
   "url('assets/ui/open_tome_spread.png') center / 100% 100% no-repeat",
-  '.companion-chip', '.telegraph-chip', '.companion-card', 'body.ending-view .game-layout .frame-stack', 'body.ending-view .game-layout .stage-grid',
-  '.overlay .overlay-body .chronicle-title', '.overlay .overlay-body .companion-name'
+  '.telegraph-chip', 'body.ending-view .game-layout .frame-stack', 'body.ending-view .game-layout .stage-grid',
+  '.overlay .overlay-body .chronicle-title'
 ];
 const missing531Css = v0531Css.filter(k => !css.includes(k));
-if (!missing531Css.length) ok('style.css — 봉랍 연대기(고서 스프레드+봉랍) · 동행 카드 · 전조/동행 칩 · 결말의 한 권 (세피아 먹색)');
+if (!missing531Css.length) ok('style.css — 봉랍 연대기(고서 스프레드+봉랍) · 전조 칩 · 결말의 한 권 (세피아 먹색)');
 else fail('style.css 0.5.31 누락', missing531Css.join(' | '));
 const v0531Docs = [
   [/## 0\.5\.31/, 'CHANGELOG.md', fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8')],

@@ -789,7 +789,7 @@
       // 옛 '완료한 왕국' 기록은 세 지방 신뢰 계산을 노선 진행도로 바꿨으므로 비운다
       c.completed = {};
     }
-    // 0.5.31 — 연대기(붉은 봉랍) · 동행 · 옛 유산 · 여관 손질/소문 상태 기본값
+    // 0.5.31 — 연대기(붉은 봉랍) · 옛 유산 · 여관 손질/소문 상태 기본값
     if (window.CROWN_LEGACY?.ensure) window.CROWN_LEGACY.ensure(c);
     return c;
   }
@@ -1364,7 +1364,7 @@
     if (!note && townActEvent?.town?.length) log(actAtmosphere(c, 'town', townOrder(town)), 'system');
     if (note) log(note, 'system');
     window.CROWN_STORY?.offer(town);
-    /* 0.5.31 — 동행 대화 · 인연 합류 · 용병 계약 · 옛 유산 퀘스트 선택지 */
+    /* 0.5.31 — 옛 유산 퀘스트 선택지 */
     window.CROWN_LEGACY?.offerTown?.(town);
     const encounter = availableTownEncounter(town);
     button(
@@ -5343,8 +5343,6 @@
         field.explored = true;
         const outcome = r.success ? event.success : event.failure,
           gained = applyFieldOutcome(outcome, field);
-        /* 0.5.31 — 원정 중 주인공의 성공·실패가 동행의 신뢰에 조금씩 반영된다 */
-        window.CROWN_LEGACY?.noteCompanionAction?.(r.success ? 'field-success' : 'field-fail');
         render();
         showField(
           field,
@@ -5684,7 +5682,6 @@
       omen = WORLD_OMENS[Math.floor(Math.random() * WORLD_OMENS.length)] || '';
     game.gold += gold;
     gainXp(xp);
-    window.CROWN_LEGACY?.noteCompanionAction?.('guide-merchant');
     render();
     showFieldChestResult(
       `손짓하며 다음 마을로 가는 길을 일러 주었습니다. 고맙다며 수줍게 건넨 사례금 은화 ${gold}닢과 경험 ${xp}을 받았습니다.`,
@@ -5746,8 +5743,6 @@
     game.gold += gold;
     gainXp(xp);
     c.cartGoodwill = 1;
-    /* 0.5.31 — 남을 도운 행동은 동행의 신뢰를 올린다 */
-    window.CROWN_LEGACY?.noteCompanionAction?.('help-cart');
     render();
     showFieldChestResult(
       `어깨를 기대어 수레를 일으켜 세우고 빠진 바퀴를 다시 끼워 묶었습니다.${hpLoss > 0 ? ` 숨이 차오르며 생명력이 ${hpLoss}만큼 줄었습니다.` : ''} 멀리서 달려온 상인은 연신 고개를 숙이며 사례금 은화 ${gold}닢과 경험 ${xp}을 건넸습니다. “이 마을 상인들에게도 꼭 이야기하겠소.” 다음 마을 상점에서 호의를 받게 됩니다.`,
@@ -5760,8 +5755,6 @@
     game.gold += gold;
     c.cartGoodwill = 0;
     c.shadyPending = 1;
-    /* 0.5.31 — 남의 짐을 뒤진 행동은 동행의 신뢰를 깎는다 */
-    window.CROWN_LEGACY?.noteCompanionAction?.('steal-cart');
     render();
     showFieldChestResult(
       `수레 곁에 흩어진 은화와 잔돈 상자를 뒤져 은화 ${gold}닢을 챙겼습니다. 주인 없는 짐을 뒤졌다는 찝찝한 기분이 남습니다. 이 소문이 다음 마을에 퍼지면 상인들의 시선이 곱지 않을 것입니다.`,

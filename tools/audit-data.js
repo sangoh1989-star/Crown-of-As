@@ -682,7 +682,7 @@ section('11) 0.5.16 — #2110 전 맵 몬스터·보스 드랍 등급 상한 · 
     schemaVersion: 4, level: 6, xp: 0, xpNext: 100, hp: 30, maxHp: 30, mp: 10, maxMp: 10, baseMaxHp: 24, baseMaxMp: 10,
     stats: { might: 8, agility: 8, vitality: 8, intelligence: 8, wisdom: 5, luck: 5 }, bonusStatPoints: 0,
     equipment: { weapon: 'longsword-g2-high', armor: 'armor-g2-low', helmet: null }, inventory: [{ id: 'longsword-g2-high', count: 1 }, { id: 'longsword-g2', count: 2 }, { id: 'hp-potion-05-low', count: 1 }],
-    nature: 'might', race: 'human', name: '시험', flags: {}, campaign: { completed: {}, visitedFields: 0, completedFieldKeys: [] }
+    race: 'human', name: '시험', flags: {}, campaign: { completed: {}, visitedFields: 0, completedFieldKeys: [] }
   })})`);
   const invMap = Object.fromEntries((legacySave.inventory || []).map(s => [s.id, s.count]));
   check(
@@ -704,12 +704,10 @@ section('8) 0.5.1 — 인물 대표 일러스트 · 무기군별 특성 · 등�
   const charFiles = G.characterArtFiles();
   const charDir = path.join(__dirname, '..', 'assets', 'characters');
   const missingChar = charFiles.filter(f => !fs.existsSync(path.join(charDir, f)));
-  check(charFiles.length === 18 && missingChar.length === 0, '인물 대표 일러스트 18종(3종족 × 6천성)', missingChar.join(', '));
+  check(charFiles.length === 3 && missingChar.length === 0, '인물 대표 일러스트 3종(종족별 한 장)', missingChar.join(', '));
   check(
-    G.characterArtFile('human', 'might') === 'human_might.jpg' &&
-      G.characterArtFile('elf', 'luck') === 'elf_luck.jpg' &&
-      G.characterArtFile('dwarf', 'wisdom') === 'dwarf_wisdom.jpg',
-    '인물 일러스트 파일명 규칙 {race}_{nature}.jpg'
+    new Set(charFiles).size === 3 && G.characterArtFile('elf').startsWith('elf_') && G.characterArtFile('dwarf').startsWith('dwarf_'),
+    '인물 일러스트가 종족마다 다르다'
   );
 
   // ----- 무기 15종군 × 5등급: 능력치 단조 증가 + 특성 대비 -----
@@ -1471,7 +1469,7 @@ section('0.5.26) 방어구 1~5등급 개편 · 영웅 재생(+14) · 전설 흡�
 
   /* 종족 기질 — 고정 능력치(상점 장비 없는 상태로 기질 차이만 분리) */
   const mkGame = race => ({
-    name: '시험', race, level: 10, nature: 'might', flags: {},
+    name: '시험', race, level: 10, flags: {},
     stats: { might: 12, agility: 20, wisdom: 8, intelligence: 20, vitality: 20, luck: 10 },
     equipment: { weapon: 'longsword-g2', armor: '비어 있음', helmet: '비어 있음', gloves: '비어 있음', boots: '비어 있음', shield: '비어 있음' },
     baseMaxHp: 200, baseMaxMp: 60, hp: 200, mp: 60, gold: 0, xp: 0, xpNext: 100,
@@ -1522,7 +1520,7 @@ section('0.5.26) 방어구 1~5등급 개편 · 영웅 재생(+14) · 전설 흡�
   check(d4.regenHp === 14 && d4.gearRegenHp === 14 && d4.set.def.name === '은빛 수호자 세트' && d4.set.bonuses.damageReduction === 10, '4등급 영웅 5부위 착용 derivedStats.regenHp = 14 · 5세트 피해 감소 10%', `regen ${d4.regenHp}`);
 
   /* UI — 생성 카드 · 상태 창 표시 */
-  G26.setBuild({ race: 'human', nature: 'might' });
+  G26.setBuild({ race: 'human' });
   G26.drawSetup();
   const dump26 = node => {
     if (!node) return '';

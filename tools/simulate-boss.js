@@ -65,7 +65,6 @@ function baseGame(level, { armorTierOffset = 0 } = {}) {
   ref.route = 'explore';
   ref.race = 'human';
   ref.name = '기준';
-  ref.nature = 'might';
   ref.startedJourney = true;
   ref.gold = 100;
   ref.inventory = [];
@@ -76,7 +75,6 @@ function baseGame(level, { armorTierOffset = 0 } = {}) {
   ref.xp = 0;
   ref.xpNext = G.xpForLevel(level);
   ref.bonusStatPoints = 0;
-  ref.natureMilestonesApplied = 0;
   G.setGame(ref);
   G.syncEquipmentVitals();
   ref.hp = ref.maxHp;
