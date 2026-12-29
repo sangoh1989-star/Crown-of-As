@@ -11897,9 +11897,16 @@ body .game-layout .stage-grid,
    - 노란기·황토·금빛·브론즈 제거: 배경 #0c0e12/#13161b/#1a1e24/#222730,
      테두리 건메탈 #3e4550/#5c6572/#848f9c, 본화이트 #e6e8ec, 애쉬 그레이 #98a0ac,
      포인트 딥 크림슨 #8c2626/#b03a3a(닫기 왁스 인장 #7a1e1e·활성 탭 밑줄)과 마나 슬레이트 블루 #345d85.
-   - 폰트 3단: 제목·섹션 소제목·모달 탭·카드명 = 한겨레결체 Hankc(400), 서사 대사·이야기·전투 로그 = MaruBuri(400/600/700), UI 버튼·라벨·수치·설명 = Pretendard Variable.
+   - 폰트 3단: 제목·섹션 소제목·모달 탭·카드명·서사 대사·이야기·전투 로그 = 전주완판본 각체 Jeonju_gakR(400) → Hankc → MaruBuri 폴백, UI 버튼·라벨·수치·설명 = Pretendard Variable. (0.5.44)
    - 기존 id·class·이벤트·데이터 계약은 그대로 두고 0.5.8~0.5.10 레이어 위에 덮는다.
    ========================================================================== */
+@font-face {
+  font-family: 'Jeonju_gakR';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('https://cdn.jsdelivr.net/npm/@noonnu/jeonju-gak-r@0.1.0/fonts/jeonjugakr-normal.woff') format('woff');
+}
 @font-face {
   font-family: 'Hankc';
   font-style: normal;
@@ -11956,8 +11963,9 @@ body .game-layout .stage-grid,
   --mana-hi: #4c7db0;
   --mana-deep: #1e3b57;
   --font-ui: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-  --font-heading: 'Hankc', 'MaruBuri', 'Nanum Myeongjo', 'Batang', Georgia, serif;
-  --font-title: 'MaruBuri', 'Nanum Myeongjo', 'Batang', Georgia, serif;
+  --font-heading: 'Jeonju_gakR', 'Hankc', 'MaruBuri', 'Nanum Myeongjo', 'Batang', Georgia, serif;
+  --font-title: 'Jeonju_gakR', 'MaruBuri', 'Nanum Myeongjo', 'Batang', Georgia, serif;
+  --font-story: 'Jeonju_gakR', 'MaruBuri', 'Nanum Myeongjo', 'Batang', Georgia, serif;
   --v159-column: 1260px;
   /* 기존 0.5.8 변수 재정의 — 오래된 규칙이 그대로 콜드 톤으로 바뀐다 */
   --ui-ink-0: #0c0e12;
@@ -11988,12 +11996,12 @@ body .game-layout .stage-grid,
   --v454-bronze-hi: #848f9c;
 }
 
-/* ---------- 폰트: 기본은 Pretendard, 제목·카드명·서사 대사만 MaruBuri ---------- */
+/* ---------- 폰트: 기본은 Pretendard, 제목·카드명·서사 대사는 전주완판본 각체(Jeonju_gakR) ---------- */
 body,
 body * {
   font-family: var(--font-ui) !important;
 }
-/* 1) 제목 · 섹션 소제목 · 모달 탭 · 카드명 = 한겨레결체(Hankc, 단일 굵기 400) */
+/* 1) 제목 · 섹션 소제목 · 모달 탭 · 카드명 = 전주완판본 각체(Jeonju_gakR 400, 폴백 Hankc → MaruBuri) */
 .hero-copy h1,
 .intro-panel h1,
 .prologue-card h1,
@@ -12025,7 +12033,7 @@ body * {
   font-family: var(--font-heading) !important;
   font-weight: 400 !important;
 }
-/* 2) 서사 대사 · 이야기 본문 · 전투 로그 = 마루부리(MaruBuri 400/600/700) */
+/* 2) 서사 대사 · 이야기 본문 · 전투 로그 = 전주완판본 각체(Jeonju_gakR, 폴백 MaruBuri 400/600/700) */
 .game-layout .story-feed,
 .game-layout .story-feed *,
 .prologue-copy,
@@ -15499,7 +15507,7 @@ body:has(#hero:not(.hidden)) .topbar { display: none; }
 }
 #hero .tome-title-name {
   margin: 0;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: clamp(30px, 4.1vw, 58px);
   line-height: 1.08;
@@ -15545,7 +15553,7 @@ body:has(#hero:not(.hidden)) .topbar { display: none; }
     linear-gradient(180deg, rgba(56, 34, 20, 0.94) 0%, rgba(38, 23, 13, 0.96) 55%, rgba(28, 16, 9, 0.97) 100%),
     url('assets/ui/cedar_wood.jpg') center / cover no-repeat;
   color: #ecdcbb;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-size: clamp(14px, 1.35vw, 18px);
   letter-spacing: 0.12em;
   cursor: pointer;
@@ -15858,7 +15866,7 @@ body:has(#hero:not(.hidden)) .topbar { display: none; }
     background: linear-gradient(180deg, rgba(28, 18, 11, 0.96) 0%, rgba(20, 13, 8, 0.92) 100%);
     border-bottom: 1px solid rgba(138, 100, 64, 0.55);
     color: #cdb791;
-    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
     font-size: 12px;
     line-height: 1;
     letter-spacing: 0.01em;
@@ -16195,7 +16203,7 @@ body:has(#hero:not(.hidden)) .topbar { display: none; }
     flex: 1 1 auto;
     min-width: 0;
     color: #c79a8c;
-    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
     font-size: 12px;
     line-height: 1.3;
     white-space: nowrap;
@@ -16478,7 +16486,7 @@ body:has(#hero:not(.hidden)) .topbar { display: none; }
   .game-layout .story-entry:last-child { border-bottom: 0; }
   .game-layout .story-entry p {
     margin: 0 0 3px;
-    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
     font-size: 14.5px;
     line-height: 1.72;
     color: #2c1c0e;
@@ -16489,7 +16497,7 @@ body:has(#hero:not(.hidden)) .topbar { display: none; }
   .game-layout .story-entry .entry-meta i { color: #8a3a31; }
   .game-layout .story-entry .system-line,
   .game-layout .story-entry.system-group p {
-    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
     font-size: 13px;
     line-height: 1.6;
     color: #4e3520;
@@ -17270,7 +17278,7 @@ body.reduce-motion .game-layout #combat-panel .combat-stage {
 /* 세계 설정 안내(첫 화면) */
 .world-guide .guide-frame { width: min(1040px, 94vw); max-height: min(86vh, 760px); }
 .world-guide .guide-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 26px; padding: 18px 26px 22px; overflow-y: auto; }
-.world-guide .guide-body p { margin: 0 0 8px; font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important; font-size: 13.5px; line-height: 1.75; color: #2c1c0e; word-break: keep-all; }
+.world-guide .guide-body p { margin: 0 0 8px; font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important; font-size: 13.5px; line-height: 1.75; color: #2c1c0e; word-break: keep-all; }
 .world-guide .guide-list, .world-guide .guide-route { margin: 0 0 10px; padding-left: 18px; font-size: 13px; line-height: 1.7; color: #33220f; }
 .world-guide .guide-list li, .world-guide .guide-route li { margin-bottom: 5px; }
 .world-guide .guide-list b, .world-guide .guide-route b { color: #24150a; }
@@ -17335,7 +17343,7 @@ body.reduce-motion .game-layout #combat-panel .combat-stage {
   .game-layout .game-hud .hud-gold { display: none !important; }
   .game-layout .game-hud .hud-map-title { order: 5; flex: 1 0 100%; display: flex; align-items: center; justify-content: center; padding: 2px 0 0; }
   .game-layout .game-hud .hud-map-title strong { font-family: var(--font-heading) !important; font-weight: 400 !important; font-size: 16px; letter-spacing: 0.04em; color: #f3e4c4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .game-layout .stage-desc { flex: none; margin: 0; height: 22px; padding: 0 10px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(28, 18, 11, 0.96), rgba(20, 13, 8, 0.92)); border-bottom: 1px solid rgba(138, 100, 64, 0.55); color: #cdb791; font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important; font-size: 11.5px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game-layout .stage-desc { flex: none; margin: 0; height: 22px; padding: 0 10px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(28, 18, 11, 0.96), rgba(20, 13, 8, 0.92)); border-bottom: 1px solid rgba(138, 100, 64, 0.55); color: #cdb791; font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important; font-size: 11.5px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .game-layout .stage-desc.is-combat-lore { color: #d1998f; }
   .game-layout .stage-grid,
   .game-layout.combat-active .stage-grid {
@@ -17412,7 +17420,7 @@ body.reduce-motion .game-layout #combat-panel .combat-stage {
   .game-layout .story-feed { position: relative; z-index: 1; height: auto; max-height: 30vh; min-height: 64px; padding: 8px 14px 6px; overflow-y: auto; }
   .game-layout .story-entry { padding: 3px 0 6px; border-bottom: 1px solid rgba(96, 66, 34, 0.28); }
   .game-layout .story-entry:last-child { border-bottom: 0; }
-  .game-layout .story-entry p { margin: 0 0 3px; font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important; font-size: 14px; line-height: 1.7; color: #2c1c0e; word-break: keep-all; }
+  .game-layout .story-entry p { margin: 0 0 3px; font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important; font-size: 14px; line-height: 1.7; color: #2c1c0e; word-break: keep-all; }
   .game-layout .story-entry .entry-meta { font-size: 11.5px; color: #7a5832; }
   .game-layout .story-entry .system-line,
   .game-layout .story-entry.system-group p { font-family: var(--font-story) !important; font-size: 12.5px; line-height: 1.6; color: #4e3520; }
@@ -17527,7 +17535,7 @@ body.reduce-motion .game-layout #combat-panel .combat-stage {
     background: linear-gradient(90deg, transparent 0%, rgba(18, 11, 6, 0.86) 10%, rgba(18, 11, 6, 0.86) 90%, transparent 100%);
     border: 0;
     color: #d6c199;
-    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
     font-size: 11.5px;
     line-height: 1;
     letter-spacing: 0.01em;
@@ -17554,7 +17562,7 @@ body.reduce-motion .game-layout #combat-panel .combat-stage {
     background: linear-gradient(90deg, transparent 0%, rgba(18, 11, 6, 0.82) 10%, rgba(18, 11, 6, 0.82) 90%, transparent 100%);
     border: 0;
     color: #d6c199;
-    font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+    font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
     font-size: 11.5px;
     line-height: 1;
     white-space: nowrap;
@@ -17694,7 +17702,7 @@ body.reduce-motion .game-layout #combat-panel .combat-stage {
   box-shadow: inset 0 -3px 5px rgba(90, 60, 32, 0.5), inset 0 2px 2px rgba(255, 248, 228, 0.65);
 }
 .game-layout #combat-panel .combat-dice-clash .dice-value {
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-size: 20px;
   font-weight: 400;
   line-height: 1;
@@ -17915,7 +17923,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   background: url('assets/ui/wax_seal_blank.png') center / contain no-repeat;
   box-shadow: none;
   color: #f9e7c5;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: 13.5px;
   letter-spacing: 0.01em;
@@ -17934,7 +17942,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   background: url('assets/ui/wax_seal_blank.png') center / contain no-repeat;
   box-shadow: none;
   color: #f9e7c5;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: 12px;
   text-shadow: 0 1px 1px rgba(38, 8, 8, 0.95);
@@ -17994,7 +18002,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   background: transparent !important;
   box-shadow: none !important;
   color: #bda67f !important;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: 14px;
   letter-spacing: 0.02em;
@@ -18065,7 +18073,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   background: linear-gradient(180deg, rgba(250, 238, 210, 0.62) 0%, rgba(226, 204, 160, 0.5) 100%) !important;
   box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.5), 0 1px 2px rgba(60, 40, 20, 0.22) !important;
   color: #24170d !important;
-  font-family: var(--font-story, 'MaruBuri', var(--font-ui)) !important;
+  font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
   font-size: 12.5px;
   padding: 6px 10px !important;
 }
@@ -18314,14 +18322,14 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   letter-spacing: 0.02em;
 }
 .overlay .overlay-body .chronicle-title {
-  font-family: var(--font-heading, 'Hankc', serif);
+  font-family: var(--font-heading, 'Jeonju_gakR', serif);
   font-weight: 400;
   font-size: 15px;
   line-height: 1.3;
   color: #24150a !important;
 }
 .overlay .overlay-body .chronicle-choice {
-  font-family: var(--font-story, 'MaruBuri', serif);
+  font-family: var(--font-story, 'Jeonju_gakR', serif);
   font-size: 12.5px;
   line-height: 1.5;
   color: #3c2918 !important;
@@ -18335,7 +18343,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
 }
 .overlay .overlay-body .chronicle-empty {
   margin: 8px 4px;
-  font-family: var(--font-story, 'MaruBuri', serif);
+  font-family: var(--font-story, 'Jeonju_gakR', serif);
   font-size: 12.5px;
   line-height: 1.6;
   color: #5a3f24 !important;
@@ -18360,7 +18368,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   flex-wrap: wrap;
 }
 .overlay .overlay-body .companion-name {
-  font-family: var(--font-heading, 'Hankc', serif);
+  font-family: var(--font-heading, 'Jeonju_gakR', serif);
   font-weight: 400;
   font-size: 17px;
   color: #24150a !important;
@@ -18374,7 +18382,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
   word-break: keep-all;
 }
 .overlay .overlay-body .companion-attitude {
-  font-family: var(--font-story, 'MaruBuri', serif);
+  font-family: var(--font-story, 'Jeonju_gakR', serif);
   font-size: 12px;
   line-height: 1.55;
   color: #5a3f24 !important;
@@ -18412,7 +18420,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
 }
 .game-layout .ending-chronicle .chronicle-heading {
   margin: 0 4px 6px;
-  font-family: var(--font-heading, 'Hankc', serif);
+  font-family: var(--font-heading, 'Jeonju_gakR', serif);
   font-weight: 400;
   font-size: 17px;
   color: #24150a !important;
@@ -18467,7 +18475,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-inner {
 .game-layout .ending-chronicle .chronicle-copy { display: flex; flex-direction: column; min-width: 0; }
 .game-layout .ending-chronicle .chronicle-date { font-size: 11.5px; color: #6b4a2a !important; }
 .game-layout .ending-chronicle .chronicle-title {
-  font-family: var(--font-heading, 'Hankc', serif);
+  font-family: var(--font-heading, 'Jeonju_gakR', serif);
   font-weight: 400;
   font-size: 14.5px;
   color: #24150a !important;
@@ -18616,7 +18624,7 @@ body.ending-view .game-layout .story-choices { flex: 0 0 auto; max-height: none;
   background: url('assets/ui/title_btn_plaque.png') center / 100% 100% no-repeat !important;
   box-shadow: none !important;
   color: #f6e8cb;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   letter-spacing: 0.12em;
   text-shadow: 0 1px 2px rgba(20, 10, 4, 0.9), 0 0 8px rgba(20, 10, 4, 0.5);
@@ -18802,7 +18810,7 @@ body.ending-view .game-layout .story-choices { flex: 0 0 auto; max-height: none;
   color: #d6bf96;
 }
 .game-layout #combat-panel .combat-dice-clash .dice-value {
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: clamp(24px, 3.4vh, 32px);
   line-height: 1.08;
@@ -18953,7 +18961,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-die-img {
   border-radius: 2px !important;
   background: linear-gradient(180deg, #f0e0bc 0%, #d6bd90 58%, #c2a575 100%) !important;
   color: #2f1e0e !important;
-  font: 700 13px/1.3 var(--font-heading, 'Hankc', serif) !important;
+  font: 700 13px/1.3 var(--font-heading, 'Jeonju_gakR', serif) !important;
   text-shadow: 0 1px 0 rgba(255, 246, 224, 0.55) !important;
   box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.6), 0 2px 4px rgba(24, 12, 4, 0.5) !important;
 }
@@ -18965,7 +18973,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-die-img {
   text-shadow: 0 1px 3px rgba(20, 10, 4, 0.95), 0 0 12px rgba(20, 10, 4, 0.8);
 }
 .world-map-card .pm-kingdom strong {
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: clamp(22px, 2.5vw, 32px);
   letter-spacing: 0.08em;
@@ -19083,7 +19091,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-die-img {
   border-radius: 0 !important;
   background: url('assets/ui/ribbon_banner_leather.png') left center / 100% 100% no-repeat !important;
   color: #f7ead0 !important;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: 17px;
   letter-spacing: 0.03em;
@@ -19235,7 +19243,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-die-img {
 .page-reader { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .page-reader-heading {
   margin: 0 4px 2px;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: 18px;
   color: #24150a !important;
@@ -19269,7 +19277,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-die-img {
   border-radius: 3px;
   background: linear-gradient(180deg, #f1e0ba 0%, #d3b789 100%);
   color: #34220f !important;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: 14px;
   letter-spacing: 0.04em;
@@ -19288,7 +19296,7 @@ body.reduce-motion .game-layout #combat-panel .combat-dice-clash .dice-die-img {
 .page-reader-indicator {
   min-width: 64px;
   text-align: center;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-size: 15px;
   letter-spacing: 0.08em;
   color: #3a2612 !important;
@@ -19328,7 +19336,7 @@ body.ending-view .game-layout .story-choices { padding: 8px 0 0 !important; }
 }
 .game-layout .page-reader-ending .page-reader-chapter {
   margin: 10px 0 4px;
-  font-family: var(--font-heading, 'Hankc', serif) !important;
+  font-family: var(--font-heading, 'Jeonju_gakR', serif) !important;
   font-weight: 400 !important;
   font-size: 18px;
   color: #24150a !important;
