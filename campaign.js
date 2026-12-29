@@ -56,6 +56,251 @@
       { id: 'crypt-rift', name: '봉인의 균열', line: '봉인의 틈으로 붉은 빛이 스며듭니다. 석실 벽의 부조가 고통스러운 듯 일그러져 있습니다.' }
     ]
   };
+  /* ===== 0.5.37 던전 사건 풀 =====
+   * 지금까지 던전 안에서 전투가 아닌 일은 '쓰러진 사람' 하나뿐이었다. 층과 종류를 가리지 않고
+   * 같은 글이 되풀이돼 아래로 내려갈수록 지루해졌다. 필드의 지형 사건과 같은 구조로
+   * 동굴 6종 · 왕릉 6종을 두고, 최근 겪은 사건은 피해서 뽑는다.
+   * 보상 기준 레벨은 층이 깊을수록 올라간다(dungeonEventField). */
+  const DUNGEON_EVENT_POOLS = {
+    cave: [
+      {
+        id: 'cave-vein',
+        title: '무너진 갱도의 광맥',
+        stat: 'intelligence',
+        checkLabel: '광맥 읽기',
+        action: '벽을 더듬어 광맥의 결을 읽는다',
+        text: '무너진 갱도 안쪽 벽에 검푸른 광맥이 비스듬히 지나갑니다. 돌숨의 광부들이 쓰던 쐐기 자국이 아직 남아 있지만, 함부로 때리면 천장이 무너질 자리입니다.',
+        success: {
+          text: '결을 따라 쐐기를 박자 광석 덩이가 깔끔하게 떨어져 나왔습니다. 버려진 연장 틈에서 마른 약초도 함께 나왔습니다.',
+          xp: level => 9 + level * 2,
+          gold: level => 3 + Math.floor(level / 2),
+          item: 'wildHerbs'
+        },
+        failure: {
+          text: '엉뚱한 자리를 때리자 돌가루가 쏟아지며 어깨를 때렸습니다. 광맥은 벽 안쪽으로 물러나 버렸습니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          hpLoss: 0.05
+        }
+      },
+      {
+        id: 'cave-shaft',
+        title: '깊은 수직굴',
+        stat: 'agility',
+        checkLabel: '수직굴 내려가기',
+        action: '낡은 밧줄을 타고 수직굴로 내려간다',
+        text: '바닥이 뚝 끊기고 아래로 수직굴이 뚫려 있습니다. 누군가 매어 둔 밧줄이 아직 걸려 있고, 그 끝에 작은 꾸러미가 매달려 흔들립니다.',
+        success: {
+          text: '밧줄을 두 손으로 번갈아 쥐며 내려가 꾸러미를 끌어올렸습니다. 안에는 물약 한 병이 깨지지 않고 들어 있었습니다.',
+          xp: level => 10 + level * 2,
+          item: () => (Math.random() < 0.5 ? 'hpSmall' : 'mpSmall')
+        },
+        failure: {
+          text: '밧줄이 삭아 끊어지며 몇 걸음 아래 턱으로 떨어졌습니다. 꾸러미는 어둠 속으로 사라졌습니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          hpLoss: 0.06
+        }
+      },
+      {
+        id: 'cave-water',
+        title: '지하수 웅덩이',
+        stat: 'wisdom',
+        checkLabel: '물 읽기',
+        action: '물빛과 이끼를 살펴 마실 수 있는지 가린다',
+        text: '넓은 웅덩이에 지하수가 고여 있습니다. 물낯이 거울처럼 고요하지만, 가장자리 이끼의 빛깔이 자리마다 다릅니다.',
+        success: {
+          text: '흰 이끼가 낀 쪽 물이 맑다는 것을 알아보고 물통을 채웠습니다. 찬물로 얼굴을 씻자 숨이 트입니다.',
+          xp: level => 8 + level * 2,
+          healHp: 0.12,
+          healMp: 0.08
+        },
+        failure: {
+          text: '별 생각 없이 뜬 물에서 쇠 맛이 났습니다. 몇 모금 삼킨 뒤에야 뱉었지만 속이 메슥거립니다.',
+          xp: level => 2 + Math.floor(level / 2),
+          hpLoss: 0.04
+        }
+      },
+      {
+        id: 'cave-runes',
+        title: '벽에 새겨진 옛 각인',
+        stat: 'intelligence',
+        checkLabel: '각인 해독',
+        action: '횃불을 가까이 대고 각인을 읽는다',
+        text: '벽 한 면에 드라고니아 시대의 각인이 줄지어 있습니다. 한참을 지나야 이어지는 글귀가 끊겼다 다시 나타나는데, 중간쯤에서 누군가 끌로 긁어 지운 자리가 보입니다.',
+        success: {
+          text: '지워진 자리의 앞뒤를 맞춰 보니 봉인을 지키던 이들의 이름이었습니다. 한 이름만은 끝내 읽히지 않았습니다.',
+          xp: level => 12 + level * 3
+        },
+        failure: {
+          text: '글자를 따라가다 머리가 지끈거려 횃불을 내렸습니다. 뜻은 잡히지 않고 마력만 흩어졌습니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          mpLoss: 0.08
+        }
+      },
+      {
+        id: 'cave-prop',
+        title: '내려앉는 천장',
+        stat: 'might',
+        checkLabel: '버팀목 세우기',
+        action: '부러진 갱목을 받쳐 천장을 버틴다',
+        text: '천장의 돌이 조금씩 내려앉으며 흙가루가 떨어집니다. 길은 이쪽 하나뿐이고, 바닥에 부러진 갱목 몇 개가 굴러다닙니다.',
+        success: {
+          text: '갱목을 어깨로 받쳐 세우고 돌 틈에 쐐기를 박아 넣었습니다. 천장이 멎자 그 아래로 몸을 낮춰 지났습니다.',
+          xp: level => 11 + level * 2,
+          gold: level => 2 + Math.floor(level / 3)
+        },
+        failure: {
+          text: '갱목이 미끄러지며 돌 몇 덩이가 등으로 쏟아졌습니다. 겨우 빠져나왔지만 숨이 가쁩니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          hpLoss: 0.07
+        }
+      },
+      {
+        id: 'cave-survivor',
+        title: '쓰러진 사람',
+        stat: 'luck',
+        checkLabel: '소지품 살피기',
+        action: '쓰러진 사람의 소지품을 살핀다',
+        text: '바위 곁에 쓰러진 사람이 있습니다. 손에는 페르소스 시대의 동전 한 닢과 ‘문을 열어라’고 적힌 마족 필체의 쪽지 조각이 쥐어져 있고, 곁에는 작은 소지품 꾸러미가 떨어져 있습니다.',
+        success: {
+          text: '꾸러미 안쪽 기름 먹인 천에 싸인 것들이 젖지 않고 남아 있었습니다. 쪽지는 품에 넣어 두었습니다.',
+          xp: level => 8 + level * 2,
+          item: () => ['hpSmall', 'mpSmall', 'wildHerbs', 'bandage', 'goblinPouch'][Math.floor(Math.random() * 5)]
+        },
+        failure: {
+          text: '꾸러미는 젖어 눅눅했고 쓸 만한 것이 없었습니다. 사람을 벽 쪽 마른자리로 옮겨 두고 돌아섰습니다.',
+          xp: level => 3 + Math.floor(level / 2)
+        }
+      }
+    ],
+    crypt: [
+      {
+        id: 'crypt-seal',
+        title: '깨진 봉인석',
+        stat: 'wisdom',
+        checkLabel: '봉인석 읽기',
+        action: '깨진 봉인석의 결을 더듬어 본다',
+        text: '통로를 막고 있던 봉인석이 두 쪽으로 갈라져 있습니다. 깨진 면이 안쪽을 향하는 것을 보면, 바깥에서 부순 것이 아니라 안에서 밀어낸 자국입니다.',
+        success: {
+          text: '갈라진 결을 따라가 보니 봉인은 다섯 겹이었고 그중 하나만 풀려 있었습니다. 조각 하나를 챙겼습니다.',
+          xp: level => 12 + level * 3,
+          item: 'brokenRune'
+        },
+        failure: {
+          text: '손을 대자 돌이 차갑게 식으며 손끝이 저렸습니다. 결은 끝내 읽히지 않았습니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          mpLoss: 0.07
+        }
+      },
+      {
+        id: 'crypt-offering',
+        title: '공물 단지',
+        stat: 'luck',
+        checkLabel: '공물 가리기',
+        action: '줄지어 놓인 단지 중 하나를 연다',
+        text: '석실 벽을 따라 공물 단지가 줄지어 있습니다. 대부분은 오래전에 비었지만, 몇은 아직 봉랍이 온전합니다. 어느 것이 비었는지는 열어 봐야 압니다.',
+        success: {
+          text: '봉랍이 성한 단지에서 은화 몇 닢과 마른 향초가 나왔습니다. 향초에서는 아직 냄새가 났습니다.',
+          xp: level => 9 + level * 2,
+          gold: level => 5 + level
+        },
+        failure: {
+          text: '연 단지에서 삭은 재만 쏟아졌습니다. 재를 뒤집어쓴 채 한참 기침했습니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          hpLoss: 0.03
+        }
+      },
+      {
+        id: 'crypt-lid',
+        title: '열린 석관',
+        stat: 'might',
+        checkLabel: '석관 뚜껑 덮기',
+        action: '밀려난 석관 뚜껑을 다시 덮는다',
+        text: '석관 하나의 뚜껑이 한 뼘쯤 밀려나 있습니다. 안쪽은 비어 있고, 밀린 방향은 역시 안에서 바깥입니다. 덮어 두지 않으면 뒤가 켕깁니다.',
+        success: {
+          text: '허리를 낮추고 밀어 뚜껑을 제자리에 맞췄습니다. 돌이 맞물리는 소리가 석실에 길게 울렸습니다.',
+          xp: level => 11 + level * 2,
+          healMp: 0.06
+        },
+        failure: {
+          text: '뚜껑이 손에서 미끄러져 모서리가 발등을 쳤습니다. 결국 반쯤 덮은 채로 물러났습니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          hpLoss: 0.06
+        }
+      },
+      {
+        id: 'crypt-mural',
+        title: '붉은 밤의 벽화',
+        stat: 'intelligence',
+        checkLabel: '벽화 읽기',
+        action: '벽화의 순서를 따라 읽는다',
+        text: '석실 네 벽에 붉은 밤의 장면이 이어집니다. 세 왕국의 깃발이 한 자리에 모였다가, 다음 벽에서는 저마다 다른 방향으로 흩어집니다. 가운데 자리에 있었을 무언가는 지워져 있습니다.',
+        success: {
+          text: '깃발이 기운 각도로 순서를 맞추자 지워진 자리에 놓였던 것이 왕관이 아니라 궤짝이었음을 알아봤습니다.',
+          xp: level => 13 + level * 3
+        },
+        failure: {
+          text: '벽마다 다른 이야기를 하는 통에 순서가 엉켰습니다. 횃불 그을음만 벽에 더했습니다.',
+          xp: level => 3 + Math.floor(level / 2)
+        }
+      },
+      {
+        id: 'crypt-ghostlight',
+        title: '혼불',
+        stat: 'wisdom',
+        checkLabel: '혼불 따라가기',
+        action: '혼불이 이끄는 쪽으로 따라간다',
+        text: '푸른 혼불 하나가 통로 끝에 떠 있습니다. 다가가면 물러나고, 돌아서면 다시 다가옵니다. 망자가 길을 이르는 것인지, 끌어들이는 것인지는 알 수 없습니다.',
+        success: {
+          text: '혼불은 무너진 벽 틈 앞에서 멎었습니다. 틈 너머에 마른 보따리가 놓여 있었습니다.',
+          xp: level => 10 + level * 2,
+          item: () => (Math.random() < 0.5 ? 'hpSmall' : 'bandage')
+        },
+        failure: {
+          text: '혼불을 쫓다 길을 잃고 같은 석실을 세 번 돌았습니다. 제자리로 돌아왔을 때는 숨이 가빴습니다.',
+          xp: level => 3 + Math.floor(level / 2),
+          mpLoss: 0.06
+        }
+      },
+      {
+        id: 'crypt-pilgrim',
+        title: '순례자의 유해',
+        stat: 'luck',
+        checkLabel: '유해 곁 살피기',
+        action: '유해 곁에 놓인 것들을 살핀다',
+        text: '벽에 등을 기댄 채 숨을 거둔 순례자가 있습니다. 무릎 위에 펼쳐진 수첩은 마지막 장이 찢겨 나갔고, 곁에 지팡이와 보따리가 가지런히 놓여 있습니다.',
+        success: {
+          text: '보따리 안쪽은 마른 채였습니다. 수첩의 남은 장에는 들어온 길이 적혀 있어, 돌아갈 길이 한결 또렷해졌습니다.',
+          xp: level => 9 + level * 2,
+          item: () => ['hpSmall', 'mpSmall', 'wildHerbs', 'bandage'][Math.floor(Math.random() * 4)]
+        },
+        failure: {
+          text: '보따리는 이미 누군가 뒤진 뒤였습니다. 수첩만 품에 넣고, 유해 앞에 잠시 고개를 숙였습니다.',
+          xp: level => 3 + Math.floor(level / 2)
+        }
+      }
+    ]
+  };
+  function dungeonEventPool(d) {
+    return DUNGEON_EVENT_POOLS[d?.type === 'crypt' ? 'crypt' : 'cave'];
+  }
+  function pickDungeonEvent(d) {
+    const c = ensureCampaign(),
+      pool = dungeonEventPool(d),
+      recent = c.recentDungeonEvents || [];
+    let available = pool.filter(e => !recent.includes(e.id));
+    if (!available.length) {
+      c.recentDungeonEvents = recent.filter(id => !pool.some(e => e.id === id));
+      available = pool;
+    }
+    const next = available[Math.floor(Math.random() * available.length)];
+    c.recentDungeonEvents = [...(c.recentDungeonEvents || []).filter(id => id !== next.id), next.id].slice(-4);
+    return next;
+  }
+  /* 사건 보상의 기준 레벨은 층이 깊을수록 올라간다 — 더 내려갈 이유가 된다. */
+  function dungeonEventField(d) {
+    const base = d.field?.region?.level || 1;
+    return { ...d.field, region: { ...(d.field?.region || {}), level: base + (d.floor - 1) } };
+  }
   function dungeonGimmickFor(d) {
     const floor = Math.max(1, Math.min(5, d?.floor || 1)),
       list = DUNGEON_GIMMICKS[d?.type === 'crypt' ? 'crypt' : 'cave'];
@@ -3100,9 +3345,11 @@
       restInCave();
       return;
     }
+    /* 0.5.37 — 5층 우두머리는 35% 확률에서 '반드시 나온다'로 바꿨다.
+     * 다섯 층을 모두 비우고 내려왔는데 65%는 빈손으로 돌아서던 것이, 깊이 내려갈 이유를 없앴다. */
     if (d.encounters >= d.encounterTarget && n === 5 && !d.bossRolled) {
       d.bossRolled = true;
-      if (Math.random() < 0.35) {
+      {
         d.event = 'boss';
         const level = Math.max(d.field.region.level, game.level) + 2,
           // 0.5.16(#2110) — 보스 레벨에 맞는 등급 상한(이전: +1로 한 등급 높은 장비를 줌)
@@ -3152,38 +3399,41 @@
         startCombat('caveBoss', d.name + ' 지하 5층 · ' + DATA.monsters.caveBoss.name, 'dungeon-boss');
         return;
       }
-      log('마지막 층을 지키던 우두머리의 흔적은 보이지만, 이번에는 모습을 드러내지 않았습니다.');
     }
     if (d.encounters < d.encounterTarget && !d.event) {
-      if (Math.random() < 0.72) {
+      /* 0.5.37 — 전투 72% → 66%. 사건 풀이 12종으로 늘어 비전투 장면이 실제로 돌아간다. */
+      if (Math.random() < 0.66) {
         d.event = 'monster';
         const pool = dungeonMonsterPool(d),
           id = pool[Math.floor(Math.random() * pool.length)];
         startCombat(dungeonMonsterId(d, id), d.name + ' 지하 ' + n + '층', 'dungeon-floor');
         return;
       }
-      d.event = 'survivor';
-      log('바위 곁에 쓰러진 사람이 있습니다. 손에는 페르소스 시대의 동전 한 닢과 ‘문을 열어라’고 적힌 마족 필체의 쪽지 조각이 쥐어져 있고, 곁에는 작은 소지품 꾸러미가 떨어져 있습니다.');
-      const survivorChance = Math.min(0.9, 0.55 + luckChanceBonus());
-      button('쓰러진 사람의 소지품을 챙긴다', '남겨진 꾸러미를 살핀다', () => {
+      /* 0.5.37 — 던전 사건 풀에서 뽑는다(동굴 6종 · 왕릉 6종, 최근 것은 피한다).
+       * 그 전에는 '쓰러진 사람' 한 가지만 층·종류를 가리지 않고 되풀이됐다. */
+      d.event = 'incident';
+      const ev = pickDungeonEvent(d),
+        evField = dungeonEventField(d),
+        evLevel = evField.region.level || 1,
+        evDc = Math.max(6, 9 + Math.floor(evLevel * 0.5) + (ev.dcMod || 0)),
+        evStatLabel = DATA.stats[ev.stat] || ev.stat;
+      log(ev.text);
+      log(
+        `${ev.title} — ${evStatLabel} 솜씨가 통하면 보상을, 통하지 않으면 작은 대가를 치릅니다. 깊은 층일수록 얻는 것도 큽니다.`,
+        'system'
+      );
+      button(ev.action, `${evStatLabel}으로 맞선다 — 잘 풀리면 보상, 어긋나면 작은 대가`, () => {
+        const r = roll(ev.stat, evDc);
         d.event = null;
-        if (Math.random() < survivorChance) {
-          const bag = ['hpSmall', 'mpSmall', 'wildHerbs', 'bandage', 'goblinPouch'],
-            id = bag[Math.floor(Math.random() * bag.length)],
-            gained = addItem(id);
-          showDungeonFloor(
-            '행운이 따라 꾸러미에서 ' +
-              josa(gained ? DATA.items[id]?.name || id : '보따리가 가득 차 챙기지 못한 물건', '을/를') +
-              ' 확인했습니다.'
-          );
-        } else
-          showDungeonFloor(
-            '꾸러미가 비어 있거나 젖어 있어 쓸 만한 물건을 찾지 못했습니다. 행운이 조금 더 높았다면 발견할 수도 있었습니다.'
-          );
+        const outcome = r.success ? ev.success : ev.failure,
+          gained = applyFieldOutcome(outcome, evField);
+        render();
+        showDungeonFloor(`${rollOutcomeLine(r, ev.checkLabel || ev.title)}${gained ? ' · ' + gained : ''}`);
+        log(outcome.text);
       });
-      button('쓰러진 사람을 돕고 길을 계속 간다', '소지품은 두고 길을 이어 간다', () => {
+      button('건드리지 않고 지나친다', '이 자리를 그대로 두고 탐험을 이어간다', () => {
         d.event = null;
-        showDungeonFloor('사람을 안전한 곳으로 옮기고 이 층의 흔적을 다시 살핍니다.');
+        showDungeonFloor('그대로 두고 이 층의 안쪽을 다시 살핍니다.');
       });
       restInCave();
       return;
@@ -5314,6 +5564,10 @@
       finishActGate,
       actGateMonster,
       dungeonGimmickFor,
+      DUNGEON_EVENT_POOLS,
+      pickDungeonEvent,
+      dungeonEventPool,
+      dungeonEventField,
       dungeonGimmickSummary,
       descendDungeonFloor,
       showDungeonFloor,

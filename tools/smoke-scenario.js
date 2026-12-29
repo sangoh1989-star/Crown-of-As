@@ -147,7 +147,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     actionBtn.click();
     assert(doc.querySelector('#story-title').textContent === field.name, '조사 후 필드로 돌아오지 않음');
     assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '조사 판정에 심안 문구 잔존');
-    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.36: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
+    // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.37: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
     clickChoice(doc, '길을 이어간다');
     const nextEnc = G.getGame().campaign.currentField?.encounter,
       nextLabels = choiceLabels(doc);
@@ -165,7 +165,7 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(!G.getGame().campaign.forkOptions, '두 갈래 길 상태(forkOptions)가 남음');
   });
 
-  test(`${race}: 0.5.36 길목 유형 3종(괴물·흔적·조용) · 도망 성공 후 재전투 강요 없음 · 이전 마을 귀환`, () => {
+  test(`${race}: 0.5.37 길목 유형 3종(괴물·흔적·조용) · 도망 성공 후 재전투 강요 없음 · 이전 마을 귀환`, () => {
     const g0 = G.getGame(),
       c0 = g0.campaign;
     // 흔적 길목: 쫓아 사냥 / 피해 가기 두 선택지가 모두 열린다
@@ -197,7 +197,38 @@ for (const race of ['human', 'elf', 'dwarf']) {
     if (G.getCombat()) resolveCombat(h);
   });
 
-  test(`${race}: 0.5.36 마을의 하루 · 장비 노후 경고`, () => {
+  test(`${race}: 0.5.37 던전 사건 풀 12종 · 깊은 층일수록 큰 보상 · 5층 우두머리 확정`, () => {
+    const dbg = h.window.CROWN_CAMPAIGN.debug,
+      c = dbg.ensureCampaign();
+    const pools = dbg.DUNGEON_EVENT_POOLS;
+    assert(pools.cave.length === 6 && pools.crypt.length === 6, '던전 사건 풀 구성 오류');
+    // 모든 사건이 같은 틀을 지킨다(판정 능력치 · 성공/실패 서사)
+    for (const [type, list] of Object.entries(pools))
+      for (const e of list) {
+        assert(e.id && e.title && e.action && e.text, `${type}/${e.id}: 사건 구성 누락`);
+        assert(G.DATA.stats[e.stat], `${type}/${e.id}: 판정 능력치 오류(${e.stat})`);
+        assert(e.success?.text && e.failure?.text, `${type}/${e.id}: 성공/실패 서사 누락`);
+      }
+    // id가 겹치지 않는다
+    const ids = [...pools.cave, ...pools.crypt].map(e => e.id);
+    assert(new Set(ids).size === ids.length, '던전 사건 id 중복');
+    // 최근 겪은 사건은 피해서 뽑는다 — 연속 4번이 모두 다르다
+    const d = { type: 'cave', floor: 1, field: { name: '시험 굴', region: { level: 5, monsters: [] } } };
+    c.recentDungeonEvents = [];
+    const picked = [];
+    for (let i = 0; i < 4; i++) picked.push(dbg.pickDungeonEvent(d).id);
+    assert(new Set(picked).size === 4, `연속 4번 중복: ${picked.join(',')}`);
+    // 왕릉은 왕릉 사건만 나온다
+    const cryptIds = new Set(pools.crypt.map(e => e.id));
+    c.recentDungeonEvents = [];
+    for (let i = 0; i < 6; i++)
+      assert(cryptIds.has(dbg.pickDungeonEvent({ ...d, type: 'crypt' }).id), '왕릉에서 동굴 사건이 나옴');
+    // 깊은 층일수록 보상 기준 레벨이 오른다
+    assert(dbg.dungeonEventField({ ...d, floor: 1 }).region.level === 5, '1층 보상 기준 레벨 오류');
+    assert(dbg.dungeonEventField({ ...d, floor: 5 }).region.level === 9, '5층 보상 기준 레벨 미상승');
+  });
+
+  test(`${race}: 0.5.37 마을의 하루 · 장비 노후 경고`, () => {
     const dbg = h.window.CROWN_CAMPAIGN.debug,
       g = G.getGame(),
       c = dbg.ensureCampaign();
@@ -820,7 +851,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.5\.36/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.36/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.5\.37/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.5\.37/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1161,7 +1192,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes('생명력 회복제 22닢') && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.5\.36/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.5\.37/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1239,7 +1270,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.5\.36/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.5\.37/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1735,7 +1766,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
       xp0 = g.xp,
       lv0 = g.level;
     gateBtn.click();
-    /* 0.5.36 — 도전 전 전력 안내를 한 번 거친다 */
+    /* 0.5.37 — 도전 전 전력 안내를 한 번 거친다 */
     const briefFeed = doc24.querySelector('#story-feed').textContent;
     assert(/전력 — 내 한 방/.test(briefFeed) && /판정 — /.test(briefFeed), '관문 전력 안내가 뜨지 않음');
     const briefBtn = findChoice(doc24, '에게 도전한다');
