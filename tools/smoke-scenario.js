@@ -3443,8 +3443,9 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 }
 
-/* 0.9.8 — '현재 지역을 더 깊게 조사한다' 조사 보상 사건은 한 필드(스테이지)당 최대 1번만 나오고,
- * 다음 필드로 옮기면 다시 1번 나올 수 있다. 회복·서사 사건·5% 정예 조우·일반 필드 진행은 그대로다. */
+/* 0.9.8 — '현재 지역을 더 깊게 조사한다' 조사 보상 사건은 한 필드(스테이지)당 최대 1번만.
+ * 0.9.9 — 회복·서사 판정 사건까지 포함한 비전투 지형 사건 40종 전부가 한 필드 1번 소진 + 등장 뒤 3번의
+ * 필드 이동/전투 루틴이 지나야 다시 나온다. 소진·쿨다운 중에는 일반 서술만 남고 5% 정예 조우·일반 진행은 그대로다. */
 {
   const h88 = loadGame(),
     G88 = h88.exports,
@@ -3522,36 +3523,69 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(dbg88.pickFieldEvent('road', { allowLoot: false }) === null && dbg88.pickFieldEvent('water', { allowLoot: false })?.id === 'water-echo', '보상 제외 풀 처리 오류');
   });
 
-  test('0.9.8 한 필드에서 보상 조사 사건은 1번만 · 다음 필드에서는 다시 1번 · 옛 세이브 호환', () => {
+  test('0.9.9 조사 비전투 사건 40종 전부 1회 소진 · 3루틴 쿨다운 뒤 재등장 · 옛 세이브 호환', () => {
     const g = setup88();
-    const road = field88('road', 'smoke-road');
-    const r1 = exploreLoop88(g, road, 10);
-    assert(r1.titles.filter(t => rewardTitles88.has(t)).length === 1, `큰길 10회 조사 보상 ${r1.titles.filter(t => rewardTitles88.has(t)).length}회: ${r1.titles.join(' | ')}`);
-    assert(road.exploreLootUsed === true && r1.titles.slice(1).every(t => t === '(빈손)'), '큰길 재조사가 빈손 서술로 처리되지 않음');
-    assert(r1.notes.some(n => n.includes('챙길 만한 것을 다 뒤졌습니다')), '빈손 서술 문구 없음');
-    assert(choiceLabels(doc88).some(l => l.includes('길을 이어간다')) && choiceLabels(doc88).some(l => l.includes('휴식')), '빈손 뒤 일반 필드 선택지 누락');
-    // 새 필드(다음 스테이지)에서는 다시 1번 보상 가능
-    const road2 = field88('road', 'smoke-road-2');
-    const r2 = exploreLoop88(g, road2, 6);
-    assert(r2.titles.filter(t => rewardTitles88.has(t)).length === 1, `다음 필드 보상 ${r2.titles.filter(t => rewardTitles88.has(t)).length}회: ${r2.titles.join(' | ')}`);
-    // 물가: 보상 1회 뒤에는 회복 사건만
+    // 물가: 회복·판정형 「물결이 전하는 속삭임」(바위에 귀를 대고 물결의 소리를 듣는다)이 먼저 나오도록 추첨 고정
     const water = field88('water', 'smoke-water');
-    const r3 = exploreLoop88(g, water, 12);
-    const wRewardAt = r3.titles.findIndex(t => rewardTitles88.has(t));
-    assert(r3.titles.filter(t => rewardTitles88.has(t)).length === 1, `물가 보상 ${r3.titles.filter(t => rewardTitles88.has(t)).length}회: ${r3.titles.join(' | ')}`);
-    assert(wRewardAt >= 0 && r3.titles.slice(wRewardAt + 1).length > 0 && r3.titles.slice(wRewardAt + 1).every(t => t === '물결이 전하는 속삭임'), `물가 보상 뒤 회복 사건 반복 오류: ${r3.titles.join(' | ')}`);
-    // 옛 세이브: exploreLootUsed 없는 필드도 안전
+    const wIdx = pools88.water.findIndex(e => e.id === 'water-echo');
+    g.campaign.currentField = water;
+    dbg88.showField(water, '');
+    h88.run(`(() => { const seq = [0.5, ${(wIdx + 0.1) / pools88.water.length}]; let i = 0; Math.random = () => seq[Math.min(i++, seq.length - 1)]; })()`);
+    choiceButtons(doc88).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
+    assert(doc88.querySelector('#story-title').textContent === '물결이 전하는 속삭임', `물결 사건이 나오지 않음: ${doc88.querySelector('#story-title').textContent}`);
+    assert(choiceLabels(doc88).some(l => l.includes('바위에 귀를 대고 물결의 소리를 듣는다')), '물결 사건 선택지 없음');
+    h88.run('Math.random = () => 0.5;');
+    choiceButtons(doc88).find(b => b.innerHTML.includes('잘 풀리면 보상')).click();
+    assert(water.exploreEventUsed === true && g.campaign.fieldEventCooldown === 3, '물결 사건이 즉시 소진·쿨다운되지 않음');
+    // 같은 필드 10회 연속 조사 — 회복·판정 사건도 다시 안 나오고 일반 서술로 복귀
+    const r1 = exploreLoop88(g, water, 9);
+    assert(r1.titles.every(t => t === '(빈손)'), `같은 필드 재조사에서 사건이 또 나옴: ${r1.titles.join(' | ')}`);
+    assert(r1.notes.some(n => n.includes('이 근방에서는 이미 눈여겨볼 만한 흔적을 다 살폈습니다')), '일반 서술 문구 없음');
+    assert(choiceLabels(doc88).some(l => l.includes('길을 이어간다')) && choiceLabels(doc88).some(l => l.includes('휴식')), '일반 서술 뒤 필드 선택지 누락');
+    // 다음 필드로 옮겨도 쿨다운(3루틴) 동안은 비전투 사건이 나오지 않는다(필드 간 연속 반복 방지)
+    const water2 = field88('water', 'smoke-water-2');
+    const r2 = exploreLoop88(g, water2, 4);
+    assert(r2.titles.every(t => t === '(빈손)'), `쿨다운 중 다음 필드에서 사건이 나옴: ${r2.titles.join(' | ')}`);
+    assert(!water2.exploreEventUsed, '쿨다운 중 필드가 소진 표시됨');
+    // 3번의 필드 이동/전투 루틴 뒤에는 다시 1번 등장 — advanceField·field-won·field-stay가 부르는 tickFieldEventCooldown을 3번
+    dbg88.tickFieldEventCooldown();
+    dbg88.tickFieldEventCooldown();
+    dbg88.tickFieldEventCooldown();
+    assert(g.campaign.fieldEventCooldown === 0, `3루틴 뒤 쿨다운 ${g.campaign.fieldEventCooldown}(0이어야 함)`);
+    const water3 = field88('water', 'smoke-water-3');
+    const r3 = exploreLoop88(g, water3, 8);
+    const ev3 = r3.titles.filter(t => t !== '(빈손)' && !t.startsWith('['));
+    assert(ev3.length === 1 && r3.titles.slice(1).every(t => t === '(빈손)'), `3루틴 뒤 재등장 ${ev3.length}회: ${r3.titles.join(' | ')}`);
+    // 필드 이동 루틴 하나가 실제로 쿨다운을 하나 내리는지(advanceField)
+    const gAdv = setup88();
+    gAdv.campaign.fieldEventCooldown = 3;
+    gAdv.campaign.currentField = field88('road', 'smoke-adv');
+    dbg88.advanceField();
+    assert(gAdv.campaign.fieldEventCooldown === 2, `advanceField 뒤 쿨다운 ${gAdv.campaign.fieldEventCooldown}(2여야 함)`);
+    G88.setCombat(null);
+    // 새 게임(쿨다운 0) — 큰길·옛 세이브·5% 정예 확인용
+    const g2 = setup88();
+    const road = field88('road', 'smoke-road');
+    const r4 = exploreLoop88(g2, road, 10);
+    assert(r4.titles.filter(t => rewardTitles88.has(t)).length === 1, `큰길 10회 조사 보상 ${r4.titles.filter(t => rewardTitles88.has(t)).length}회: ${r4.titles.join(' | ')}`);
+    assert(road.exploreLootUsed === true && road.exploreEventUsed === true && r4.titles.slice(1).every(t => t === '(빈손)'), '큰길 재조사가 일반 서술로 처리되지 않음');
+    // 옛 세이브: exploreEventUsed·fieldEventCooldown 없는 필드도 안전
+    dbg88.tickFieldEventCooldown();
+    dbg88.tickFieldEventCooldown();
+    dbg88.tickFieldEventCooldown();
     const oldField = field88('forest', 'smoke-old');
     delete oldField.exploreLootUsed;
-    const r4 = exploreLoop88(g, oldField, 8);
-    assert(r4.titles.filter(t => rewardTitles88.has(t)).length === 1, `옛 세이브 필드 보상 ${r4.titles.filter(t => rewardTitles88.has(t)).length}회: ${r4.titles.join(' | ')}`);
-    // 5% 정예 조우는 보상을 이미 쓴 필드에서도 그대로
+    delete oldField.exploreEventUsed;
+    delete g2.campaign.fieldEventCooldown;
+    const r5 = exploreLoop88(g2, oldField, 8);
+    assert(r5.titles.filter(t => t !== '(빈손)' && !t.startsWith('[')).length === 1, `옛 세이브 필드 사건 ${r5.titles.filter(t => t !== '(빈손)').length}회: ${r5.titles.join(' | ')}`);
+    // 5% 정예 조우는 사건을 이미 쓴 필드에서도 그대로
     const elite = field88('road', 'smoke-elite', { lootUsed: true });
-    g.campaign.currentField = elite;
+    g2.campaign.currentField = elite;
     dbg88.showField(elite, '');
     h88.run('Math.random = () => 0.01;');
     choiceButtons(doc88).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
-    assert(Boolean(G88.getCombat()), '보상 사용 필드에서 5% 정예 조우가 사라짐');
+    assert(Boolean(G88.getCombat()), '사건 소진 필드에서 5% 정예 조우가 사라짐');
     G88.setCombat(null);
   });
 }

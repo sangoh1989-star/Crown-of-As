@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.8';
+const V43_APP_VERSION = '0.9.9';
 const DATA = {
   races: {
     human: {
@@ -2804,50 +2804,52 @@ function weaponFamilyOf(item) {
   return 'longsword';
 }
 const HERO_WEAPON_ART_DIR = 'assets/combat/player/';
-/* 0.5.20 — 무기 17계열 전부에 전투 주인공 일러스트를 배정한다(새로 만든 8종: 사이드·대검·워해머·메이스·폴엑스·쌍검·석궁·완드). */
-const HERO_WEAPON_ART_BY_FAMILY = {
-  dagger: 'player_dagger.jpg',
-  shortsword: 'player_sword.jpg',
-  longsword: 'player_sword.jpg',
-  greatsword: 'player_greatsword.jpg',
-  spear: 'player_spear.jpg',
-  mace: 'player_mace.jpg',
-  battlemace: 'player_mace.jpg',
-  scythe: 'player_scythe.jpg',
-  dualsword: 'player_dualsword.jpg',
-  bow: 'player_bow.jpg',
-  warhammer: 'player_warhammer.jpg',
-  axe: 'player_axe.jpg',
-  poleaxe: 'player_poleaxe.jpg',
-  longbow: 'player_bow.jpg',
-  crossbow: 'player_crossbow.jpg',
-  staff: 'player_staff.jpg',
-  wand: 'player_wand.jpg',
-  sword: 'player_sword.jpg',
-  dao: 'player_sword.jpg',
-  hammer: 'player_warhammer.jpg'
-};
-const HERO_WEAPON_ART_FILES = [
-  'player_sword.jpg',
-  'player_axe.jpg',
-  'player_spear.jpg',
-  'player_bow.jpg',
-  'player_dagger.jpg',
-  'player_staff.jpg',
-  'player_unarmed.jpg',
-  'player_scythe.jpg',
-  'player_greatsword.jpg',
-  'player_warhammer.jpg',
-  'player_mace.jpg',
-  'player_poleaxe.jpg',
-  'player_dualsword.jpg',
-  'player_crossbow.jpg',
-  'player_wand.jpg'
+/* 0.9.9 — 3종족(human·elf·dwarf) × 15무기 = 45조합. 종족마다 자기 캐릭터 일러스트와 5프레임 시트를 쓴다.
+ * 파일: player_{race}_{weapon}.jpg(대기) · player_{race}_{weapon}_atk.jpg(타격) · sheets/{race}_{weapon}_5f.jpg(5컷). */
+const HERO_RACE_IDS = ['human', 'elf', 'dwarf'];
+const HERO_WEAPON_ART_KEYS = [
+  'sword', 'greatsword', 'spear', 'scythe', 'unarmed',
+  'bow', 'crossbow', 'dagger', 'dualsword', 'wand', 'staff',
+  'axe', 'poleaxe', 'mace', 'warhammer'
 ];
-/* 0.6.1 — 무기별 5프레임 공격 시트: assets/combat/player/sheets/{key}_5f.jpg (가로 5컷, 컷마다 384×384 정사각).
+/* 0.5.20 — 무기 17계열 전부를 15무기 그림 키에 배정한다(숏소드·롱소드·검·도→sword · 배틀메이스→mace · 장궁→bow · 망치→warhammer). */
+const HERO_WEAPON_ART_KEY_BY_FAMILY = {
+  dagger: 'dagger',
+  shortsword: 'sword',
+  longsword: 'sword',
+  greatsword: 'greatsword',
+  spear: 'spear',
+  mace: 'mace',
+  battlemace: 'mace',
+  scythe: 'scythe',
+  dualsword: 'dualsword',
+  bow: 'bow',
+  warhammer: 'warhammer',
+  axe: 'axe',
+  poleaxe: 'poleaxe',
+  longbow: 'bow',
+  crossbow: 'crossbow',
+  staff: 'staff',
+  wand: 'wand',
+  sword: 'sword',
+  dao: 'sword',
+  hammer: 'warhammer',
+  unarmed: 'unarmed'
+};
+function heroRaceIdOf(race) {
+  return DATA.races?.[race] && HERO_RACE_IDS.includes(race) ? race : 'human';
+}
+function heroWeaponKeyOf(family) {
+  return HERO_WEAPON_ART_KEY_BY_FAMILY[family] || 'sword';
+}
+/* '{race}_{weapon}' 키 — 알 수 없는 종족은 human으로, 모르는 무기는 sword로 안전하게 떨어진다. */
+function heroArtKey(race, family) {
+  return `${heroRaceIdOf(race)}_${heroWeaponKeyOf(family)}`;
+}
+/* 0.6.1 — 5프레임 공격 시트: assets/combat/player/sheets/{race}_{weapon}_5f.jpg (가로 5컷, 컷마다 384×384 정사각).
  * 공격·스킬·주문 순간 대기 그림 대신 이 시트를 1→5컷으로 넘겨 재생하고, 시트가 없거나 로드에 실패하면 기존 _atk.jpg로 폴백한다. */
 const HERO_WEAPON_SHEET_DIR = 'assets/combat/player/sheets/';
-const HERO_WEAPON_SHEET_FILES = HERO_WEAPON_ART_FILES.map(file => `${file.replace(/^player_/, '').replace(/\.jpg$/, '')}_5f.jpg`);
+let heroPreloadedRace = '';
 /* 컷이 바뀌는 간격(1→2 140ms · 2→3 100ms · 3→4 90ms · 4→5 120ms, 5컷을 180ms 보여 준 뒤 복귀 — 합 630ms) */
 const HERO_SHEET_FRAME_MS = [140, 100, 90, 120, 180];
 const HERO_SHEET_TOTAL_MS = HERO_SHEET_FRAME_MS.reduce((a, b) => a + b, 0);
@@ -3025,14 +3027,16 @@ const COMBAT_HIT_IMAGES = {
   crit: 'assets/fx/hit_crit.webp'
 };
 function heroStageProfile() {
-  const race = game?.race && DATA.races?.[game.race] ? game.race : 'human';
+  const race = heroRaceIdOf(game?.race);
   const weapon = equippedItem('weapon'),
     shield = equippedItem('shield'),
     armor = equippedItem('armor'),
     helmet = equippedItem('helmet'),
     hasWeapon = Boolean(weapon),
     family = hasWeapon ? weaponFamilyOf(weapon) : 'unarmed',
-    weaponArtFile = hasWeapon ? HERO_WEAPON_ART_BY_FAMILY[family] || 'player_sword.jpg' : 'player_unarmed.jpg';
+    /* 0.9.9 — 종족+무기 조합 키 {race}_{weapon}. 다른 종족 무기를 들어도 자기 종족 캐릭터가 나온다. */
+    artKey = heroArtKey(race, family),
+    weaponArtFile = `player_${artKey}.jpg`;
   return {
     race,
     raceName: DATA.races?.[race]?.name || '여행자',
@@ -3041,12 +3045,12 @@ function heroStageProfile() {
     /* 0.5.16(#2132) — 단검 주인공 일러스트(팔 3개 수정) 교체를 라이브에 바로 반영한다. */
     weaponArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile}?v=${V43_APP_VERSION}`,
     weaponArtKey: weaponArtFile.replace('.jpg', ''),
-    /* 0.5.29 — 같은 무기·같은 손·같은 방향의 공격 포즈 한 쌍(player_*_atk.jpg) */
+    /* 0.5.29 — 같은 무기·같은 손·같은 방향의 공격 포즈 한 쌍(player_{race}_{weapon}_atk.jpg) */
     attackArt: `${HERO_WEAPON_ART_DIR}${weaponArtFile.replace('.jpg', '_atk.jpg')}?v=${V43_APP_VERSION}`,
     attackArtKey: weaponArtFile.replace('.jpg', '_atk'),
     /* 0.6.1 — 같은 무기의 5프레임 공격 시트(대기 그림과 같은 키) */
-    attackSheetKey: weaponArtFile.replace(/^player_/, '').replace(/\.jpg$/, ''),
-    attackSheet: heroSheetUrl(weaponArtFile.replace(/^player_/, '').replace(/\.jpg$/, '')),
+    attackSheetKey: artKey,
+    attackSheet: heroSheetUrl(artKey),
     /* 0.5.20 — 무기 종류별 아이템 일러스트 (0.5.21 — 붉은 전기 이펙트 제거) */
     weaponIcon: hasWeapon ? weaponArtUrl(weapon) : '',
     /* 0.5.27 — 영웅(4)·전설(5) 이상 무기일 때만 주인공 일러스트·무기 칩에 번개를 두른다. */
@@ -3861,6 +3865,23 @@ function startCombatSequence(lead = 0) {
   };
   return { at, finish };
 }
+/* 0.9.9 — 현재 종족의 15세트만 우선 프리로드한다(45장 전부를 한꺼번에 받아 첫 로딩이 무거워지지 않게).
+ * 다른 종족은 그 종족으로 시작/불러오기 하거나 무기를 바꿔 전투에 들어갈 때 온디맨드로 받는다. */
+function preloadHeroRaceArt(race) {
+  const raceId = heroRaceIdOf(race);
+  if (heroPreloadedRace === raceId) return;
+  heroPreloadedRace = raceId;
+  for (const weaponKey of HERO_WEAPON_ART_KEYS) {
+    const key = `${raceId}_${weaponKey}`,
+      file = `player_${key}.jpg`;
+    const img = new Image();
+    img.src = `${HERO_WEAPON_ART_DIR}${file}?v=${V43_APP_VERSION}`;
+    const atk = new Image();
+    atk.src = `${HERO_WEAPON_ART_DIR}${file.replace('.jpg', '_atk.jpg')}?v=${V43_APP_VERSION}`;
+    /* 0.6.1 — 5프레임 공격 시트도 함께 미리 받아 둔다. */
+    ensureHeroSheet(heroSheetUrl(key));
+  }
+}
 function preloadCombatArt() {
   if (combatArtPreloaded) return;
   combatArtPreloaded = true;
@@ -3869,14 +3890,7 @@ function preloadCombatArt() {
     const img = new Image();
     img.src = combatArtUrl(file);
   }
-  for (const file of HERO_WEAPON_ART_FILES) {
-    const img = new Image();
-    img.src = `${HERO_WEAPON_ART_DIR}${file}?v=${V43_APP_VERSION}`;
-    const atk = new Image();
-    atk.src = `${HERO_WEAPON_ART_DIR}${file.replace('.jpg', '_atk.jpg')}?v=${V43_APP_VERSION}`;
-    /* 0.6.1 — 5프레임 공격 시트도 함께 미리 받아 둔다. */
-    ensureHeroSheet(heroSheetUrl(file.replace(/^player_/, '').replace(/\.jpg$/, '')));
-  }
+  preloadHeroRaceArt(game?.race);
   for (const src of Object.values(COMBAT_HIT_IMAGES)) {
     const img = new Image();
     img.src = src;
@@ -3887,6 +3901,8 @@ function startCombat(monsterId, label, after, opening = null) {
 }
 function startCombatImpl(monsterId, label, after, opening = null) {
   resetCombatAnimState();
+  /* 0.9.9 — 전투에 들어올 때 현재 종족의 15세트(대기·공격·5프레임 시트)를 보장한다. 이미 받은 종족이면 즉시 끝난다. */
+  preloadHeroRaceArt(game?.race);
   const m = DATA.monsters[monsterId],
     level = m.level || game.level,
     // 0.5.29 — 적응형 강화(×2.00) 배율 제거: 외관·레벨·특수 능력과 등급 가중치로만 정직하게 승부한다.
@@ -5672,6 +5688,7 @@ function loadSavedGame(payload = null) {
     if (window.CROWN_CAMPAIGN?.resumeSaved) window.CROWN_CAMPAIGN.resumeSaved();
     else scene(game.node || 'birth');
     preloadCombatArt();
+    preloadHeroRaceArt(game?.race);
     window.scrollTo({ top: 0, behavior: 'smooth' });
     return true;
   } catch (error) {
@@ -5777,6 +5794,7 @@ $('#enter-world').onclick = () => {
   applyStoryTheme();
   scene('birth');
   preloadCombatArt();
+  preloadHeroRaceArt(game?.race);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 $('#restart').onclick = event => {
