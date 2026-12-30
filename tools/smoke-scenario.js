@@ -3443,6 +3443,119 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 }
 
+/* 0.9.8 — '현재 지역을 더 깊게 조사한다' 조사 보상 사건은 한 필드(스테이지)당 최대 1번만 나오고,
+ * 다음 필드로 옮기면 다시 1번 나올 수 있다. 회복·서사 사건·5% 정예 조우·일반 필드 진행은 그대로다. */
+{
+  const h88 = loadGame(),
+    G88 = h88.exports,
+    doc88 = h88.document,
+    W88 = h88.window.CROWN_WORLD,
+    dbg88 = h88.window.CROWN_CAMPAIGN.debug;
+  const pools88 = dbg88.TERRAIN_EVENT_POOLS,
+    rewardTitles88 = new Set(),
+    lootIds88 = [];
+  for (const list of Object.values(pools88))
+    for (const e of list)
+      if (dbg88.fieldEventGrantsLoot(e)) {
+        lootIds88.push(e.id);
+        rewardTitles88.add(e.title);
+      }
+  function setup88() {
+    const g = G88.referenceGame(5),
+      town = W88.villages[0];
+    g.flags = { waystone: false, trust: false, events: {} };
+    g.campaign = {
+      completed: {}, visitedFields: 4, completedFieldKeys: [], visitedTowns: [town.id],
+      currentTown: town, lastTown: town, kingdom: town.kingdom, kingdomIndex: 0, townIndex: 0,
+      fieldStep: 1, fieldTarget: 5, townEncounters: {}, townContacts: {}, recentFieldEvents: [],
+      actGates: {}, townUnique: {}, temperBattles: 0
+    };
+    g.node = 'field'; g.startedJourney = true; g.location = town.name; g.race = 'human'; g.name = '시험';
+    g.calendar = { year: 860, month: 6 }; g.gold = 0; g.inventory = []; g.customItems = {}; g.permanent = {};
+    g.baseMaxHp = g.maxHp; g.baseMaxMp = g.maxMp;
+    G88.setGame(g); G88.syncEquipmentVitals(); g.hp = g.maxHp; g.mp = g.maxMp;
+    h88.run('Math.random = () => 0.5;'); // 5% 정예 없음·결정적 추첨
+    return g;
+  }
+  function field88(terrainClass, stepKey, opts = {}) {
+    const reg = W88.regions[0];
+    return {
+      name: `${stepKey} 길목`, terrain: '큰길', terrainClass, region: { ...reg, level: 3 }, stepKey,
+      encounter: 'quiet', monsterDefeated: true, fled: false, explored: false, exploreLootUsed: opts.lootUsed ?? false,
+      specialEventRolled: true, monsterId: Object.keys(W88.monsters).find(id => id.startsWith('bestiary-'))
+    };
+  }
+  function exploreLoop88(g, field, tries) {
+    const titles = [], notes = [];
+    g.campaign.currentField = field;
+    dbg88.showField(field, '');
+    for (let i = 0; i < tries; i++) {
+      const btn = choiceButtons(doc88).find(b => b.innerHTML.includes('더 깊게 조사한다'));
+      if (!btn) { titles.push('[조사 버튼 없음]'); break; }
+      btn.click();
+      if (G88.getCombat()) { titles.push('[전투]'); break; }
+      const title = doc88.querySelector('#story-title').textContent;
+      if (title === field.name) {
+        notes.push(doc88.querySelector('#story-feed').textContent);
+        titles.push('(빈손)');
+      } else {
+        titles.push(title);
+        const act = choiceButtons(doc88).find(b => b.innerHTML.includes('잘 풀리면 보상'));
+        if (act) act.click();
+        else choiceButtons(doc88).find(b => b.innerHTML.includes('조사를 미루고 물러난다'))?.click();
+      }
+    }
+    return { titles, notes };
+  }
+
+  test('0.9.8 조사 보상 사건 판별 — 40개 중 30개는 아이템·은화 보상, 10개는 회복·서사', () => {
+    setup88();
+    assert(lootIds88.length === 30, `보상 사건 ${lootIds88.length}개(30이어야 함)`);
+    assert(lootIds88.includes('road-puddle') && !lootIds88.includes('water-echo'), '수레바퀴 자국 보상 · 물결 회복 사건 분류 오류');
+    let leaked = 0;
+    for (const terr of Object.keys(pools88))
+      for (let i = 0; i < 30; i++) {
+        const ev = dbg88.pickFieldEvent(terr, { allowLoot: false });
+        if (ev && dbg88.fieldEventGrantsLoot(ev)) leaked++;
+      }
+    assert(leaked === 0, `allowLoot:false 추첨에서 보상 사건 ${leaked}회 등장`);
+    assert(dbg88.pickFieldEvent('road', { allowLoot: false }) === null && dbg88.pickFieldEvent('water', { allowLoot: false })?.id === 'water-echo', '보상 제외 풀 처리 오류');
+  });
+
+  test('0.9.8 한 필드에서 보상 조사 사건은 1번만 · 다음 필드에서는 다시 1번 · 옛 세이브 호환', () => {
+    const g = setup88();
+    const road = field88('road', 'smoke-road');
+    const r1 = exploreLoop88(g, road, 10);
+    assert(r1.titles.filter(t => rewardTitles88.has(t)).length === 1, `큰길 10회 조사 보상 ${r1.titles.filter(t => rewardTitles88.has(t)).length}회: ${r1.titles.join(' | ')}`);
+    assert(road.exploreLootUsed === true && r1.titles.slice(1).every(t => t === '(빈손)'), '큰길 재조사가 빈손 서술로 처리되지 않음');
+    assert(r1.notes.some(n => n.includes('챙길 만한 것을 다 뒤졌습니다')), '빈손 서술 문구 없음');
+    assert(choiceLabels(doc88).some(l => l.includes('길을 이어간다')) && choiceLabels(doc88).some(l => l.includes('휴식')), '빈손 뒤 일반 필드 선택지 누락');
+    // 새 필드(다음 스테이지)에서는 다시 1번 보상 가능
+    const road2 = field88('road', 'smoke-road-2');
+    const r2 = exploreLoop88(g, road2, 6);
+    assert(r2.titles.filter(t => rewardTitles88.has(t)).length === 1, `다음 필드 보상 ${r2.titles.filter(t => rewardTitles88.has(t)).length}회: ${r2.titles.join(' | ')}`);
+    // 물가: 보상 1회 뒤에는 회복 사건만
+    const water = field88('water', 'smoke-water');
+    const r3 = exploreLoop88(g, water, 12);
+    const wRewardAt = r3.titles.findIndex(t => rewardTitles88.has(t));
+    assert(r3.titles.filter(t => rewardTitles88.has(t)).length === 1, `물가 보상 ${r3.titles.filter(t => rewardTitles88.has(t)).length}회: ${r3.titles.join(' | ')}`);
+    assert(wRewardAt >= 0 && r3.titles.slice(wRewardAt + 1).length > 0 && r3.titles.slice(wRewardAt + 1).every(t => t === '물결이 전하는 속삭임'), `물가 보상 뒤 회복 사건 반복 오류: ${r3.titles.join(' | ')}`);
+    // 옛 세이브: exploreLootUsed 없는 필드도 안전
+    const oldField = field88('forest', 'smoke-old');
+    delete oldField.exploreLootUsed;
+    const r4 = exploreLoop88(g, oldField, 8);
+    assert(r4.titles.filter(t => rewardTitles88.has(t)).length === 1, `옛 세이브 필드 보상 ${r4.titles.filter(t => rewardTitles88.has(t)).length}회: ${r4.titles.join(' | ')}`);
+    // 5% 정예 조우는 보상을 이미 쓴 필드에서도 그대로
+    const elite = field88('road', 'smoke-elite', { lootUsed: true });
+    g.campaign.currentField = elite;
+    dbg88.showField(elite, '');
+    h88.run('Math.random = () => 0.01;');
+    choiceButtons(doc88).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
+    assert(Boolean(G88.getCombat()), '보상 사용 필드에서 5% 정예 조우가 사라짐');
+    G88.setCombat(null);
+  });
+}
+
 console.log(`\n통과 ${passed} · 실패 ${failures.length}`);
 if (failures.length) {
   failures.forEach(f => console.log('  ✗ ' + f));
