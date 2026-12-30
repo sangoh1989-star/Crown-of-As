@@ -1107,7 +1107,7 @@
       return { id: 'herbal', name: '약초 조제소·숲길 안내', short: '조제소', subtitle: '약초와 구간 한정 재료로 특산품을 빚고 숲길을 안내받는다' };
     if (k === 'stone')
       return { id: 'forge', name: '고급 대장간·세공', short: '대장간', subtitle: '구간 한정 재료로 특산품을 단련하고 무기를 벼린다' };
-    return { id: 'ferry', name: '나루터 정보상·교역소', short: '교역소', subtitle: '다음 길목의 정보를 사고 특산품과 한정 재료를 거래한다' };
+    return { id: 'ferry', name: '나루터 정보상·교역소', short: '교역소', subtitle: '특산품과 한정 재료를 거래한다 · 다음 길목의 정보는 선술집에서' };
   }
   /* 마을별 고유 의뢰/괴담 — 대표 마을마다 짧은 선택과 서사 보상이 있는 고유 사건 1개(24마을 전부). */
   const TOWN_UNIQUE = [
@@ -1236,11 +1236,11 @@
     const c = ensureCampaign(),
       i = townIndexFor(town),
       u = TOWN_UNIQUE[i];
-    if (!u) return showTown(note);
-    game.location = town.name + ' · 마을의 사연';
+    if (!u) return showTavern(town, note);
+    game.location = town.name + ' · 주점';
     clear();
     $('#story-title').textContent = u.title;
-    $('#location-kicker').textContent = `${town.name}의 고유 사연`;
+    $('#location-kicker').textContent = `${town.name} · 선술집의 사연`;
     render();
     log(u.lead);
     if (note) log(note, 'system');
@@ -1259,18 +1259,30 @@
           render();
           clear();
           $('#story-title').textContent = u.title;
-          $('#location-kicker').textContent = `${town.name}의 고유 사연`;
+          $('#location-kicker').textContent = `${town.name} · 선술집의 사연`;
           log(outcome.text);
           log(`${rollOutcomeLine(r, u.title)}${gained ? ' · ' + gained : ''}`, 'system');
-          button('마을로 돌아간다', '여관·상점·광장으로', () => showTown());
+          button('주점으로 돌아간다', '선술집으로', () => showTavern(town));
         }
       );
     });
-    button('다음에 들르기로 한다', '마을로 돌아간다', () => showTown());
+    button('다음에 들르기로 한다', '주점으로 돌아간다', () => showTavern(town));
   }
   /* 특산품 조달 비용: 시설에서 구간 한정 재료 2개 + 은화로 특산품 1개를 만든다. */
   function specialtyCraftFee(level) {
     return Math.max(6, 4 + Math.round((Number(level) || 1) * 0.8));
+  }
+  /* 특화 시설의 숲길 안내와 주점의 정보상이 함께 쓰는 다음 두 길목 안내 */
+  function nextFieldsInfo(c) {
+    const idx = legIndexNow(c),
+      fields = W.routeLegFields?.(idx) || [],
+      start = Math.max(0, Math.min(fields.length - 1, Number(c.fieldStep) || 0));
+    return fields.slice(start, start + 2).map((f, k) => {
+      const lv = fieldLevel(c, start + k),
+        ids = filterSpawnableMonsters(f.monsters || [], lv),
+        mon = ids.length ? DATA.monsters[ids[0]]?.name : null;
+      return `『${f.name}』(${f.terrain}${mon ? ' — ' + mon + ' 출몰' : ''})`;
+    });
   }
   function showTownFacility(town, note = '') {
     const c = ensureCampaign(),
@@ -1290,7 +1302,7 @@
     $('#location-kicker').textContent = `${town.name} · 특화 시설 · 보유 은화 ${game.gold}닢`;
     render();
     const facilityIntro = {
-      ferry: `나루터 정보상 ${josa(npcFor(town, 2), '이/가')} 강 건너에서 들어온 소식을 정리하고 있습니다. “다음 길목의 사정을 미리 알면 발이 덜 무겁지요. 이 마을 특산품 ${spec.name}도 여기서만 팝니다.”`,
+      ferry: `나루터 교역소의 관리자가 강 건너에서 들어온 물자를 정리하고 있습니다. “이 마을 특산품 ${spec.name}은 여기서만 팝니다. 다음 길목의 소식이 궁금하면 선술집으로 들르시지요 — 정보상이 저녁마다 그곳에 나와 앉으니까요.”`,
       herbal: `약초 조제소의 약초지기가 절구를 두드립니다. “이 구간에서만 나는 ${mat.name} 2개와 은화 ${craftFee}닢을 가져오시면 ${josa(spec.name, '을/를')} 빚어 드리죠. 숲길 안내도 해 드립니다.”`,
       forge: `고급 대장간의 명장이 모루를 가리킵니다. “${mat.name} 2개와 은화 ${craftFee}닢이면 이 마을 특산품 ${josa(spec.name, '을/를')} 단련해 드리지요. 무기를 벼려 다음 세 전투를 나서게도 할 수 있소.”`,
       expedition: `원정 보급소의 관리자가 화산재 묻은 장부를 폅니다. “관문 너머로 가는 원정대라면 준비를 아끼면 안 되지요. ${mat.name} 2개와 은화 ${craftFee}닢으로 ${josa(spec.name, '을/를')} 확보해 드립니다.”`
@@ -1325,39 +1337,13 @@
       },
       { disabled: matHave < 2 || game.gold < craftFee, art: itemArtUrl(mat, spo.localMat.id) }
     );
-    // 3) 시설 고유 서비스
-    const nextFieldsInfo = () => {
-      const idx = legIndexNow(c),
-        fields = W.routeLegFields?.(idx) || [],
-        start = Math.max(0, Math.min(fields.length - 1, Number(c.fieldStep) || 0));
-      return fields.slice(start, start + 2).map((f, k) => {
-        const lv = fieldLevel(c, start + k),
-          ids = filterSpawnableMonsters(f.monsters || [], lv),
-          mon = ids.length ? DATA.monsters[ids[0]]?.name : null;
-        return `『${f.name}』(${f.terrain}${mon ? ' — ' + mon + ' 출몰' : ''})`;
-      });
-    };
-    if (fac.id === 'ferry') {
-      const fee = 4 + Math.floor(level / 2);
-      const askedKey = `${town.id}:${Number(c.fieldStep) || 0}`,
-        asked = c.brokerAsked === askedKey;
-      button('정보상에게 다음 두 길목을 묻는다', asked ? '이 길목들의 소식은 이미 들었다' : `은화 ${fee}닢 · 다음 길목 이름과 출몰 괴물, 전리품 소문을 얻는다`, () => {
-        if (game.gold < fee) return showTownFacility(town, '은화가 부족합니다.');
-        game.gold -= fee;
-        const info = nextFieldsInfo();
-        const o = previewNextField(c);
-        c.rumor = { ...rumorFor(o), branch: 'path' };
-        c.brokerAsked = askedKey;
-        gainXp(2 + level);
-        render();
-        showTownFacility(town, `정보상이 지도를 두드리며 일러 줍니다 — ${info.join(' · ')}. 다음 길 소문도 함께 얻었습니다.`);
-      }, { disabled: asked });
-    } else if (fac.id === 'herbal') {
+    // 3) 시설 고유 서비스 (다음 길목의 정보와 소문은 선술집의 정보상이 맡는다)
+    if (fac.id === 'herbal') {
       const fee = 5 + Math.floor(level / 3);
       button('숲길 안내를 받는다', `은화 ${fee}닢 · 다음 두 길목을 안내받고 생명력·마력 15% 회복`, () => {
         if (game.gold < fee) return showTownFacility(town, '은화가 부족합니다.');
         game.gold -= fee;
-        const info = nextFieldsInfo(),
+        const info = nextFieldsInfo(c),
           hp = Math.min(Math.ceil(game.maxHp * 0.15), game.maxHp - game.hp),
           mp = Math.min(Math.ceil(game.maxMp * 0.15), game.maxMp - game.mp);
         game.hp += hp;
@@ -1400,7 +1386,7 @@
         render();
         showTownFacility(town, `${josa(mat.name, '을/를')} ${matSell}닢에 팔았습니다.`);
       }, shopArtOpts(mat, spo.localMat.id));
-    button('마을 선택지로 돌아간다', '여관·상점·광장 보기', () => showTown());
+    button('마을 선택지로 돌아간다', '여관·주점·상점·광장 보기', () => showTown());
   }
   function openCampaign() {
     const c = ensureCampaign();
@@ -1537,7 +1523,7 @@
     $('#location-kicker').textContent = `${W.kingdom.name} · ${k.name} · ${town.kind}`;
     render();
     log(
-      `${town.description} 여관과 무기점, 잡화점, 광장${townFacility(town) ? '과 ' + townFacility(town).name : ''}${josa(townFacility(town)?.name || '광장', '을/를').slice((townFacility(town)?.name || '광장').length)} 오갈 수 있습니다.${
+      `${town.description} 여관과 주점, 무기점, 잡화점, 광장${townFacility(town) ? '과 ' + townFacility(town).name : ''}${josa(townFacility(town)?.name || '광장', '을/를').slice((townFacility(town)?.name || '광장').length)} 오갈 수 있습니다.${
         roads.length > 1 ? ` 여기서 길이 ${roads.length === 2 ? '두' : '세'} 갈래로 나뉩니다 — ${roads.map(v => v.name).join(', ')}. 어느 쪽부터 들러도 좋습니다.` : dest ? ` 다음 마을 ${dest.name}까지는 ${c.fieldTarget}곳의 필드를 지나야 합니다.` : ' 이곳은 여정의 마지막 관문입니다.'
       }`
     );
@@ -1557,8 +1543,6 @@
     if (!note && townActEvent?.town?.length) log(actAtmosphere(c, 'town', townOrder(town)), 'system');
     if (note) log(note, 'system');
     window.CROWN_STORY?.offer(town);
-    /* 0.5.31 — 옛 유산 퀘스트 선택지 */
-    window.CROWN_LEGACY?.offerTown?.(town);
     if (!dest)
       button(
         CROWN_SEALS.runNow() ? '✦ 멈춘 봉인 원정을 잇는다' : `✦ 다섯 봉인 원정 · ${CROWN_SEALS.openCount()}/5`,
@@ -1570,6 +1554,17 @@
       `주인 ${npcFor(town, 0)} · 숙박 ${innCost() === 0 ? '무료(축일)' : `은화 ${innCost()}닢`} · 생명력·마력 회복`,
       () => showInn(town)
     );
+    button(
+      '주점 · 잿불 선술집',
+      [
+        `선술집 주인 ${npcFor(town, 4)} · 길손들의 소문과 마을 사람들의 이야기`,
+        availableTownEncounter(town) ? '낯익은 얼굴이 기다린다' : '',
+        kingdomContactFor(town, c) ? `${KINGDOM_CONTACTS[town.kingdom].name}` : ''
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      () => showTavern(town)
+    );
     button('무기점 · 모루와 별', `대장장이 ${npcFor(town, 3)} · 무기와 갑옷 구입·판매`, () =>
       showShop(town, '무기점')
     );
@@ -1577,20 +1572,14 @@
     button('잡화점 · 길손의 보따리', `약제사 ${npcFor(town, 5)} · 물약·재료 구입·판매`, () =>
       showShop(town, '잡화점')
     );
-    const fac = townFacility(town),
-      uniqueStory = TOWN_UNIQUE[townIndexFor(town)],
-      uniqueDone = c.townUnique?.[town.id] !== undefined;
+    const fac = townFacility(town);
     if (fac)
       button(`${fac.name}`, `${fac.subtitle}`, () => showTownFacility(town));
-    if (uniqueStory && !uniqueDone)
-      button(`◆ ${town.name}의 사연 · ${uniqueStory.title}`, '이 마을에만 전해지는 짧은 선택과 서사 보상', () => showTownUnique(town));
     button(
       '광장 · 왕실 공고판',
-      [
-        activeQuests(c).some(q => questProgress(q).ready) ? '보고할 의뢰가 있다' : '의뢰를 맡고 길목의 소문을 듣는다',
-        availableTownEncounter(town) ? '낯익은 얼굴이 기다린다' : '',
-        kingdomContactFor(town, c) ? `${KINGDOM_CONTACTS[town.kingdom].name}` : ''
-      ].filter(Boolean).join(' · '),
+      activeQuests(c).some(q => questProgress(q).ready)
+        ? '보고할 의뢰가 있다'
+        : '토벌·납품 의뢰를 맡고 보고한다',
       () =>
       showSquare(town, '', Math.random() < 0.05)
     );
@@ -1956,7 +1945,7 @@
     $('#story-title').textContent = '은촛불 여관';
     $('#location-kicker').textContent = `${town.name} · 여관`;
     log(
-      `여관 주인 ${josa(innkeeper, '이/가')} 난롯가 자리를 권합니다. “먼 길을 떠나는 분이라면 하룻밤 쉬어 가세요. 상처와 마력을 모두 추스를 수 있답니다.”`
+      `여관 주인 ${josa(innkeeper, '이/가')} 난롯가 자리를 권합니다. “먼 길을 떠나는 분이라면 하룻밤 쉬어 가세요. 상처와 마력을 모두 추스를 수 있답니다. 길손들의 소문이 궁금하시면 선술집으로 오시고요.”`
     );
     if (note) log(note, 'system');
     // 0.5.24 — 막에 따른 여관 인사 1줄
@@ -1986,13 +1975,103 @@
         render();
         showInn(town, '말들의 숨소리를 들으며 눈을 붙였습니다. 몸이 다 낫지는 않았지만 다시 걸을 수 있습니다.');
       });
-    button('주인과 이야기한다', '최근 길을 오간 손님들의 소식', () => {
+    /* 0.5.31 — 여관의 장비 손질 (소문은 0.9.3부터 선술집에서 듣는다) */
+    window.CROWN_LEGACY?.offerInn?.(town);
+    button('마을 거리로 나간다', '상점·주점·광장 보기', showTown);
+  }
+  /* ===== 0.9.3 — 주점 · 잿불 선술집 =====
+   * 사람들과의 대화·소문·길목 소식·개인 사연을 한곳에 모은다.
+   * 여관은 숙박과 장비 손질, 광장은 왕실 공고판(의뢰 수주·보고)만 맡는다. */
+  function showTavern(town, note = '') {
+    const c = ensureCampaign(),
+      keeper = npcFor(town, 4),
+      innkeeper = npcFor(town, 0),
+      fac = townFacility(town),
+      level = Math.max(1, storyLevel(c) || 1);
+    game.location = `${town.name} · 주점`;
+    clear();
+    $('#story-title').textContent = '잿불 선술집';
+    $('#location-kicker').textContent = `${town.name} · 주점 · 보유 은화 ${game.gold}닢`;
+    render();
+    log(
+      `잿불 선술집의 주인 ${josa(keeper, '이/가')} 잔을 닦으며 난롯가 자리를 권합니다. “길손들은 술 한 잔에 제 이야기를 다 풉니다. 앉아서 들으시지요.”`
+    );
+    if (!note) {
+      const omenIndex =
+        (Math.max(0, W.villages.findIndex(v => v.id === town.id)) + Math.floor(storyLevel(c) / 5)) %
+        WORLD_OMENS.length;
+      log(WORLD_OMENS[omenIndex], 'system');
+      // 막·레벨 연동 세계 사건 1줄(1막 변경지 → 2막 왕국 경계령 → 3막 붉은 밤의 전조 → 4막 봉인의 균열)
+      const actOmen = actAtmosphere(c, 'omens', townOrder(town));
+      if (actOmen) log(actOmen, 'system');
+    }
+    if (note) log(note, 'system');
+    /* 1) 여관 주인이 전하는 최근 길손들의 소식 */
+    button('여관 주인과 이야기한다', '최근 길을 오간 손님들의 소식', () => {
       const [field, monster] = showRumorPreview();
       log(`${innkeeper}: “${field} 쪽에서 ${monster} 흔적을 보았다는 사냥꾼이 있었어요.”`);
     });
-    /* 0.5.31 — 여관의 소문 듣기 · 장비 손질 */
-    window.CROWN_LEGACY?.offerInn?.(town);
-    button('마을 거리로 나간다', '상점과 광장 보기', showTown);
+    /* 2) 길손들의 소문 듣기 — legacy.js의 offerTavern */
+    window.CROWN_LEGACY?.offerTavern?.(town);
+    /* 3) 주민들에게 길목 소문을 듣는다 */
+    const options = routeOptions(),
+      people = [npcFor(town, 6), npcFor(town, 1), npcFor(town, 2)];
+    if (options.length) {
+      const heard = c.rumor?.fieldStep === c.fieldStep;
+      button(
+        '주민들에게 길목 소문을 듣는다',
+        heard ? `들은 소문 — ${c.rumor.monster} · ${c.rumor.item}` : `${options[0].name} 쪽에 무엇이 나오는지 묻는다`,
+        () => {
+          const o = options[0],
+            rumor = { ...rumorFor(o), branch: 'path' },
+            voice = Math.floor(Math.random() * people.length);
+          c.rumor = rumor;
+          showTavern(town, rumorLine(town.kingdom, town, people[voice], o, rumor, voice));
+        },
+        { disabled: heard }
+      );
+    }
+    /* 4) 나루터 마을의 정보상 — 다음 두 길목의 이름·출몰 괴물·전리품 소문 */
+    if (fac?.id === 'ferry') {
+      const fee = 4 + Math.floor(level / 2);
+      const askedKey = `${town.id}:${Number(c.fieldStep) || 0}`,
+        asked = c.brokerAsked === askedKey;
+      button('정보상에게 다음 두 길목을 묻는다', asked ? '이 길목들의 소식은 이미 들었다' : `은화 ${fee}닢 · 다음 길목 이름과 출몰 괴물, 전리품 소문을 얻는다`, () => {
+        if (game.gold < fee) return showTavern(town, '은화가 부족합니다.');
+        game.gold -= fee;
+        const info = nextFieldsInfo(c);
+        const o = previewNextField(c);
+        c.rumor = { ...rumorFor(o), branch: 'path' };
+        c.brokerAsked = askedKey;
+        gainXp(2 + level);
+        render();
+        showTavern(town, `정보상이 지도를 두드리며 일러 줍니다 — ${info.join(' · ')}. 다음 길 소문도 함께 얻었습니다.`);
+      }, { disabled: asked });
+    }
+    /* 5) 마을에서 만난 낯익은 얼굴 — 재회 사건 */
+    const tavernEncounter = availableTownEncounter(town);
+    if (tavernEncounter)
+      button(
+        `✦ 선술집의 재회 · ${tavernEncounter.title}`,
+        tavernEncounter.subtitle || '낯익은 얼굴을 찾아간다',
+        () => showTownEncounter(town)
+      );
+    /* 6) 세 지방의 인연 — 오늘 옛 기록을 풀어 놓는 사람 */
+    const kingdomContact = kingdomContactFor(town, c);
+    if (kingdomContact)
+      button(
+        `✦ 지방 인연 · ${kingdomContact.name}`,
+        kingdomContact.subtitle || '세 지방의 인연이 선술집에서 다시 얼굴을 비춘다',
+        () => showKingdomContact(town)
+      );
+    /* 7) 이 마을에만 전해지는 사연 */
+    const uniqueStory = TOWN_UNIQUE[townIndexFor(town)],
+      uniqueDone = c.townUnique?.[town.id] !== undefined;
+    if (uniqueStory && !uniqueDone)
+      button(`◆ ${town.name}의 사연 · ${uniqueStory.title}`, '이 마을에만 전해지는 짧은 선택과 서사 보상', () => showTownUnique(town));
+    /* 8) 500년 전 전설을 캐는 옛 유산 — legacy.js의 offerTown */
+    window.CROWN_LEGACY?.offerTown?.(town);
+    button('마을 거리로 나간다', '여관·상점·광장 보기', showTown);
   }
   function innCost() {
     /* 0.5.36 — 마을의 하루(축일 무료 · 돌림병 1.6배)가 숙박비에 반영된다. */
@@ -3585,7 +3664,7 @@
         const ev = game.flags?.events || {},
           out = [];
         out.push(
-          `${town.name} 광장의 공고판 앞, 왕실 문장이 새겨진 외투를 입은 사내가 고개를 숙입니다. “세이룬 왕실 서기관 세리안이라고 합니다. 엘데란 3세 폐하께서는 변경의 소식을 직접 기록에 남기라 하셨지요.”`
+          `${town.name} 선술집의 구석 자리, 왕실 문장이 새겨진 외투를 입은 사내가 고개를 숙입니다. “세이룬 왕실 서기관 세리안이라고 합니다. 엘데란 3세 폐하께서는 변경의 소식을 직접 기록에 남기라 하셨지요.”`
         );
         out.push(
           {
@@ -3642,7 +3721,7 @@
         const ev = game.flags?.events || {},
           out = [];
         out.push(
-          `${town.name} 광장 벤치에 앉아 있던 잎사귀로 얼굴을 가린 인물이 일어섭니다. “아르실라 사원의 수호자 아를렌입니다. 지방 대표 아엘리온께서 사원 뿌리의 일을 숲 너머 마을에도 전하라 하셨지요.”`
+          `${town.name} 선술집 창가에 앉아 있던 잎사귀로 얼굴을 가린 인물이 일어섭니다. “아르실라 사원의 수호자 아를렌입니다. 지방 대표 아엘리온께서 사원 뿌리의 일을 숲 너머 마을에도 전하라 하셨지요.”`
         );
         out.push(
           {
@@ -3691,7 +3770,7 @@
         const ev = game.flags?.events || {},
           out = [];
         out.push(
-          `${town.name} 광장의 대장간 앞, 그을린 앞치마를 두른 드워프가 망치를 내려놓습니다. “돌심장 성도의 라그니요. 지방 대표 브로간께서 산맥의 화덕마다 소식을 옮기라 하셨지요.”`
+          `${town.name} 선술집 난롯가, 그을린 앞치마를 두른 드워프가 맥주잔을 내려놓습니다. “돌심장 성도의 라그니요. 지방 대표 브로간께서 산맥의 화덕마다 소식을 옮기라 하셨지요.”`
         );
         out.push(
           {
@@ -3746,12 +3825,12 @@
   function showKingdomContact(town) {
     const c = ensureCampaign(),
       contact = KINGDOM_CONTACTS[town.kingdom];
-    if (!contact) return showSquare(town);
+    if (!contact) return showTavern(town);
     const k = W.kingdoms.find(x => x.id === town.kingdom),
       first = kingdomContactFor(town, c) !== null,
       lines = contact.lines(town).filter(Boolean),
       half = Math.min(4, Math.ceil(lines.length / 2));
-    game.location = `${town.name} · 광장`;
+    game.location = `${town.name} · 주점`;
     clear();
     $('#story-title').textContent = contact.name;
     $('#location-kicker').textContent = `${town.name} · ${k?.name || ''}의 인연`;
@@ -3772,7 +3851,7 @@
       told = true;
       log(lines.slice(half).join('\n'));
     });
-    button('광장으로 돌아간다', '주민들과의 이야기로 돌아간다', () => showSquare(town));
+    button('주점으로 돌아간다', '선술집의 이야기로 돌아간다', () => showTavern(town));
   }
 
   // ===== 마을 광장의 재회 사건 =====
@@ -3788,7 +3867,7 @@
       checkLabel: '옛 경계석의 맹약 풀어 보기',
       action: '순례자와 함께 경계석의 옛 맹약을 되새긴다',
       text: town =>
-        `${town.name} 광장에서 낡은 지팡이를 짚은 순례자가 당신의 손목 고리를 보고 멈춰 섭니다. “첫 길에 오른 날 국경의 옛 경계석에 손을 얹었다지요? 세 지방이 하나의 왕관 아래 모이기 전, 그 돌에는 강·은잎·돌숨의 세 갈래 맹약이 새겨져 있었습니다. 하나의 왕국이 된 지금도 그 서약을 기억하는 이는 드뭅니다.”`,
+        `${town.name} 선술집 문가에서 낡은 지팡이를 짚은 순례자가 당신의 손목 고리를 보고 멈춰 섭니다. “첫 길에 오른 날 국경의 옛 경계석에 손을 얹었다지요? 세 지방이 하나의 왕관 아래 모이기 전, 그 돌에는 강·은잎·돌숨의 세 갈래 맹약이 새겨져 있었습니다. 하나의 왕국이 된 지금도 그 서약을 기억하는 이는 드뭅니다.”`,
       bonus: flags => (flags.waystone ? 2 : 0),
       success: {
         text: '순례자와 함께 맹약의 구절을 맞춰 보니 다음 길의 윤곽이 또렷해졌습니다. 순례자는 붕대를 건네고 웃으며 돌아갑니다.',
@@ -3810,7 +3889,7 @@
       checkLabel: '촌장의 편지 읽기',
       action: '촌장의 편이 전한 부탁을 들어준다',
       text: town =>
-        `${town.name} 광장에서 촌장이 봉한 편지를 꺼내 보입니다. “자네 고향 촌장의 서찰이 먼 길을 돌아 여기까지 왔소. 자네가 마을 사람들과 신뢰를 쌓았다는 소문은 이미 이 길목까지 퍼졌지.”`,
+        `${town.name} 선술집 한쪽 자리에서 촌장이 봉한 편지를 꺼내 보입니다. “자네 고향 촌장의 서찰이 먼 길을 돌아 여기까지 왔소. 자네가 마을 사람들과 신뢰를 쌓았다는 소문은 이미 이 길목까지 퍼졌지.”`,
       bonus: flags => (flags.trust ? 2 : 0),
       success: {
         text: '편지에 적힌 부탁을 처리해 주자 마을 사람들이 정성껏 대접합니다. 여관에 전해 둔 따뜻한 식사와 은화를 받았습니다.',
@@ -3833,7 +3912,7 @@
       checkLabel: '증언 살펴보기',
       action: '피란민의 증언에서 길의 단서를 캐낸다',
       text: town =>
-        `${town.name} 광장 한쪽, 남쪽에서 올라온 피란민이 당신을 가리키며 소리칩니다. “그 표식! 고블린 무리가 길목에 남긴 표식입니다.” 피란민은 떨리는 목소리로 그들이 숨은 곳을 일러 줍니다.`,
+        `${town.name} 선술집 구석, 남쪽에서 올라온 피란민이 당신을 가리키며 소리칩니다. “그 표식! 고블린 무리가 길목에 남긴 표식입니다.” 피란민은 떨리는 목소리로 그들이 숨은 곳을 일러 줍니다.`,
       bonus: flags => (flags.goblins ? 2 : 0),
       success: {
         text: '피란민의 증언을 발자국과 맞춰 보니 다음 길의 고블린 흔적이 정확히 짚였습니다. 감사의 뜻으로 붕대를 받았습니다.',
@@ -3855,7 +3934,7 @@
       checkLabel: '정찰꾼과 지형 익히기',
       action: '정찰꾼과 함께 주변 지형을 익힌다',
       text: town =>
-        `${town.name} 광장에서 낯익은 얼굴이 손을 흔듭니다. 나루에서 함께 사람들을 대피시켰던 정찰꾼입니다. “그때 받은 부적 덕에 마을이 살았습니다. 이 길목 지형은 제가 잘 알아요.” 정찰꾼은 보급품 가방을 엽니다.`,
+        `${town.name} 선술집에서 낯익은 얼굴이 손을 흔듭니다. 나루에서 함께 사람들을 대피시켰던 정찰꾼입니다. “그때 받은 부적 덕에 마을이 살았습니다. 이 길목 지형은 제가 잘 알아요.” 정찰꾼은 보급품 가방을 엽니다.`,
       bonus: flags => (flags.villagers ? 2 : 0),
       success: {
         text: '정찰꾼과 지형을 익히고 보급품을 나눠 받았습니다. 다음 길의 소문도 귀띔받았습니다.',
@@ -3878,7 +3957,7 @@
       checkLabel: '봉인의 조각 감정하기',
       action: '장인에게 봉인의 조각을 보여준다',
       text: town =>
-        `${town.name} 광장의 대장간 앞, 장인 하나가 당신을 불러 세웁니다. “봉인의 조각을 모은 순례자가 있다는 소문을 들었습니다. 제 눈으로 한번 보고 싶군요.” 장인의 손에 든 것은 손때 묻은 돋보기입니다. “이건… 에하드가 남긴 마안의 흔적과 같은 결이군요. 이를 모으면 500년 전 세 지방의 오해도 풀릴지 모르지요.”`,
+        `${town.name} 선술집에 들른 장인 하나가 당신을 불러 세웁니다. “봉인의 조각을 모은 순례자가 있다는 소문을 들었습니다. 제 눈으로 한번 보고 싶군요.” 장인의 손에 든 것은 손때 묻은 돋보기입니다. “이건… 에하드가 남긴 마안의 흔적과 같은 결이군요. 이를 모으면 500년 전 세 지방의 오해도 풀릴지 모르지요.”`,
       bonus: flags => (flags.relic ? 2 : 0),
       success: {
         text: '장인은 조각의 문양을 오래 살피더니 순례자에게 답례라며 다듬어 둔 물약을 건넵니다.',
@@ -3900,10 +3979,10 @@
       checkLabel: '맹세의 노래 듣기',
       action: '음유시인의 노래에 화답한다',
       text: town =>
-        `${town.name} 광장에서 음유시인이 노래를 멈추고 당신을 향해 고개를 숙입니다. “용의 맹세를 세상에 남긴 순례자가 이 길을 지난다고 들었습니다. 오늘은 그 맹세를 노래하고 싶군요. 옛 왕도 드라고니아와 어린 드래곤 펠쿠노스의 전설도 함께 부르지요.”`,
+        `${town.name} 선술집에서 음유시인이 노래를 멈추고 당신을 향해 고개를 숙입니다. “용의 맹세를 세상에 남긴 순례자가 이 길을 지난다고 들었습니다. 오늘은 그 맹세를 노래하고 싶군요. 옛 왕도 드라고니아와 어린 드래곤 펠쿠노스의 전설도 함께 부르지요.”`,
       bonus: flags => (flags.dragon ? 2 : 0),
       success: {
-        text: '노래가 끝나자 광장의 사람들이 은화를 던졌습니다. 음유시인은 그 절반을 당신의 손에 쥐여 주며 다음 길의 노랫말을 귀띔합니다.',
+        text: '노래가 끝나자 선술집의 사람들이 은화를 던졌습니다. 음유시인은 그 절반을 당신의 손에 쥐여 주며 다음 길의 노랫말을 귀띔합니다.',
         xp: level => 8 + level * 2,
         gold: level => 2 + Math.floor(level / 3),
         healMp: 0.06,
@@ -3923,7 +4002,7 @@
       checkLabel: '국경의 흔적 나누기',
       action: '국경에서 읽어 낸 괴물의 흔적을 풀어 놓는다',
       text: town =>
-        `${town.name} 광장에서 낯선 사냥꾼이 말을 겁니다. “국경 길목에서 고블린 척후의 흔적을 읽고 나온 순례자가 있다더군요. 그 흔적을 조금만 나눠 주시겠습니까?”`,
+        `${town.name} 선술집에서 낯선 사냥꾼이 말을 겁니다. “국경 길목에서 고블린 척후의 흔적을 읽고 나온 순례자가 있다더군요. 그 흔적을 조금만 나눠 주시겠습니까?”`,
       bonus: () => 2,
       success: {
         text: '사냥꾼은 흔적의 한 구절을 해석해 주고, 답례로 약초와 붕대를 건넵니다. 다음 길의 소문도 함께 들었습니다.',
@@ -3946,7 +4025,7 @@
       checkLabel: '짐 나르기',
       action: '마을의 무거운 짐을 함께 나른다',
       text: town =>
-        `${town.name} 광장에서 농부 하나가 당신을 알아보고 반갑게 맞습니다. “나루에서 사람들을 지켜 냈다는 이야기는 여기까지 닿았소. 오늘은 우리가 보답할 차례이지요.”`,
+        `${town.name} 선술집에서 농부 하나가 당신을 알아보고 반갑게 맞습니다. “나루에서 사람들을 지켜 냈다는 이야기는 여기까지 닿았소. 오늘은 우리가 보답할 차례이지요.”`,
       bonus: () => 2,
       success: {
         text: '농부들의 보따리를 옮겨 주자, 고맙다며 회복 물약과 은화를 건넵니다.',
@@ -3990,15 +4069,15 @@
   function showTownEncounter(town, note = '') {
     const c = ensureCampaign(),
       encounter = availableTownEncounter(town);
-    if (!encounter) return showTown(note);
+    if (!encounter) return showTavern(town, note);
     const level = storyLevel(c),
       dc = Math.max(7, 9 + Math.floor(level * 0.5) + (encounter.dcMod || 0)),
       bonus = encounter.bonus ? encounter.bonus(game.flags || {}, game.route) : 0,
       statLabel = DATA.stats[encounter.stat];
-    game.location = town.name + ' · 광장';
+    game.location = town.name + ' · 주점';
     clear();
     $('#story-title').textContent = encounter.title;
-    $('#location-kicker').textContent = `${town.name} · 광장의 재회`;
+    $('#location-kicker').textContent = `${town.name} · 선술집의 재회`;
     render();
     log(typeof encounter.text === 'function' ? encounter.text(town, level) : encounter.text);
     if (note) log(note, 'system');
@@ -4008,30 +4087,20 @@
       const outcome = r.success ? encounter.success : encounter.failure,
         gained = applyTownOutcome(outcome, town, level, c);
       render();
-      showTown(`${rollOutcomeLine(r, encounter.checkLabel || encounter.title)}${gained ? ' · ' + gained : ''}`);
+      showTavern(town, `${rollOutcomeLine(r, encounter.checkLabel || encounter.title)}${gained ? ' · ' + gained : ''}`);
       log(outcome.text);
     });
-    button('다음에 들르기로 한다', '마을 광장으로 돌아간다', () => showTown());
+    button('다음에 들르기로 한다', '선술집으로 돌아간다', () => showTavern(town));
   }
+  /* 0.9.3 — 광장은 왕실 공고판(의뢰 수주·보고)과 거리에서 벌어지는 일만 맡는다.
+   * 사람들과의 대화·소문·재회·인연·사연·옛 유산은 선술집(showTavern)으로 모았다. */
   function showSquare(town, note = '', special = false) {
-    const c = ensureCampaign(),
-      people = [npcFor(town, 6), npcFor(town, 1), npcFor(town, 2)];
+    const c = ensureCampaign();
     game.location = town.name + ' · 광장';
     clear();
     $('#story-title').textContent = town.name + ' 광장';
-    $('#location-kicker').textContent = town.name + ' · 소문과 주민들의 이야기';
-    const options = routeOptions();
-    log('주민들과 이야기를 나눕니다. 우물가에는 일을 맡길 사람들이 서 있습니다.');
-    if (!note) {
-      const omenIndex =
-        (Math.max(0, W.villages.findIndex(v => v.id === town.id)) + Math.floor(storyLevel(c) / 5)) %
-        WORLD_OMENS.length;
-      log(WORLD_OMENS[omenIndex], 'system');
-      // 0.5.24 — 막·레벨 연동 세계 사건 1줄(1막 변경지 → 2막 왕국 경계령 → 3막 붉은 밤의 전조 → 4막 봉인의 균열)
-      const actNow = actForStory(c),
-        actOmen = actAtmosphere(c, 'omens', townOrder(town));
-      if (actOmen) log(actOmen, 'system');
-    }
+    $('#location-kicker').textContent = town.name + ' · 왕실 공고판과 의뢰';
+    log('광장 어귀의 왕실 공고판 앞에 마을 사람들이 드문드문 서 있습니다. 마을을 위한 공적인 일은 여기서 맡고, 길손들의 이야기와 소문은 선술집에서 들을 수 있습니다.');
     if (note) log(note, 'system');
     if (special) {
       const type = ['thief-girl', 'lost-child', 'dropped-purse'][Math.floor(Math.random() * 3)];
@@ -4086,37 +4155,8 @@
       }
       return;
     }
-    const squareEncounter = availableTownEncounter(town);
-    if (squareEncounter)
-      button(
-        `✦ 광장의 재회 · ${squareEncounter.title}`,
-        squareEncounter.subtitle || '낯익은 얼굴을 찾아간다',
-        () => showTownEncounter(town)
-      );
-    const kingdomContact = kingdomContactFor(town, c);
-    if (kingdomContact)
-      button(
-        `✦ 지방 인연 · ${kingdomContact.name}`,
-        kingdomContact.subtitle || '세 지방의 인연이 광장에서 다시 얼굴을 비춘다',
-        () => showKingdomContact(town)
-      );
     listQuestGivers(town);
-    if (options.length) {
-      const heard = c.rumor?.fieldStep === c.fieldStep;
-      button(
-        '주민들에게 길목 소문을 듣는다',
-        heard ? `들은 소문 — ${c.rumor.monster} · ${c.rumor.item}` : `${options[0].name} 쪽에 무엇이 나오는지 묻는다`,
-        () => {
-          const o = options[0],
-            rumor = { ...rumorFor(o), branch: 'path' },
-            voice = Math.floor(Math.random() * people.length);
-          c.rumor = rumor;
-          showSquare(town, rumorLine(town.kingdom, town, people[voice], o, rumor, voice));
-        },
-        { disabled: heard }
-      );
-    }
-    button('광장을 떠난다', '여관·무기점·잡화점으로', showTown);
+    button('광장을 떠난다', '여관·주점·무기점·잡화점으로', showTown);
   }
   /* 던전은 길목마다 35% — 한 구간을 다 걷도록 하나도 없었으면 마지막 길목에는 반드시 있다. */
   const DUNGEON_CHANCE = 0.35;
@@ -6884,6 +6924,7 @@
       button,
       showTown,
       showInn,
+      showTavern,
       provinceCleared,
       legIndexNow,
       legChoices,
@@ -6986,6 +7027,7 @@
       arriveTown,
       provinceCleared,
       showTown,
+      showTavern,
       showSquare,
       showField,
       returnToPreviousTown,
@@ -7049,6 +7091,7 @@
       showFork,
       showKingdomContact,
       showInn,
+      showTavern,
       showShop,
       showForge,
       showBrew,

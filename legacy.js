@@ -279,14 +279,14 @@
             place: quest.place
           });
           render();
-          button('마을로 돌아간다', '여관·상점·광장으로', () => api.showTown());
+          button('주점으로 돌아간다', '선술집으로', () => api.showTavern(town));
         }
       );
     });
-    button('다음에 다시 찾아온다', '마을로 돌아간다', () => api.showTown());
+    button('다음에 다시 찾아온다', '주점으로 돌아간다', () => api.showTavern(town));
   }
 
-  /* ---------- 여관: 소문 듣기 · 장비 손질 ---------- */
+  /* ---------- 주점: 소문 듣기 · 여관: 장비 손질 ---------- */
   function nextFieldHints(c) {
     const idx = api.legIndexNow(c);
     const fields = W.routeLegFields?.(idx) || [];
@@ -308,16 +308,16 @@
   }
   function showInnRumor(town, note = '') {
     const c = camp();
-    const innkeeper = api.npcFor(town, 0);
+    const keeper = api.npcFor(town, 4);
     const hints = nextFieldHints(c);
     const spo = api.townSpecialFor(town);
     const level = Math.max(1, api.storyLevel(c) || 1);
-    game.location = `${town.name} · 은촛불 여관`;
+    game.location = `${town.name} · 주점`;
     api.clear();
-    $('#story-title').textContent = '여관의 소문';
-    $('#location-kicker').textContent = `${town.name} · 은촛불 여관 · 길손들의 수다`;
+    $('#story-title').textContent = '선술집의 소문';
+    $('#location-kicker').textContent = `${town.name} · 잿불 선술집 · 길손들의 수다`;
     render();
-    log(`여관 주인 ${josa(innkeeper, '이/가')} 난롯가 자리를 가리키며 말합니다. “길 떠나기 전에 귀를 기울이시오. 난롯가의 소문은 값이 없지만, 목숨은 지켜 주지요.”`);
+    log(`선술집 주인 ${josa(keeper, '이/가')} 난롯가 자리를 가리키며 말합니다. “길 떠나기 전에 귀를 기울이시오. 난롯가의 소문은 값이 없지만, 목숨은 지켜 주지요.”`);
     if (note) log(note, 'system');
     if (hints.length)
       for (const [i, h] of hints.entries())
@@ -333,7 +333,7 @@
     log(`난롯가의 길손들이 다음 구간에 대해 수군거립니다 — ${roamHint(level)}`, 'system');
     c.innRumor = { townId: town.id, at: game.location || town.name };
     render();
-    button('여관으로 돌아간다', '숙박 · 장비 손질', () => api.showInn(town));
+    button('주점으로 돌아간다', '소문과 이야기', () => api.showTavern(town));
   }
   function roamHint(level) {
     if (level <= 6) return '변경지의 괴물들은 아직 날래지만, 방어 자세만 취하면 큰 타격은 흘려낼 수 있다더군요.';
@@ -347,7 +347,6 @@
   function offerInn(town) {
     const c = camp();
     const level = Math.max(1, api.storyLevel(c) || 1);
-    button('길손들의 소문 듣기', '다음 두 길목의 괴물 기질과 이 마을 특산품·한정 재료의 힌트를 듣는다', () => showInnRumor(town));
     const free = !c.innCareFree[town.id];
     const fee = gearCareFee(level);
     const active = (c.gearCare || 0) > 0;
@@ -359,6 +358,10 @@
       () => doGearCare(town),
       { disabled: active }
     );
+  }
+  /* 0.9.3 — 선술집에서 길손들의 소문 듣기 (여관에서는 뺐다) */
+  function offerTavern(town) {
+    button('길손들의 소문 듣기', '다음 두 길목의 괴물 기질과 이 마을 특산품·한정 재료의 힌트를 듣는다', () => showInnRumor(town));
   }
   function doGearCare(town) {
     const c = camp();
@@ -917,6 +920,7 @@
       }),
     offerTown,
     offerInn,
+    offerTavern,
     showLegacyQuest,
     showInnRumor,
     doGearCare,

@@ -86,14 +86,19 @@ for (const race of ['human', 'elf', 'dwarf']) {
     assert(g.campaign.visitedTowns.includes(town.id), 'visitedTowns 미기록');
     const labels = choiceLabels(doc);
     assert(labels.some(l => l.includes('여관')), '여관 선택지 없음');
+    assert(labels.some(l => l.includes('주점')), '주점 선택지 없음');
     assert(labels.some(l => l.includes('무기점')), '무기점 선택지 없음');
     assert(labels.some(l => l.includes('잡화점')), '잡화점 선택지 없음');
     assert(labels.some(l => l.includes('광장')), '광장 선택지 없음');
     assert(labels.some(l => l.includes('길목으로 나간다')), '길목 선택지 없음');
   });
 
-  test(`${race}: 광장 · 왕국 인연 · 소문 템플릿`, () => {
+  test(`${race}: 주점 · 왕국 인연 · 소문 템플릿`, () => {
+    /* 0.9.2 — 광장에는 대화·소문·인연이 없고, 선술집에 모여 있다 */
     clickChoice(doc, '광장');
+    assert(!choiceLabels(doc).some(l => l.includes('지방 인연') || l.includes('길목 소문') || l.includes('재회')), '광장에 대화·소문 선택지가 남음');
+    clickChoice(doc, '광장을 떠난다');
+    clickChoice(doc, '주점');
     const g = G.getGame();
     assert(choiceLabels(doc).some(l => l.includes('지방 인연')), '지방 인연 선택지 없음');
     clickChoice(doc, '지방 인연');
@@ -103,11 +108,12 @@ for (const race of ['human', 'elf', 'dwarf']) {
     const feed = doc.querySelector('#story-feed').textContent;
     assert(feed.length > 60, '인연 대사가 비어 있음');
     assert(/폐하|여왕|2세|브로간|아엘리온|엘데란/.test(feed), '인연 대사에 삼왕국 인물 연결이 없음');
-    clickChoice(doc, '광장으로 돌아간다');
+    clickChoice(doc, '주점으로 돌아간다');
     assert(!choiceLabels(doc).some(l => l.includes('✦ 지방 인연')), '인연 선택지가 반복됨');
     clickChoice(doc, '길목 소문을 듣는다');
     assert(g.campaign.rumor?.monster, '소문이 기록되지 않음');
     assert(doc.querySelector('#story-feed').textContent.includes('목격') || doc.querySelector('#story-feed').textContent.includes(g.campaign.rumor.monster), '소문 로그 없음');
+    clickChoice(doc, '마을 거리로 나간다');
   });
 
   test(`${race}: 옛 세이브의 납품 의뢰는 대장장이 의뢰로 옮겨진다`, () => {
@@ -866,7 +872,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.9\.2/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.9\.2/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.9\.3/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.9\.3/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1208,7 +1214,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes(`생명력 회복제 ${Math.round(dbg7.price(G7.DATA.items.hpPotion) * 0.72)}닢`) && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.9\.2/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.9\.3/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1286,7 +1292,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.9\.2/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.9\.3/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1921,8 +1927,8 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     // 3막(은잎 4번째 마을: 이야기 레벨 15) 광장·상점·여관
     const { g: g3, town: town3 } = makeTownGame(15, 'stone', 0, { actGates: { 1: { cleared: true }, 2: { cleared: true } } });
     api24.ensureCampaign();
-    dbg24.showSquare(town3);
-    assert(ev[3].omens.some(l => doc24.querySelector('#story-feed').textContent.includes(l)), `3막 광장 세계 사건 문구 없음: ${doc24.querySelector('#story-feed').textContent.slice(0, 120)}`);
+    dbg24.showTavern(town3);
+    assert(ev[3].omens.some(l => doc24.querySelector('#story-feed').textContent.includes(l)), `3막 선술집 세계 사건 문구 없음: ${doc24.querySelector('#story-feed').textContent.slice(0, 120)}`);
     dbg24.showShop(town3, '무기점');
     const shopFeed = doc24.querySelector('#story-feed').textContent;
     assert(shopFeed.includes('붉은 별') || shopFeed.includes('유적'), '3막 상점 인사 문구 없음');
@@ -1931,8 +1937,8 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     // 4막(돌숨 6번째 마을: 이야기 레벨 26) — 봉인의 균열
     const { g: g4, town: town4 } = makeTownGame(26, 'stone', 4, { actGates: { 1: { cleared: true }, 2: { cleared: true }, 3: { cleared: true } } });
     api24.ensureCampaign();
-    dbg24.showSquare(town4);
-    assert(doc24.querySelector('#story-feed').textContent.includes('봉인의 균열') || doc24.querySelector('#story-feed').textContent.includes('잿빛 심장'), '4막 광장 세계 사건 문구 없음');
+    dbg24.showTavern(town4);
+    assert(doc24.querySelector('#story-feed').textContent.includes('봉인의 균열') || doc24.querySelector('#story-feed').textContent.includes('잿빛 심장'), '4막 선술집 세계 사건 문구 없음');
     // 결전 관문 진행도 · 돌파 보상 · 퀘스트 창 반영
     const cHtml = h24.window.CROWN_CAMPAIGN.conquestHtml();
     assert(cHtml.includes('잿빛 심장으로 가는 길') && cHtml.includes('모데우스') && cHtml.includes('나르벨') && !/보스 관문|돌파 보상|✓ 돌파/.test(cHtml), '목표 카드 핵심 문구 누락/메타 잔존');
@@ -2511,7 +2517,9 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     h29b.window.autoSave = () => { saves++; return origAuto?.(); };
     dbg29.showTown(g.campaign.currentTown);
     assert(saves === 1, `마을 진입 시 자동 저장 호출 ${saves}회(1회여야 함)`);
-    assert(choiceLabels(doc29).some(l => l.includes('약초 조제소·숲길 안내')) && choiceLabels(doc29).some(l => l.includes('사연 ·')), '마을 화면에 특화 시설/고유 사연 버튼 없음');
+    assert(choiceLabels(doc29).some(l => l.includes('약초 조제소·숲길 안내')) && !choiceLabels(doc29).some(l => l.includes('사연 ·')), '마을 화면에 특화 시설 버튼 없음/고유 사연이 아직 마을에 있음');
+    dbg29.showTavern(g.campaign.currentTown);
+    assert(choiceLabels(doc29).some(l => l.includes('사연 ·')), '선술집 화면에 고유 사연 버튼 없음');
     G29.addItem('matHerbRoot', 'matHerbRoot');
     dbg29.showTownFacility(g.campaign.currentTown);
     assert(choiceLabels(doc29).some(l => l.includes('특산품 구입')) && choiceLabels(doc29).some(l => l.includes('구간 한정 재료로 조달')), '특화 시설 선택지 누락');
@@ -2525,7 +2533,9 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     clickChoice(doc29, '밤새 약초밭을 지키며 흔적을 쫓는다');
     assert(g.campaign.townUnique[g.campaign.currentTown.id] !== undefined, '고유 사연 완료 기록 없음');
     dbg29.showTown(g.campaign.currentTown);
-    assert(!choiceLabels(doc29).some(l => l.includes('사연 ·')), '완료된 고유 사연이 다시 표시됨');
+    assert(!choiceLabels(doc29).some(l => l.includes('사연 ·')), '완료된 고유 사연이 마을에 다시 표시됨');
+    dbg29.showTavern(g.campaign.currentTown);
+    assert(!choiceLabels(doc29).some(l => l.includes('사연 ·')), '완료된 고유 사연이 선술집에 다시 표시됨');
     // 특산품 영구 강화
     G29.addItem('specBlackIronWhet');
     const atkBefore = G29.derivedStats().attack;
@@ -2674,17 +2684,65 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   test('0.9.0 마을 안 장면 — 가게마다 주인·진열대, 주인공과 다른 얼굴, 길목·전투에서는 사라진다', () => {
     const T = h31.window.CROWN_TOWN, A = h31.window.CrownAudio, at = loc => T.placeOf({ ...g, location: loc }, false);
     const g = setup31(8, 'human'), n = g.campaign.currentTown.name;
-    for (const [tail, want] of [['무기점', 'forge'], ['대장간 세공', 'forge'], ['은촛불 여관', 'inn'], ['잡화점', 'general'], ['잡화점 조제', 'general'], ['광장', 'square'], ['현상 게시판', 'square']]) assert(at(`${n} · ${tail}`) === want, `${tail} 장면 ${at(`${n} · ${tail}`)}`);
+    for (const [tail, want] of [['무기점', 'forge'], ['대장간 세공', 'forge'], ['세트 공방', 'workshop'], ['은촛불 여관', 'inn'], ['주점', 'tavern'], ['잡화점', 'general'], ['잡화점 조제', 'general'], ['광장', 'square'], ['현상 게시판', 'square']]) assert(at(`${n} · ${tail}`) === want, `${tail} 장면 ${at(`${n} · ${tail}`)}`);
+    for (const id of ['forge', 'inn', 'general', 'workshop']) assert(T.PLACES[id].full === `scenes/shop_${id}.jpg`, `${id} 전체 유화 연결 누락`);
+    assert(!T.PLACES.tavern.full && !T.PLACES.square.full, '주점·광장은 아직 겹침 장면이어야 함');
     assert(at(n) === null && at(`${n} · 나무상자`) === null && T.placeOf({ ...g, location: `${n} · 무기점` }, true) === null, '마을 밖·전투에 가게 장면');
     for (const p of Object.values(T.PLACES)) for (const [race, face] of Object.entries(p.face)) {
       assert(!face.startsWith(race), `${p.title}이 주인공과 같은 얼굴`);
-      for (const file of [p.bg, `characters/${face}.jpg`, ...p.goods]) assert(require('node:fs').existsSync(require('node:path').join(__dirname, '..', 'assets', file)), `그림 없음 ${file}`);
+      for (const file of [p.full, p.bg, `characters/${face}.jpg`, ...p.goods].filter(Boolean)) assert(require('node:fs').existsSync(require('node:path').join(__dirname, '..', 'assets', file)), `그림 없음 ${file}`);
     }
     h31.window.CROWN_CAMPAIGN.debug.showShop(g.campaign.currentTown, '무기점');
     assert(A.getStats().townActive, '마을 음악이 켜지지 않음');
     A.startCombat({});
     assert(!A.getStats().townActive && A.getStats().bgmActive, '전투가 시작돼도 마을 음악이 남음');
     A.stopCombat();
+  });
+
+  test('0.9.2 주점 — 소문·정보·사연이 선술집에 모이고 광장·여관에는 남지 않는다', () => {
+    const g = setup31(1, 'human'), dbg = h31.window.CROWN_CAMPAIGN.debug, town = g.campaign.currentTown;
+    const labels = () => choiceLabels(doc31);
+    assert(labels().some(l => l.includes('주점 · 잿불 선술집')), '마을에 주점 버튼 없음');
+    assert(!labels().some(l => l.includes('사연 ·')), '고유 사연이 아직 마을에 있음');
+    findChoice(doc31, '주점').click();
+    assert(
+      ['여관 주인과 이야기한다', '길손들의 소문 듣기', '주민들에게 길목 소문을 듣는다', '정보상에게 다음 두 길목을 묻는다', '사연 ·'].every(t => labels().some(l => l.includes(t))),
+      `선술집 선택지 누락: ${labels().join(' | ')}`
+    );
+    // 나루터 정보상 — 은화를 내고 다음 두 길목과 소문을 얻는다
+    const gold = g.gold;
+    findChoice(doc31, '정보상에게 다음 두 길목을 묻는다').click();
+    assert(g.gold < gold && g.campaign.rumor?.branch === 'path' && g.campaign.brokerAsked === `${town.id}:0`, '정보상 정보 구매 실패');
+    assert(labels().some(l => l.includes('이미 들었다')), '거래한 정보상 선택지가 잠기지 않음');
+    // 여관에는 대화·소문이 없다
+    findChoice(doc31, '마을 거리로 나간다').click();
+    findChoice(doc31, '여관').click();
+    assert(!labels().some(l => l.includes('소문') || l.includes('이야기한다')), `여관에 대화가 남음: ${labels().join(' | ')}`);
+    // 특화 시설에는 정보상 질문이 없다
+    findChoice(doc31, '마을 거리로 나간다').click();
+    findChoice(doc31, '나루터 정보상·교역소').click();
+    assert(!labels().some(l => l.includes('정보상에게 다음 두 길목을 묻는다')), '특화 시설에 정보상 질문이 남음');
+    // 광장은 왕실 공고판만
+    dbg.showSquare(town);
+    assert(!labels().some(l => l.includes('소문') || l.includes('지방 인연') || l.includes('재회')), `광장에 대화가 남음: ${labels().join(' | ')}`);
+    assert(labels().some(l => l.includes('광장을 떠난다')), '광장을 떠난다 버튼 없음');
+  });
+
+  test('0.9.2 도감·일지 책장 넘기기 — 한 장씩 보이고 탭·이전/다음 장이 움직인다', () => {
+    setup31(8, 'human');
+    doc31.querySelector('[data-dock="codex"]').click();
+    const C = h31.window.CROWN_CODEX;
+    assert(C && C.pages.length === 5 && C.current() === 0, '도감 장 정보 없음');
+    const secs = () =>
+      [...doc31.querySelectorAll('.codex-section')].map(s => `${s.dataset.codexPage}:${s.classList.contains('hidden') ? 'h' : 'v'}`).join('|');
+    assert(secs() === 'lore:v|clans:h|beasts:h|kingdoms:h|journey:h', `첫 장 상태 오류: ${secs()}`);
+    doc31.querySelector('#codex-next').click();
+    assert(C.current() === 1 && secs() === 'lore:h|clans:v|beasts:h|kingdoms:h|journey:h', `다음 장 넘김 오류: ${secs()}`);
+    doc31.querySelector('.codex-tab[data-codex-tab="beasts"]').click();
+    assert(C.current() === 2 && secs().includes('beasts:v'), '탭으로 장 넘김 오류');
+    doc31.querySelector('#codex-prev').click();
+    assert(C.current() === 1 && doc31.querySelector('#codex-page-no').textContent === '2 / 5', '이전 장·장 번호 오류');
+    doc31.querySelector('#overlay-close').click();
   });
 
   test('0.8.0 던전 여덟 종류 · 층마다 끝까지 닿는 지도 · 무기점 진열대', () => {
@@ -2813,6 +2871,8 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   test('0.5.31 옛 유산 퀘스트 3편 — 지방당 1편 · 혈통별 선택지 · 성공 보상 · 지방 신뢰 +12', () => {
     assert(Object.keys(L31.LEGACY_QUESTS).length === 3 && ['river', 'leaf', 'stone'].every(k => L31.LEGACY_QUESTS[k]), '옛 유산 3편 정의 오류');
     const g = setup31(3, 'human');
+    assert(!choiceLabels(doc31).some(l => l.includes('옛 유산 ·')), '옛 유산 버튼이 아직 마을 화면에 있음');
+    findChoice(doc31, '주점').click();
     assert(choiceLabels(doc31).some(l => l.includes('옛 유산 · 왕도의 잿빛 우물')), '왕도 옛 유산 버튼 없음');
     assert(!choiceLabels(doc31).some(l => l.includes('뿌리의 노래') || l.includes('재의 고개')), '다른 지방 유산이 한 마을에 떴음');
     findChoice(doc31, '옛 유산 · 왕도의 잿빛 우물').click();
@@ -2827,16 +2887,18 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(g.campaign.chronicle.some(e => e.seal === 'legacy' && e.title === '왕도의 잿빛 우물'), '유산 봉랍 누락');
     assert(L31.standingFor('river', g.campaign).score >= 12 && L31.standingFor('river', g.campaign).basis.includes('옛 유산의 진실'), '유산 지방 신뢰 +12 미반영');
     assert(g.campaign.chronicle.some(e => e.seal === 'legacy'), '연대기 legacy 인장 누락');
-    findChoice(doc31, '마을로 돌아간다').click();
+    findChoice(doc31, '주점으로 돌아간다').click();
     assert(!choiceLabels(doc31).some(l => l.includes('옛 유산 · 왕도의 잿빛 우물')), '완료한 유산이 다시 뜸');
     // 혈통별 선택지 차별화 — 데벤울 은잎 유산
     const gh = setup31(8, 'human');
+    findChoice(doc31, '주점').click();
     findChoice(doc31, '옛 유산 · 무너진 돌문 아래 뿌리의 노래').click();
     const hLabels = choiceLabels(doc31).filter(l => !l.includes('다음에 다시'));
     assert(hLabels.length === 2, '은잎 유산 선택지 수 오류');
     assert(!hLabels.some(l => l.includes('고향 지방의 혈통 +2')), '인간이 은잎 유산에 고향 혈통 보너스를 받음');
     assert(L31.liveEndingState('home').home === 'river', '인간 고향 지방 오류');
     const ge = setup31(8, 'elf');
+    findChoice(doc31, '주점').click();
     findChoice(doc31, '옛 유산 · 무너진 돌문 아래 뿌리의 노래').click();
     const eLabels = choiceLabels(doc31).filter(l => !l.includes('다음에 다시'));
     assert(hLabels.join('|') !== eLabels.join('|'), '혈통별 유산 선택지 문구가 같음');
@@ -2845,6 +2907,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(doc31.querySelector('#story-feed').textContent.includes('요정') || doc31.querySelector('#story-feed').textContent.length > 60, '혈통별 유산 서사 누락');
     // 세 번째 — 무로스재 돌숨
     const gs = setup31(14, 'dwarf');
+    findChoice(doc31, '주점').click();
     assert(choiceLabels(doc31).some(l => l.includes('옛 유산 · 재의 고개, 닫힌 문의 첫 열쇠')), '무로스재 유산 버튼 없음');
     findChoice(doc31, '옛 유산 · 재의 고개, 닫힌 문의 첫 열쇠').click();
     h31.run('Math.random = () => 0.99');
@@ -2852,16 +2915,23 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(gs.campaign.legacyQuests.stone === 'cleared', '돌숨 유산 완료 실패');
   });
 
-  test('0.5.31 여관 소문 듣기 · 장비 손질 — 무료 1회 후 은화 · 다음 전투 첫 턴 보강', () => {
+  test('0.5.31 여관 손질 · 선술집 소문 듣기 — 무료 1회 후 은화 · 다음 전투 첫 턴 보강', () => {
     const g = setup31(1, 'human');
     findChoice(doc31, '여관').click();
     const innLabels = choiceLabels(doc31);
-    assert(innLabels.some(l => l.includes('길손들의 소문 듣기')) && innLabels.some(l => l.includes('장비 손질') && l.includes('무료')), `여관 선택지 누락: ${innLabels.join(' | ')}`);
+    assert(!innLabels.some(l => l.includes('길손들의 소문 듣기')) && !innLabels.some(l => l.includes('주인과 이야기한다')), `여관에 대화 선택지가 남음: ${innLabels.join(' | ')}`);
+    assert(innLabels.some(l => l.includes('장비 손질') && l.includes('무료')), `여관 선택지 누락: ${innLabels.join(' | ')}`);
+    findChoice(doc31, '마을 거리로 나간다').click();
+    findChoice(doc31, '주점').click();
+    const tavernLabels = choiceLabels(doc31);
+    assert(tavernLabels.some(l => l.includes('길손들의 소문 듣기')) && tavernLabels.some(l => l.includes('여관 주인과 이야기한다')), `선술집 선택지 누락: ${tavernLabels.join(' | ')}`);
     findChoice(doc31, '길손들의 소문 듣기').click();
     const feed = doc31.querySelector('#story-feed').textContent;
-    assert(/바로 앞 길목/.test(feed) && /값나가는 이야기/.test(feed) && /특산품/.test(feed) && /다음 구간에 대해/.test(feed), '여관 소문 내용 누락');
+    assert(/바로 앞 길목/.test(feed) && /값나가는 이야기/.test(feed) && /특산품/.test(feed) && /다음 구간에 대해/.test(feed), '선술집 소문 내용 누락');
     assert(g.campaign.innRumor?.townId === g.campaign.currentTown.id, '소문 청취 기록 누락');
-    findChoice(doc31, '여관으로 돌아간다').click();
+    findChoice(doc31, '주점으로 돌아간다').click();
+    findChoice(doc31, '마을 거리로 나간다').click();
+    findChoice(doc31, '여관').click();
     const goldBefore = g.gold;
     findChoice(doc31, '장비 손질').click();
     assert(g.campaign.gearCare === 3 && g.gold === goldBefore, `무료 장비 손질 오류: gearCare ${g.campaign.gearCare} gold ${goldBefore}→${g.gold}`);

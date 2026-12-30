@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.2';
+const V43_APP_VERSION = '0.9.3';
 const DATA = {
   races: {
     human: {
@@ -6782,7 +6782,31 @@ function v44RefreshCodex() {
       statsHost.append(row);
     }
   }
+  v44ShowCodexPage(v44CodexPage);
 }
+/* 0.9.3 — 도감·일지: 고서 책장 넘기기. 한 장(섹터)씩 보여 주고, 길면 그 장 안에서만 굴린다. */
+const V44_CODEX_PAGES = ['lore', 'clans', 'beasts', 'kingdoms', 'journey'];
+let v44CodexPage = 0;
+function v44ShowCodexPage(index = v44CodexPage) {
+  const n = V44_CODEX_PAGES.length;
+  v44CodexPage = Math.max(0, Math.min(n - 1, Number(index) || 0));
+  const key = V44_CODEX_PAGES[v44CodexPage];
+  document.querySelectorAll('.codex-section').forEach(sec => sec.classList.toggle('hidden', sec.dataset.codexPage !== key));
+  document.querySelectorAll('.codex-tab').forEach(tab => {
+    const on = tab.dataset.codexTab === key;
+    tab.classList.toggle('is-active', on);
+    tab.setAttribute('aria-selected', String(on));
+  });
+  const no = $('#codex-page-no');
+  if (no) no.textContent = `${v44CodexPage + 1} / ${n}`;
+  const prev = $('#codex-prev'),
+    next = $('#codex-next'),
+    scroll = $('#codex-page-scroll');
+  if (prev) prev.disabled = v44CodexPage <= 0;
+  if (next) next.disabled = v44CodexPage >= n - 1;
+  if (scroll) scroll.scrollTop = 0;
+}
+window.CROWN_CODEX = { pages: V44_CODEX_PAGES, show: v44ShowCodexPage, current: () => v44CodexPage };
 
 function v43RefreshMap() {
   const host = $('#overlay-map');
@@ -7027,6 +7051,15 @@ log = function (text, kind = 'story') {
       v43RefreshStatus();
     })
   );
+  /* 0.9.3 — 도감·일지 책장 탭·이전 장/다음 장 */
+  document.querySelectorAll('.codex-tab').forEach(tab =>
+    tab.addEventListener('click', () => {
+      const i = V44_CODEX_PAGES.indexOf(tab.dataset.codexTab);
+      if (i >= 0) v44ShowCodexPage(i);
+    })
+  );
+  $('#codex-prev')?.addEventListener('click', () => v44ShowCodexPage(v44CodexPage - 1));
+  $('#codex-next')?.addEventListener('click', () => v44ShowCodexPage(v44CodexPage + 1));
   $('#overlay-close')?.addEventListener('click', v43CloseOverlay);
   overlay?.addEventListener('click', event => {
     if (event.target.closest?.('[data-close-overlay]')) v43CloseOverlay();

@@ -20463,6 +20463,18 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
   .scene-frame > .town-say { bottom: 5%; font-size: 13.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .town-place { animation: none; } }
+/* ===== 0.9.2 — 상점 전체 유화(한 장 그림) 위에 주인 대사 ===== */
+.town-place .tp-full { inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
+.town-place .tp-shade {
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 5, 2, 0.1) 0%, transparent 30%, transparent 54%, rgba(10, 5, 2, 0.5) 80%, rgba(8, 4, 2, 0.82) 100%);
+}
+.scene-frame.has-full > .town-say { left: 4%; right: 42%; bottom: 5%; font-size: 16px; text-shadow: 0 1px 3px #000, 0 0 14px rgba(0, 0, 0, 0.88); }
+.scene-frame.has-full > .town-say b { font-size: 13px; text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.9); }
+@media (max-width: 899px) {
+  .scene-frame.has-full > .town-say { left: 4%; right: 4%; bottom: 4%; font-size: 13.5px; }
+  .scene-frame.has-full > .town-say b { font-size: 12px; }
+}
 
 /* ===== 0.9.0 — 선택지: 쇠못 박힌 나무판 · 진열대 탭: 바느질한 가죽 ===== */
 .game-layout .story-window .story-choice-line,
@@ -20504,3 +20516,297 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
   background: linear-gradient(180deg, rgba(190, 60, 48, 0.82), rgba(84, 18, 14, 0.9)), url('assets/ui/saddle_leather.jpg') 0 0 / 220px !important;
 }
 .game-layout .story-window .story-choice-line { padding-right: 20px !important; }
+
+/* ==========================================================================
+   0.9.2 — 레벨 상승 창 · 상태 창 · 도감/일지 책장 · 퀘스트 일지
+   고서·양피지·잉크 + 쇠못 박힌 나무판 + 전주완판본 각체로 한 톤으로 묶는다.
+   ========================================================================== */
+
+/* ---------- 1) 레벨 상승 창 ---------- */
+#levelup-card.levelup-veil { padding: 16px; background: radial-gradient(ellipse at 50% 44%, rgba(34, 19, 8, 0.62), rgba(8, 5, 2, 0.86) 78%); }
+#levelup-card .levelup-sheet {
+  position: relative; width: min(560px, 100%); max-height: calc(100dvh - 24px); box-sizing: border-box;
+  padding: 24px 26px 22px; border: 0; border-radius: 6px; color: #2c1c0e;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 248, 224, 0.82), transparent 58%),
+    linear-gradient(180deg, rgba(246, 232, 200, 0.94), rgba(222, 198, 152, 0.94)),
+    url('assets/ui/aged_parchment.jpg') center / 620px auto repeat;
+  box-shadow:
+    0 0 0 2px #2c1a0f, 0 0 0 5px #7a4b28, 0 0 0 7px #2c1a0f,
+    inset 0 0 0 1px rgba(255, 246, 220, 0.55), inset 0 0 46px rgba(120, 78, 36, 0.4),
+    0 26px 60px rgba(0, 0, 0, 0.72);
+}
+#levelup-card .levelup-sheet::before {
+  content: ''; position: absolute; inset: 10px; pointer-events: none; border-radius: 3px;
+  border: 1px solid rgba(122, 86, 50, 0.42);
+  box-shadow: inset 0 0 0 3px rgba(255, 246, 220, 0.22);
+}
+#levelup-card .levelup-sheet > * { position: relative; }
+#levelup-card .levelup-kicker {
+  display: table; margin: 0 auto 5px; padding: 3px 16px 4px; border-radius: 999px;
+  font-family: var(--font-heading) !important; font-weight: 400; font-size: 15px; letter-spacing: 0.06em;
+  color: #f8e8c8 !important; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #83302a, #4f1612);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.34), 0 1px 3px rgba(20, 10, 4, 0.55);
+}
+#levelup-card .levelup-sheet h2 {
+  margin: 4px 0 12px; font-family: var(--font-heading) !important; font-weight: 400; font-size: 28px;
+  letter-spacing: 0.05em; color: #24150a !important; text-shadow: 0 1px 0 rgba(255, 248, 226, 0.55);
+}
+#levelup-card .levelup-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 22px; margin: 0; padding: 4px 2px 0; }
+#levelup-card .levelup-rows div { display: flex; align-items: baseline; gap: 6px; padding: 5px 2px; border-bottom: 1px dashed rgba(122, 86, 50, 0.45); font-size: 14.5px; }
+#levelup-card .levelup-rows dt { flex: 1; font-family: var(--font-heading) !important; color: #3c2918 !important; }
+#levelup-card .levelup-rows dd { margin: 0; font-family: var(--font-heading) !important; color: #7a5a38 !important; font-variant-numeric: tabular-nums; }
+#levelup-card .levelup-rows b {
+  font-family: var(--font-heading) !important; font-weight: 400; color: #2f5a1c !important; font-size: 17px;
+  font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgba(255, 248, 226, 0.55);
+}
+#levelup-card .levelup-edge { margin: 12px 2px 10px; font-family: var(--font-story) !important; font-size: 13.5px !important; line-height: 1.65; color: #4a3018 !important; word-break: keep-all; }
+#levelup-card .levelup-points { display: block; margin: 0 2px 6px; font-family: var(--font-heading) !important; font-weight: 400; font-size: 15.5px; letter-spacing: 0.03em; color: #7c2a22 !important; }
+#levelup-card .levelup-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+#levelup-card .levelup-stat {
+  position: relative; display: flex; flex-direction: column; gap: 2px; min-height: 56px; padding: 8px 14px 8px 16px; text-align: left; cursor: pointer;
+  border: 0 !important; border-radius: 3px !important; color: #f3e2c0 !important;
+  background: linear-gradient(180deg, rgba(255, 220, 170, 0.16), rgba(0, 0, 0, 0) 16%, rgba(0, 0, 0, 0.36) 92%), url('assets/ui/cedar_wood.jpg') 0 0 / 300px !important;
+  box-shadow: inset 0 0 0 1px #1d0d05, inset 0 0 0 3px rgba(176, 126, 70, 0.55), inset 0 0 0 4px rgba(20, 8, 2, 0.7), inset 0 0 18px rgba(0, 0, 0, 0.55), 0 3px 5px rgba(30, 14, 4, 0.6) !important;
+}
+#levelup-card .levelup-stat:hover, #levelup-card .levelup-stat:focus-visible {
+  outline: none;
+  background: linear-gradient(180deg, rgba(255, 226, 170, 0.34), rgba(255, 190, 110, 0.12) 40%, rgba(0, 0, 0, 0.18) 92%), url('assets/ui/cedar_wood.jpg') 0 0 / 300px !important;
+  box-shadow: inset 0 0 0 1px #1d0d05, inset 0 0 0 3px rgba(232, 184, 108, 0.85), inset 0 0 0 4px rgba(20, 8, 2, 0.7), 0 4px 8px rgba(30, 14, 4, 0.65) !important;
+}
+#levelup-card .levelup-stat strong { font-family: var(--font-heading) !important; font-weight: 400; font-size: 15.5px; color: #fbeed2 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88); }
+#levelup-card .levelup-stat small { font-family: var(--font-story) !important; font-size: 12.5px; line-height: 1.4; color: #e6cb9c !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.88); word-break: keep-all; }
+#levelup-card .levelup-close {
+  position: relative; display: block; width: 100%; min-height: 48px; margin-top: 14px; cursor: pointer;
+  border: 0 !important; border-radius: 3px !important; color: #ffeccb !important;
+  font-family: var(--font-heading) !important; font-weight: 400; font-size: 19px; letter-spacing: 0.08em;
+  background: linear-gradient(180deg, rgba(255, 220, 170, 0.22), rgba(0, 0, 0, 0) 22%, rgba(0, 0, 0, 0.36) 92%), url('assets/ui/cedar_wood.jpg') 0 0 / 360px !important;
+  box-shadow: inset 0 0 0 1px #1d0d05, inset 0 0 0 3px rgba(190, 138, 76, 0.6), inset 0 0 0 4px rgba(20, 8, 2, 0.7), inset 0 0 20px rgba(0, 0, 0, 0.5), 0 4px 8px rgba(24, 12, 4, 0.55) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+#levelup-card .levelup-close::after {
+  content: ''; position: absolute; inset: 6px; pointer-events: none; border-radius: 2px;
+  background: radial-gradient(circle at 35% 30%, #f0d6a0 0, #a8783c 34%, #3a200c 62%, transparent 66%) 100% 0 / 8px 8px no-repeat,
+    radial-gradient(circle at 35% 30%, #f0d6a0 0, #a8783c 34%, #3a200c 62%, transparent 66%) 100% 100% / 8px 8px no-repeat;
+}
+#levelup-card .levelup-close:hover, #levelup-card .levelup-close:focus-visible {
+  outline: none;
+  background: linear-gradient(180deg, rgba(255, 226, 170, 0.36), rgba(255, 190, 110, 0.14) 40%, rgba(0, 0, 0, 0.16) 92%), url('assets/ui/cedar_wood.jpg') 0 0 / 360px !important;
+  box-shadow: inset 0 0 0 1px #1d0d05, inset 0 0 0 3px rgba(232, 184, 108, 0.9), inset 0 0 0 4px rgba(20, 8, 2, 0.7), 0 4px 9px rgba(24, 12, 4, 0.6) !important;
+}
+@media (max-width: 899px) {
+  #levelup-card .levelup-sheet { padding: 20px 16px 18px; }
+  #levelup-card .levelup-sheet h2 { font-size: 24px; }
+  #levelup-card .levelup-rows { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+
+/* ---------- 2) 상태 창 — 고서·양피지·잉크 ---------- */
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-hero-card {
+  position: relative; padding: 16px 14px 14px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 248, 224, 0.72), transparent 60%), linear-gradient(180deg, rgba(246, 232, 200, 0.78), rgba(222, 198, 152, 0.7)) !important;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-portrait-wrap { padding: 8px 0 16px; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-portrait-frame {
+  width: 112px; height: 112px; border: 2px solid #7a4a22; background: #1c1109;
+  box-shadow: 0 0 0 4px #241509, 0 0 0 6px rgba(190, 146, 86, 0.85), 0 0 0 8px #241509, 0 10px 22px rgba(20, 10, 4, 0.55), inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-name { margin: 12px 0 2px; font-family: var(--font-heading) !important; font-weight: 400 !important; font-size: 26px; letter-spacing: 0.04em; color: #24170d !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-identity { font-family: var(--font-heading) !important; font-size: 13px; letter-spacing: 0.08em; color: #6b4a2a !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-meta-row { gap: 6px 8px; margin-bottom: 10px; font-family: var(--font-heading) !important; font-size: 13px; color: #4a3018 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-meta-row > span { display: inline-block; padding: 2px 12px 3px; border: 1px solid rgba(122, 86, 50, 0.5); border-radius: 999px; background: rgba(255, 248, 228, 0.55); font-variant-numeric: tabular-nums; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-meta-row b { font-family: var(--font-heading) !important; font-weight: 400; color: #7c2a22 !important; font-variant-numeric: tabular-nums; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .xp-caption { font-family: var(--font-heading) !important; font-size: 12.5px; color: #5c4023 !important; font-variant-numeric: tabular-nums; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .vital-line { grid-template-columns: 56px minmax(0, 1fr) 72px; font-family: var(--font-heading) !important; font-size: 13px; color: #3c2918 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .vital-line b { font-family: var(--font-heading) !important; font-weight: 400; color: #24170d !important; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .vital-line .vital-track { height: 10px; border: 1px solid #7a5632 !important; border-radius: 2px; background: linear-gradient(180deg, #2a1a0e, #3d2617) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-facts { border-top: 1px solid rgba(122, 86, 50, 0.35); }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-facts dt { font-family: var(--font-heading) !important; color: #6b4a2a !important; font-size: 13px; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-facts dd { font-family: var(--font-story) !important; color: #24170d !important; font-size: 13px; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-value { padding: 9px 12px; border-radius: 5px; background: rgba(255, 248, 228, 0.5) !important; box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.26) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-value span { font-family: var(--font-heading) !important; font-size: 13.5px !important; color: #3c2918 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .status-value b { font-family: var(--font-heading) !important; font-weight: 400; font-size: 16px; color: #24170d !important; font-variant-numeric: tabular-nums; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .overview-note { font-family: var(--font-story) !important; font-size: 12.5px !important; line-height: 1.55; color: #5c4023 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .overview-hint { font-family: var(--font-heading) !important; font-size: 13px !important; color: #7c2a22 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats { display: grid; gap: 6px; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats .stat {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 2px 12px; padding: 9px 12px 10px;
+  border: 0 !important; border-radius: 5px; background: rgba(255, 248, 228, 0.5) !important;
+  box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.26) !important;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats .stat span { font-family: var(--font-heading) !important; font-size: 15.5px !important; letter-spacing: 0.02em; color: #24170d !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats .stat b { grid-column: 2; grid-row: 1; min-width: 34px; text-align: right; font-family: var(--font-heading) !important; font-weight: 400; font-size: 20px; line-height: 1.15; color: #24170d !important; font-variant-numeric: tabular-nums; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats .stat small { grid-column: 1 / -1; font-family: var(--font-story) !important; font-size: 12.5px !important; line-height: 1.5; color: #5c4023 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats .stat .stat-next { color: #2f5a1c !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats .stat .stat-add {
+  grid-column: 1 / -1; justify-self: start; margin-top: 4px; padding: 4px 12px 5px; min-height: 28px; cursor: pointer;
+  border: 0 !important; border-radius: 3px; font-family: var(--font-heading) !important; font-weight: 400; font-size: 13px; letter-spacing: 0.04em; color: #f7ead0 !important;
+  background: linear-gradient(180deg, rgba(255, 220, 170, 0.18), rgba(0, 0, 0, 0.34)), url('assets/ui/cedar_wood.jpg') 0 0 / 240px !important;
+  box-shadow: inset 0 0 0 1px #1d0d05, inset 0 0 0 2px rgba(176, 126, 70, 0.6), 0 2px 3px rgba(30, 14, 4, 0.5) !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #stats .stat .stat-add:hover { filter: brightness(1.12); }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .standing-card { border-radius: 5px; background: rgba(255, 248, 228, 0.5) !important; box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.26) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .standing-head strong { font-family: var(--font-heading) !important; font-weight: 400; color: #24170d !important; font-size: 14.5px; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .standing-head b { font-family: var(--font-heading) !important; font-weight: 400; color: #7c2a22 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .standing-basis { font-family: var(--font-story) !important; color: #5c4023 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .race-passive-name { font-family: var(--font-heading) !important; font-weight: 400; font-size: 16px; color: #24170d !important; margin-bottom: 4px; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] #status-race-passive-desc,
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .relic-state p { font-family: var(--font-story) !important; font-size: 13px; line-height: 1.6; color: #4a3018 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="status"] .relic-state strong { font-family: var(--font-heading) !important; font-weight: 400; font-size: 15.5px; color: #24170d !important; }
+
+/* ---------- 3) 도감·일지 — 고서 책장 넘기기 (한 장씩) ---------- */
+.overlay .overlay-body .overlay-pane[data-pane="codex"] { min-width: 0; }
+.overlay .codex-book { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.overlay .codex-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.overlay .overlay-body .codex-tab {
+  padding: 6px 16px 7px; border: 1px solid rgba(122, 86, 50, 0.55); border-radius: 4px 4px 0 0; cursor: pointer;
+  font-family: var(--font-heading) !important; font-weight: 400; font-size: 14.5px; letter-spacing: 0.04em; color: #3c2918 !important;
+  background: linear-gradient(180deg, rgba(246, 232, 200, 0.8), rgba(214, 186, 142, 0.74));
+  box-shadow: inset 0 1px 0 rgba(255, 250, 235, 0.55), 0 2px 3px rgba(40, 24, 12, 0.28);
+}
+.overlay .overlay-body .codex-tab:hover { filter: brightness(1.06); }
+.overlay .overlay-body .codex-tab.is-active {
+  color: #f7e7c6 !important; border-color: #4e1713;
+  background: linear-gradient(180deg, #8c3229, #56180f);
+  text-shadow: 0 1px 2px rgba(20, 8, 4, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.3), 0 2px 4px rgba(30, 14, 4, 0.45);
+}
+.overlay .codex-page {
+  position: relative; box-sizing: border-box; min-width: 0;
+  padding: clamp(20px, 2.4vw, 32px) clamp(34px, 5vw, 76px) clamp(18px, 2vw, 26px);
+  background: url('assets/ui/parchment_sheet_spread.png') center / 100% 100% no-repeat;
+  filter: drop-shadow(0 8px 14px rgba(10, 6, 3, 0.45));
+}
+.overlay .codex-page-scroll {
+  max-height: clamp(360px, 52vh, 520px); overflow-y: auto; overflow-x: hidden; padding: 2px 8px 2px 2px;
+  scrollbar-width: thin; scrollbar-color: rgba(122, 86, 50, 0.6) transparent;
+}
+.overlay .codex-section { min-width: 0; }
+.overlay .codex-section.hidden { display: none !important; }
+.overlay .codex-section .block-title { margin-top: 0; }
+.overlay .overlay-body .codex-section .pane-note { margin: 0 2px 10px; font-family: var(--font-story) !important; font-size: 13px; line-height: 1.6; color: #5c4023 !important; word-break: keep-all; }
+.overlay .codex-pager { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.overlay .overlay-body .codex-turn {
+  height: 38px; padding: 0 22px; cursor: pointer; border: 1px solid #8a6a42; border-radius: 3px;
+  font-family: var(--font-heading) !important; font-weight: 400; font-size: 15px; letter-spacing: 0.04em; color: #34220f !important;
+  background: linear-gradient(180deg, #f3e3bf 0%, #d6ba8c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.6), 0 2px 4px rgba(40, 24, 12, 0.35);
+}
+.overlay .overlay-body .codex-turn:hover:not(:disabled), .overlay .overlay-body .codex-turn:focus-visible:not(:disabled) { filter: brightness(1.07); border-color: #6d4a2a; transform: translateY(-1px); outline: none; }
+.overlay .overlay-body .codex-turn:disabled { opacity: 0.42; cursor: default; filter: saturate(0.5); }
+.overlay .codex-page-no { min-width: 64px; text-align: center; font-family: var(--font-heading); font-size: 15px; letter-spacing: 0.08em; color: #f0e0c0; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px rgba(20, 10, 4, 0.9); }
+
+/* 도감 모든 섹터를 세계 연대기와 같은 양피지·잉크 카드 톤으로 통일 */
+html body .overlay .overlay-body .codex-section :is(.codex-card, .codex-clan, .codex-beast, .codex-kingdom, .codex-stat) {
+  border: 0 !important; border-radius: 6px !important; color: #2c1c0e !important;
+  background: radial-gradient(ellipse at 18% 0%, rgba(255, 248, 228, 0.55), transparent 62%), linear-gradient(180deg, rgba(247, 234, 205, 0.66), rgba(226, 202, 158, 0.6)) !important;
+  box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.3), inset 0 0 14px rgba(120, 84, 44, 0.16), 0 2px 4px rgba(50, 32, 16, 0.18) !important;
+}
+html body .overlay .overlay-body .codex-section :is(.codex-card.locked, .codex-clan.locked) {
+  opacity: 1 !important; filter: none !important;
+  border: 1px dashed rgba(122, 86, 50, 0.45) !important;
+  background: linear-gradient(180deg, rgba(236, 220, 186, 0.6), rgba(214, 190, 148, 0.55)) !important;
+}
+html body .overlay .overlay-body .codex-section .codex-beast.boss {
+  background: linear-gradient(180deg, rgba(244, 224, 196, 0.7), rgba(214, 178, 138, 0.62)) !important;
+  box-shadow: inset 3px 0 0 #8c2626, inset 0 0 0 1px rgba(122, 86, 50, 0.34), 0 2px 4px rgba(50, 32, 16, 0.2) !important;
+}
+html body .overlay .overlay-body .codex-section .codex-kingdom.current { box-shadow: inset 3px 0 0 #8a5a1c, inset 0 0 0 1px rgba(122, 86, 50, 0.4), 0 2px 4px rgba(50, 32, 16, 0.2) !important; }
+html body .overlay .overlay-body .codex-section .codex-kingdom.done { box-shadow: inset 3px 0 0 #4b6a2a, inset 0 0 0 1px rgba(122, 86, 50, 0.34), 0 2px 4px rgba(50, 32, 16, 0.2) !important; }
+html body .overlay .overlay-body .codex-section :is(.codex-card-title, .codex-clan-head strong, .codex-beast strong, .codex-kingdom-head strong) {
+  font-family: var(--font-heading) !important; font-weight: 400 !important; color: #24170d !important; font-size: 15.5px !important; letter-spacing: 0.02em; word-break: keep-all;
+}
+html body .overlay .overlay-body .codex-section :is(.codex-card-body, .codex-clan p, .codex-clan small, .codex-beast small, .codex-kingdom p) {
+  font-family: var(--font-story) !important; color: #4a3018 !important; font-size: 13px !important; line-height: 1.6 !important; word-break: keep-all; overflow-wrap: anywhere;
+}
+html body .overlay .overlay-body .codex-section :is(.codex-clan-head b, .codex-kingdom-head b) { font-family: var(--font-heading) !important; font-weight: 400; color: #7c2a22 !important; font-size: 13px !important; }
+html body .overlay .overlay-body .codex-section .clan-mat { border: 1px solid rgba(122, 86, 50, 0.45); border-radius: 999px; background: rgba(255, 248, 228, 0.55); color: #5c4023; font-size: 12.5px; }
+html body .overlay .overlay-body .codex-section .clan-mat.on { border-color: #8a5a1c; background: #f6dc9c; color: #24150a; }
+html body .overlay .overlay-body .codex-section .codex-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 11px; font-family: var(--font-story) !important; font-size: 13px !important; color: #4a3018 !important; }
+html body .overlay .overlay-body .codex-section .codex-stat b { font-family: var(--font-heading) !important; font-weight: 400; color: #24170d !important; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
+html body .overlay .overlay-body .codex-section .codex-beast .grade-badge { border-color: rgba(122, 86, 50, 0.5) !important; background: rgba(255, 248, 228, 0.6) !important; }
+html body .overlay .overlay-body .codex-section .codex-beasts .pane-note { margin: 4px 2px; }
+@media (max-width: 899px) {
+  .overlay .codex-tabs { gap: 4px; }
+  .overlay .overlay-body .codex-tab { padding: 5px 10px 6px; font-size: 13px; }
+  .overlay .codex-page { padding: 18px 18px 16px; }
+  .overlay .codex-page-scroll { max-height: clamp(320px, 54vh, 480px); padding-right: 4px; }
+  .overlay .overlay-body .codex-turn { height: 36px; padding: 0 16px; font-size: 14px; }
+}
+
+/* ---------- 4) 퀘스트·일지 — 칸 넘침 정리 · 한 톤으로 ---------- */
+.overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-layout { gap: 16px; align-items: start; }
+.overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-col { min-width: 0; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .block-title {
+  height: auto !important; min-height: 36px; flex-wrap: wrap; align-items: center; row-gap: 0; line-height: 1.25;
+  padding: 7px 20px 8px 22px !important; font-size: clamp(14px, 1.15vw, 16px) !important;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .block-title span { font-size: 11.5px !important; letter-spacing: 0.1em; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide { grid-column: 1 / -1; min-width: 0; }
+.overlay .overlay-body .overlay-pane[data-pane="quest"] :is(.quest-card, .quest-requests > *, .quest-events > *, .flag-chip, .quest-log-line) { min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+
+/* 글자·카드 톤 통일: 양피지 + 잉크 + 전주완판본 각체 */
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] :is(.quest-card, .conquest-card, .event-card, .flag-chip, .delivery-card) {
+  border: 0 !important; border-radius: 6px !important; color: #2c1c0e !important;
+  background: radial-gradient(ellipse at 18% 0%, rgba(255, 248, 228, 0.55), transparent 62%), linear-gradient(180deg, rgba(247, 234, 205, 0.68), rgba(226, 202, 158, 0.62)) !important;
+  box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.3), inset 0 0 14px rgba(120, 84, 44, 0.16), 0 2px 4px rgba(50, 32, 16, 0.18) !important;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .current-objective { box-shadow: inset 3px 0 0 #8c2626, inset 0 0 0 1px rgba(122, 86, 50, 0.34), 0 2px 4px rgba(50, 32, 16, 0.2) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] :is(.quest-objective-title, .quest-card strong, .delivery-card strong, .conquest-card .quest-objective-title, .event-card strong, .flag-chip strong) {
+  font-family: var(--font-heading) !important; font-weight: 400 !important; color: #24170d !important; letter-spacing: 0.02em;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] :is(.quest-card p, .current-objective p, .conquest-card p, .event-card small, .flag-chip small, .delivery-card small, .quest-reward, .delivery-meta) {
+  font-family: var(--font-story) !important; color: #4a3018 !important; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .event-state {
+  grid-row: span 2; border: 1px solid rgba(122, 86, 50, 0.5) !important; border-radius: 3px; background: rgba(255, 248, 228, 0.55);
+  font-family: var(--font-heading) !important; font-size: 12px !important; color: #5c4023 !important; white-space: nowrap;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .event-card.done .event-state { border-color: #4b6a2a !important; color: #2f5a1c !important; background: #e7e2b4; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .flag-chip { opacity: 0.72; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .flag-chip.on { opacity: 1; box-shadow: inset 3px 0 0 #8a5a1c, inset 0 0 0 1px rgba(122, 86, 50, 0.34), 0 2px 4px rgba(50, 32, 16, 0.2) !important; }
+
+/* 결전 관문(잿빛 심장으로 가는 길) — 어두운 줄을 양피지 카드로 */
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-count { font-family: var(--font-heading) !important; font-size: 13px !important; color: #7c2a22 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-meter { border: 1px solid #7a5632 !important; border-radius: 2px; background: linear-gradient(180deg, #2a1a0e, #3d2617) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-meter > span { background: linear-gradient(90deg, #8a6440 0%, #8a3a31 100%) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act {
+  border: 0 !important; border-radius: 4px !important; padding: 6px 9px !important;
+  background: rgba(255, 248, 228, 0.5) !important; box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.26) !important;
+  color: #3c2918 !important;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act b { font-family: var(--font-heading) !important; font-weight: 400; font-size: 12.5px !important; color: #24170d !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act span { font-family: var(--font-heading) !important; color: #6b4a2a !important; font-variant-numeric: tabular-nums; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act em { font-family: var(--font-heading) !important; font-style: normal; color: #6b4a2a !important; white-space: nowrap; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act small { font-family: var(--font-story) !important; color: #5c4023 !important; line-height: 1.45; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act.is-cleared { box-shadow: inset 3px 0 0 #4b6a2a, inset 0 0 0 1px rgba(122, 86, 50, 0.26) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act.is-cleared em { color: #2f5a1c !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act.is-open { box-shadow: inset 3px 0 0 #8c2626, inset 0 0 0 1px rgba(122, 86, 50, 0.3) !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act.is-open em { color: #8c2626 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-act.is-locked { opacity: 0.72 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-sub { font-family: var(--font-story) !important; color: #5c4023 !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .conquest-hint { font-family: var(--font-story) !important; color: #5c4023 !important; line-height: 1.5; }
+
+/* 최근 기록 */
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-log { max-height: 52vh; padding: 2px 6px 2px 0; scrollbar-color: rgba(122, 86, 50, 0.6) transparent; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-log-line {
+  padding: 7px 10px; border: 0 !important; border-left: 3px solid #8a5a1c !important; border-radius: 0 5px 5px 0;
+  background: rgba(255, 248, 228, 0.5) !important; box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.22) !important;
+  font-family: var(--font-story) !important; font-size: 13px !important; line-height: 1.6 !important; color: #3c2918 !important;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-log-line.system { border-left-color: #7a5632 !important; color: #5c4023 !important; font-size: 12.5px !important; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-log-empty { font-family: var(--font-story) !important; color: #5c4023 !important; }
+
+/* 붉은 봉랍의 연대기 — 넓은 책장 배경에 맞춰 글자영역을 넓힌다 */
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .page-reader-page {
+  height: clamp(280px, 40vh, 360px);
+  padding: clamp(24px, 2.4vw, 34px) clamp(64px, 8.5vw, 124px) clamp(20px, 2vw, 28px) !important;
+}
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .chronicle-entry { padding: 8px 8px 9px 4px; }
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .chronicle-entry { grid-template-columns: 38px minmax(0, 1fr); gap: 14px; }
+@media (max-width: 899px) {
+  html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .page-reader-page {
+    height: clamp(300px, 46vh, 420px); padding: 22px 36px 20px !important;
+  }
+}
