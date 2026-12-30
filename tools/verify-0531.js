@@ -670,7 +670,8 @@ for (const race of RACES) {
     if (legStats.deaths >= (REAL ? 7 : 3)) issues.push(`${town.name}: 사망 ${legStats.deaths}회(벽)`);
     if (avgHpLoss > 55) issues.push(`${town.name}: 평균 생명력 손실 ${avgHpLoss.toFixed(0)}% (난이도 급등)`);
     if (avgTurns > 11) issues.push(`${town.name}: 평균 전투 ${avgTurns.toFixed(1)}턴 (침체/난이도 급등)`);
-    if (avgTurns > 0 && avgTurns < 1.5) issues.push(`${town.name}: 평균 전투 ${avgTurns.toFixed(1)}턴 (허무하게 쉬움)`);
+    /* 싸움이 한두 번뿐인 구간은 치명타 한 번에 평균이 흔들리므로 셋 이상일 때만 본다. 전체 평균은 아래에서 따로 본다. */
+    if (legStats.combats >= 3 && avgTurns < 1.5) issues.push(`${town.name}: 평균 전투 ${avgTurns.toFixed(1)}턴 (허무하게 쉬움)`);
     if (lvGap < -5) issues.push(`${town.name}: 권장 레벨 대비 ${lvGap} (레벨 뒤처짐)`);
   }
   // 반복 대사 점검: 같은 긴 문장이 5회 이상 반복되면 침체 신호로 기록
@@ -703,6 +704,10 @@ for (const race of RACES) {
   assert(rows.length === 24, `[${race}] 24마을을 모두 걷지 못함 (${rows.length})`);
   /* 0.7.0 — 떨어진 것과 산 것만으로 걸으면(--real) 여정 내내 12번까지, 제 등급 장비를 갖추면 3번까지 쓰러질 수 있다. */
   assert(deaths <= (REAL ? 12 : 3), `[${race}] 사망 ${deaths}회(너무 많음)`);
+  const fights = rows.reduce((n, x) => n + x.combats, 0),
+    meanTurns = rows.reduce((n, x) => n + x.combats * x.avgTurns, 0) / Math.max(1, fights);
+  assert(meanTurns >= 2.5 && meanTurns <= 8, `[${race}] 여정 전체 평균 전투 ${meanTurns.toFixed(1)}턴`);
+  console.log(`여정 전체 평균 전투 ${meanTurns.toFixed(1)}턴`);
   assert(deadEnds === 0, `[${race}] 데드엔드 ${deadEnds}건`);
   assert(issues.length === 0, `[${race}] 페이싱 문제 ${issues.length}건`);
 }

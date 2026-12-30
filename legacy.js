@@ -288,7 +288,7 @@
 
   /* ---------- 여관: 소문 듣기 · 장비 손질 ---------- */
   function nextFieldHints(c) {
-    const idx = c.currentTown?.routeIndex ?? 0;
+    const idx = api.legIndexNow(c);
     const fields = W.routeLegFields?.(idx) || [];
     const step = Math.max(0, Math.min(Math.max(0, fields.length - 1), Number(c.fieldStep) || 0));
     const out = [];
@@ -338,7 +338,7 @@
   function roamHint(level) {
     if (level <= 6) return '변경지의 괴물들은 아직 날래지만, 방어 자세만 취하면 큰 타격은 흘려낼 수 있다더군요.';
     if (level <= 12) return '숲과 늪의 강적들은 크게 웅크리기 전에 반드시 기척을 보입니다. 그 한 수만 방어로 받아 내면 쉽지요.';
-    if (level <= 20) return '왕릉과 성소의 정예는 한 번씩 크게 숨을 들이마십니다. 그때는 방어가 답이오. 돌진하면 정통으로 맞습니다.';
+    if (level <= 20) return '왕릉과 성소의 흉포한 놈들은 한 번씩 크게 숨을 들이마십니다. 그때는 방어가 답이오. 돌진하면 정통으로 맞습니다.';
     return '화산 너머의 우두머리들은 불꽃을 품고 목구멍을 울립니다. 전조가 보이면 방어로 흘려내고, 틈이 열리면 단숨에 밀어붙이시오.';
   }
   function gearCareFee(level) {

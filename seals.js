@@ -86,7 +86,7 @@
   ];
   const DOORS = {
     battle: { name: '발소리가 들리는 문', sub: '싸움 · 이기면 축복 하나를 고른다' },
-    elite: { name: '핏자국이 이어진 문', sub: '정예와의 싸움 · 이기면 두 배로 짙은 축복과 장비' },
+    elite: { name: '핏자국이 이어진 문', sub: '흉포한 놈과의 싸움 · 이기면 두 배로 짙은 축복과 장비' },
     spring: { name: '물소리가 나는 문', sub: '생명력 35%와 마력 절반을 되찾는다' },
     trial: { name: '글자가 새겨진 문', sub: '시험 · 통과하면 축복, 실패하면 생명력 15%를 잃는다' },
     cache: { name: '반쯤 열린 문', sub: '누군가 두고 간 짐이 보인다' }
@@ -326,7 +326,7 @@
     if (run.fighting === 'elite') {
       const gear = rollEquipDropId({ level, gradeLabel: '정예' });
       if (gear) addItem(gear);
-      return offerBoons(2, `정예가 쓰러진 자리에서 짙은 빛이 피어오릅니다.${gear ? ` ${josa(DATA.items[gear].name, '을/를')} 얻었습니다.` : ''}`);
+      return offerBoons(2, `흉포한 놈이 쓰러진 자리에서 짙은 빛이 피어오릅니다.${gear ? ` ${josa(DATA.items[gear].name, '을/를')} 얻었습니다.` : ''}`);
     }
     offerBoons(1, '쓰러진 적에게서 작은 빛들이 떠올라 당신 앞에 멈춥니다.');
   }

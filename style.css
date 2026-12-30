@@ -20187,59 +20187,44 @@ html body .game-layout.combat-active .combat-choices-slot .choice-number[data-le
 html body .game-layout.combat-active .combat-choices-slot .choice-number[data-len="7"] { font-size: 11.5px !important; letter-spacing: -0.12em !important; }
 
 /* ==========================================================================
-   몬스터 등급 표지 — 강화(청동) · 정예(은청) · 보스(핏빛 금)
-   문장·글자·색을 함께 써서 한눈에 갈리게 한다. 일반은 아무것도 달지 않는다.
+   위험 표지 — 이름 옆 발톱 자국의 수(1~3)와 괴물 액자의 빛깔로만 알린다. 글자 팻말은 쓰지 않는다.
    ========================================================================== */
 html body .grade-badge {
   display: inline-flex !important;
   align-items: center;
-  gap: 4px;
-  margin-right: 7px;
-  padding: 1px 7px 1px 5px !important;
-  border: 1px solid currentColor !important;
-  border-radius: 2px !important;
-  font-size: 12px !important;
-  line-height: 1.5 !important;
-  letter-spacing: 0.04em !important;
-  text-shadow: none !important;
+  margin: 0 7px 0 1px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
   box-shadow: none !important;
-  vertical-align: 1px;
+  font-size: 18px !important;
+  line-height: 1 !important;
+  vertical-align: -3px;
 }
-.grade-mark { width: 1.15em; height: 1.15em; flex: none; }
-html body .grade-badge b { font: inherit; color: inherit; }
-html body .grade-badge.grade-enhanced { color: #f0c48a !important; background: #46270f !important; border-color: #a86f35 !important; }
-html body .grade-badge.grade-elite { color: #dcecf8 !important; background: #1d3547 !important; border-color: #7fa6c0 !important; }
-html body .grade-badge.grade-boss { color: #ffdf96 !important; background: #611312 !important; border-color: #d3a044 !important; }
-.grade-plaque {
+.grade-mark { height: 1em; flex: none; filter: drop-shadow(0 1px 0 rgba(255, 220, 190, 0.35)); }
+html body .grade-badge.grade-enhanced { color: #a8542b !important; }
+html body .grade-badge.grade-elite { color: #b02a20 !important; }
+html body .grade-badge.grade-boss { color: #c1121a !important; }
+html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
+.combat-fighter.fighter-enemy::after {
+  content: '';
   position: absolute;
-  z-index: 5;
-  top: 0;
-  left: 50%;
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: center;
-  justify-content: center;
-  column-gap: 7px;
-  padding: 7px 18px 9px;
-  transform: translateX(-50%);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 50% 100%, 0 calc(100% - 9px));
-  white-space: nowrap;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
   pointer-events: none;
 }
-.grade-plaque .grade-mark { width: 22px; height: 22px; }
-.grade-plaque strong { font-size: 17px; line-height: 1.2; letter-spacing: 0.08em; }
-.grade-plaque small { grid-column: 1 / -1; font-size: 12px; line-height: 1.3; text-align: center; opacity: 0.92; }
-.grade-plaque.grade-enhanced { color: #f5cf9a; background: linear-gradient(#5d3617, #35200d); }
-.grade-plaque.grade-elite { color: #e4f1fb; background: linear-gradient(#2c4c63, #15283a); }
-.grade-plaque.grade-boss { color: #ffe2a0; background: linear-gradient(#861f1b, #450c0c); }
-.combat-stage.is-defeated .grade-plaque { opacity: 0; transition: opacity 0.4s; }
+.game-layout #combat-panel .combat-fighter.fighter-enemy.danger-enhanced::after { box-shadow: inset 0 0 0 2px #a8683a, inset 0 0 22px rgba(168, 84, 43, 0.4); }
+.game-layout #combat-panel .combat-fighter.fighter-enemy.danger-elite::after { box-shadow: inset 0 0 0 2px #b23a2a, inset 0 0 34px rgba(168, 30, 20, 0.5); }
+.game-layout #combat-panel .combat-fighter.fighter-enemy.danger-boss::after {
+  box-shadow: inset 0 0 0 3px #c9973c, inset 0 0 0 5px #5c0f0e, inset 0 0 52px rgba(190, 20, 16, 0.6);
+  animation: danger-breathe 3.2s ease-in-out infinite;
+}
+@keyframes danger-breathe { 50% { opacity: 0.66; } }
+@media (prefers-reduced-motion: reduce) { .game-layout #combat-panel .combat-fighter.fighter-enemy.danger-boss::after { animation: none; } }
 @media (max-width: 899px) {
-  html body .combat-strip .grade-badge b, html body #combat-strip .grade-badge b { display: none; }
-  html body #combat-strip .grade-badge { padding: 1px 4px !important; margin-right: 4px; }
-  .grade-plaque { padding: 4px 11px 7px; column-gap: 5px; }
-  .grade-plaque .grade-mark { width: 16px; height: 16px; }
-  .grade-plaque strong { font-size: 13.5px; }
-  .grade-plaque small { display: none; }
+  html body #combat-strip .grade-badge { font-size: 14px !important; margin-right: 5px; vertical-align: -2px; }
 }
 
 /* 활·석궁 — 날아가 꽂히는 화살 */
@@ -20315,3 +20300,123 @@ html body .grade-badge.grade-boss { color: #ffdf96 !important; background: #6113
 
 /* ===== 0.7.0 — 상점처럼 선택지가 많을 때 두 줄 설명이 아래 칸과 겹치던 문제 ===== */
 .story-choices { grid-auto-rows: max-content; }
+
+/* ===== 0.8.0 — 던전 지도 ===== */
+.dungeon-map-card { margin: 0 0 12px; }
+.dungeon-map {
+  padding: 8px 10px 6px;
+  border: 1px solid rgba(94, 62, 32, 0.55);
+  border-radius: 4px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255, 246, 220, 0.75), rgba(206, 176, 122, 0.55) 78%, rgba(150, 112, 66, 0.55));
+  box-shadow: inset 0 0 26px rgba(92, 58, 26, 0.35), 0 1px 4px rgba(50, 30, 12, 0.3);
+}
+.dungeon-map-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; color: #3a2612; font-size: 13px; }
+.dungeon-map-head strong { font-family: var(--font-heading); font-weight: 400; font-size: 16px; color: var(--dm-ink, #3a2612); }
+.dungeon-map svg { display: block; width: 100%; height: auto; max-height: 250px; overflow: visible; }
+.dungeon-map path { vector-effect: non-scaling-stroke; }
+.dm-halls path { fill: none; stroke-linecap: round; }
+.dm-hall-ink { stroke: var(--dm-ink); stroke-width: 15; opacity: 0.85; }
+.dm-hall-floor { stroke: #d9c193; stroke-width: 10; }
+.dm-room { color: #4a3018; }
+.dm-shape { fill: #c9ae7c; stroke: var(--dm-ink); stroke-width: 2.4; stroke-linejoin: round; }
+.dm-room:not(.is-seen) .dm-shape { fill: #b59b6d; stroke-dasharray: 4 4; opacity: 0.75; }
+.dm-room.is-seen .dm-shape { fill: #ecd9ae; }
+.dm-room.is-done .dm-icon { opacity: 0.45; }
+.dm-icon { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dm-room.is-here .dm-shape { fill: #fff1c9; stroke: #8a2b20; stroke-width: 3.2; }
+.dm-me { fill: #8a2b20; stroke: #f8e6bf; stroke-width: 1.4; }
+.dm-room.is-near { cursor: pointer; }
+.dm-room.is-near .dm-shape { stroke-width: 3; opacity: 1; }
+.dm-room.is-near:hover .dm-shape, .dm-room.is-near:focus-visible .dm-shape { fill: #f8d58c; }
+.dm-room:focus { outline: none; }
+@media (min-width: 900px) {
+  .game-layout .story-feed:has(> .dungeon-map-card) { display: block; }
+  .story-feed > .dungeon-map-card { float: left; width: 440px; margin: 0 20px 10px 0; }
+}
+
+/* ===== 0.8.0 — 레벨 상승 ===== */
+.levelup-veil { position: fixed; inset: 0; z-index: 1500; display: grid; place-items: center; padding: 14px; background: rgba(12, 7, 3, 0.66); }
+.levelup-sheet {
+  width: min(520px, 100%); max-height: calc(100dvh - 28px); overflow: auto; box-sizing: border-box; padding: 18px 20px;
+  border: 2px solid #8a6040; border-radius: 6px; color: #2c1c0e;
+  background: radial-gradient(ellipse at 50% 0%, #fbf0d0, #e4cc98 80%);
+  box-shadow: inset 0 0 40px rgba(120, 78, 36, 0.35), 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+.levelup-kicker { display: block; text-align: center; font-size: 14px; font-weight: 700; color: #8a2b20; }
+.levelup-sheet h2 { margin: 2px 0 12px; text-align: center; font-family: var(--font-heading); font-weight: 400; font-size: 26px; color: #24150a; }
+.levelup-rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; margin: 0; }
+.levelup-rows div { display: flex; align-items: baseline; gap: 4px; padding: 3px 0; border-bottom: 1px solid rgba(122, 86, 50, 0.3); font-size: 14px; }
+.levelup-rows dt { flex: 1; }
+.levelup-rows dd { margin: 0; color: #6b4d2b; }
+.levelup-rows b { color: #3f6418; font-size: 16px; }
+.levelup-edge { margin: 10px 0; font-size: 13px; line-height: 1.5; color: #5c4023; word-break: keep-all; }
+.levelup-points { display: block; margin: 0 0 6px; color: #8a2b20; }
+.levelup-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.levelup-stat { display: flex; flex-direction: column; gap: 2px; min-height: 52px; padding: 7px 10px; text-align: left; border: 1px solid #8a6a42; border-left: 3px solid #8a2b20; border-radius: 3px; background: rgba(255, 248, 226, 0.7); color: #2c1c0e; cursor: pointer; }
+.levelup-stat:hover, .levelup-stat:focus-visible { background: #fff6d8; }
+.levelup-stat small { font-size: 12px; line-height: 1.35; color: #3f6418; word-break: keep-all; }
+.levelup-close { display: block; width: 100%; min-height: 44px; margin-top: 12px; border: 1px solid #4e1713; border-radius: 3px; background: linear-gradient(180deg, #8a3a31, #5c211c); color: #f6e7c8; font-weight: 700; cursor: pointer; }
+.overlay .stat-next { display: block; font-size: 12px; color: #3f6418 !important; }
+.overlay .overview-note { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; word-break: keep-all; }
+
+/* ===== 0.8.0 — 무기점 진열대 ===== */
+.game-layout .story-window .story-choices .shop-shelves { grid-column: 1 / -1; justify-content: flex-start; flex-wrap: wrap; gap: 6px; border: 0; background: none; box-shadow: none; padding: 2px 0 4px; }
+.game-layout .story-window .story-choices .shop-shelves .shop-pager-btn { min-height: 40px; flex: 0 0 auto; }
+
+/* ===== 0.8.0 — 대륙도: 지나온 길 ===== */
+.world-map-card .parchment-map-lines .pm-road-route { stroke-width: 1.6; stroke-dasharray: 2 9; }
+.world-map-card .parchment-map-lines .pm-road-walked { stroke: #8a2b20; stroke-width: 3; stroke-dasharray: none; opacity: 0.85; fill: none; }
+
+/* ===== 0.8.0 — 인벤토리: 액자를 걷고 그림을 키운다 ===== */
+.overlay .bag-pane .inventory-item-art { width: 72px; height: 96px; padding: 0; }
+.overlay .bag-pane .inventory-item-art::after { content: none; }
+.overlay .bag-pane .inventory-item-art img { background: none; border-radius: 5px !important; box-shadow: 0 2px 5px rgba(40, 24, 10, 0.4) !important; }
+.overlay .bag-pane .inventory-item[data-has-art] { grid-template-columns: 72px minmax(0, 1fr) 68px; gap: 14px; align-items: center; }
+@media (max-width: 899px) {
+  .overlay .bag-pane .inventory-item[data-has-art] { grid-template-columns: 64px minmax(0, 1fr) 62px; gap: 10px; }
+  .overlay .bag-pane .inventory-item-art { width: 64px; height: 85px; }
+}
+
+/* ===== 0.8.0 — 도감: 무리와 재료도 밝은 양피지 위에 잉크로 ===== */
+.overlay .overlay-body .codex-clan {
+  border: 0;
+  border-radius: 6px;
+  color: #2c1c0e;
+  background: radial-gradient(ellipse at 18% 0%, rgba(255, 248, 228, 0.6), transparent 62%), linear-gradient(180deg, rgba(247, 234, 205, 0.85), rgba(228, 206, 162, 0.8));
+  box-shadow: inset 0 0 0 1px rgba(122, 86, 50, 0.34), 0 2px 5px rgba(50, 32, 16, 0.2);
+}
+.overlay .overlay-body .codex-clan.locked { opacity: 1; filter: none; background: linear-gradient(180deg, rgba(232, 214, 176, 0.75), rgba(214, 190, 144, 0.7)); }
+.overlay .overlay-body .codex-clan-head strong { font-size: 15px; }
+.overlay .overlay-body .codex-clan :is(p, small) { font-size: 13px; line-height: 1.5; color: #4a3018 !important; }
+.overlay .overlay-body .clan-mat { border-color: rgba(122, 86, 50, 0.45); background: rgba(255, 248, 228, 0.55); font-size: 13px; color: #5c4023; }
+.overlay .overlay-body .clan-mat.on { border-color: #8a5a1c; background: #f6dc9c; color: #24150a; }
+.overlay .codex-card.locked { opacity: 1; }
+
+/* ===== 0.8.0 — 밝은 바탕에 옅게 남아 있던 글자 ===== */
+.overlay .overlay-body .set-bonus-stage { border-color: rgba(122, 86, 50, 0.5); border-radius: 10px; color: #6b4d2b; }
+.overlay .overlay-body .set-bonus-stage.active { border-color: #8a5a1c; background: #f6dc9c; color: #24150a; }
+.overlay .overlay-body .map-act-chip .act-badge { border-color: rgba(122, 86, 50, 0.6); background: rgba(255, 248, 228, 0.7); color: #3a2612 !important; }
+.story-feed .dungeon-map-head strong { color: var(--dm-ink, #3a2612) !important; }
+/* 위험 표지 — 전투 액자의 옛 테두리 규칙보다 앞서게 한다 */
+/* 장비 그림 — 액자와 네모난 판을 걷어 양피지 위에 놓인 그림으로 보이게 가장자리를 푼다 */
+.overlay .overlay-body :is(.inventory-item-art, .gear-icon-art) img {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent), linear-gradient(180deg, transparent, #000 11%, #000 89%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent), linear-gradient(180deg, transparent, #000 11%, #000 89%, transparent);
+  mask-composite: intersect;
+}
+.overlay .overlay-body .gear-slot:has(.gear-icon-art) { grid-template-columns: 66px minmax(0, 1fr); column-gap: 11px; }
+.overlay .overlay-body .gear-slot .gear-icon.gear-icon-art { width: 66px; height: 88px; padding: 0; border: 0; background: none; box-shadow: none; }
+@media (max-width: 899px) {
+  .overlay .overlay-body .gear-slot:has(.gear-icon-art) { grid-template-columns: 54px minmax(0, 1fr); column-gap: 7px; }
+  .overlay .overlay-body .gear-slot .gear-icon.gear-icon-art { width: 54px; height: 72px; }
+}
+/* 진열대 탭 — 휴대폰에서도 PC와 같은 양피지·봉랍 빛깔 */
+@media (max-width: 899px) {
+  .game-layout .story-window .story-choices .shop-shelves .shop-pager-btn { border: 1px solid #8a6a42 !important; background: linear-gradient(180deg, #f3dfb0, #d9b97e) !important; color: #2a1608 !important; text-shadow: none !important; }
+  .game-layout .story-window .story-choices .shop-shelves .shop-pager-btn.is-current { background: linear-gradient(180deg, #8c2f2a, #651816) !important; color: #fbeccb !important; }
+}

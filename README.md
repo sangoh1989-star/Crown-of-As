@@ -100,6 +100,7 @@
 | `assets/portraits/*.jpg`           | 종족별 주인공 초상화 3종 (256×256 JPEG, AI 생성): `human`·`elf`·`dwarf` |
 | `world-content.js`                 | 왕국·마을·필드·몬스터·장비 절차 생성 데이터                       |
 | `campaign.js`                      | 양피지 세계지도(방문·수도 사건·다음 갈림길 표시), 마을·상점·대장간, 필드 탐험과 지형 사건, 던전, 광장 이벤트 |
+| `dungeon-maps.js`                  | 던전 여덟 종류, 층마다 방과 길을 잇는 지도 생성, 사건 글, 지도 그리기 |
 | `story-events.js`                  | 세 왕국 수도의 주요 사건(선택의 결과가 되돌아오는 곳)             |
 | `hero-journey.svg`                 | 이전 버전(0.4.0~0.4.2) 첫 화면 배너 일러스트 (0.4.3부터 `assets/scenes/hero_ruins.jpg` 사용) |
 | `tools/`                           | Node.js 자동 점검 도구(정적 점검·데이터 감사·시나리오 스모크·전투 시뮬레이션). 게임 실행에는 필요 없음 |

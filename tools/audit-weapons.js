@@ -164,22 +164,23 @@ console.log('\n[3] 무기 능력치 → derivedStats() 반영 (전수 95종)');
     const stat = k => Math.min(99, (stats[k] || 0) + (gear[k] || 0));
     const wStat = it.weaponStat || 'might';
     const setB = d.set.bonuses || {};
-    const wantAttack = Math.max(1, Math.floor(stat(wStat) / 3) + (it.attack || 2) + (setB.attack || 0));
+    const grown = k => Math.max(0, Math.min(99, stats[k] || 0) - 8), ag = grown(wStat) * (wStat === 'agility' ? 0.8 : 1);
+    const wantAttack = Math.max(1, Math.round((Math.floor(stat(wStat) / 3) + ag * 1.1 + (it.attack || 2) + (setB.attack || 0)) * (1 + ag * 0.011)));
     if (d.attack !== wantAttack) statProblems.push(`${id}: 공격 ${d.attack}≠${wantAttack}(${wStat})`);
-    if (d.attack === base.attack && (it.attack || 2) !== 2) statProblems.push(`${id}: 공격력이 비무장과 같음`);
+    if (wStat === 'might' && d.attack === base.attack && (it.attack || 2) !== 2) statProblems.push(`${id}: 공격력이 비무장과 같음`);
     const evLevel = run('evasionForLevel(game.level)');
     /* 0.5.25 — 전설 패시브의 고정 보정: 그림자 보법(회피 +8%) · 매의 눈(명중 +10%) */
     const pe = it.passive?.effects || {};
     const wantAcc = clamp(70 + stat('agility') * 0.9 + (it.accuracyBonus || 0) + (pe.accuracy || 0) + (rf.accuracy || 0) - evLevel, 55, 98);
     if (Math.abs(d.accuracy - wantAcc) > 1e-6) statProblems.push(`${id}: 명중 ${d.accuracy}≠${wantAcc}`);
     if (d.accuracy !== base.accuracy && !(it.accuracyBonus || 0) && !(pe.accuracy || 0)) statProblems.push(`${id}: 명중 보너스 없는데 명중 변동`);
-    const wantCrit = clamp(5 + stat('agility') * 0.25 + stat('luck') * 0.25 + (it.critBonus || 0) + (setB.critical || 0) + (rf.critical || 0), 1, 75);
+    const wantCrit = clamp(5 + stat('agility') * 0.25 + stat('luck') * 0.25 + grown('agility') * 0.2 + grown('luck') * 0.4 + (it.critBonus || 0) + (setB.critical || 0) + (rf.critical || 0), 1, 75);
     if (Math.abs(d.critical - wantCrit) > 1e-6) statProblems.push(`${id}: 치명 ${d.critical}≠${wantCrit}`);
-    const wantEva = clamp(5 + stat('agility') * 0.35 + (it.evasionBonus || 0) + (setB.evasion || 0) + (pe.evasion || 0) + (rf.evasion || 0), 0, 75);
+    const wantEva = clamp(5 + stat('agility') * 0.35 + grown('agility') * 0.2 + (it.evasionBonus || 0) + (setB.evasion || 0) + (pe.evasion || 0) + (rf.evasion || 0), 0, 75);
     if (Math.abs(d.evasion - wantEva) > 1e-6) statProblems.push(`${id}: 회피 ${d.evasion}≠${wantEva}`);
     const wantPen = clamp(Math.round((it.armorPen || 0) * 100) + (rf.armorPen || 0), 0, 85);
     if (d.armorPen !== wantPen) statProblems.push(`${id}: 방어 무시 ${d.armorPen}≠${wantPen}`);
-    const wantMagic = Math.max(0, Math.round((stat('intelligence') + Math.floor(it.magicPower || 0)) * (1 + (rf.magicPower || 0))));
+    const wantMagic = Math.max(0, Math.round((stat('intelligence') + Math.floor(it.magicPower || 0)) * (1 + (rf.magicPower || 0)) * (1 + grown('intelligence') * 0.011)));
     if (d.magicAttack !== wantMagic) statProblems.push(`${id}: 마법 공격력 ${d.magicAttack}≠${wantMagic}`);
     for (const [k, v] of Object.entries(it.statBonus || {})) {
       if (!v) continue;
@@ -268,7 +269,8 @@ console.log('\n[4] 무기 스킬 → Ⅲ 스킬 목록 등록 · 발동 효과 (
       if (sk.heal && !(g.hp > hp0 && (tail.includes('회복') || tail.includes('되찾습니다')))) effectProblems.push(`${id}#${i} ${sk.name}: 회복 ${hp0}→${g.hp}`);
       // 치명 보너스: 기본 치명타율과 보너스 사이의 난수에서만 치명타가 나와야 한다
       if (sk.critBonus) {
-        const baseCrit = G.derivedStats().critical;
+        startDummy(id);
+        const baseCrit = run(`criticalVs(combat.level)`);
         const mid = (baseCrit + sk.critBonus / 2) / 100;
         fixedRng(Number(mid.toFixed(4)));
         startDummy(id);
@@ -637,6 +639,7 @@ console.log('\n[7] 0.5.25 전설(5등급) 무기 전용 패시브 17종 — 전�
     const c = G.getCombat();
     if (!c) return null;
     c.maxHp = c.hp = 999999;
+    c.level = g.level; // 레벨 우위 없이 견준다
     c.cooldowns = {};
     g.hp = g.maxHp;
     g.mp = g.maxMp;
@@ -658,7 +661,7 @@ console.log('\n[7] 0.5.25 전설(5등급) 무기 전용 패시브 17종 — 전�
   {
     const c = makeFight('dagger-g5');
     const d = G.derivedStats(),
-      wantEva = 5 + G.totalStat('agility') * 0.35 + 8,
+      wantEva = 5 + G.totalStat('agility') * 0.35 + Math.max(0, G.getGame().stats.agility - 8) * 0.2 + 8,
       crit = d.critical;
     rngMap({ 4: (crit + 10) / 100 }); G.combatTurn('attack');
     const t1 = feedTail();

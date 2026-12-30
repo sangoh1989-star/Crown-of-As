@@ -5,10 +5,8 @@
     baseScene = HOOKS.base?.scene || scene,
     baseStartCombat = HOOKS.base?.startCombat || startCombat,
     baseLoot = HOOKS.base?.gainMonsterLoot || gainMonsterLoot;
-  const dungeonTypes = {
-    cave: { name: '수상한 동굴' },
-    crypt: { name: '잊힌 왕릉' }
-  };
+  const DG = window.CROWN_DUNGEONS,
+    dungeonTypes = DG.TYPES;
   // 0.5.5 — 던전 층별 세계관 문구(벽화·비문·유해·봉인 파편)로 모데우스·칼루소스·펠쿠노스·나르벨의 복선을 쌓는다.
   // 0.5.24 — 동굴·왕릉 각 5줄 → 10줄 확장. 1~2막은 앞 5줄(층 1~5), 3~4막은 뒤 5줄(심층 단서)을 읽어 후반에도 새 단서가 나온다.
   const DUNGEON_LORE = {
@@ -281,7 +279,8 @@
     ]
   };
   function dungeonEventPool(d) {
-    return DUNGEON_EVENT_POOLS[d?.type === 'crypt' ? 'crypt' : 'cave'];
+    const own = DG.EVENTS[d?.type] || [];
+    return [...own, ...DUNGEON_EVENT_POOLS[DG.typeInfo(d).base]];
   }
   function pickDungeonEvent(d) {
     const c = ensureCampaign(),
@@ -303,8 +302,9 @@
   }
   function dungeonGimmickFor(d) {
     const floor = Math.max(1, Math.min(5, d?.floor || 1)),
-      list = DUNGEON_GIMMICKS[d?.type === 'crypt' ? 'crypt' : 'cave'];
-    return list[floor - 1];
+      own = DG.FLOORS[d?.type]?.[floor - 1];
+    if (own) return { id: `${d.type}-${floor}`, name: own[0], line: own[1] };
+    return DUNGEON_GIMMICKS[DG.typeInfo(d).base][floor - 1];
   }
   function dungeonGimmickSummary(d) {
     const g = dungeonGimmickFor(d);
@@ -1327,7 +1327,7 @@
     );
     // 3) 시설 고유 서비스
     const nextFieldsInfo = () => {
-      const idx = townIndexFor(c),
+      const idx = legIndexNow(c),
         fields = W.routeLegFields?.(idx) || [],
         start = Math.max(0, Math.min(fields.length - 1, Number(c.fieldStep) || 0));
       return fields.slice(start, start + 2).map((f, k) => {
@@ -1453,9 +1453,30 @@
       i = t ? W.villages.findIndex(v => v.id === t.id) : -1;
     return i >= 0 ? i : 0;
   }
+  const routeGroupOf = i => Math.max(0, W.ROUTE_GROUPS.findIndex(g => g.includes(i)));
+  /* 지금 마을에서 나설 수 있는 마을들. 같은 묶음에 아직 못 들른 마을이 있으면 그곳부터, 다 들렀으면 다음 묶음의 마을이다. */
+  function legChoices(c) {
+    const idx = townRouteIndex(c),
+      gi = routeGroupOf(idx),
+      seen = new Set(c?.visitedTowns || []),
+      fresh = list => list.filter(i => i !== idx && !seen.has(W.villages[i].id)),
+      here = fresh(W.ROUTE_GROUPS[gi]),
+      next = W.ROUTE_GROUPS[gi + 1] || [],
+      ahead = fresh(next);
+    return (here.length ? here : ahead.length ? ahead : next).map(i => W.villages[i]);
+  }
   function getLegDestinations(c) {
-    const idx = townRouteIndex(c);
-    return W.villages[idx + 1] || null;
+    const list = legChoices(c);
+    return list.find(v => v.id === c?.legDest) || list[0] || null;
+  }
+  /* 지금 걷는 구간의 번호 — 닿을 마을의 바로 앞 구간이다. */
+  function legIndexNow(c) {
+    const dest = getLegDestinations(c);
+    return dest ? dest.routeIndex - 1 : townRouteIndex(c);
+  }
+  function chooseLeg(c, dest) {
+    if (getLegDestinations(c)?.id !== dest.id) c.rumor = null;
+    c.legDest = dest.id;
   }
   /* 0.5.38 — 지금까지 가장 멀리 간 마을. 앞 구간으로 되돌아가도 진행 기록은 줄지 않는다. */
   function frontierRouteIndex(c) {
@@ -1467,8 +1488,11 @@
   function provinceCleared(id, c = ensureCampaign()) {
     const towns = W.villages.filter(v => v.kingdom === id);
     if (!towns.length || !c.currentTown) return false;
-    const lastIdx = Math.max(...towns.map(v => v.routeIndex));
-    return frontierRouteIndex(c) >= lastIdx;
+    const lastIdx = Math.max(...towns.map(v => v.routeIndex)),
+      far = frontierRouteIndex(c),
+      seen = new Set([...(c.visitedTowns || []), c.currentTown.id]),
+      tail = towns.filter(v => routeGroupOf(v.routeIndex) === routeGroupOf(lastIdx));
+    return far >= lastIdx && (routeGroupOf(far) > routeGroupOf(lastIdx) || tail.every(v => seen.has(v.id)));
   }
   /* 0.5.29 — 세 혈통이 다른 두 지방을 바라보는 시선: 마을에 처음 들어설 때 지방·혈통별 반응 한 줄. */
   function raceTownReaction(town) {
@@ -1500,6 +1524,7 @@
     const c = ensureCampaign(),
       town = c.currentTown,
       k = W.kingdoms.find(x => x.id === c.kingdom) || W.kingdoms[0],
+      roads = legChoices(c),
       dest = getLegDestinations(c);
     c.lastTown = town;
     const firstVisit = !c.visitedTowns.includes(town.id);
@@ -1513,7 +1538,7 @@
     render();
     log(
       `${town.description} 여관과 무기점, 잡화점, 광장${townFacility(town) ? '과 ' + townFacility(town).name : ''}${josa(townFacility(town)?.name || '광장', '을/를').slice((townFacility(town)?.name || '광장').length)} 오갈 수 있습니다.${
-        dest ? ` 다음 마을 ${dest.name}까지는 ${c.fieldTarget}곳의 필드를 지나야 합니다.` : ' 이곳은 여정의 마지막 관문입니다.'
+        roads.length > 1 ? ` 여기서 길이 ${roads.length === 2 ? '두' : '세'} 갈래로 나뉩니다 — ${roads.map(v => v.name).join(', ')}. 어느 쪽부터 들러도 좋습니다.` : dest ? ` 다음 마을 ${dest.name}까지는 ${c.fieldTarget}곳의 필드를 지나야 합니다.` : ' 이곳은 여정의 마지막 관문입니다.'
       }`
     );
     if (firstVisit) {
@@ -1581,14 +1606,14 @@
     const lair = knownDungeon(town, c);
     if (lair)
       button(
-        `던전으로 되돌아간다 · ${lair.name}의 ${dungeonTypes[lair.dungeonType].name}`,
+        `던전으로 되돌아간다 · ${lair.name}의 ${dungeonTypes[DG.typeOf(lair.dungeonType)].name}`,
         '우두머리는 다시 자리를 잡는다 · 쓰러뜨릴 때마다 장비를 반드시 남긴다',
         () => revisitDungeon(town)
       );
     if (huntAvailable(town, c))
       button('현상 게시판을 살핀다', `이름난 괴물 사냥 · 희귀 이상 장비 확정 · 추적비 ${huntFee(town)}닢`, () => showHunt(town));
     const frontier = W.villages[frontierRouteIndex(c)];
-    if (frontier && W.villages.findIndex(v => v.id === town.id) < frontierRouteIndex(c))
+    if (frontier && routeGroupOf(town.routeIndex) < routeGroupOf(frontier.routeIndex))
       button(
         `${frontier.name}로 곧장 돌아간다`,
         '가장 멀리 갔던 마을 · 이미 아는 길이라 바로 닿는다',
@@ -1608,11 +1633,17 @@
         () => showEchoBriefing()
       );
     if (dest)
-      button(
-        `길목으로 나간다 · ${dest.name} 방면`,
-        `마을 사이 ${c.fieldTarget}곳 안팎의 필드를 지나 다음 마을로`,
-        () => continueJourney()
-      );
+      for (const road of roads)
+        button(
+          `길목으로 나간다 · ${road.name} 방면`,
+          roads.length > 1
+            ? `${road.kind} · 권장 레벨 ${road.level}${road.level - game.level >= 2 ? ' · 지금은 험한 길' : ''} · 필드 ${c.fieldTarget}곳`
+            : `마을 사이 ${c.fieldTarget}곳 안팎의 필드를 지나 다음 마을로`,
+          () => {
+            chooseLeg(c, road);
+            continueJourney();
+          }
+        );
     else
       button(
         '신들의 무덤으로 향한다',
@@ -1638,7 +1669,7 @@
    * assets/scenes/world_map_parchment.jpg (1280×720, 16:9) 위에 세 지방의 성소·마을(숫자)·
    * 주요 지형지물(신들의 무덤 · 옛 왕도 드라고니아 · 용화염 문)·현재 위치를 실제 지형에 맞는 자리에 겹쳐 그린다.
    * 좌표는 지도 너비/높이에 대한 백분율([x%, y%])이다. */
-  /* 단일 왕국·24마을 직선 원정로. 마을 좌표는 ROUTE_TOWNS와 같은 순서이며,
+  /* 24마을을 잇는 갈래길. 마을 좌표는 ROUTE_TOWNS와 같은 순서이며,
    * 지도 너비/높이에 대한 백분율([x%, y%])이다. */
   const WORLD_MAP_LAYOUT = {
     center: [50.0, 50.5],
@@ -1739,8 +1770,21 @@
       borderLines = WORLD_MAP_LAYOUT.borders
         .map(pts => `<polyline class="pm-border" points="${pts.map(toSvg).join(' ')}"/>`)
         .join(''),
-      routePts = W.villages.map(layoutFor),
-      road = `<polyline class="pm-road pm-road-route" points="${routePts.map(toSvg).join(' ')}"/>`,
+      /* 갈 수 있는 길은 모두 옅은 점선으로, 실제로 걸어온 길은 굵은 줄로 그린다. */
+      roadLine = (a, b, cls) => {
+        const p = layoutFor(W.villages[a]),
+          q = layoutFor(W.villages[b]),
+          bend = ((a * 7 + b * 3) % 5) - 2;
+        return `<path class="${cls}" d="M${toSvg(p)} Q${toSvg([(p[0] + q[0]) / 2 + bend, (p[1] + q[1]) / 2 - bend])} ${toSvg(q)}"/>`;
+      },
+      roadPairs = W.ROUTE_GROUPS.flatMap((g, gi) => [
+        ...g.flatMap((a, i) => g.slice(i + 1).map(b => [a, b])),
+        ...g.flatMap(a => (W.ROUTE_GROUPS[gi + 1] || []).map(b => [a, b]))
+      ]),
+      walked = (camp.visitedTowns || []).map(id => W.villages.findIndex(v => v.id === id)).filter(i => i >= 0),
+      road =
+        roadPairs.map(([a, b]) => roadLine(a, b, 'pm-road pm-road-route')).join('') +
+        walked.slice(1).map((b, i) => roadLine(walked[i], b, 'pm-road pm-road-walked')).join(''),
       graveRoad = `<polyline class="pm-connector" points="${[layoutFor(W.villages[W.villages.length - 1]), [83.0, 53.0], [71.0, 37.0], [60.0, 22.0], WORLD_MAP_LAYOUT.grave]
         .map(toSvg)
         .join(' ')}"/>`,
@@ -1813,12 +1857,16 @@
         .join(''),
       nextStop = (() => {
         if (!(camp.currentTown && getLegDestinations(camp))) return '';
-        const dest = getLegDestinations(camp),
-          a = layoutFor(camp.currentTown),
-          b = layoutFor(dest),
-          mx = a[0] * 0.5 + b[0] * 0.5,
-          my = a[1] * 0.5 + b[1] * 0.5;
-        return `<div class="pm-next-fork map-next-fork" style="--x:${mx.toFixed(1)};--y:${my.toFixed(1)}" title="다음 목적지 — ${dest.name}"><span class="pm-next-fork-mark" aria-hidden="true">◆</span><span class="pm-next-fork-name">다음 목적지 · ${dest.name}</span></div>`;
+        const a = layoutFor(camp.currentTown),
+          roads = camp.fieldStep > 0 || camp.currentField ? [getLegDestinations(camp)] : legChoices(camp);
+        return roads
+          .map(dest => {
+            const b = layoutFor(dest),
+              mx = a[0] * 0.5 + b[0] * 0.5,
+              my = a[1] * 0.5 + b[1] * 0.5;
+            return `<div class="pm-next-fork map-next-fork" style="--x:${mx.toFixed(1)};--y:${my.toFixed(1)}" title="다음 목적지 — ${dest.name}"><span class="pm-next-fork-mark" aria-hidden="true">◆</span><span class="pm-next-fork-name">다음 목적지 · ${dest.name}</span></div>`;
+          })
+          .join('');
       })(),
       visitedCount = visited.size,
       evDone = ['forest', 'forge', 'dragon'].filter(k => ev[k]).length,
@@ -1826,8 +1874,8 @@
       statusLine = `<div class="map-status" aria-label="지도 상태"><span class="map-status-item"><i class="ms-dot" aria-hidden="true">●</i>방문한 마을 ${visitedCount}/${W.villages.length}</span><span class="map-status-item"><i class="ms-star" aria-hidden="true">✦</i>성소의 사건 ${evDone}/3</span><span class="map-status-item"><i class="ms-diamond" aria-hidden="true">◆</i>다음 목적지</span></div>`,
       ariaLabel = `세이룬 대륙 양피지 지도. ${W.kingdoms
         .map(k => `${k.name} ${W.villages.filter(v => v.kingdom === k.id).length}개 마을`)
-        .join(', ')}을 지나 신들의 무덤까지 이어지는 하나의 원정로가 표시되어 있습니다.`;
-    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>강 지방의 나루에서 은잎 숲지방을 지나 돌숨 산지방 끝, 신들의 무덤까지 이어지는 하나의 길</span></div>${actStrip}${statusLine}<div class="parchment-map" role="group" aria-label="${ariaLabel}" tabindex="0"><div class="parchment-map-canvas"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${road}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextStop}</div></div></div><div class="map-caption">집 아이콘은 마을, 성채는 왕도, 뾰족한 지붕은 지방 성소, 무너진 기둥은 옛 왕도 드라고니아, 성문은 용화염 문 관문입니다. 점선 고리와 ✓는 지나온 마을, ✦는 성소의 사건을 푼 성소, ◆는 다음 목적지이며 밝은 고리는 현재 위치입니다. 마을 이름은 각 아이콘 아래에 표시되며, 지도를 끌거나 스크롤해 둘러볼 수 있습니다.</div></div>`;
+        .join(', ')}을 거쳐 신들의 무덤까지 이어지는 갈래길이 표시되어 있습니다.`;
+    return `<div class="world-map-card parchment-card"><div class="world-map-heading"><strong>세이룬 대륙도</strong><span>강 지방의 나루에서 은잎 숲지방을 지나 돌숨 산지방 끝, 신들의 무덤까지 갈라졌다 다시 만나는 길</span></div>${actStrip}${statusLine}<div class="parchment-map" role="group" aria-label="${ariaLabel}" tabindex="0"><div class="parchment-map-canvas"><img class="parchment-map-bg" src="assets/scenes/world_map_parchment.jpg?v=0.5.7" alt="" draggable="false" decoding="async" /><div class="parchment-map-shade" aria-hidden="true"></div><svg class="parchment-map-lines" viewBox="0 0 1000 562.5" preserveAspectRatio="none" aria-hidden="true">${borderLines}${road}${graveRoad}</svg><div class="pm-layer" aria-hidden="true">${towns}${landmarks}${kingdomLabels}${nextStop}</div></div></div><div class="map-caption">집 아이콘은 마을, 성채는 왕도, 뾰족한 지붕은 지방 성소, 무너진 기둥은 옛 왕도 드라고니아, 성문은 용화염 문 관문입니다. 점선 고리와 ✓는 지나온 마을, ✦는 성소의 사건을 푼 성소, ◆는 다음 목적지이며 밝은 고리는 현재 위치입니다. 마을 이름은 각 아이콘 아래에 표시되며, 지도를 끌거나 스크롤해 둘러볼 수 있습니다.</div></div>`;
   }
   function focusWorldMap(rootEl) {
     const host = rootEl || document,
@@ -1885,9 +1933,9 @@
     clear();
     game.location = '세이룬 대륙도';
     $('#story-title').textContent = '세이룬 왕국과 스물네 마을';
-    $('#location-kicker').textContent = '세 지방을 잇는 하나의 원정로';
+    $('#location-kicker').textContent = '세 지방을 잇는 갈래길';
     log(
-      '강 지방의 나루 마을 강물나루에서 길이 시작됩니다. 마을을 잇는 외길은 구간마다 서로 다른 필드와 동굴 네댓 곳을 지나며, 은잎 숲지방과 옛 왕도, 돌숨 산지방을 차례로 지나 신들의 무덤 관문에 닿습니다.'
+      '강 지방의 나루 마을 강물나루에서 길이 시작됩니다. 길은 마을마다 갈라졌다 다시 만나고, 구간마다 서로 다른 필드와 동굴 네댓 곳을 지나며, 은잎 숲지방과 옛 왕도, 돌숨 산지방의 마을을 모두 들러야 신들의 무덤 관문이 열립니다.'
     );
     const card = el('div', '');
     card.innerHTML = buildWorldMap();
@@ -1953,7 +2001,7 @@
     return mult === 0 ? 0 : Math.max(1, Math.round(base * mult));
   }
   function storyChapter(c) {
-    // 0.5.28 — 단일 직선 노선의 마을 인덱스. 레벨은 마을 표(village.level)가 유일한 근거다.
+    // 지금 마을의 순번. 레벨은 마을 표(village.level)가 유일한 근거다.
     return townRouteIndex(c);
   }
   function storyLevel(c) {
@@ -1968,9 +2016,9 @@
   /* ===== 0.7.0 — 상점 =====
    * 예전에는 어디서나 고급(2등급)까지만 팔아서 중반부터 상점이 쓸모없었다.
    *   진열대: 고급까지는 그 구간 등급, 희귀부터는 한 등급 아래 장비 — 뒤처진 자리를 싸게 메운다.
-   *   오늘의 명품: 그 구간 등급에 옵션이 붙은 장비 셋 — 비싸지만 사냥으로 얻는 것보다 낫다.
+   *   오늘의 명품: 그 구간 등급에 옵션이 붙은 장비 여섯(무기 셋 · 방어구 셋) — 비싸지만 사냥으로 얻는 것보다 낫다.
    *     마을에 닿을 때마다 새로 들어오고, 한 점씩만 판다. */
-  const FINE_COUNT = 3,
+  const FINE_COUNT = 6,
     FINE_PRICE = 2.3;
   function fineStock(town) {
     const c = ensureCampaign(),
@@ -1983,11 +2031,11 @@
         pickOne = list => list.splice(Math.floor(Math.random() * list.length), 1)[0],
         mine = weaponFamilyOf(DATA.items[itemIdOf(game.equipment?.weapon)] || {}),
         /* 무기 하나는 절반의 확률로 지금 쓰는 종류가 나온다 */
-        first = Math.random() < 0.5 && weapons.includes(mine) ? mine : pickOne(weapons);
+        first = Math.random() < 0.5 && weapons.includes(mine) ? weapons.splice(weapons.indexOf(mine), 1)[0] : pickOne(weapons);
       c.fineStock = {
         town: town.id,
         grade,
-        items: [first, pickOne(armors), pickOne(Math.random() < 0.5 ? weapons : armors)].slice(0, FINE_COUNT).map(f => ({
+        items: [first, pickOne(armors), pickOne(weapons), pickOne(armors), pickOne(weapons), pickOne(armors)].slice(0, FINE_COUNT).map(f => ({
           id: gearId(f + (Math.random() < 0.5 ? 'b' : ''), grade),
           opts: rollGearOptions(grade)
         }))
@@ -1995,18 +2043,35 @@
     }
     return c.fineStock.items;
   }
-  const fineItem = f => ({ ...DATA.items[f.id], name: `명장의 ${DATA.items[f.id].name}`, opts: f.opts });
+  const fineItem = f => ({ ...DATA.items[f.id], name: `명장의 ${DATA.items[f.id].name.replace(/^명장의 /, '')}`, opts: f.opts });
   const fineCost = (f, town) => Math.round(buyCost(DATA.items[f.id], town, '무기점') * FINE_PRICE);
+  /* 무기점 진열대 — 열일곱 가지 무기와 다섯 부위 방어구를 두 계열씩 모두 걸어 둔다. */
+  const SHOP_SHELVES = [
+    { id: 'blade', name: '검·단검', families: ['dagger', 'shortsword', 'longsword', 'dualsword', 'greatsword'] },
+    { id: 'pole', name: '도끼·창', families: ['axe', 'poleaxe', 'spear', 'scythe'] },
+    { id: 'blunt', name: '둔기', families: ['mace', 'battlemace', 'warhammer'] },
+    { id: 'ranged', name: '활·지팡이', families: ['bow', 'longbow', 'crossbow', 'staff', 'wand'] },
+    { id: 'armor', name: '방어구', families: ['armor', 'helmet', 'gloves', 'shield', 'boots'] }
+  ];
+  const shelfOf = id => SHOP_SHELVES.find(shelf => shelf.families.some(f => id.startsWith(`${f}-g`) || id.startsWith(`${f}b-g`)));
+  function shelfTabs(town, shop, open) {
+    const bar = el('div', 'shop-pager shop-shelves');
+    bar.setAttribute('role', 'navigation');
+    bar.setAttribute('aria-label', '진열대');
+    for (const tab of [{ id: 'today', name: '오늘의 물건' }, ...SHOP_SHELVES]) {
+      const b = el('button', 'shop-pager-btn' + (tab.id === open ? ' is-current' : ''), tab.name);
+      b.type = 'button';
+      if (tab.id === open) b.setAttribute('aria-current', 'true');
+      b.onclick = () => showShop(town, shop, 'buy', '', tab.id);
+      bar.append(b);
+    }
+    $('#story-choices').append(bar);
+  }
   function storeItems(town, shop) {
     const g = shopTier(town);
     if (shop === '무기점') {
       const shopGrade = g > 2 ? g - 1 : g,
-        villageIndex = Math.max(0, W.villages.findIndex(x => x.id === town.id)),
-        weapons = ['shortsword', 'bow', 'staff', 'axe', 'dagger', 'greatsword', 'longsword', 'spear', 'warhammer', 'mace', 'crossbow', 'poleaxe', 'dualsword', 'scythe', 'battlemace', 'longbow', 'wand'],
-        armor = ['armor', 'helmet', 'gloves', 'shield', 'boots'],
-        line = n => ((villageIndex + n) % 2 ? 'b' : ''),
-        ids = armor.map((slot, n) => gearId(slot + line(n), shopGrade));
-      for (let i = 0; i < 4; i++) ids.push(gearId(weapons[(villageIndex * 2 + i * 3) % weapons.length] + line(i), shopGrade));
+        ids = SHOP_SHELVES.flatMap(shelf => shelf.families.flatMap(f => [gearId(f, shopGrade), gearId(f + 'b', shopGrade)]));
       return ids.filter(id => DATA.items[id]);
     }
     const mats = [
@@ -2238,10 +2303,10 @@
     log('남는 장비를 분해해 별의 조각을 모으면 원하는 부위를 직접 만들고, 마음에 들지 않는 옵션만 골라 다시 굴릴 수 있습니다.', 'system');
     for (const set of LINEAGE_SETS) {
       const owned = ownedLineage(set.id),
-        have = Object.keys(owned).length;
+        have = Math.min(5, Object.keys(owned).length);
       button(
         `${set.prefix} · ${have}/5${have === 5 ? ' ✦' : ''}`,
-        `${set.style} · ${Object.entries(LINEAGE_NOUNS).map(([slot, noun]) => `${owned[slot] ? '◆' : '◇'}${noun}`).join(' ')}`,
+        `${set.style} · ${Object.entries(LINEAGE_NOUNS).map(([slot, noun]) => `${owned[slot] ? '◆' : '◇'}${noun}`).join(' ')} ${owned.weapon ? '◆' : '◇'}무기`,
         () => showSetDetail(town, set)
       );
     }
@@ -2270,6 +2335,10 @@
           showSetDetail(town, set, `${josa(made.name, '을/를')} 만들었습니다 — ${gearOptionsText(made)}`);
         }, { disabled: shardCount() < cost, art: itemArtUrl({ slot, grade }, '') });
     }
+    if (owned.weapon) {
+      const w = DATA.items[owned.weapon];
+      button(`${w.name} · ${w.gradeLabel}`, `세트 한 부위로 친다 · ${gearOptionsText(w) || '옵션 없음'}`, () => showTune(town, owned.weapon), { art: itemArtUrl(w, owned.weapon) });
+    } else log('이 세트의 무기는 우두머리에게서만 얻을 수 있습니다.', 'system');
     button('다른 세트를 본다', '공방으로 돌아간다', () => showSetWorkshop(town));
   }
   function showTuneList(town) {
@@ -2303,14 +2372,14 @@
       }, { disabled: shardCount() < cost })
     );
     if (raise) {
-      const next = DATA.items[`${item.slot}-g${grade + 1}`],
+      const next = DATA.items[`${item.slot === 'weapon' ? item.family : item.slot}-g${grade + 1}`],
         early = game.level < next.levelReq;
-      button(`${next.gradeLabel} 등급으로 올린다`, early ? `레벨 ${next.levelReq}부터 올릴 수 있다` : `별의 조각 ${raise}개 · 방어력 ${item.defense} → ${next.defense} · 옵션도 함께 자란다`, () => {
+      button(`${next.gradeLabel} 등급으로 올린다`, early ? `레벨 ${next.levelReq}부터 올릴 수 있다` : `별의 조각 ${raise}개 · ${item.slot === 'weapon' ? `공격력 ${item.attack} → ${next.attack}` : `방어력 ${item.defense} → ${next.defense}`} · 옵션도 함께 자란다`, () => {
         if (!spendShards(raise)) return showTune(town, id, '별의 조각이 모자랍니다.');
         const g = grade + 1,
           opts = item.opts.map(o => ({ k: o.k, v: Math.max(1, Math.round((gearOptionMax(o.k, g) * o.v) / gearOptionMax(o.k, grade))) }));
         while (opts.length < GEAR_OPTION_COUNT[g]) opts.push(rollGearOption(g, opts.map(o => o.k)));
-        patchGear(id, { regenHp: 0, lifesteal: 0, ...buildLineageItem(LINEAGE_SETS.find(s => s.id === item.setId), item.slot, g, opts) });
+        patchGear(id, { regenHp: 0, lifesteal: 0, ...buildLineageItem(LINEAGE_SETS.find(s => s.id === item.setId), item.slot, g, opts, item.family) });
         window.autoSave?.();
         showTune(town, id, `${next.gradeLabel} 등급으로 올렸습니다.`);
       }, { disabled: early || shardCount() < raise });
@@ -2586,7 +2655,7 @@
     $('#location-kicker').textContent = `${town.name} · ${shop} · 보유 은화 ${game.gold}닢`;
     const seller = shop === '무기점' ? `대장장이 ${npcFor(town, 3)}` : `약제사 ${npcFor(town, 5)}`;
     log(
-      `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '도끼·대검·지팡이와 방어구를 갖춘다.' : '생명력·마력 회복제와 모험 재료를 거래한다.'}`
+      `${josa(seller, '이/가')} ${mode === 'buy' ? '진열대의 물건을' : '가방의 물건을'} 살펴봅니다. ${shop === '무기점' ? '열일곱 가지 무기와 다섯 부위 방어구를 갖춘다.' : '생명력·마력 회복제와 모험 재료를 거래한다.'}`
     );
     if (note) log(note, 'system');
     // 0.5.24 — 막에 따른 상점 인사 1줄
@@ -2609,7 +2678,9 @@
     if (game.campaign?.townGoodwill && !note)
       log('수레를 도와준 상인의 사례 소문 덕에 이 마을 상점 구매가 5% 추가 우대입니다.', 'system');
     if (mode === 'buy') {
-      if (shop === '무기점') {
+      const shelf = shop !== '무기점' ? '' : SHOP_SHELVES.some(x => x.id === page) ? page : 'today';
+      if (shelf) shelfTabs(town, shop, shelf);
+      if (shelf === 'today') {
         fineStock(town).forEach((f, i) => {
           const item = fineItem(f),
             cost = fineCost(f, town),
@@ -2627,7 +2698,18 @@
           }, shopArtOpts(item, f.id));
         });
       }
-      for (const id of storeItems(town, shop)) {
+      /* 첫 화면에는 무기·방어구를 두루 섞어 보여 준다. 고르는 자리는 마을마다 다르다. */
+      const stock = storeItems(town, shop),
+        villageAt = Math.max(0, townOrder(town)),
+        weaponsHere = stock.filter(id => shelfOf(id) !== SHOP_SHELVES[4]),
+        armorsHere = stock.filter(id => shelfOf(id) === SHOP_SHELVES[4]),
+        onShelf =
+          shelf === 'today'
+            ? [0, 1, 2, 3].map(n => weaponsHere[(villageAt * 5 + n * 9) % weaponsHere.length]).concat([0, 1].map(n => armorsHere[(villageAt * 3 + n * 5) % armorsHere.length]))
+            : shelf
+              ? stock.filter(id => shelfOf(id)?.id === shelf)
+              : stock;
+      for (const id of onShelf) {
         const item = DATA.items[id],
           cost = buyCost(item, town, shop);
         button(`${item.name} · ${cost}닢`, inventoryEffect(item), () => {
@@ -2644,16 +2726,16 @@
           game.gold -= cost;
           addItem(id);
           render();
-          showShop(town, shop, 'buy', `${josa(item.name, '을/를')} ${cost}닢에 샀습니다.`);
+          showShop(town, shop, 'buy', `${josa(item.name, '을/를')} ${cost}닢에 샀습니다.`, shelf || 1);
         }, shopArtOpts(item, id));
       }
-      if (shop === '무기점')
+      if (shop === '무기점' && shelf === 'today')
         button('자리 단련 · 은화로 장비 자리를 강하게', `단련 상한 ${trainCap()}단계 · 무기를 바꿔도 단련은 남는다`, () => showTraining(town));
-      if (shop === '무기점')
+      if (shelf === 'today')
         button('대장장이 세공 · 등급 승급', '부위에 맞는 전리품과 은화로 장비를 한 등급씩 올린다', () =>
           showForge(town)
         );
-      else
+      else if (!shelf)
         button('약제사에게 회복제 조제를 부탁한다', '약초·전리품·은화로 생명력 회복제(생명력 25%)·마력 회복제(마력 25%)를 만든다', () =>
           showBrew(town)
         );
@@ -2725,13 +2807,13 @@
   // 0.5.28 — 필드 권장 레벨: 현재 마을 레벨 → 다음 마을 레벨 사이를 필드 단계에 따라 선형 보간한다.
   //   마지막 필드를 지나면 도착 마을 레벨과 정확히 같아져, 지도 툴팁(village.level)과 필드 레벨이 100% 일치한다.
   function fieldLevel(c, stage = c.fieldStep) {
-    const idx = townRouteIndex(c),
+    const idx = legIndexNow(c),
       destIdx = Math.min(W.villages.length - 1, idx + 1);
     return W.routeFieldLevel(idx, destIdx, stage, c.fieldTarget || W.FIELDS_PER_LEG);
   }
   function nextRegion(c, stage = c.fieldStep) {
     // 0.5.29 — 고정 길목: 현재 마을 구간(15구간×5곳)의 해당 단계 길목을 그대로 쓴다.
-    const idx = townRouteIndex(c),
+    const idx = legIndexNow(c),
       fields = W.routeLegFields?.(idx) || [],
       st = Math.max(0, Math.min(Math.max(0, fields.length - 1), Math.round(Number(stage) || 0))),
       fixed = fields[st],
@@ -2760,7 +2842,7 @@
   }
   // 0.5.29 — 고정 길목 이름: 현재 마을 구간에서 지금 걸을 길목 하나를 그대로 돌려준다.
   function takePlace(c) {
-    const idx = townRouteIndex(c),
+    const idx = legIndexNow(c),
       fields = W.routeLegFields?.(idx) || [],
       st = Math.max(0, Math.min(Math.max(0, fields.length - 1), Math.round(Number(c.fieldStep) || 0))),
       f = fields[st];
@@ -2792,6 +2874,7 @@
   function arriveTown(dest) {
     const c = ensureCampaign();
     c.currentTown = dest;
+    c.legDest = null;
     c.kingdom = dest.kingdom;
     c.kingdomIndex = W.kingdoms.findIndex(k => k.id === dest.kingdom);
     c.townIndex = dest.routeIndex;
@@ -3055,7 +3138,7 @@
     slay: [
       { ask: '잔챙이는 우리도 잡소. 문제는 뒤에서 부리는 놈이오. {group} 무리의 우두머리급을 쓰러뜨려 주시오.', thanks: '우두머리를 잃은 무리는 이틀 만에 흩어졌습니다. 경비대장이 처음으로 투구를 벗고 인사합니다.' },
       { ask: '경비병 넷이 덤볐다가 넷 다 업혀 왔소. {group} 무리에 유난히 큰 놈이 섞여 있소.', thanks: '업혀 왔던 넷이 침상에서 일어나 당신의 잔에 술을 채웁니다.' },
-      { ask: '성벽에 발톱 자국이 났소. 사람 키보다 높은 데 말이오. {group} 무리의 정예가 분명하오.', thanks: '경비대장은 발톱 자국 옆에 당신의 이름을 새겨 두었습니다.' }
+      { ask: '성벽에 발톱 자국이 났소. 사람 키보다 높은 데 말이오. {group} 무리에서도 흉포한 놈이 분명하오.', thanks: '경비대장은 발톱 자국 옆에 당신의 이름을 새겨 두었습니다.' }
     ],
     gather: [
       { ask: '사냥꾼 아들 녀석이 첫 검을 부탁했소. 헐값에 만들어 줄 생각인데, {group} 재료가 모자라는구려.', thanks: '소년은 제 키만 한 검을 안고 온 마을을 한 바퀴 돌았습니다.' },
@@ -3120,6 +3203,80 @@
       rewardXp: Math.round((14 + level * 5) * weight)
     };
   }
+  /* 토벌 의뢰의 표적 — 무리 가운데 이름이 붙은 한 마리. 의뢰마다 늘 같은 놈이다(난수 소비 없음). */
+  const MARK_EPITHETS = ['한쪽 귀가 찢긴', '붉은 갈기의', '성벽을 긁은', '화살 박힌', '이빨 부러진', '밤마다 우는', '우물가의', '세 번 살아 돌아간'];
+  function questTargets(group, level) {
+    const cats = W.MATERIAL_GROUPS[group]?.categories || [];
+    return spawnableMonsterIds(level).filter(id => cats.includes(W.monsters[id].category));
+  }
+  function questMark(town, serial, group, level) {
+    const pool = questTargets(group, level),
+      n = serial * 7 + townOrder(town) * 3,
+      base = pool[n % pool.length];
+    return base ? { markBase: base, markName: `${MARK_EPITHETS[n % MARK_EPITHETS.length]} ${W.monsters[base].name}` } : {};
+  }
+  /* 표적은 원본보다 크고 세다. 맡은 의뢰에서 언제든 다시 지을 수 있어 세이브에는 이름만 남는다. */
+  function markMonsterId(q) {
+    const source = W.monsters[q.markBase];
+    if (!source) return null;
+    const id = `mark-${q.id}`;
+    DATA.monsters[id] = {
+      ...source,
+      id,
+      name: q.markName,
+      hp: Math.ceil(source.hp * 1.6),
+      attack: Math.ceil(source.attack * 1.15),
+      xp: Math.ceil(source.xp * 1.8),
+      gradeLabel: '정예',
+      isBoss: false,
+      questMark: q.id
+    };
+    return id;
+  }
+  /* 맡은 의뢰의 마을이 이 길의 어느 한쪽 끝이면 그 둘레로 친다. */
+  function questNear(q, c = ensureCampaign()) {
+    return [c.currentTown?.id, getLegDestinations(c)?.id].includes(q.giver?.townId);
+  }
+  /* 길목에 의뢰의 표적이나 그 무리가 나타나는가 — 의뢰한 마을 둘레에서는 자주, 먼 길에서는 드물게.
+   * 이름난 표적은 그 마을 둘레 마지막 길목까지 못 만났으면 반드시 나타난다. */
+  function questEncounter(c, level) {
+    const last = (c.fieldStep || 0) >= (c.fieldTarget || W.FIELDS_PER_LEG) - 1;
+    for (const q of activeQuests(c)) {
+      if (questProgress(q).ready || !q.group) continue;
+      const near = questNear(q, c);
+      if (q.kind === 'slay' && W.monsters[q.markBase]) {
+        if ((near && last) || Math.random() < (near ? 0.4 : 0.15)) return { quest: q, monsterId: q.markBase, mark: true };
+      } else if (q.kind === 'hunt' || q.kind === 'gather') {
+        const pool = questTargets(q.group, level);
+        if (pool.length && Math.random() < (near ? 0.65 : 0.25)) return { quest: q, monsterId: pool[Math.floor(Math.random() * pool.length)], mark: false };
+      }
+    }
+    return null;
+  }
+  /* 길목에서 실제로 맞설 상대 — 표적이 버티는 길목이면 그 표적 */
+  function fieldFoeId(field) {
+    const q = field.questMark && questOf(field.questMark);
+    return (q && !questProgress(q).ready && markMonsterId(q)) || field.monsterId;
+  }
+  /* 납품 의뢰의 재료는 의뢰한 마을 둘레에서 그 무리를 잡으면 반드시 나온다. */
+  function questMaterialDrop(monster, names) {
+    const c = game.campaign;
+    if (!c || !monster) return;
+    const kills = monster.pack || [monster];
+    for (const q of activeQuests(c)) {
+      if (q.kind !== 'gather' || questProgress(q).ready || !DATA.items[q.matId] || !questNear(q, c)) continue;
+      if (!kills.some(m => W.MATERIAL_GROUPS[q.group].categories.includes(m.category))) continue;
+      const count = Math.random() < 0.4 ? 2 : 1;
+      for (let i = 0; i < count; i++) if (addItem(q.matId)) names.push(DATA.items[q.matId].name);
+      const p = questProgress(q);
+      log(
+        p.ready
+          ? `의뢰 재료를 모두 모았습니다 — ${q.title}. ${q.giver.townName}의 ${q.giver.title} ${q.giver.name}에게 가져가십시오.`
+          : `의뢰 진행 — ${q.title} ${p.have}/${p.need}`,
+        'system'
+      );
+    }
+  }
   /* 의뢰 한 건을 짓는다. serial·마을 순번에서 정해지므로 같은 상황이면 같은 의뢰가 걸린다(난수 소비 없음). */
   function makeQuest(town, giver, serial, c = ensureCampaign()) {
     const level = Math.max(1, Math.min(30, storyLevel(c) || 1)),
@@ -3150,8 +3307,10 @@
         ...questReward(level, 1.1),
         title: `${matGroupName(group)} 재료 납품`
       };
-    if (kind === 'slay')
-      return { ...base, need: 1, ...questReward(level, 1.6), title: `${matGroupName(group)} 우두머리 토벌` };
+    if (kind === 'slay') {
+      const mark = questMark(town, serial, group, level);
+      return { ...base, ...mark, need: 1, ...questReward(level, 1.6), title: mark.markName ? `${mark.markName} 토벌` : `${matGroupName(group)} 우두머리 토벌` };
+    }
     if (kind === 'lair') return { ...base, need: 1, ...questReward(level, 1.8), title: '던전 우두머리 처단' };
     return { ...base, need: 3, ...questReward(level, 1.35), title: '지하 세 층 탐굴' };
   }
@@ -3168,9 +3327,11 @@
   }
   function questGoalText(q) {
     const p = questProgress(q);
-    if (q.kind === 'hunt') return `${matGroupName(q.group)} 무리 ${p.have}/${p.need}마리 처치`;
-    if (q.kind === 'gather') return `${DATA.items[q.matId]?.name || '재료'} ${p.have}/${p.need}개 (상위 등급도 가능)`;
-    if (q.kind === 'slay') return `${matGroupName(q.group)} 무리의 정예 이상 ${p.have}/${p.need}마리 처치`;
+    const where = q.giver?.townName ? ` · ${q.giver.townName} 둘레 길목에 자주 나타난다` : '';
+    if (q.kind === 'hunt') return `${matGroupName(q.group)} 무리 ${p.have}/${p.need}마리 처치${where}`;
+    if (q.kind === 'gather') return `${DATA.items[q.matId]?.name || '재료'} ${p.have}/${p.need}개 (상위 등급도 가능)${q.giver?.townName ? ` · ${q.giver.townName} 둘레 길목의 ${matGroupName(q.group)} 무리가 떨어뜨린다` : ''}`;
+    if (q.kind === 'slay' && q.markName) return `${q.markName} ${p.have ? '처치' : '추적 중'} · ${q.giver.townName} 둘레 길목에 나타난다`;
+    if (q.kind === 'slay') return `${matGroupName(q.group)} 무리에서 흉포한 놈 ${p.have}/${p.need}마리 처치`;
     if (q.kind === 'lair') return `던전 우두머리 ${p.have}/${p.need}마리 처치`;
     return `던전 ${p.have}/${p.need}층 정리`;
   }
@@ -3197,7 +3358,8 @@
     const elite = ['정예', '보스'].includes(monsterGradeLabelOf(monster));
     for (const q of activeQuests(c)) {
       if (q.group !== group) continue;
-      if (q.kind === 'hunt' || (q.kind === 'slay' && elite)) {
+      /* 이름난 표적이 있는 토벌은 그 표적을 잡아야 한다. */
+      if (q.kind === 'hunt' || (q.kind === 'slay' && (q.markName ? monster.questMark === q.id : elite))) {
         if ((q.done || 0) >= q.need) continue;
         q.done = (q.done || 0) + 1;
         const p = questProgress(q);
@@ -3958,7 +4120,7 @@
   /* 던전은 길목마다 35% — 한 구간을 다 걷도록 하나도 없었으면 마지막 길목에는 반드시 있다. */
   const DUNGEON_CHANCE = 0.35;
   function dungeonAppears(c) {
-    const leg = `${townRouteIndex(c)}`,
+    const leg = `${legIndexNow(c)}`,
       last = (c.fieldStep || 0) >= (c.fieldTarget || W.FIELDS_PER_LEG) - 1,
       found = Math.random() < DUNGEON_CHANCE || (last && c.dungeonLeg !== leg);
     if (found) c.dungeonLeg = leg;
@@ -3970,18 +4132,22 @@
       level = fieldLevel(c),
       rumor = c.rumor?.fieldStep === c.fieldStep && c.rumor.branch === o.id ? c.rumor : null,
       rumorMonster = rumor?.monsterId ? W.monsters[rumor.monsterId] : null,
+      wanted = questEncounter(c, level),
       field = {
         ...o,
         stepKey: c.kingdom + '-' + c.townIndex + '-' + c.fieldStep,
         rumor,
         explored: false,
         monsterDefeated: false,
-        monsterId:
-          rumorMonster && monsterSpawnAllowed(rumorMonster, level)
+        questMark: wanted?.mark ? wanted.quest.id : null,
+        questId: wanted?.quest.id || null,
+        monsterId: wanted
+          ? wanted.monsterId
+          : rumorMonster && monsterSpawnAllowed(rumorMonster, level)
             ? rumor.monsterId
             : pickFieldMonster(o.region, level, o.terrainClass || o),
         dungeonAvailable: dungeonAppears(c),
-        dungeonType: Math.random() < 0.5 ? 'cave' : 'crypt',
+        dungeonType: DG.pickType(level, o.terrainClass || o.region?.terrainClass),
         dungeonVisited: false
       };
     /* 0.5.35 — 길목마다 무조건 전투가 시작되던 단조로움을 깬다.
@@ -3990,13 +4156,14 @@
      * quiet  — 조용한 길목(전투 없음. 지형 조사·휴식·던전·이동을 바로 고른다). */
     const encRoll = Math.random();
     field.encounter =
-      (c.fieldStep || 0) === 0 || !field.monsterId
+      (c.fieldStep || 0) === 0 || !field.monsterId || field.questMark
         ? 'guard'
         : encRoll < 0.55
           ? 'guard'
           : encRoll < 0.8
             ? 'tracks'
             : 'quiet';
+    if (field.encounter === 'quiet' && wanted) field.encounter = 'tracks';
     if (field.encounter === 'quiet') field.monsterDefeated = true;
     c.currentField = field;
     c.currentRegion = o.region;
@@ -4013,36 +4180,46 @@
     showField(field, arrivalNote);
     if (field.encounter === 'quiet')
       awardPassageXp(field, 0.55, '기척 없는 길을 지나며 지형과 물길을 눈에 익혔습니다.');
+    if (wanted)
+      log(
+        wanted.mark
+          ? `${wanted.quest.giver.title} ${josa(wanted.quest.giver.name, '이/가')} 말한 그놈입니다. ${josa(wanted.quest.markName, '이/가')} 길 한가운데 버티고 서 있습니다.`
+          : `${wanted.quest.giver.townName}의 의뢰에 적힌 ${matGroupName(wanted.quest.group)} 무리입니다.`,
+        'system'
+      );
     if (field.encounter !== 'guard') return;
-    const id = field.monsterId;
+    const id = fieldFoeId(field);
     startCombat(id, DATA.monsters[id].name, 'field-won');
   }
 
+  const dungeonDepth = d => d.floors || 5;
   function resetDungeonFloor(d) {
-    d.encounters = 0;
-    d.encounterTarget = 1 + Math.floor(Math.random() * 3);
+    const last = d.floor >= dungeonDepth(d);
     d.event = null;
-    d.cleared = false;
-    d.betweenWaves = false;
-    d.bossRolled = false;
-    d.confront = false;
     d.questCounted = false;
     d.lairLoot = null;
-    d.lair = Math.random() < (LAIR_CHANCE[d.floor || 1] ?? 1);
+    d.lair = last || Math.random() < (LAIR_CHANCE[d.floor || 1] ?? 1);
+    d.map = DG.makeFloor({ level: d.field?.region?.level || 1, floor: d.floor, last, lair: d.lair });
   }
-  /* 우두머리가 깃든 층일 확률. 지하 2층부터 나오고 5층에는 반드시 있다(2~4층 가운데 한 번 이상 만날 확률 약 85%). */
+  /* 우두머리가 깃든 층일 확률. 지하 2층부터 나오고 맨 아래층에는 반드시 있다. */
   const LAIR_CHANCE = { 1: 0, 2: 0.35, 3: 0.45, 4: 0.6, 5: 1 };
   /* 0.5.29 — 다음 층으로 내려가기: 수치 보정 없이 환경 서사만 새 층과 함께 보여 준다. */
   function descendDungeonFloor(d) {
-    d.floor = Math.max(1, Math.min(5, (d.floor || 1) + 1));
+    d.floor = Math.max(1, Math.min(dungeonDepth(d), (d.floor || 1) + 1));
     resetDungeonFloor(d);
     showDungeonFloor();
   }
   function dungeonMonsterPool(d) {
     const local = filterSpawnableMonsters(d.field.region.monsters, d.field.region.level || 1),
       level = d.field.region.level || 1,
-      all = spawnableMonsterIds(level);
-    if (d.type === 'crypt') {
+      all = spawnableMonsterIds(level),
+      kind = DG.typeInfo(d);
+    /* 종류마다 사는 것이 다르다 — 균열은 악마, 왕릉은 언데드, 나머지는 그 땅의 생물 */
+    if (!['cave', 'crypt'].includes(DG.typeOf(d.type))) {
+      const fit = all.filter(id => (kind.category ? W.monsters[id].category === kind.category : kind.biomes.some(b => monsterFitsBiome(W.monsters[id], b))));
+      if (fit.length >= 3) return fit;
+    }
+    if (kind.base === 'crypt') {
       const undead = all.filter(id => W.monsters[id].category === '언데드형');
       if (undead.length >= 3) return undead;
       const localUndead = local.filter(id => W.monsters[id].category === '언데드형');
@@ -4058,7 +4235,7 @@
     if (!source) return id;
     const floor = d.floor,
       scale = 1 + (floor - 1) * 0.1,
-      scaledId = (d.type === 'crypt' ? 'crypt-floor-' : 'cave-floor-') + floor + '-' + id,
+      scaledId = DG.typeOf(d.type) + '-floor-' + floor + '-' + id,
       scaledLevel = (source.level || 1) + floor - 1,
       /* 0.5.18 — 보스 판정과 등급 '보스'를 일치시킨다. 층이 내려가도 원본 종의 등급(일반/강화/정예/보스)을 그대로 잇는다
        * (이전엔 tierInfo에 없는 gradeLabel을 읽어 4티어 층 몬스터가 전부 보스로 보이는 버그가 있었다).
@@ -4093,14 +4270,14 @@
   /* 한 번 찾아낸 던전은 그 구간의 마을에서 다시 들어갈 수 있다 — 우두머리를 거듭 노려 장비를 모은다. */
   function rememberDungeon(c, field) {
     const leg = field.region?.legIndex,
-      town = Number.isInteger(leg) ? W.villages[leg] : null;
+      town = Number.isInteger(leg) ? c.currentTown || W.villages[leg] : null;
     if (!town) return;
     c.knownDungeons = c.knownDungeons || {};
-    c.knownDungeons[town.id] = { stage: field.region.stage || 0, type: field.dungeonType === 'crypt' ? 'crypt' : 'cave' };
+    c.knownDungeons[town.id] = { leg, stage: field.region.stage || 0, type: DG.typeOf(field.dungeonType) };
   }
   function knownDungeon(town, c = ensureCampaign()) {
     const known = c.knownDungeons?.[town?.id],
-      region = known && W.routeLegFields(town.routeIndex)[known.stage];
+      region = known && W.routeLegFields(known.leg ?? town.routeIndex)[known.stage];
     if (!region) return null;
     return {
       ...region,
@@ -4137,7 +4314,7 @@
     rememberDungeon(c, field);
     const type = field.dungeonType || 'cave',
       meta = dungeonTypes[type] || dungeonTypes.cave;
-    c.dungeon = { type, name: meta.name, floor: 1, field, bossDefeated: false };
+    c.dungeon = { type, name: meta.name, floor: 1, floors: DG.floorsFor(field.region?.level || 1), field, bossDefeated: false };
     resetDungeonFloor(c.dungeon);
     showDungeonFloor();
   }
@@ -4146,10 +4323,15 @@
       d = c.dungeon;
     if (!d) return showField(c.currentField);
     d.name = d.name || '수상한 동굴';
-    d.floor = Math.max(1, Math.min(5, d.floor || 1));
+    d.floor = Math.max(1, Math.min(dungeonDepth(d), d.floor || 1));
+    /* 지도가 없는 옛 세이브의 던전은 지금 층의 지도를 새로 그린다. */
+    if (!d.map?.rooms?.length) resetDungeonFloor(d);
     const n = d.floor,
+      last = n >= dungeonDepth(d),
+      map = d.map,
+      room = DG.roomNow(map),
       gimmick = dungeonGimmickFor(d),
-      loreLines = DUNGEON_LORE[d.type === 'crypt' ? 'crypt' : 'cave'],
+      loreLines = DUNGEON_LORE[DG.typeInfo(d).base],
       // 0.5.24 — 1~2막은 기본 5줄(층 1~5), 3~4막은 심층 단서 5줄(6~10번째)을 읽어 후반에도 새 단서가 나온다.
       loreShift = actForStory(c).id >= 3 ? 5 : 0,
       loreLine = loreLines[(n - 1 + loreShift) % loreLines.length];
@@ -4158,208 +4340,247 @@
     $('#story-title').textContent = `${d.field.name}의 ${d.name}`;
     $('#location-kicker').textContent =
       d.field.name + ' · 지하 ' + n + '층' + (gimmick ? ' · ' + gimmick.name : '');
-    log(
-      note ||
-        d.name +
-          '의 젖은 계단이 지하 ' +
-          n +
-          '층으로 이어집니다. 이 층에 괴물 ' +
-          d.encounterTarget +
-          '마리가 깃들어 있습니다.'
-    );
-    if (!note) {
+    showDungeonMap(d);
+    if (note) log(note);
+    else {
+      log(`지하 ${n}층에 들어섭니다. 갈라진 길 끝마다 방이 있습니다.${last ? ' 더 내려가는 길은 없습니다.' : ''}`);
       log(loreLine);
       if (gimmick) log(`${gimmick.line}`);
+      if (d.lair) log('이 층 안쪽에서 무거운 숨소리가 울립니다. 우두머리가 깃들어 있습니다.', 'system');
     }
-    const lairHere = (d.lair ?? n === 5) && !d.bossRolled;
-    if (lairHere) log('이 층 안쪽에서 무거운 숨소리가 울립니다. 우두머리가 깃들어 있습니다.', 'system');
+    const done = text => {
+      room.done = true;
+      d.event = null;
+      render();
+      showDungeonFloor(text);
+    };
+    const back = () => button('왔던 방으로 물러난다', '이 방은 나중에 다시 들를 수 있다', () => dungeonStep(map.prev, '문을 닫고 왔던 방으로 돌아왔습니다.'));
+    if (!room.done) {
+      if (room.kind === 'monster') {
+        log(room.guard ? '허리에 쇠열쇠를 찬 열쇠지기가 문 앞을 지키고 있습니다.' : '방 안의 괴물이 아직 이쪽을 노려보고 있습니다.');
+        button(room.guard ? '열쇠지기와 맞선다' : '괴물과 맞선다', room.guard ? '쓰러뜨리면 보물방 열쇠를 얻는다' : '쓰러뜨려야 방을 지날 수 있다', () => fightDungeonRoom(d));
+        return back();
+      }
+      if (room.kind === 'incident') return showDungeonIncident(d, room, done);
+      if (room.kind === 'chest') {
+        log('먼지 쌓인 상자 하나가 벽감에 놓여 있습니다. 자물쇠는 이미 삭았습니다.');
+        button('상자를 연다', '은화와 쓸 만한 물건을 찾는다', () => {
+          const field = dungeonEventField(d),
+            roll100 = Math.random(),
+            item = roll100 < 0.12 ? rollEquipDropId({ level: field.region.level, gradeLabel: '강화' }) : roll100 < 0.75 ? ['hpSmall', 'mpSmall', 'wildHerbs'][Math.floor(Math.random() * 3)] : '',
+            got = applyFieldOutcome({ gold: l => 5 + l * 1.5, item }, field);
+          done(`상자를 열었습니다. ${got}`);
+        });
+        return button('손대지 않는다', '이 방을 그냥 지난다', () => done('상자를 그대로 두고 지나갑니다.'));
+      }
+      if (room.kind === 'trap') {
+        log('방 가운데 바닥 돌이 엇갈려 놓여 있습니다. 벽의 구멍마다 녹슨 화살촉이 보입니다.');
+        const dc = Math.max(6, 9 + Math.floor(dungeonEventField(d).region.level * 0.5)),
+          attempt = (stat, label, sub) =>
+            button(label, sub, () => {
+              const r = roll(stat, dc),
+                got = applyFieldOutcome(r.success ? { xp: l => 8 + l * 2 } : { hpLoss: 0.09, xp: l => 2 + Math.floor(l / 2) }, dungeonEventField(d));
+              done(`${rollOutcomeLine(r, '함정 넘기')} ${r.success ? '돌 하나 울리지 않고 건넜습니다.' : '화살이 어깨를 스쳤지만 함정은 멎었습니다.'}${got ? ' · ' + got : ''}`);
+            });
+        attempt('agility', '발끝으로 건너간다', `${DATA.stats.agility}으로 넘는다 — 어긋나면 화살을 맞는다`);
+        attempt('intelligence', '장치를 멈춘다', `${DATA.stats.intelligence}으로 푼다 — 어긋나면 화살을 맞는다`);
+        return back();
+      }
+      if (room.kind === 'spring') {
+        log('바위틈에서 맑은 샘이 솟아 돌그릇에 고입니다. 바닥에 동전 몇 닢이 가라앉아 있습니다.');
+        button('샘물을 마신다', '생명력과 마력을 되찾는다 · 한 번뿐', () => {
+          const got = applyFieldOutcome({ healHp: 0.3, healMp: 0.25 }, d.field);
+          done(`찬물이 몸속까지 스밉니다.${got ? ' ' + got : ''}`);
+        });
+        button('아껴 두고 지나간다', '돌아와서 마실 수 있다', () => dungeonStep(map.prev, '샘을 뒤로하고 왔던 방으로 돌아왔습니다.'));
+        return;
+      }
+      if (room.kind === 'vault') {
+        log('쇠문 안쪽에 드라고니아의 봉인이 찍힌 궤짝이 놓여 있습니다.');
+        button('보물 궤짝을 연다', '장비를 반드시 얻는다', () => {
+          const field = dungeonEventField(d),
+            cap = dropGradeCap(field.region.level),
+            item = rollEquipDropId({ level: field.region.level, gradeLabel: '정예' }, Math.max(1, Math.random() < 0.35 ? cap : cap - 1));
+          done(`봉인을 뜯고 궤짝을 열었습니다. ${applyFieldOutcome({ gold: l => 12 + l * 3, item }, field)}`);
+        });
+        return;
+      }
+      if (room.kind === 'lair') {
+        log('무거운 돌문이 반쯤 열려 있습니다. 숨을 고르고 들어갈 수 있습니다.');
+        button('우두머리에게 맞선다', `지하 ${n}층의 주인 · 쓰러뜨리면 장비를 반드시 남긴다`, () => fightDungeonBoss(d));
+        return back();
+      }
+    }
+    if (room.kind === 'stairs') {
+      room.done = true;
+      if (!d.questCounted) {
+        d.questCounted = true;
+        advanceDelveQuests();
+      }
+      button('지하 ' + (n + 1) + '층으로 내려간다', '아래는 더 위험하고 얻는 것도 크다', () => descendDungeonFloor(d));
+    }
+    if (room.kind === 'lair' && last && !d.fromTown)
+      button('우두머리를 물리치고 다음 길로 건너간다', '전리품을 챙겨 여정을 계속한다', () => leaveDungeon('', true));
+    /* 이어진 방으로 가는 길 */
+    for (const i of room.links) {
+      const next = map.rooms[i],
+        locked = next.kind === 'vault' && !next.seen && !map.key;
+      button(
+        `${DG.dirTo(map, i)} ${next.seen ? `${josa(DG.nameOf(next), '으로/로')} 돌아간다` : '문으로 간다'}`,
+        locked ? '잠겨 있다 — 이 층의 열쇠지기가 열쇠를 지녔다' : next.seen ? (next.done ? '이미 살핀 곳' : '아직 끝나지 않은 곳') : DG.hintOf(next),
+        () => dungeonStep(i),
+        { disabled: locked }
+      );
+    }
     const restHpRate = 0.1,
       restMpRate = 0.05,
       ambushRate = 0.4;
-    const restInCave = () =>
-      button('잠시 휴식한다', isRested() ? RESTED_TEXT : '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
-        if (Math.random() < ambushRate) {
-          const pool = dungeonMonsterPool(d),
-            id = pool[Math.floor(Math.random() * pool.length)];
-          d.event = 'monster';
-          log(
-            '휴식 중 ' + josa(W.monsters[id].name, '이/가') + ' 습격했습니다. 회복하지 못한 채 전투가 시작됩니다.',
-            'system'
-          );
-          startCombat(dungeonMonsterId(d, id), d.name + ' 지하 ' + d.floor + '층', 'dungeon-floor');
-          return;
-        }
-        const hp = Math.min(Math.ceil(game.maxHp * restHpRate), game.maxHp - game.hp),
-          mp = Math.min(Math.ceil(game.maxMp * restMpRate), game.maxMp - game.mp);
-        game.hp += hp;
-        game.mp += mp;
-        render();
-        showDungeonFloor(
-          '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + josa(mp, '을/를') + ' 회복했습니다.'
-        );
-      }, { disabled: isRested() });
-    if (d.betweenWaves) {
-      log('이 층의 괴물 중 ' + d.encounters + '마리를 쓰러뜨렸습니다. 더 안쪽으로 갈지 물러날지 고르세요.');
-      button(n + '층 탐험을 계속한다', '남은 괴물 조우를 살핀다', () => {
-        d.betweenWaves = false;
-        showDungeonFloor('발자국을 따라 이 층 안쪽으로 더 들어갑니다.');
-      });
-      button('던전 밖으로 물러난다', d.fromTown ? '발길을 돌려 마을로 나간다' : '발길을 돌려 필드로 나간다', () => {
-        d.field.dungeonVisited = false;
-        leaveDungeon('동굴에서 필드로 물러났습니다. 나중에 다시 입장할 수 있습니다.');
-      });
-      restInCave();
-      return;
-    }
-    /* 층의 괴물을 다 비우면 그 층의 우두머리가 나선다. 깊은 층의 우두머리일수록 세고, 더 좋은 것을 남긴다. */
-    if (d.encounters >= d.encounterTarget && lairHere && !d.confront) {
-      log('이 층의 괴물은 모두 쓰러졌고, 우두머리의 방만 남았습니다. 숨을 고르고 들어갈 수 있습니다.');
-      button('우두머리에게 맞선다', `지하 ${n}층의 주인 · 쓰러뜨리면 장비를 반드시 남긴다`, () => {
-        d.confront = true;
-        showDungeonFloor('무거운 문을 밀고 들어섭니다.');
-      });
-      restInCave();
-      if (n < 5)
-        button('우두머리를 피해 지하 ' + (n + 1) + '층으로 내려간다', '이 층의 장비는 포기한다', () => descendDungeonFloor(d));
-      button(d.name + ' 밖으로 돌아간다', d.fromTown ? '마을로 돌아간다' : '현재 필드로 돌아간다', () =>
-        leaveDungeon(d.name + '에서 필드로 돌아왔습니다.')
-      );
-      return;
-    }
-    if (d.encounters >= d.encounterTarget && lairHere) {
-      d.confront = false;
-      d.bossRolled = true;
-      {
-        d.event = 'boss';
-        const deep = n === 5,
-          /* 앞 구간으로 되돌아가 약한 우두머리만 거듭 잡지 못하도록, 레벨은 구간과 내 레벨 가운데 높은 쪽을 따르되
-           * 구간보다 네 레벨까지만 오른다. 떨어지는 장비의 등급도 이 레벨을 따른다. */
-          level = Math.min(d.field.region.level + 4, Math.max(d.field.region.level, game.level)) + (deep ? 2 : n >= 4 ? 1 : 0),
-          // 0.5.16(#2110) — 보스 레벨에 맞는 등급 상한(이전: +1로 한 등급 높은 장비를 줌)
-          bossGrade = itemGradeForLevel(level),
-          bossTier = Math.max(2, monsterTierForLevel(level)),
-          bossInfo = monsterTierInfo(bossTier),
-          caveBossTable = {
-            cave: {
-              2: { name: '동굴의 산적 두목', category: '인간형', species: '산적' },
-              3: { name: '석조 파수자', category: '구성체', species: '골렘' },
-              4: { name: '고대 파수자', category: '구성체', species: '골렘' }
-            },
-            crypt: {
-              2: { name: '무덤의 구울 대장', category: '언데드형', species: '구울' },
-              3: { name: '왕릉의 망령 기사', category: '언데드형', species: '망령 기사' },
-              4: { name: '왕릉의 리치 군주', category: '언데드형', species: '리치' }
-            }
-          },
-          bossDef =
-            caveBossTable[d.type === 'crypt' ? 'crypt' : 'cave'][bossTier] ||
-            caveBossTable.cave[3];
-        DATA.items['cave-boss-cache'] = {
-          name: d.field.name + ' 우두머리의 봉인 궤짝',
-          group: '전리품',
-          value: Math.max(60, level * 20),
-          description: '평범한 전리품보다 훨씬 값진 우두머리의 봉인 궤짝'
-        };
-        DATA.monsters.caveBoss = {
-          name: d.field.name + '의 ' + bossDef.name,
-          ...bossStatsFor(deep ? 'lairDeep' : 'lair', level),
-          loot: 'cave-boss-cache',
-          drops: ['longsword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
-            gearId(type, bossGrade)
-          ),
-          level,
-          tier: bossTier,
-          gradeLabel: '보스',
-          tierName: bossInfo.title,
-          minLevel: bossInfo.minLevel,
-          maxLevel: bossInfo.maxLevel,
-          stage: bossInfo.stage,
-          stageLabel: bossInfo.stageLabel,
-          category: bossDef.category,
-          species: bossDef.species,
-          isBoss: true,
-          lairFloor: n
-        };
-        startCombat('caveBoss', d.name + ' 지하 ' + n + '층 · ' + DATA.monsters.caveBoss.name, 'dungeon-boss');
-        return;
-      }
-    }
-    if (d.encounters < d.encounterTarget && !d.event) {
-      /* 0.5.37 — 전투 72% → 66%. 사건 풀이 12종으로 늘어 비전투 장면이 실제로 돌아간다. */
-      if (Math.random() < 0.66) {
-        d.event = 'monster';
+    button('잠시 휴식한다', isRested() ? RESTED_TEXT : '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
+      if (Math.random() < ambushRate) {
         const pool = dungeonMonsterPool(d),
           id = pool[Math.floor(Math.random() * pool.length)];
-        startCombat(dungeonMonsterId(d, id), d.name + ' 지하 ' + n + '층', 'dungeon-floor');
+        d.event = 'ambush';
+        log(
+          '휴식 중 ' + josa(W.monsters[id].name, '이/가') + ' 습격했습니다. 회복하지 못한 채 전투가 시작됩니다.',
+          'system'
+        );
+        startCombat(dungeonMonsterId(d, id), d.name + ' 지하 ' + d.floor + '층', 'dungeon-floor');
         return;
       }
-      /* 0.5.37 — 던전 사건 풀에서 뽑는다(동굴 6종 · 왕릉 6종, 최근 것은 피한다).
-       * 그 전에는 '쓰러진 사람' 한 가지만 층·종류를 가리지 않고 되풀이됐다. */
-      d.event = 'incident';
-      const ev = pickDungeonEvent(d),
-        evField = dungeonEventField(d),
-        evLevel = evField.region.level || 1,
-        evDc = Math.max(6, 9 + Math.floor(evLevel * 0.5) + (ev.dcMod || 0)),
-        evStatLabel = DATA.stats[ev.stat] || ev.stat;
-      log(ev.text);
-      log(
-        `${ev.title} — ${evStatLabel} 솜씨가 통하면 보상을, 통하지 않으면 작은 대가를 치릅니다. 깊은 층일수록 얻는 것도 큽니다.`,
-        'system'
+      const hp = Math.min(Math.ceil(game.maxHp * restHpRate), game.maxHp - game.hp),
+        mp = Math.min(Math.ceil(game.maxMp * restMpRate), game.maxMp - game.mp);
+      game.hp += hp;
+      game.mp += mp;
+      render();
+      showDungeonFloor(
+        '괴물을 만나지 않고 휴식했습니다. 생명력 ' + hp + ', 마력 ' + josa(mp, '을/를') + ' 회복했습니다.'
       );
-      button(ev.action, `${evStatLabel}으로 맞선다 — 잘 풀리면 보상, 어긋나면 작은 대가`, () => {
-        const r = roll(ev.stat, evDc);
-        d.event = null;
-        const outcome = r.success ? ev.success : ev.failure,
-          gained = applyFieldOutcome(outcome, evField);
-        render();
-        showDungeonFloor(`${rollOutcomeLine(r, ev.checkLabel || ev.title)}${gained ? ' · ' + gained : ''}`);
-        log(outcome.text);
-      });
-      button('건드리지 않고 지나친다', '이 자리를 그대로 두고 탐험을 이어간다', () => {
-        d.event = null;
-        showDungeonFloor('그대로 두고 이 층의 안쪽을 다시 살핍니다.');
-      });
-      restInCave();
-      return;
-    }
-    if (d.encounters >= d.encounterTarget) d.cleared = true;
-    if (d.cleared) {
-      restInCave();
-      if (n < 5)
-        button('지하 ' + (n + 1) + '층으로 내려간다', '이 층의 괴물을 모두 쓰러뜨리고 더 아래로', () => descendDungeonFloor(d));
-      button(
-        !d.fromTown && n === 5 && d.bossDefeated ? '우두머리를 물리치고 다음 길로 건너간다' : d.name + ' 밖으로 돌아간다',
-        d.fromTown ? '전리품을 챙겨 마을로 돌아간다' : n === 5 && d.bossDefeated ? '전리품을 챙겨 여정을 계속한다' : '현재 필드로 돌아간다',
-        () => {
-          leaveDungeon(d.name + '에서 필드로 돌아왔습니다.', n === 5 && d.bossDefeated);
+    }, { disabled: isRested() });
+    button('던전 밖으로 물러난다', d.fromTown ? '발길을 돌려 마을로 나간다' : '발길을 돌려 필드로 나간다', () => {
+      d.field.dungeonVisited = Boolean(d.bossDefeated);
+      leaveDungeon(d.name + '에서 필드로 돌아왔습니다.');
+    });
+  }
+  /* 지도를 이야기 위에 붙인다. 이웃한 방은 지도에서 눌러도 갈 수 있다. */
+  function showDungeonMap(d) {
+    const feed = $('#story-feed');
+    if (!feed?.append) return;
+    const card = document.createElement('div');
+    card.className = 'dungeon-map-card';
+    card.innerHTML = DG.mapHtml(d);
+    feed.append(card);
+    const go = e => {
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      const i = Number(e.target?.closest?.('.dm-room.is-near')?.dataset?.room);
+      const here = DG.roomNow(d.map);
+      if (!Number.isInteger(i) || game.campaign?.dungeon !== d || !here.links.includes(i)) return;
+      e.preventDefault?.();
+      if (!here.done && i !== d.map.prev) return showDungeonFloor('이 방의 일을 마쳐야 더 나아갈 수 있습니다.');
+      if (d.map.rooms[i].kind === 'vault' && !d.map.rooms[i].seen && !d.map.key) return showDungeonFloor('쇠문은 잠겨 있습니다. 이 층의 열쇠지기가 열쇠를 지녔습니다.');
+      dungeonStep(i);
+    };
+    card.addEventListener?.('click', go);
+    card.addEventListener?.('keydown', go);
+  }
+  function dungeonStep(i, note = '') {
+    const d = ensureCampaign().dungeon,
+      map = d.map,
+      room = map.rooms[i];
+    if (!room) return showDungeonFloor(note);
+    map.prev = map.at;
+    map.at = i;
+    const first = !room.seen;
+    room.seen = true;
+    d.event = null;
+    if (first && room.kind === 'monster') return fightDungeonRoom(d);
+    showDungeonFloor(note || (room.kind === 'stairs' ? '아래로 이어지는 계단을 찾았습니다.' : room.done ? `${josa(DG.nameOf(room), '으로/로')} 돌아왔습니다.` : '조심스레 문을 밀고 들어섭니다.'));
+  }
+  function fightDungeonRoom(d) {
+    const room = DG.roomNow(d.map),
+      pool = dungeonMonsterPool(d),
+      strong = room.guard ? pool.filter(id => ['강화', '정예'].includes(normalizeMonsterGradeLabel(W.monsters[id].gradeLabel))) : [],
+      list = strong.length ? strong : pool;
+    d.event = 'monster';
+    startCombat(dungeonMonsterId(d, list[Math.floor(Math.random() * list.length)]), d.name + ' 지하 ' + d.floor + '층', 'dungeon-floor');
+  }
+  function showDungeonIncident(d, room, done) {
+    const evAll = dungeonEventPool(d),
+      ev = evAll.find(e => e.id === room.eventId) || pickDungeonEvent(d),
+      evField = dungeonEventField(d),
+      evLevel = evField.region.level || 1,
+      evDc = Math.max(6, 9 + Math.floor(evLevel * 0.5) + (ev.dcMod || 0)),
+      evStatLabel = DATA.stats[ev.stat] || ev.stat;
+    room.eventId = ev.id;
+    d.event = 'incident';
+    log(ev.text);
+    log(
+      `${ev.title} — ${evStatLabel} 솜씨가 통하면 보상을, 통하지 않으면 작은 대가를 치릅니다. 깊은 층일수록 얻는 것도 큽니다.`,
+      'system'
+    );
+    button(ev.action, `${evStatLabel}으로 맞선다 — 잘 풀리면 보상, 어긋나면 작은 대가`, () => {
+      const r = roll(ev.stat, evDc),
+        outcome = r.success ? ev.success : ev.failure,
+        gained = applyFieldOutcome(outcome, evField);
+      done(`${rollOutcomeLine(r, ev.checkLabel || ev.title)}${gained ? ' · ' + gained : ''}`);
+      log(outcome.text);
+    });
+    button('건드리지 않고 지나친다', '이 자리를 그대로 두고 탐험을 이어간다', () => done('그대로 두고 방을 지나갑니다.'));
+  }
+  function fightDungeonBoss(d) {
+    const n = d.floor,
+      last = n >= dungeonDepth(d);
+    d.event = 'boss';
+    const deep = n >= 5,
+      /* 앞 구간으로 되돌아가 약한 우두머리만 거듭 잡지 못하도록, 레벨은 구간과 내 레벨 가운데 높은 쪽을 따르되
+       * 구간보다 네 레벨까지만 오른다. 떨어지는 장비의 등급도 이 레벨을 따른다. */
+      level = Math.min(d.field.region.level + 4, Math.max(d.field.region.level, game.level)) + (deep ? 2 : n >= 4 || last ? 1 : 0),
+      // 0.5.16(#2110) — 보스 레벨에 맞는 등급 상한(이전: +1로 한 등급 높은 장비를 줌)
+      bossGrade = itemGradeForLevel(level),
+      bossTier = Math.max(2, monsterTierForLevel(level)),
+      bossInfo = monsterTierInfo(bossTier),
+      caveBossTable = {
+        cave: {
+          2: { name: '동굴의 산적 두목', category: '인간형', species: '산적' },
+          3: { name: '석조 파수자', category: '구성체', species: '골렘' },
+          4: { name: '고대 파수자', category: '구성체', species: '골렘' }
+        },
+        crypt: {
+          2: { name: '무덤의 구울 대장', category: '언데드형', species: '구울' },
+          3: { name: '왕릉의 망령 기사', category: '언데드형', species: '망령 기사' },
+          4: { name: '왕릉의 리치 군주', category: '언데드형', species: '리치' }
         }
-      );
-      if (n === 5 && !d.bossDefeated && !d.fromTown)
-        button(josa(d.name, '을/를') + ' 나와 다음 필드로 건너간다', '마지막 층 탐험을 마치고 여정을 계속한다', () => {
-          leaveDungeon('', true);
-        });
-    }
-    if (!$('#story-choices').children.length) {
-      if (d.encounters < d.encounterTarget) {
-        button(
-          n + '층 탐험을 계속한다',
-          '이 층 안쪽으로 더 들어간다',
-          () => {
-            d.event = null;
-            d.betweenWaves = false;
-            showDungeonFloor(d.name + ' 지하 ' + n + '층 탐험을 이어갑니다.');
-          }
-        );
-      } else if (n < 5)
-        button('지하 ' + (n + 1) + '층으로 내려간다', '이 층을 마치고 다음 층으로 이동한다', () => descendDungeonFloor(d));
-      else {
-        button(d.name + ' 밖으로 돌아간다', '현재 필드로 복귀한다', () => {
-          leaveDungeon(d.name + '에서 필드로 돌아왔습니다.');
-        });
-        if (!d.fromTown)
-          button('다음 필드로 건너간다', '던전 탐험을 마치고 여정을 계속한다', () => leaveDungeon('', true));
-      }
-    }
+      },
+      own = DG.TYPES[d.type]?.boss,
+      bossDef = ['cave', 'crypt'].includes(DG.typeOf(d.type))
+        ? caveBossTable[DG.typeOf(d.type)][bossTier] || caveBossTable.cave[3]
+        : { name: own[0], category: own[1], species: own[2] };
+    DATA.items['cave-boss-cache'] = {
+      name: d.field.name + ' 우두머리의 봉인 궤짝',
+      group: '전리품',
+      value: Math.max(60, level * 20),
+      description: '평범한 전리품보다 훨씬 값진 우두머리의 봉인 궤짝'
+    };
+    DATA.monsters.caveBoss = {
+      name: d.field.name + '의 ' + bossDef.name,
+      ...bossStatsFor(deep ? 'lairDeep' : 'lair', level),
+      loot: 'cave-boss-cache',
+      drops: ['longsword', 'greatsword', 'axe', 'staff', 'armor', 'shield'].map(type =>
+        gearId(type, bossGrade)
+      ),
+      level,
+      tier: bossTier,
+      gradeLabel: '보스',
+      tierName: bossInfo.title,
+      minLevel: bossInfo.minLevel,
+      maxLevel: bossInfo.maxLevel,
+      stage: bossInfo.stage,
+      stageLabel: bossInfo.stageLabel,
+      category: bossDef.category,
+      species: bossDef.species,
+      isBoss: true,
+      lairFloor: n
+    };
+    startCombat('caveBoss', d.name + ' 지하 ' + n + '층 · ' + DATA.monsters.caveBoss.name, 'dungeon-boss');
   }
   function returnToLastInn(fromSeal = false) {
     const c = ensureCampaign(),
@@ -4409,16 +4630,18 @@
    * 괴물은 세지고 장비는 그대로라 되돌릴 길이 없었다.
    * 이제 이미 들렀던 앞 구간 마을로 돌아가 그 구간을 다시 걸을 수 있다. */
   function visitedEarlierTowns(c = ensureCampaign()) {
-    const cur = townRouteIndex(c);
+    const cur = townRouteIndex(c),
+      far = routeGroupOf(cur);
     return (c.visitedTowns || [])
       .map(id => W.villages.find(v => v.id === id))
-      .filter(v => v && W.villages.findIndex(x => x.id === v.id) < cur)
+      .filter(v => v && v.routeIndex !== cur && routeGroupOf(v.routeIndex) <= far)
       .sort((a, b) => W.villages.findIndex(x => x.id === a.id) - W.villages.findIndex(x => x.id === b.id));
   }
   function travelToVisitedTown(dest, note) {
     const c = ensureCampaign();
     if (!dest) return showTown();
     c.currentTown = dest;
+    c.legDest = null;
     c.kingdom = dest.kingdom;
     c.kingdomIndex = W.kingdoms.findIndex(k => k.id === dest.kingdom);
     c.townIndex = dest.routeIndex;
@@ -4493,7 +4716,7 @@
       const m = W.monsters[id],
         boss = m.gradeLabel === '보스';
       button(
-        `${boss ? '우두머리' : '정예'} · ${josa(m.name, '을/를')} 쫓는다`,
+        `${boss ? '우두머리' : '흉포한 놈'} · ${josa(m.name, '을/를')} 쫓는다`,
         `Lv ${m.level} · ${boss ? '몹시 위험 · 더 높은 등급이 잘 나온다' : '위험'} · 추적비 ${huntFee(town)}닢`,
         () => startHunt(id)
       );
@@ -4733,7 +4956,7 @@
       }, { disabled: isRested() });
       if (!slipped && field.dungeonAvailable && !field.dungeonVisited)
         button(
-          (field.dungeonType === 'crypt' ? '잊힌 왕릉' : '수상한 동굴') + ' 입구를 살핀다',
+          dungeonTypes[DG.typeOf(field.dungeonType)].name + ' 입구를 살핀다',
           '필드에서 발견한 던전 — 아래로 갈수록 위험하다',
           () => enterDungeon(field)
         );
@@ -5723,7 +5946,7 @@
     );
   }
   function fightField(field) {
-    const id = field.monsterId || field.region.monsters[0];
+    const id = fieldFoeId(field) || field.region.monsters[0];
     if (!id) {
       advanceField();
       return;
@@ -6142,7 +6365,7 @@
     $('#location-kicker').textContent = `${W.kingdom.name} · 세 지방의 여정`;
     gainXp(25);
     log(
-      '스물네 마을과 구간마다 이어진 필드의 길을 모두 지나 마침내 용화염 문과 신들의 무덤 앞에 섰습니다. 강 지방의 나루에서 시작한 발자국이 은잎 숲지방의 뿌리와 옛 왕도 드라고니아의 폐허를 지나 돌숨 산지방의 화덕 곁까지 이어졌습니다. 태초의 산 정상에서 잿빛 심장이 고동치고, 문지기 마족 나르벨이 마지막 문 앞에서 기다립니다. 엘데란 3세의 인장과 세 지방의 신뢰가 당신의 등을 밀어 줍니다.'
+      '갈래마다 흩어진 스물네 마을과 필드의 길을 모두 지나 마침내 용화염 문과 신들의 무덤 앞에 섰습니다. 강 지방의 나루에서 시작한 발자국이 은잎 숲지방의 뿌리와 옛 왕도 드라고니아의 폐허를 지나 돌숨 산지방의 화덕 곁까지 이어졌습니다. 태초의 산 정상에서 잿빛 심장이 고동치고, 문지기 마족 나르벨이 마지막 문 앞에서 기다립니다. 엘데란 3세의 인장과 세 지방의 신뢰가 당신의 등을 밀어 줍니다.'
     );
     c.currentField = null;
     c.currentRegion = null;
@@ -6275,7 +6498,7 @@
       const preview = $('#attack-preview');
       if (preview) {
         const p = attackPreview();
-        preview.textContent = `명중률 ${p.accuracy}% · 예상 피해 약 ${p.damage}`;
+        preview.textContent = `명중률 ${p.accuracy}% · 피해 약 ${p.damage} · 치명 ${p.critical}% · 회피 ${p.evasion}%`;
       }
     }
     renderCombatMeters();
@@ -6329,14 +6552,15 @@
       addItem(id);
       return name;
     }
-    const base = DATA.items[gearId('armor', grade)],
-      name = `${base.name} · 별의 수호 갑옷`,
+    const slot = rollGearSlot(Object.keys(LINEAGE_NOUNS)),
+      base = DATA.items[gearId(slot, grade)],
+      name = `${base.name} · 별의 수호 ${LINEAGE_NOUNS[slot]}`,
       regen = Math.max(2, Math.ceil(level / 5)),
       hp = Math.random() < 0.5,
       item = {
         name,
-        group: '갑옷',
-        slot: 'armor',
+        group: base.group,
+        slot,
         tier: base.tier,
         grade: base.grade,
         gradeLabel: base.gradeLabel,
@@ -6355,7 +6579,7 @@
         ...(base.lifesteal ? { lifesteal: base.lifesteal } : {}),
         opts: rollGearOptions(base.grade),
         levelReq: base.levelReq,
-        description: `일반 갑옷보다 방어력이 30% 높습니다. 전투 매 턴 ${hp ? '생명력' : '마력'} ${regen} 회복합니다.${base.lifesteal ? ` 흡혈 ${base.lifesteal}%.` : ''}`
+        description: `같은 등급 ${LINEAGE_NOUNS[slot]}보다 방어력이 30% 높습니다. 전투 매 턴 ${hp ? '생명력' : '마력'} ${regen} 회복합니다.${base.lifesteal ? ` 흡혈 ${base.lifesteal}%.` : ''}`
       };
     registerCustomItem(id, item);
     addItem(id);
@@ -6363,13 +6587,15 @@
   }
   HOOKS.gainMonsterLoot = function (monster) {
     advanceHuntQuests(monster);
-    const names = baseLoot(monster),
+    const names = baseLoot(monster);
+    questMaterialDrop(monster, names);
+    const
       field = game.campaign?.currentField;
     /* 0.5.29 — 그 마을 구간(필드·던전)에서만 나오는 한정 재료: 현재 마을의 구간에서 20% 확률로 떨어진다. */
     const campNow = game.campaign,
       townNow = campNow?.currentTown,
       regionNow = campNow?.currentRegion;
-    if (townNow && regionNow && regionNow.legIndex === townRouteIndex(campNow)) {
+    if (townNow && regionNow && regionNow.legIndex === legIndexNow(campNow)) {
       const spNow = townSpecialFor(townNow);
       if (spNow && Math.random() < 0.2) {
         const matId = spNow.localMat.id,
@@ -6457,12 +6683,11 @@
     if (id === 'dungeon-fled') {
       const d = game.campaign.dungeon;
       if (d) {
-        /* 우두머리에게서 달아났으면 우두머리는 그 자리에 남는다 — 추스른 뒤 다시 맞설 수 있다. */
-        const fromBoss = d.event === 'boss';
-        if (fromBoss) d.bossRolled = false;
+        /* 달아나면 그 방의 괴물은 그대로 남고, 왔던 방으로 돌아간다. 쉬다가 습격받은 자리면 그대로 머문다. */
+        const ambush = d.event === 'ambush';
         d.event = null;
-        d.betweenWaves = !fromBoss;
-        showDungeonFloor('동굴 전투에서 빠져나왔습니다. 이 층을 계속 탐험하거나 밖으로 물러날 수 있습니다.');
+        if (d.map && !ambush) d.map.at = d.map.prev;
+        showDungeonFloor(ambush ? '습격해 온 괴물을 따돌렸습니다.' : '왔던 방으로 달아났습니다. 괴물은 아직 그 방에 있습니다.');
       } else openCampaign();
       return;
     }
@@ -6525,24 +6750,24 @@
     }
     if (id === 'dungeon-floor') {
       const d = game.campaign.dungeon;
-      d.encounters++;
-      d.event = null;
-      d.betweenWaves = d.encounters < d.encounterTarget;
-      d.cleared = d.encounters >= d.encounterTarget;
-      if (d.cleared && !d.questCounted) {
-        d.questCounted = true;
-        advanceDelveQuests();
+      const room = d.map && DG.roomNow(d.map);
+      let note = '괴물을 물리쳤습니다. 방이 조용해졌습니다.';
+      if (d.event !== 'ambush' && room?.kind === 'monster') {
+        room.done = true;
+        if (room.guard) {
+          d.map.key = true;
+          note = '열쇠지기가 쓰러지며 쇠열쇠를 떨어뜨렸습니다. 이 층의 잠긴 문을 열 수 있습니다.';
+        }
       }
-      showDungeonFloor(
-        '동굴 괴물을 물리쳤습니다. 이 층 조우 ' + d.encounters + '/' + d.encounterTarget + '회.'
-      );
+      d.event = null;
+      showDungeonFloor(note);
       return;
     }
     if (id === 'dungeon-boss') {
       const d = game.campaign.dungeon;
-      d.cleared = true;
+      if (d.map) DG.roomNow(d.map).done = true;
       d.bossDefeated = true;
-      d.event = 'boss';
+      d.event = null;
       if (!d.questCounted) {
         d.questCounted = true;
         advanceDelveQuests();
@@ -6658,6 +6883,9 @@
       showTown,
       showInn,
       provinceCleared,
+      legIndexNow,
+      legChoices,
+      getLegDestinations,
       storyLevel,
       npcFor,
       gearId,
@@ -6742,6 +6970,8 @@
       dungeonGimmickSummary,
       descendDungeonFloor,
       showDungeonFloor,
+      dungeonStep,
+      showDungeonIncident,
       enterDungeon,
       showWorldMap,
       rumorLine,
@@ -6758,6 +6988,8 @@
       showField,
       returnToPreviousTown,
       visitedEarlierTowns,
+      legChoices,
+      legIndexNow,
       frontierRouteIndex,
       huntTargets,
       huntAvailable,
@@ -6787,6 +7019,9 @@
       completeQuest,
       activeQuests,
       advanceHuntQuests,
+      questEncounter,
+      fieldFoeId,
+      questMaterialDrop,
       advanceDelveQuests,
       showGiver,
       questStory,

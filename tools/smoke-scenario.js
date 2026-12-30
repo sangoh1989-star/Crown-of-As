@@ -200,8 +200,15 @@ for (const race of ['human', 'elf', 'dwarf']) {
     const region = W.regions[3];
     let gear = 0;
     for (const floor of [2, 3, 4, 5]) {
-      c.dungeon = { type: 'cave', name: '젖은 굴', field: { ...keep.field, name: region.name, region, monsterId: 'bestiary-030' }, floor, encounters: 2, encounterTarget: 2, lair: true, confront: false };
+      c.dungeon = { type: 'cave', name: '젖은 굴', field: { ...keep.field, name: region.name, region, monsterId: 'bestiary-030' }, floor };
       G.scene('dungeon-floor');
+      /* 우두머리의 방까지 간다 */
+      const map = c.dungeon.map, DGm = h.window.CROWN_DUNGEONS;
+      let at = map.rooms.findIndex(r => r.kind === 'lair');
+      if (at < 0) { at = map.rooms.length - 1; map.rooms[at].kind = 'lair'; }
+      assert(map.rooms.length >= 6 && map.rooms.every(r => r.links.length), '던전 지도 오류');
+      dbg.dungeonStep(at);
+      assert(DGm.mapHtml(c.dungeon).includes('is-here'), '지도에 현재 방 표시 없음');
       if (!G.getCombat()) clickChoice(doc, '우두머리에게 맞선다');
       const foe = G.getCombat();
       assert(foe && /우두머리|보스/.test(h.run('monsterGradeLabelOf(combat)')), `${floor}층 우두머리 전투 아님`);
@@ -859,7 +866,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.7\.0/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.7\.0/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.8\.0/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.8\.0/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1201,7 +1208,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes(`생명력 회복제 ${Math.round(dbg7.price(G7.DATA.items.hpPotion) * 0.72)}닢`) && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.7\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.8\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1279,7 +1286,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.7\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.8\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -1494,6 +1501,7 @@ console.log('\n[0.5.20] 전투 사운드 트리거(audio.js) · 소리 토글 ·
     const c = G8.getCombat();
     c.maxHp = 500000;
     c.hp = 500000;
+    c.level = g8.level; // 능력치 표시는 같은 레벨 기준
     g8.hp = g8.maxHp;
   };
 
@@ -1533,9 +1541,9 @@ console.log('\n[0.5.20] 전투 사운드 트리거(audio.js) · 소리 토글 ·
     G8.combatTurn('attack');
     assert((sfxCounts().miss || 0) === 1, `빗나감 효과음(miss) 누락: ${JSON.stringify(sfxCounts())}`);
     assert((sfxCounts().enemyAttack || 0) >= 1, `적 공격 피격 효과음(enemyAttack) 누락: ${JSON.stringify(sfxCounts())}`);
-    // C) 0.6 → 명중(치명 아님) · 적 공격 회피
+    // C) 0.72 → 명중(치명 아님) · 적 공격 회피
     setCombatDummy();
-    h8.run(`Math.random = () => 0.6`);
+    h8.run(`Math.random = () => 0.72`);
     G8.combatTurn('attack');
     assert((sfxCounts().attack || 0) >= 1, `일반 공격 효과음(attack) 누락: ${JSON.stringify(sfxCounts())}`);
     // D) 방어 — 완전히 흘려냄(0.1 < 0.2) → guardBlock
@@ -1761,7 +1769,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
     dbg24.showTown(town25);
     const townLabels = choiceLabels(doc24);
     assert(townLabels.some(l => l.includes('길목으로 나간다 ·')), '마을에 단일 길목 선택지 없음');
-    assert(!townLabels.some(l => l.includes('양갈래') || l.includes('권장 레벨') || l.includes('지형 ·')), '갈림길/권장 레벨 메타 선택지 잔존');
+    assert(!townLabels.some(l => l.includes('양갈래') || l.includes('지형 ·')), '갈림길 메타 선택지 잔존');
     G24.v43RefreshQuest();
     assert(doc24.querySelector('#stage-title').textContent.length > 0 && !/권장 레벨|보스 관문|4티어/.test(doc24.querySelector('#stage-desc').textContent), '무대 상단 헤더 메타 잔존');
   });
@@ -1847,7 +1855,7 @@ console.log('\n[0.5.24] 1~4막 보스 관문 · 후반 수하 12종 · 던전 �
       field = { name: '시험 동굴 앞', region: reg, dungeonVisited: true, dungeonType: 'cave', terrainClass: 'cave' };
     g.campaign.currentField = field;
     g.campaign.currentRegion = reg;
-    const d = { type: 'cave', name: '수상한 동굴', floor: 2, field, bossDefeated: false, encounters: 0, encounterTarget: 2, event: null, cleared: false, betweenWaves: false, bossRolled: false };
+    const d = { type: 'cave', name: '수상한 동굴', floor: 2, field, bossDefeated: false, event: null };
     g.campaign.dungeon = d;
     // 2층(잿빛 안개): 상단 환경 서사 표시 · 괴물 능력치 보정 없음 · 3막 이후 심층 로어
     h24.run('Math.random = () => 0.9');
@@ -2111,6 +2119,7 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     G26.startCombat(dummy, '0.5.26 점검', 'smoke-after');
     const c = G26.getCombat();
     if (!c) throw new Error('전투 시작 실패');
+    c.level = level; // 레벨 우위 없이 견준다
     if (immortal) {
       c.maxHp = c.hp = 999999;
       c.cooldowns = {};
@@ -2224,7 +2233,7 @@ console.log('\n[0.5.26] 방어구 1~5등급 개편 · 영웅 재생(+14/턴) · 
     const humanMagic = G26.derivedStats().magicAttack;
     g26.race = 'elf';
     const elfD = G26.derivedStats();
-    assert(elfD.magicAttack === Math.round(humanMagic * 1.15), `요정 마법 위력 ${elfD.magicAttack} ≠ ${Math.round(humanMagic * 1.15)}(인간 ${humanMagic} ×1.15)`);
+    assert(Math.abs(elfD.magicAttack - humanMagic * 1.15) <= 1, `요정 마법 위력 ${elfD.magicAttack} ≠ ${Math.round(humanMagic * 1.15)}(인간 ${humanMagic} ×1.15)`);
     g26.race = 'human';
     const humanD = G26.derivedStats();
     g26.race = 'elf';
@@ -2598,6 +2607,78 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     return g;
   }
 
+  test('0.8.0 전리품 부위 고르게 · 유물 방어구 다섯 부위 · 세트 무기', () => {
+    const g = setup31(20), D = G31.DATA.items, seen = {};
+    h31.run(`(() => { let s = 5; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })()`);
+    for (let i = 0; i < 600; i++) { const s = h31.run('rollGearSlot()'); seen[s] = (seen[s] || 0) + 1; }
+    assert(Object.keys(seen).length === 6 && Object.values(seen).every(n => n > 45 && n < 210), `부위 쏠림: ${JSON.stringify(seen)}`);
+    const relic = new Set();
+    for (let i = 0; i < 60; i++) { api31.createStarRelic(24); }
+    for (const it of Object.values(g.customItems)) relic.add(it.slot);
+    assert(relic.size === 6, `별의 유물 부위: ${[...relic]}`);
+    const sets = h31.run('LINEAGE_SETS'), got = new Set();
+    for (let i = 0; i < 60; i++) got.add(D[h31.run(`dropLineage('${sets[1].id}', 24)`)].slot);
+    assert(got.size === 6, `세트 부위: ${[...got]}`);
+    /* 세트 무기는 한 부위로 센다 */
+    const id = h31.run(`(() => { const id = newGearId(); registerCustomItem(id, buildLineageItem(LINEAGE_SETS[1], 'weapon', 4, [], 'mace')); return id; })()`);
+    for (const s of ['armor', 'helmet', 'gloves', 'boots', 'shield']) g.equipment[s] = '비어 있음';
+    g.equipment.weapon = id;
+    const count = h31.run('equippedSetState()').sets.find(x => x.def.id === sets[1].id)?.count;
+    assert(D[id].family === 'mace' && count === 1, `세트 무기 집계 ${count}`);
+  });
+
+  test('0.8.0 상대 레벨 보정 — 같은 레벨은 그대로, 높으면 불리하고 낮으면 유리하다', () => {
+    const g = setup31(12), d = G31.derivedStats(), L = g.level;
+    const at = lv => h31.run(`({ c: criticalVs(${lv}), e: evasionVs(${lv}), k: levelEdge(${lv}) })`);
+    const same = at(L), low = at(L - 3), high = at(L + 3);
+    assert(Math.abs(same.c - d.critical) < 1e-9 && Math.abs(same.e - d.evasion) < 1e-9 && same.k.dealt === 1 && same.k.taken === 1, '동레벨 기준 어긋남');
+    assert(low.c > same.c && low.e > same.e && low.k.dealt > 1 && low.k.taken < 1, '낮은 상대에게 보너스 없음');
+    assert(high.c < same.c && high.e < same.e && high.k.dealt === 1, '높은 상대에게 불리함 없음');
+    /* 능력치 한 점이 눈에 보이게 */
+    for (const k of ['might', 'agility', 'wisdom', 'intelligence', 'vitality', 'luck']) assert(h31.run(`statPreview('${k}')`), `${k}를 올려도 바뀌는 값이 없음`);
+  });
+
+  test('0.8.0 의뢰가 길목에 나타난다 — 이름난 표적은 마지막 길목까지 반드시, 납품 재료는 그 마을 둘레에서', () => {
+    const g = setup31(8), c = g.campaign, dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA;
+    const quest = (role, kind) => [0, 1, 2, 3].map(n => dbg.makeQuest(c.currentTown, dbg.questGiver(c.currentTown, role), n, c)).find(q => q.kind === kind);
+    const slay = quest('guard', 'slay');
+    assert(slay.markName && slay.title.includes(slay.markName), '토벌 표적 이름 없음');
+    c.quests = [slay];
+    c.fieldStep = c.fieldTarget - 1;
+    h31.run('Math.random = () => 0.99');
+    const met = dbg.questEncounter(c, 11);
+    assert(met?.mark && met.quest.id === slay.id, '마지막 길목에 표적이 없음');
+    const id = dbg.fieldFoeId({ questMark: slay.id, monsterId: slay.markBase }), mark = D.monsters[id];
+    assert(mark.name === slay.markName && mark.gradeLabel === '정예', '표적 괴물 오류');
+    dbg.advanceHuntQuests({ category: mark.category, gradeLabel: '정예' });
+    assert(!dbg.questProgress(slay).have, '다른 정예를 잡았는데 표적이 처치됨');
+    dbg.advanceHuntQuests(mark);
+    assert(dbg.questProgress(slay).ready, '표적을 잡아도 의뢰가 끝나지 않음');
+    const gather = quest('smith', 'gather');
+    c.quests = [gather];
+    const names = [];
+    dbg.questMaterialDrop({ category: W31.MATERIAL_GROUPS[gather.group].categories[0] }, names);
+    assert(names.length === 1 && dbg.questProgress(gather).have === 1, '의뢰 재료가 떨어지지 않음');
+  });
+
+  test('0.8.0 던전 여덟 종류 · 층마다 끝까지 닿는 지도 · 무기점 진열대', () => {
+    const DGm = h31.window.CROWN_DUNGEONS;
+    h31.run(`(() => { let s = 11; Math.random = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })()`);
+    assert(Object.keys(DGm.TYPES).length === 8, '던전 종류 8종 아님');
+    for (let L = 1; L <= 30; L++) assert(Object.values(DGm.TYPES).some(t => L >= t.levels[0] && L <= t.levels[1]), `Lv${L}에 맞는 던전 없음`);
+    for (let n = 0; n < 300; n++) {
+      const level = 1 + (n % 30), floors = DGm.floorsFor(level), floor = 1 + (n % floors), last = floor === floors, m = DGm.makeFloor({ level, floor, last, lair: last }, h31.run('Math.random')), seen = new Set([0]), q = [0];
+      while (q.length) for (const j of m.rooms[q.shift()].links) if (!seen.has(j) && m.rooms[j].kind !== 'vault') { seen.add(j); q.push(j); }
+      assert(m.rooms.every((r, i) => r.kind === 'vault' || seen.has(i)), '닿을 수 없는 방');
+      assert(m.rooms.some(r => r.kind === (last ? 'lair' : 'stairs')), '끝 방 없음');
+      assert(!m.rooms.some(r => r.kind === 'vault') || m.rooms.some(r => r.guard), '열쇠 없는 보물방');
+    }
+    const g = setup31(8), dbg = h31.window.CROWN_CAMPAIGN.debug, list = dbg.storeItems(g.campaign.currentTown, '무기점');
+    assert(list.length === 44 && new Set(list).size === 44, `무기점 진열 ${list.length}점`);
+    dbg.showShop(g.campaign.currentTown, '무기점', 'buy', '', 'blade');
+    assert(choiceLabels(doc31).filter(l => l.includes('닢')).length === 10, '검·단검 진열대 10점 아님');
+  });
+
   test('0.5.31 붉은 봉랍 연대기 — 날짜·장소·선택·인장이 쌓이고 고서 스프레드+봉랍으로 그려진다', () => {
     const g = setup31(1);
     G31.v43RefreshQuest();
@@ -2926,12 +3007,12 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(list.length >= 4 && list.every(id => D[id].grade === dbg.shopTier(g.campaign.currentTown) - 1), `진열대는 구간보다 한 등급 아래여야 함: ${list}`);
     /* 0.7.0 — 오늘의 명품: 그 구간 등급 + 옵션, 산 만큼 줄고 세이브에 남는다 */
     const town31 = g.campaign.currentTown, fine = dbg.fineStock(town31);
-    assert(fine.length === 3 && fine.every(f => D[f.id].grade === dbg.shopTier(town31) && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);
+    assert(fine.length === 6 && fine.every(f => D[f.id].grade === dbg.shopTier(town31) && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);
     g.gold = 50000;
     const cost = dbg.fineCost(fine[0], town31);
     dbg.showShop(town31, '무기점');
     findChoice(doc31, '★ 명장의').click();
-    assert(g.gold === 50000 - cost && dbg.fineStock(town31).length === 2, '명품 구매가 반영되지 않음');
+    assert(g.gold === 50000 - cost && dbg.fineStock(town31).length === 5, '명품 구매가 반영되지 않음');
     const bought = g.inventory.find(x => D[x.id]?.bought);
     assert(bought && g.customItems[bought.id] && dbg.shardsFrom(D[bought.id]) === 0, '산 명품이 세이브에 없거나 조각으로 바뀜');
     /* 0.7.0 — 자리 단련: 상한까지만, 공격력이 오른다 */
@@ -3049,7 +3130,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     }
     assert(borrowed / 200 >= 0.72, `Lv14 정예뿐인 길목의 일반·강화 대체 ${(borrowed / 200 * 100).toFixed(0)}% (<72%)`);
     // HP 곡선 — 10레벨까지 기존, 이후 완만(최소 0.75배)
-    const base10 = Math.round(7 + 12 * 10), base25 = Math.round((7 + 12 * 25) * 0.8125);
+    const base10 = Math.round((7 + 12 * 10) * 1.048), base25 = Math.round((7 + 12 * 25) * 0.8125 * 1.168);
     assert(G31.monsterStatsForLevel(10).hp === base10 && G31.monsterStatsForLevel(25).hp === base25, `HP 곡선 오류: L10 ${G31.monsterStatsForLevel(10).hp}/${base10} · L25 ${G31.monsterStatsForLevel(25).hp}/${base25}`);
     assert(G31.monsterStatsForLevel(30).hp >= Math.round((7 + 12 * 30) * 0.75), 'HP 곡선 하한 0.75배 미적용');
     // 경험치 보정 — 15레벨까지 기존, 이후 최대 1.85배

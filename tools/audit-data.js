@@ -1516,15 +1516,16 @@ section('0.5.26) 방어구 1~5등급 개편 · 영웅 재생(+14) · 전설 흡�
     inventory: [], bonusStatPoints: 0, campaign: { completed: {}, visitedFields: 0, completedFieldKeys: [] }, schemaVersion: 5
   });
   const w2 = D26['longsword-g2'];
-  const evBase = 5 + 20 * 0.35 + (w2.evasionBonus || 0);
-  const critBase = 5 + 20 * 0.25 + 10 * 0.25 + (w2.critBonus || 0);
+  /* 0.8.0 — 능력치 숙련: 8을 넘긴 만큼 회피·치명·마법이 더 자란다 */
+  const evBase = 5 + 20 * 0.35 + 12 * 0.2 + (w2.evasionBonus || 0);
+  const critBase = 5 + 20 * 0.25 + 10 * 0.25 + 12 * 0.2 + 2 * 0.4 + (w2.critBonus || 0);
   const accBase = 70 + 20 * 0.9 + (w2.accuracyBonus || 0) - h26.run('evasionForLevel(10)');
   const magBase = 20 + Math.floor(w2.magicPower || 0);
   const penBase = Math.round((w2.armorPen || 0) * 100);
   const raceExpect = {
-    human: { crit: critBase + 10, evasion: evBase, accuracy: accBase, magic: magBase, pen: penBase, dr: 0, regenMp: 0 },
-    elf: { crit: critBase, evasion: evBase + 15, accuracy: accBase + 8, magic: Math.round(magBase * 1.15), pen: penBase, dr: 0, regenMp: 2 },
-    dwarf: { crit: critBase, evasion: Math.max(0, evBase - 8), accuracy: accBase, magic: magBase, pen: penBase + 15, dr: 12, regenMp: 0 }
+    human: { crit: critBase + 10, evasion: evBase, accuracy: accBase, magic: Math.round(magBase * 1.132), pen: penBase, dr: 0, regenMp: 0 },
+    elf: { crit: critBase, evasion: evBase + 15, accuracy: accBase + 8, magic: Math.round(magBase * 1.15 * 1.132), pen: penBase, dr: 0, regenMp: 2 },
+    dwarf: { crit: critBase, evasion: Math.max(0, evBase - 8), accuracy: accBase, magic: Math.round(magBase * 1.132), pen: penBase + 15, dr: 12, regenMp: 0 }
   };
   const raceProblems = [];
   for (const [race, want] of Object.entries(raceExpect)) {

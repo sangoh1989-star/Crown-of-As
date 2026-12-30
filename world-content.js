@@ -49,7 +49,7 @@
     usedNames.add(name);
     return true;
   };
-  // ===== 단일 직선 노선 — 24마을 · 23구간 · 구간당 길목 4곳 =====
+  // ===== 24마을 · 23구간 · 구간당 길목 4곳 =====
   //   id 는 옛 세이브가 가리키는 이름표라 순서와 상관없이 바꾸지 않는다(새 마을은 v-16부터). 순서는 이 표의 줄 순서다.
   //   village.level 은 이 표 하나가 유일한 근거다. 지도 툴팁·도착 마을 레벨·필드 레벨(fieldLevel)이
   //   모두 이 표에서 파생되어 서로 100% 일치한다(옛 왕국마다 1→30으로 리셋되던 모순 해소).
@@ -102,6 +102,11 @@
       description: t.description
     };
   });
+  /* ===== 갈래길 =====
+   * 마을은 이웃한 것끼리 묶여 있고, 묶음 안에서는 어느 마을부터 들를지 길손이 고른다.
+   * 한 묶음의 마을을 모두 들러야 다음 묶음으로 넘어가므로, 마지막 관문에 서기 전에 스물네 마을을 빠짐없이 거친다.
+   * 숫자는 ROUTE_TOWNS의 줄 순서다. 어느 순서로 가든 i번 마을로 가는 길목은 ROUTE_LEGS[i - 1]을 쓴다. */
+  const ROUTE_GROUPS = [[0], [1, 2], [3, 4], [5, 6, 7], [8, 9], [10, 11, 12], [13], [14, 15], [16, 17, 18], [19, 20], [21, 22], [23]];
   const ROUTE_LEVELS = villages.map(v => v.level);
   function routeTownLevel(i) {
     const idx = Math.max(0, Math.min(ROUTE_LEVELS.length - 1, Math.round(Number(i) || 0)));
@@ -1334,7 +1339,7 @@
     shortswordb: [1.31, 0.97, 1.17, 1.22, 1.31, 1.3],
     spear: [0.79, 0.76, 0.9, 0.91, 0.87, 0.83],
     spearb: [0.92, 0.77, 0.81, 0.87, 0.92, 0.86],
-    staff: [1.2, 1.43, 1.31, 1.36, 1.43, 1.48],
+    staff: [1.2, 1.43, 1.31, 1.36, 1.38, 1.48],
     staffb: [1.21, 1.4, 1.36, 1.44, 1.32, 1.46],
     wand: [1.16, 1.08, 1.28, 1.29, 1.21, 1.2],
     wandb: [1.08, 1.14, 1.28, 1.31, 1.31, 1.26],
@@ -1754,6 +1759,7 @@
     kingdoms,
     provinces: kingdoms,
     ROUTE_LEVELS,
+    ROUTE_GROUPS,
     routeTownLevel,
     routeFieldLevel,
     ROUTE_LEGS,
