@@ -1049,6 +1049,7 @@
     if (state.gestureBound || typeof global.document === 'undefined' || !global.document.addEventListener) return;
     state.gestureBound = true;
     const onGesture = () => {
+      townPlay();
       const ctx = ensureContext();
       if (!ctx) return;
       const running = state.ctx.state === 'running' ? true : resumeContext();
@@ -1090,9 +1091,11 @@
       /* 소리를 꺼도 전투 중 음악은 논리적으로 이어 가고, 다시 켜면 그 자리에서 이어 재생한다. */
       bgm.fromStart = false;
       if (bgm.playing) bgmPause(true);
+      townPause(0.1);
     } else if (bgm.active && !bgm.playing) {
       engineStart();
     }
+    townPlay();
     return state.muted;
   }
   function toggleMuted() {
@@ -1151,6 +1154,73 @@
     bgm.el = el;
     return el;
   }
+
+  /* ============================================================
+     0.9.0 — 마을 음악 (assets/audio/town_bgm.mp3)
+     마을 안에 있는 동안만 낮은 음량으로 흐른다. 전투·길목·음소거·다른 창으로 옮긴 동안에는 멈추고, 돌아오면 이어서 흐른다.
+     ============================================================ */
+  const TOWN_SRC = 'assets/audio/town_bgm.mp3';
+  const TOWN_LEVEL = 0.3;
+  const town = { active: false, playing: false, el: null, timer: 0, volume: 0, starts: 0 };
+  const pageHidden = () => Boolean(global.document && global.document.hidden);
+  function townFade(to, sec, done) {
+    if (town.timer) global.clearInterval(town.timer);
+    const from = town.volume,
+      steps = Math.max(1, Math.round((sec * 1000) / BGM_FADE_STEP_MS));
+    let i = 0;
+    town.timer = global.setInterval(() => {
+      i++;
+      town.volume = from + (to - from) * Math.min(1, i / steps);
+      try {
+        town.el.volume = Math.max(0, Math.min(1, town.volume));
+      } catch (error) {}
+      if (i >= steps) {
+        global.clearInterval(town.timer);
+        town.timer = 0;
+        if (done) done();
+      }
+    }, BGM_FADE_STEP_MS);
+    if (town.timer && typeof town.timer.unref === 'function') town.timer.unref();
+  }
+  function townPlay() {
+    if (!town.active || town.playing || state.muted || pageHidden() || typeof global.Audio !== 'function') return;
+    if (!town.el) {
+      try {
+        town.el = new global.Audio(TOWN_SRC);
+        town.el.loop = true;
+        town.el.volume = 0;
+      } catch (error) {
+        town.el = null;
+        return;
+      }
+    }
+    town.playing = true;
+    let p = null;
+    try {
+      p = town.el.play();
+    } catch (error) {
+      town.playing = false;
+      return;
+    }
+    townFade(TOWN_LEVEL, 2);
+    /* 자동재생이 막히면 다음 입력에서 다시 시도한다 */
+    if (p && typeof p.catch === 'function') p.catch(() => (town.playing = false));
+  }
+  function townPause(sec) {
+    if (!town.playing) return;
+    town.playing = false;
+    townFade(0, sec, () => {
+      if (!town.playing) town.el.pause();
+    });
+  }
+  function setTown(on) {
+    if (on && !town.active) town.starts++;
+    town.active = Boolean(on);
+    if (town.active) townPlay();
+    else townPause(1);
+  }
+  if (global.document && global.document.addEventListener)
+    global.document.addEventListener('visibilitychange', () => (pageHidden() ? townPause(0.1) : townPlay()));
 
   function clearBgmFade() {
     if (bgm.fadeTimer) {
@@ -1290,6 +1360,7 @@
     bgm.active = true;
     bgm.boss = boss;
     stats.bgmStart++;
+    setTown(false);
     if (state.muted) {
       bgm.fromStart = true; // 음소거 중에는 켤 때까지 조용히 대기
       return;
@@ -1346,6 +1417,10 @@
       bgmReadyState: bgm.el ? Number(bgm.el.readyState || 0) : 0,
       bgmStarts: stats.bgmStart,
       bgmStops: stats.bgmStop,
+      townActive: town.active,
+      townPlaying: town.playing,
+      townVolume: Number(town.volume.toFixed(3)),
+      townStarts: town.starts,
       sfx: Object.assign({}, stats.sfx),
       sfxTotal: stats.sfxTotal,
       lastError: state.lastError
@@ -1360,6 +1435,7 @@
     unlock,
     startCombat,
     stopCombat,
+    setTown,
     sfx,
     getStats,
     _resetStats: () => {

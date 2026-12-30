@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.8.0';
+const V43_APP_VERSION = '0.9.0';
 const DATA = {
   races: {
     human: {
@@ -3410,6 +3410,11 @@ function crownSfx(name, opts) {
     if (window.CrownAudio && typeof window.CrownAudio.sfx === 'function') window.CrownAudio.sfx(name, opts);
   } catch (error) {}
 }
+function crownTown(on) {
+  try {
+    window.CrownAudio?.setTown?.(on);
+  } catch (error) {}
+}
 function crownBgm(on, opts) {
   try {
     if (!window.CrownAudio) return;
@@ -5693,6 +5698,7 @@ function reset() {
   game = null;
   resetCombatAnimState();
   combat = null;
+  crownTown(false);
   crownBgm(false); // 0.5.20 — 첫 화면으로 돌아가면 BGM을 멈춘다
   lastCombatAction = null;
   updateLoadButton();
@@ -6951,6 +6957,11 @@ function refreshV43UI() {
   if (!game) return;
   updateHudPortrait();
   v43SetScene(v43SceneForState());
+  /* 0.9.0 — 마을 안 장면(주인·진열대)과 마을 음악 */
+  if (window.CROWN_TOWN) {
+    window.CROWN_TOWN.update(game, Boolean(combat));
+    crownTown(window.CROWN_TOWN.inTown(game, Boolean(combat)));
+  }
   v43RefreshStatus();
   updateStageHeader();
   v44RecordBeast();

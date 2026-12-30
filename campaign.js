@@ -6878,6 +6878,7 @@
     api: {
       W,
       ensureCampaign,
+      npcFor,
       clear,
       button,
       showTown,

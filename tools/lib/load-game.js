@@ -10,7 +10,7 @@ const vm = require('node:vm');
 const ROOT = path.resolve(__dirname, '..', '..');
 /* 0.5.20 — audio.js(전투 사운드 엔진)를 맨 앞에 둔다. 브라우저에서는 AudioContext가 없으면(Node 대역처럼) 조용한 no-op으로 동작한다. */
 /* 0.5.31 — legacy.js(연대기·동행·전조·옛 유산·여관·다중 결말)를 맨 뒤에 더한다. */
-const SCRIPT_ORDER = ['lightning.js', 'audio.js', 'game.js', 'world-content.js', 'dungeon-maps.js', 'campaign.js', 'seals.js', 'story-events.js', 'legacy.js'];
+const SCRIPT_ORDER = ['lightning.js', 'audio.js', 'game.js', 'world-content.js', 'dungeon-maps.js', 'town-scenes.js', 'campaign.js', 'seals.js', 'story-events.js', 'legacy.js'];
 
 function makeClassList(el) {
   const set = new Set();
