@@ -185,6 +185,7 @@ const DATA = {
 /* ===== 전투·성장 밸런스 공식 =====
  * 몬스터·경험치·방어 감쇠 수치는 이 구간의 함수에서만 정한다.
  * tools/simulate-combat.js가 실제 전투 코드를 굴려 이 수치를 검증한다. */
+const HARDER = { hp: 0.12, attack: 0.3 };
 function monsterStatsForLevel(level, mult = {}) {
   const L = Math.max(1, level);
   /* 0.5.31 — 10레벨을 넘으면 기초 체력 증가를 완만하게(최대 −25%).
@@ -198,9 +199,14 @@ function monsterStatsForLevel(level, mult = {}) {
   /* 0.5.34 — 후반 방어구(영웅·전설)와 턴당 재생이 몬스터 공격력을 앞질러 사실상 죽지 않던 문제:
    * 16레벨부터 공격력을 레벨당 +5%(최대 ×1.7) 더 올린다. 15레벨까지는 그대로. */
   const atkCurve = L <= 15 ? 1 : Math.min(1.7, 1 + 0.05 * (L - 15));
+  /* 0.9.2 — 난이도: 너무 쉽던 초·중반만 올린다. 3레벨부터 매워져 7~15레벨에서 가장 높고, 이미 어려운 21레벨부터는 예전 그대로다. */
+  const harder = Math.min(1, Math.max(0, L - 2) / 5) * Math.min(1, Math.max(0, 21 - L) / 6),
+    share = mult.harder ?? 1,
+    hardHp = 1 + HARDER.hp * harder * share,
+    hardAtk = 1 + HARDER.attack * harder * share;
   return {
-    hp: Math.round((7 + 12 * L) * hpCurve * growCurve * (mult.hp || 1)),
-    attack: Math.max(1, Math.round((3 + 0.9 * L) * atkCurve * (mult.attack || 1))),
+    hp: Math.round((7 + 12 * L) * hpCurve * growCurve * hardHp * (mult.hp || 1)),
+    attack: Math.max(1, Math.round((3 + 0.9 * L) * atkCurve * hardAtk * (mult.attack || 1))),
     defense: Math.max(1, Math.ceil(L * 0.5 * (mult.defense || 1))),
     xp: Math.round((8 + 5 * L) * xpCurve * (mult.xp || 1))
   };
@@ -228,7 +234,8 @@ const BOSS_TUNING = {
 function bossStatsFor(kind, level, grow = 1) {
   const t = BOSS_TUNING[kind],
     late = (1 + Math.min(0.45, Math.max(0, level - 8) * (t.late || 0))) * (level >= 14 && level <= 22 ? (kind === 'gate' ? 1.24 : 1.34) : level > 22 && level <= 30 && kind !== 'lair' ? 1.15 : 1);
-  return monsterStatsForLevel(level, { ...t, hp: t.hp * grow * (1 + Math.min(0.17, level * 0.0032)), attack: t.attack * late * grow * (level > 26 ? 1.11 : 1) });
+  /* 우두머리는 이미 읽고 싸워야 이기는 수준이라 0.9.2의 상승폭을 조금만 받는다 */
+  return monsterStatsForLevel(level, { ...t, harder: 0.2, hp: t.hp * grow * (1 + Math.min(0.17, level * 0.0032)), attack: t.attack * late * grow * (level > 26 ? 1.11 : 1) });
 }
 function bossLevelFor(base, reach) {
   const lv = Math.max(1, Math.round(Number(game?.level) || 1));

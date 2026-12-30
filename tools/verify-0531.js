@@ -215,13 +215,19 @@ function resolveCombatSmart(hh) {
 
 function spendBonusPoints(GG = G) {
   const g = GG.getGame();
-  const order = ['might', 'agility', 'vitality', 'might', 'agility', 'vitality', 'might', 'agility', 'vitality', 'might'];
-  let guard = 0, i = 0;
+  /* 힘 4 · 민첩 3 · 체력 3으로 고루 올린다. BUILD=might|agility|vitality면 그 능력치에 여섯, 나머지 둘에 둘씩.
+   * 레벨마다 한 점씩 받아도 순서가 이어지도록 지금까지 쓴 점수를 기억한다(예전에는 매번 처음부터 세어 힘에만 몰렸다). */
+  const main = process.env.BUILD,
+    order = main
+      ? ['might', 'agility', 'vitality'].sort((a, b) => (b === main) - (a === main)).flatMap((k, n) => Array(n ? 2 : 6).fill(k)).map((_, n, all) => all[(n * 3) % 10])
+      : ['might', 'agility', 'vitality', 'might', 'agility', 'vitality', 'might', 'agility', 'vitality', 'might'];
+  let guard = 0, i = g.spentPoints || 0;
   while ((g.bonusStatPoints || 0) > 0 && guard++ < 200) {
     const key = order[i++ % order.length];
     if ((g.stats[key] || 0) < 99) {
       g.stats[key]++;
       g.bonusStatPoints -= 1;
+      g.spentPoints = i;
     }
   }
   if (guard) GG.syncEquipmentVitals();
@@ -707,6 +713,7 @@ for (const race of RACES) {
   const fights = rows.reduce((n, x) => n + x.combats, 0),
     meanTurns = rows.reduce((n, x) => n + x.combats * x.avgTurns, 0) / Math.max(1, fights);
   assert(meanTurns >= 2.5 && meanTurns <= 8, `[${race}] 여정 전체 평균 전투 ${meanTurns.toFixed(1)}턴`);
+  console.log(`최종 능력치 힘 ${g.stats.might} · 민첩 ${g.stats.agility} · 체력 ${g.stats.vitality} · 지력 ${g.stats.intelligence} · 지혜 ${g.stats.wisdom} · 행운 ${g.stats.luck}`);
   console.log(`여정 전체 평균 전투 ${meanTurns.toFixed(1)}턴`);
   assert(deadEnds === 0, `[${race}] 데드엔드 ${deadEnds}건`);
   assert(issues.length === 0, `[${race}] 페이싱 문제 ${issues.length}건`);

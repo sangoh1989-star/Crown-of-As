@@ -3156,7 +3156,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     }
     assert(borrowed / 200 >= 0.72, `Lv14 정예뿐인 길목의 일반·강화 대체 ${(borrowed / 200 * 100).toFixed(0)}% (<72%)`);
     // HP 곡선 — 10레벨까지 기존, 이후 완만(최소 0.75배)
-    const base10 = Math.round((7 + 12 * 10) * 1.048), base25 = Math.round((7 + 12 * 25) * 0.8125 * 1.168);
+    const base10 = Math.round((7 + 12 * 10) * 1.048 * 1.12), base25 = Math.round((7 + 12 * 25) * 0.8125 * 1.168);
     assert(G31.monsterStatsForLevel(10).hp === base10 && G31.monsterStatsForLevel(25).hp === base25, `HP 곡선 오류: L10 ${G31.monsterStatsForLevel(10).hp}/${base10} · L25 ${G31.monsterStatsForLevel(25).hp}/${base25}`);
     assert(G31.monsterStatsForLevel(30).hp >= Math.round((7 + 12 * 30) * 0.75), 'HP 곡선 하한 0.75배 미적용');
     // 경험치 보정 — 15레벨까지 기존, 이후 최대 1.85배
