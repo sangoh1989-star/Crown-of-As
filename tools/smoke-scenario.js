@@ -866,7 +866,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.9\.0/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.9\.0/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=0\.9\.1/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.9\.1/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1208,7 +1208,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes(`생명력 회복제 ${Math.round(dbg7.price(G7.DATA.items.hpPotion) * 0.72)}닢`) && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.9\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=0\.9\.1/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1286,7 +1286,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.9\.0/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=0\.9\.1/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2661,6 +2661,16 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(names.length === 1 && dbg.questProgress(gather).have === 1, '의뢰 재료가 떨어지지 않음');
   });
 
+  test('0.9.1 상점은 고급까지만 — 레벨이 아무리 높아도 진열대·명품에 희귀 이상이 없다', () => {
+    const g = setup31(20), dbg = h31.window.CROWN_CAMPAIGN.debug, town = g.campaign.currentTown, D = G31.DATA.items;
+    for (const level of [1, 8, 14, 20, 28, 42, 52]) {
+      g.level = level;
+      const ids = [...dbg.storeItems(town, '무기점'), ...dbg.storeItems(town, '잡화점').filter(id => D[id].slot), ...dbg.fineStock(town).map(f => f.id)];
+      assert(ids.every(id => (D[id].grade || 1) <= 2), `Lv${level} 상점에 희귀 이상`);
+    }
+    assert(dbg.fineStock(town).length === 6 && dbg.fineStock(town).every(f => D[f.id].grade === 2), '후반 명품이 고급이 아님');
+  });
+
   test('0.9.0 마을 안 장면 — 가게마다 주인·진열대, 주인공과 다른 얼굴, 길목·전투에서는 사라진다', () => {
     const T = h31.window.CROWN_TOWN, A = h31.window.CrownAudio, at = loc => T.placeOf({ ...g, location: loc }, false);
     const g = setup31(8, 'human'), n = g.campaign.currentTown.name;
@@ -3020,10 +3030,10 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     g.level = 21;
     const dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items;
     const list = dbg.storeItems(g.campaign.currentTown, '무기점');
-    assert(list.length >= 4 && list.every(id => D[id].grade === dbg.shopTier(g.campaign.currentTown) - 1), `진열대는 구간보다 한 등급 아래여야 함: ${list}`);
+    assert(list.length >= 4 && list.every(id => D[id].grade === 2), `중후반 진열대는 고급이어야 함: ${list}`);
     /* 0.7.0 — 오늘의 명품: 그 구간 등급 + 옵션, 산 만큼 줄고 세이브에 남는다 */
     const town31 = g.campaign.currentTown, fine = dbg.fineStock(town31);
-    assert(fine.length === 6 && fine.every(f => D[f.id].grade === dbg.shopTier(town31) && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);
+    assert(fine.length === 6 && fine.every(f => D[f.id].grade === 2 && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);
     g.gold = 50000;
     const cost = dbg.fineCost(fine[0], town31);
     dbg.showShop(town31, '무기점');

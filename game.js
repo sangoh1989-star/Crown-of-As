@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.0';
+const V43_APP_VERSION = '0.9.1';
 const DATA = {
   races: {
     human: {

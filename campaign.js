@@ -2014,15 +2014,16 @@
     return itemGradeForLevel(progress);
   }
   /* ===== 0.7.0 — 상점 =====
-   * 예전에는 어디서나 고급(2등급)까지만 팔아서 중반부터 상점이 쓸모없었다.
-   *   진열대: 고급까지는 그 구간 등급, 희귀부터는 한 등급 아래 장비 — 뒤처진 자리를 싸게 메운다.
-   *   오늘의 명품: 그 구간 등급에 옵션이 붙은 장비 여섯(무기 셋 · 방어구 셋) — 비싸지만 사냥으로 얻는 것보다 낫다.
+   *   진열대: 그 구간 등급 — 다만 고급까지만. 뒤처진 자리를 싸게 메운다.
+   *   오늘의 명품: 옵션이 붙은 고급 장비 여섯(무기 셋 · 방어구 셋) — 보통 고급 장비보다 낫다.
    *     마을에 닿을 때마다 새로 들어오고, 한 점씩만 판다. */
+  /* 0.9.1 — 상점은 고급(2등급)까지만 판다. 희귀부터는 전리품·세공·세트 공방에서만 얻는다. */
+  const SHOP_GRADE_MAX = 2;
   const FINE_COUNT = 6,
     FINE_PRICE = 2.3;
   function fineStock(town) {
     const c = ensureCampaign(),
-      grade = shopTier(town);
+      grade = Math.min(SHOP_GRADE_MAX, shopTier(town));
     if (grade < 2) return [];
     if (c.fineStock?.town !== town.id || c.fineStock.grade !== grade) {
       const families = GEAR_FAMILIES.slice(),
@@ -2070,7 +2071,7 @@
   function storeItems(town, shop) {
     const g = shopTier(town);
     if (shop === '무기점') {
-      const shopGrade = g > 2 ? g - 1 : g,
+      const shopGrade = Math.min(SHOP_GRADE_MAX, g),
         ids = SHOP_SHELVES.flatMap(shelf => shelf.families.flatMap(f => [gearId(f, shopGrade), gearId(f + 'b', shopGrade)]));
       return ids.filter(id => DATA.items[id]);
     }
