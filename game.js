@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.5';
+const V43_APP_VERSION = '0.9.6';
 const DATA = {
   races: {
     human: {
@@ -3338,10 +3338,10 @@ function syncStoryWindowPadding() {
   if (!win) return;
   const h = win.getBoundingClientRect().height;
   if (!h) return;
-  /* 0.9.4 — 아래 여백을 양피지 크림 끝(90.1%)보다 더 안쪽(약 87%)까지 올려, 선택지 마지막 줄과
-     스크롤 클립 경계가 하단 찢긴 테두리에 닿지 않고 여유 있게 들어간다. */
-  const top = `${(h * 0.054 + 2).toFixed(1)}px`,
-    bottom = `${(h * 0.13 + 6).toFixed(1)}px`;
+  /* 0.9.6 — 양피지(parchment_sheet_spread)의 크림 안쪽은 위 5.4% · 아래 10% · 좌우 13.4% 안쪽이다.
+     그 안에만 글이 오도록 위 5.8% · 아래 10.5%를 창 높이 비율로 잡는다(좌우 14%는 CSS). */
+  const top = `${(h * 0.058 + 1).toFixed(1)}px`,
+    bottom = `${(h * 0.105 + 1).toFixed(1)}px`;
   if (win.style.getPropertyValue('--parch-pad-top') !== top) win.style.setProperty('--parch-pad-top', top);
   if (win.style.getPropertyValue('--parch-pad-bottom') !== bottom) win.style.setProperty('--parch-pad-bottom', bottom);
 }
@@ -3354,6 +3354,27 @@ function scheduleStoryWindowPadding() {
   storyPadRaf = raf(() => {
     storyPadRaf = 0;
     syncStoryWindowPadding();
+  });
+}
+/* 0.9.6 — 도감·일지 양피지 책장: 페이지 높이에 맞춰 위 6.2% · 아래 10.5% 안쪽 여백을 잡아
+   제목 바·스크롤 상자·카드가 찢긴 테두리와 모서리 덩굴 문양을 1픽셀도 가리지 않게 한다. */
+function syncCodexPagePadding() {
+  const page = document.querySelector('.codex-page');
+  if (!page) return;
+  const h = page.getBoundingClientRect().height;
+  if (!h) return;
+  const top = `${(h * 0.062 + 0.5).toFixed(1)}px`,
+    bottom = `${(h * 0.105 + 0.5).toFixed(1)}px`;
+  if (page.style.getPropertyValue('--codex-pad-top') !== top) page.style.setProperty('--codex-pad-top', top);
+  if (page.style.getPropertyValue('--codex-pad-bottom') !== bottom) page.style.setProperty('--codex-pad-bottom', bottom);
+}
+let codexPadRaf = 0;
+function scheduleCodexPagePadding() {
+  if (codexPadRaf) return;
+  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : fn => setTimeout(fn, 0);
+  codexPadRaf = raf(() => {
+    codexPadRaf = 0;
+    syncCodexPagePadding();
   });
 }
 function syncCombatStage(force = false) {
@@ -6799,6 +6820,7 @@ function v44ShowCodexPage(index = v44CodexPage) {
   if (prev) prev.disabled = v44CodexPage <= 0;
   if (next) next.disabled = v44CodexPage >= n - 1;
   if (scroll) scroll.scrollTop = 0;
+  syncCodexPagePadding();
 }
 window.CROWN_CODEX = { pages: V44_CODEX_PAGES, show: v44ShowCodexPage, current: () => v44CodexPage };
 
@@ -6971,17 +6993,11 @@ function updateStageHeader() {
     descEl.textContent = desc;
     descEl.classList.toggle('is-combat-lore', Boolean(combat));
   }
-  /* 0.5.45 — 일러스트 아래 제목·메타 줄이 상단 명판과 같은 지명이면 중복으로 보고 숨긴다. */
-  /* 0.9.4 — 마을 안 장소(상점·여관·주점·광장·공방 등)도 상단 명판이 지명을 보여 주므로
-     일러스트 아래 큰 제목·메타 줄(story-top)은 중복으로 보고 감춰 양피지 글자 영역을 넓힌다. */
-  const storyTitleNow = $('#story-title'),
-    storyTopEl = document.querySelector('.story-top'),
-    townPlace = Boolean(window.CROWN_TOWN?.inTown?.(game, Boolean(combat)));
-  if (storyTopEl)
-    storyTopEl.classList.toggle(
-      'is-dup-loc',
-      townPlace || Boolean(storyTitleNow && titleEl && storyTitleNow.textContent.trim() === titleEl.textContent.trim())
-    );
+  /* 0.9.6 (#10413) — 상단 중앙 명판(hud-center)이 지역 이름을 보여 주므로 마을·상점·길목·던전·사건
+     어느 화면에서든 일러스트 아래 중복 제목·메타 줄(story-top)은 감춘다. 확보된 세로 공간은 양피지 창이 흡수한다.
+     (DOM은 그대로 두어 마을 장면 제목 판정 등 기존 로직은 유지) */
+  const storyTopEl = document.querySelector('.story-top');
+  if (storyTopEl) storyTopEl.classList.add('is-dup-loc');
 }
 function refreshV43UI() {
   if (!game) return;
@@ -7171,5 +7187,12 @@ log = function (text, kind = 'story') {
     syncStoryWindowPadding();
     if (typeof ResizeObserver === 'function') new ResizeObserver(() => scheduleStoryWindowPadding()).observe(storyWindowEl, { box: 'border-box' });
     else window.addEventListener('resize', () => scheduleStoryWindowPadding());
+  }
+  /* 0.9.6 — 도감 양피지 책장 높이가 바뀔 때마다(장 전환·창 크기 변경) 안쪽 여백을 다시 잡는다. */
+  const codexPageEl = document.querySelector('.codex-page');
+  if (codexPageEl) {
+    syncCodexPagePadding();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => scheduleCodexPagePadding()).observe(codexPageEl, { box: 'border-box' });
+    else window.addEventListener('resize', () => scheduleCodexPagePadding());
   }
 })();

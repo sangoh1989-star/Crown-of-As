@@ -20940,3 +20940,128 @@ html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin { width: 14px; h
   html body .game-layout .game-hud .hud-id-row .hud-gold { height: 18px; margin-left: 2px; padding: 0 6px 0 3px; font-size: 11.5px !important; }
   html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin { width: 12px; height: 12px; }
 }
+
+/* ==========================================================================
+   0.9.6 — 책·양피지 위 글자 영역 정리
+   ① 모든 화면에서 상단 명판(hud-center)이 지역 이름을 보여 주므로 일러스트 아래 story-top은 감춘다.
+   ② 양피지(parchment_sheet_spread.png) 안쪽 크림은 위 5.4% · 아래 10% · 좌우 13.4% 안쪽이다.
+      그 바깥의 찢긴 테두리·모서리 덩굴 문양은 어느 글자·카드·스크롤바에도 가려지지 않게 한다.
+   ③ 책 위 항목은 카드 배경·그림자·두꺼운 테두리 없이 잉크 글씨 + 얇은 구분선만 남긴다(#10371).
+   ========================================================================== */
+
+/* ① 상황 설명 책(story-top) — 전 화면 공통으로 감추고 남은 자리를 양피지 창이 쓴다 */
+html body .game-layout .story-top,
+html body .game-layout .story-top.is-dup-loc { display: none !important; }
+
+/* ② 양피지 상황 설명 책(.story-window) — 좌우 14%로 덩굴 문양(최대 13.4%) 바깥에 글자 영역 */
+html body .game-layout .story-window,
+html body .game-layout.combat-active .story-window,
+html body .game-layout:not(.combat-active):not(.ending-view) .story-window {
+  padding-left: 14% !important;
+  padding-right: 14% !important;
+}
+
+/* ② 도감·일지 책장 — 위/아래 여백은 game.js syncCodexPagePadding이 페이지 높이 비율로 잡는다 */
+html body .overlay .overlay-body .overlay-pane[data-pane="codex"] .codex-page,
+html body .overlay .codex-page {
+  padding: var(--codex-pad-top, 6.2%) 14.2% var(--codex-pad-bottom, 10.5%) !important;
+}
+html body .overlay .codex-book { gap: 14px; }
+html body .overlay .codex-page-scroll {
+  height: clamp(300px, 52vh, 470px) !important;
+  max-height: none !important;
+  box-sizing: border-box;
+  padding: 2px 12px 2px 2px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  scrollbar-gutter: stable;
+}
+@media (max-width: 899px) {
+  html body .overlay .codex-page-scroll { height: clamp(280px, 46vh, 400px) !important; padding-right: 8px !important; }
+  html body .overlay .codex-pager { gap: 10px; }
+}
+
+/* ② 붉은 봉랍의 연대기(양피지 책장) — 위 6.2% · 아래 10.5% · 좌우 14.2% 안쪽에만 기록 */
+html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .page-reader-page {
+  padding: calc(2.6vh + 2px) 14.2% calc(4.4vh + 2px) !important;
+  overflow: hidden;
+}
+@media (max-width: 899px) {
+  html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .page-reader-page {
+    padding: calc(3.1vh + 2px) 14.2% calc(5.25vh + 2px) !important;
+  }
+}
+/* 결말 후일담 양피지 책장 — 같은 비율 */
+body.ending-view .game-layout .page-reader-ending .page-reader-page {
+  padding: 5.8vh 14.2% 9.5vh !important;
+}
+@media (max-width: 899px) {
+  body.ending-view .game-layout .page-reader-ending .page-reader-page { padding: 6vh 14.2% 10vh !important; }
+}
+
+/* ③ 도감·일지 — 책 종이 위에는 잉크만: 항목 카드의 배경·그림자·테두리 제거 */
+html body .overlay .overlay-body .codex-section :is(.codex-card, .codex-clan, .codex-beast, .codex-kingdom, .codex-stat) {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px dashed rgba(90, 62, 34, 0.3) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 7px 2px 8px !important;
+  color: #2c1c0e !important;
+}
+html body .overlay .overlay-body .codex-section :is(.codex-card.locked, .codex-clan.locked) {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px dashed rgba(90, 62, 34, 0.22) !important;
+  opacity: 0.78 !important;
+  filter: none !important;
+}
+html body .overlay .overlay-body .codex-section :is(.codex-card:last-child, .codex-clan:last-child, .codex-kingdom:last-child) { border-bottom: 0 !important; }
+html body .overlay .overlay-body .codex-section .codex-lore,
+html body .overlay .overlay-body .codex-section .codex-clans,
+html body .overlay .overlay-body .codex-section .codex-kingdoms { gap: 0 !important; }
+html body .overlay .overlay-body .codex-section .codex-stats { gap: 0 22px !important; }
+html body .overlay .overlay-body .codex-section .codex-card-title { display: block; margin-bottom: 3px; }
+html body .overlay .overlay-body .codex-section .codex-card-body { margin: 0; }
+html body .overlay .overlay-body .codex-section .codex-kingdom p { margin: 0; }
+
+/* 발견한 것 표시는 색 배경 대신 잉크 빛 왼줄로 */
+html body .overlay .overlay-body .codex-section .codex-beast.boss,
+html body .overlay .overlay-body .codex-section .codex-kingdom.current,
+html body .overlay .overlay-body .codex-section .codex-kingdom.done {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-left: 2px solid #8c2626 !important;
+  padding-left: 9px !important;
+}
+html body .overlay .overlay-body .codex-section .codex-kingdom.current { border-left-color: #8a5a1c !important; }
+html body .overlay .overlay-body .codex-section .codex-kingdom.done { border-left-color: #4b6a2a !important; }
+
+/* 괴물 도감 — 배열 칸은 그대로, 칸마다 아래 얇은 구분선만. 긴 이름은 칸 안에서 접는다 */
+html body .overlay .overlay-body .codex-section .codex-beast-grid {
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+  gap: 0 16px !important;
+}
+html body .overlay .overlay-body .codex-section .codex-beast {
+  min-width: 0;
+  padding: 5px 2px 6px !important;
+}
+html body .overlay .overlay-body .codex-section .codex-beast-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; min-width: 0; }
+html body .overlay .overlay-body .codex-section :is(.codex-beast strong, .codex-beast-head strong, .codex-kingdom-head strong, .codex-card-title, .codex-clan-head strong) { overflow-wrap: anywhere; word-break: keep-all; min-width: 0; }
+html body .overlay .overlay-body .codex-section .codex-beast small { display: block; overflow-wrap: anywhere; word-break: keep-all; }
+html body .overlay .overlay-body .codex-section .codex-beast.boss { padding-left: 8px !important; }
+html body .overlay .overlay-body .codex-section .clan-mat {
+  border: 1px solid rgba(90, 62, 34, 0.38) !important;
+  background: rgba(255, 248, 228, 0.3) !important;
+  box-shadow: none !important;
+  color: #5c4023 !important;
+}
+html body .overlay .overlay-body .codex-section .clan-mat.on { border-color: #8a5a1c !important; background: rgba(246, 220, 156, 0.55) !important; color: #24150a !important; }
+html body .overlay .overlay-body .codex-section .codex-beast small { font-size: 12px !important; line-height: 1.5 !important; }
+html body .overlay .overlay-body .codex-section .codex-beast-head .grade-badge { font-size: 12.5px !important; }
+
+/* 0.9.6 — 데스크톱 모달 창을 화면 높이에 맞춰 조금 더 쓰고, 긴 창은 얇은 스크롤 막대로 표시 */
+@media (min-width: 900px) {
+  html body .overlay .overlay-frame { max-height: calc(100vh - 28px) !important; }
+}
+html body .overlay .overlay-body { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(122, 86, 50, 0.55) transparent; }

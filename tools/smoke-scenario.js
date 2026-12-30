@@ -873,7 +873,7 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     const labels = choiceLabels(doc4);
     assert(labels.length === 2, `나무상자 선택지가 2개가 아님: ${labels.length}`);
     assert(labels[0].includes('상자를 연다') && labels[1].includes('그냥 지나친다'), `선택지 문구 오류: ${labels.join(' | ')}`);
-    assert(/field_wooden_chest\.jpg\?v=0\.9\.5/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=0\.9\.5/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
+    assert(/field_wooden_chest\.jpg\?v=\d+\.\d+\.\d+/.test(doc4.querySelector('#scene-frame-img').getAttribute('src') || '') || /field_wooden_chest\.jpg\?v=\d+\.\d+\.\d+/.test(doc4.querySelector('#scene-frame-img').src || ''), '나무상자 전용 장면 일러스트 미적용');
     const goldBefore = g.gold, invBefore = JSON.stringify(g.inventory);
     clickChoice(doc4, '그냥 지나친다');
     assert(g.gold === goldBefore && JSON.stringify(g.inventory) === invBefore, '그냥 지나친다에서 소비/보상이 생김');
@@ -1215,7 +1215,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels[0].includes('할인 소모품을 산다') && labels[0].includes(`생명력 회복제 ${Math.round(dbg7.price(G7.DATA.items.hpPotion) * 0.72)}닢`) && !labels[0].includes('28%'), `할인 선택지 문구 오류: ${labels[0]}`);
     assert(labels[1].includes('안 쓰는 잡화를 비싸게 넘긴다') && !labels[1].includes('30%↑'), `판매 선택지 문구 오류: ${labels[1]}`);
     assert(labels[2].includes('길만 알려 주고 보낸다'), `길 안내 선택지 문구 오류: ${labels[2]}`);
-    assert(/field_wandering_merchant\.jpg\?v=0\.9\.5/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
+    assert(/field_wandering_merchant\.jpg\?v=\d+\.\d+\.\d+/.test(doc7.querySelector('#scene-frame-img').src || ''), '행상 전용 장면 미적용');
     assert(!G7.getCombat(), '행상 화면에서 전투가 시작됨');
   });
 
@@ -1293,7 +1293,7 @@ console.log('\n[0.5.19] #2351 비전투 이동 이벤트 2종(떠돌이 행상 �
     assert(labels.length === 3, `수레 선택지가 3개가 아님: ${labels.length}`);
     assert(labels[0].includes('수레 수리를 도와준다') && labels[1].includes('굴러떨어진 은화만 슬쩍 챙긴다') && labels[2].includes('모른 척 지나친다'), `수레 선택지 문구 오류: ${labels.join(' | ')}`);
     assert(labels[1].includes('찝찝한 소문'), '수레 선택지에 서사 안내 없음');
-    assert(/field_fallen_cart\.jpg\?v=0\.9\.5/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
+    assert(/field_fallen_cart\.jpg\?v=\d+\.\d+\.\d+/.test(doc7.querySelector('#scene-frame-img').src || ''), '수레 전용 장면 미적용');
     assert(!G7.getCombat(), '수레 화면에서 전투가 시작됨');
   });
 
@@ -2695,7 +2695,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     const g = setup31(8, 'human'), n = g.campaign.currentTown.name;
     for (const [tail, want] of [['무기점', 'forge'], ['대장간 세공', 'forge'], ['세트 공방', 'workshop'], ['은촛불 여관', 'inn'], ['주점', 'tavern'], ['잡화점', 'general'], ['잡화점 조제', 'general'], ['광장', 'square'], ['현상 게시판', 'square']]) assert(at(`${n} · ${tail}`) === want, `${tail} 장면 ${at(`${n} · ${tail}`)}`);
     for (const id of ['forge', 'inn', 'general', 'workshop']) assert(T.PLACES[id].full === `scenes/shop_${id}.jpg`, `${id} 전체 유화 연결 누락`);
-    assert(!T.PLACES.tavern.full && !T.PLACES.square.full, '주점·광장은 아직 겹침 장면이어야 함');
+    assert(!T.PLACES.tavern.full && T.PLACES.square.full === 'scenes/shop_square.jpg', '주점은 겹침 장면, 광장은 전체 유화(square)여야 함');
     assert(at(n) === null && at(`${n} · 나무상자`) === null && T.placeOf({ ...g, location: `${n} · 무기점` }, true) === null, '마을 밖·전투에 가게 장면');
     for (const p of Object.values(T.PLACES)) for (const [race, face] of Object.entries(p.face)) {
       assert(!face.startsWith(race), `${p.title}이 주인공과 같은 얼굴`);
