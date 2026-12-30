@@ -130,14 +130,30 @@ console.log('\n[2] 무기 17계열 판별 · 종류별 일러스트 매핑');
   }
   check(famProblems.length === 0 && usedFamilies.size === 17, '무기 214종 전부 17계열(단검·숏소드·롱소드·대검·창·메이스·배틀메이스·사이드·쌍검·활·워해머·도끼·폴엑스·장궁·석궁·지팡이·완드) 중 하나로 판별', famProblems.slice(0, 5).join(' | ') || `${usedFamilies.size}계열`);
   const missingArt = [];
+  const heroArtKey = run('heroArtKey');
+  const HERO_RACES = ['human', 'elf', 'dwarf'];
   for (const fam of fams) {
-    for (const rel of [`assets/weapons/${fam}.jpg`, `assets/combat/player/${run('HERO_WEAPON_ART_BY_FAMILY')[fam]}`])
+    for (const rel of [
+      `assets/weapons/${fam}.jpg`,
+      ...HERO_RACES.map(race => `assets/combat/player/player_${heroArtKey(race, fam)}.jpg`)
+    ])
       if (!fs.existsSync(path.join(ROOT, rel))) missingArt.push(rel);
   }
-  check(fams.size === 17 && missingArt.length === 0, '무기 종류별 아이템 일러스트 17장(assets/weapons) + 전투 주인공 일러스트 17계열 배정 파일 모두 존재', missingArt.join(', ') || `17계열 · weapons ${fs.readdirSync(path.join(ROOT, 'assets/weapons')).length}장`);
+  check(fams.size === 17 && missingArt.length === 0, '무기 종류별 아이템 일러스트 17장(assets/weapons) + 전투 주인공 일러스트 3종족×17계열 파일 모두 존재', missingArt.slice(0, 5).join(', ') || `17계열 · weapons ${fs.readdirSync(path.join(ROOT, 'assets/weapons')).length}장`);
+  const heroKeys = run('HERO_WEAPON_ART_KEYS');
+  const missing45 = [];
+  for (const race of HERO_RACES)
+    for (const w of heroKeys) {
+      const key = `${race}_${w}`;
+      if (heroArtKey(race, w) !== key) missing45.push(`${race}:${w}→${heroArtKey(race, w)}`);
+      for (const rel of [`assets/combat/player/player_${key}.jpg`, `assets/combat/player/player_${key}_atk.jpg`, `assets/combat/player/sheets/${key}_5f.jpg`])
+        if (!fs.existsSync(path.join(ROOT, rel))) missing45.push(rel);
+    }
+  check(missing45.length === 0 && heroKeys.length === 15, '0.9.9 3종족×15무기 45조합 매핑·파일 전수(대기·공격·5프레임 시트 135장)', missing45.slice(0, 5).join(' | ') || '45/45');
+  check(heroArtKey('unknown-race', 'dagger') === 'human_dagger' && heroArtKey('elf', 'unknown-family') === 'elf_sword' && heroArtKey('dwarf', 'longbow') === 'dwarf_bow', '알 수 없는 종족은 human · 모르는 무기는 sword · 장궁→bow 폴백');
   const scythe = run('weaponFamilyOf(DATA.items["scythe-g5"])');
-  const scytheArt = run('HERO_WEAPON_ART_BY_FAMILY["scythe"]');
-  check(scythe === 'scythe' && scytheArt === 'player_scythe.jpg' && run('WEAPON_STAGE_LABELS["scythe"]') === '사이드', '사이드(낫) → 계열 scythe · 전투 주인공 일러스트 player_scythe.jpg · 표기 "사이드"', `${scythe} → ${scytheArt}`);
+  const scytheKey = run('HERO_WEAPON_ART_KEY_BY_FAMILY["scythe"]');
+  check(scythe === 'scythe' && scytheKey === 'scythe' && heroArtKey('human', 'scythe') === 'human_scythe' && run('WEAPON_STAGE_LABELS["scythe"]') === '사이드', '사이드(낫) → 계열 scythe · 전투 주인공 human_scythe · 표기 "사이드"', `${scythe} → ${scytheKey}`);
   const legacyFam = Object.fromEntries(LEGACY_WEAPONS.map(([id]) => [id, run(`weaponFamilyOf(DATA.items[${JSON.stringify(id)}])`)]));
   const legacyWant = { shortBow: 'bow', ironSword: 'longsword', twinDaggers: 'dualsword', ashStaff: 'staff', pilgrimMace: 'mace', orcAxe: 'axe', starStaff: 'staff', silverBow: 'longbow', elfBow: 'bow', runeHammer: 'warhammer' };
   const legacyBad = Object.entries(legacyWant).filter(([id, fam]) => legacyFam[id] !== fam).map(([id, fam]) => `${id}:${legacyFam[id]}≠${fam}`);
@@ -584,13 +600,13 @@ console.log('\n[6] 무기 일러스트 UI 반영 (장비 슬롯 · 인벤토리 
   fixedRng(0.5);
   G.startCombat(dummy, '무대 감사', 'smoke-after');
   const stageHeroic = doc.querySelector('#combat-stage')?.innerHTML || '';
-  check(stageHeroic.includes('data-weapon="player_scythe"') && !stageHeroic.includes('combat-hero-art is-heroic') && !stageHeroic.includes('stage-weapon-chip is-heroic') && !stageHeroic.includes('heroic-stage-arcs') && stageHeroic.includes('assets/weapons/scythe.jpg') && stageHeroic.includes('사이드'), '전투 무대: 사이드 장착 → 주인공 일러스트 player_scythe(검 아님) · 무기 칩 일러스트 · 사이드 표기 · 붉은 전기 아크 없음');
+  check(stageHeroic.includes('data-weapon="player_human_scythe"') && !stageHeroic.includes('combat-hero-art is-heroic') && !stageHeroic.includes('stage-weapon-chip is-heroic') && !stageHeroic.includes('heroic-stage-arcs') && stageHeroic.includes('assets/weapons/scythe.jpg') && stageHeroic.includes('사이드'), '전투 무대: 인간 사이드 장착 → 주인공 일러스트 player_human_scythe(검 아님) · 무기 칩 일러스트 · 사이드 표기 · 붉은 전기 아크 없음');
   G.setCombat(null);
   g.equipment.weapon = 'scythe-g2'; G.syncEquipmentVitals(); g.hp = g.maxHp; g.mp = g.maxMp;
   fixedRng(0.5);
   G.startCombat(dummy, '무대 감사', 'smoke-after');
   const stageNormal = doc.querySelector('#combat-stage')?.innerHTML || '';
-  check(stageNormal.includes('data-weapon="player_scythe"') && !stageNormal.includes('heroic-stage-arcs') && !stageNormal.includes('stage-weapon-chip is-heroic'), '전투 무대: 고급(2등급) 사이드는 일러스트만, 붉은 전기 아크 없음');
+  check(stageNormal.includes('data-weapon="player_human_scythe"') && !stageNormal.includes('heroic-stage-arcs') && !stageNormal.includes('stage-weapon-chip is-heroic'), '전투 무대: 고급(2등급) 사이드는 일러스트만, 붉은 전기 아크 없음');
   G.setCombat(null);
   // 상점 줄: 무기 판매 줄에만 sc-art 일러스트가 붙고 붉은 전기 아크(is-heroic)는 없다
   g.equipment.weapon = 'scythe-g2';

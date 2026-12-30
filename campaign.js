@@ -813,6 +813,8 @@
     if (!Array.isArray(game.campaign.completedFieldKeys)) game.campaign.completedFieldKeys = [];
     // 최근 겹친 필드 사건 ID(중복 방지). 옛 세이브에는 없으므로 불러올 때 채워 준다.
     if (!Array.isArray(game.campaign.recentFieldEvents)) game.campaign.recentFieldEvents = [];
+    // 0.9.9 — 비전투 지형 사건(조사) 쿨다운(남은 필드 이동/전투 루틴 수). 옛 세이브에는 없으므로 0으로 채운다.
+    if (!Number.isFinite(game.campaign.fieldEventCooldown)) game.campaign.fieldEventCooldown = 0;
     // 마을 광장에서 완료한 재회 사건(마을 id -> 사건 id).
     if (!game.campaign.townEncounters || typeof game.campaign.townEncounters !== 'object')
       game.campaign.townEncounters = {};
@@ -4181,6 +4183,8 @@
         explored: false,
         /* 0.9.8 — 이 필드(스테이지)에서 조사 보상 사건(아이템·은화)을 이미 한 번 겪었는지. 새 필드가 열리면 false로 돌아간다. */
         exploreLootUsed: false,
+        /* 0.9.9 — 이 필드에서 비전투 지형 사건(회복·판정 포함 40종 전부)을 이미 겪었는지. */
+        exploreEventUsed: false,
         monsterDefeated: false,
         questMark: wanted?.mark ? wanted.quest.id : null,
         questId: wanted?.quest.id || null,
@@ -5844,7 +5848,7 @@
     );
   }
   /* 0.9.8 — 조사 사건이 성공 시 아이템·은화를 주는 '보상 사건'인지 판별한다(물약·붕대·약초·은화 등).
-   * 이런 사건은 한 필드(스테이지)에서 최대 1번만 나오게 exploreField가 제한한다. 회복·서사 사건은 보상 사건이 아니다. */
+   * 0.9.9 — 조사 사건 40종 전부(아이템·은화·회복·서사 판정)가 한 번 나오면 소진·쿨다운을 갖는다. */
   function fieldEventGrantsLoot(event) {
     const outcome = event?.success;
     if (!outcome) return false;
@@ -5852,6 +5856,23 @@
     if (Array.isArray(outcome.items) ? outcome.items.length > 0 : Boolean(outcome.items)) return true;
     if (typeof outcome.gold === 'function') return true;
     return Number(outcome.gold) > 0;
+  }
+  /* 0.9.9 — 비전투 지형 사건(조사) 40종 전부에 쿨다운을 건다.
+   *  · 같은 필드(field): 사건이 1번 나온 순간 field.exploreEventUsed = true(회복·판정 사건도 즉시 소진).
+   *  · 필드 간 연속 반복 방지: 사건이 나온 뒤 FIELD_EVENT_COOLDOWN(3)번의 필드 이동/전투 루틴이 지나야
+   *    다음 비전투 지형 사건이 나온다(fieldEventCooldown을 advanceField·field-won·field-stay에서 하나씩 내린다).
+   *  · 소진·쿨다운 중에는 사건 대신 일반 서술만 남기고 필드 선택으로 돌아간다(5% 기세 센 괴물은 그대로). */
+  const FIELD_EVENT_COOLDOWN = 3;
+  const FIELD_EVENT_TIRED_LINE =
+    '이 근방에서는 이미 눈여겨볼 만한 흔적을 다 살폈습니다. 조금 더 나아가거나 싸움을 찾아야 합니다.';
+  function fieldEventBlocked(field) {
+    const c = ensureCampaign();
+    /* exploreLootUsed는 0.9.8 세이브 호환 — 이미 사건을 겪은 필드로 본다. */
+    return Boolean(field?.exploreEventUsed || field?.exploreLootUsed) || (c.fieldEventCooldown || 0) > 0;
+  }
+  function tickFieldEventCooldown() {
+    const c = ensureCampaign();
+    if ((c.fieldEventCooldown || 0) > 0) c.fieldEventCooldown -= 1;
   }
   function pickFieldEvent(terrainClass, options = {}) {
     const c = ensureCampaign(),
@@ -5868,7 +5889,8 @@
       available = pool;
     }
     const next = available[Math.floor(Math.random() * available.length)];
-    c.recentFieldEvents = [...(c.recentFieldEvents || []).filter(id => id !== next.id), next.id].slice(-6);
+    /* 0.9.9 — 개별 사건 ID도 최근 10개까지 피해 같은 사건이 연달아 겹치지 않게 한다. */
+    c.recentFieldEvents = [...(c.recentFieldEvents || []).filter(id => id !== next.id), next.id].slice(-10);
     return next;
   }
   function applyFieldOutcome(outcome, field) {
@@ -5935,8 +5957,9 @@
     /* 0.9.7 (#10642) — 조사는 몇 번이고 다시 할 수 있다. field.explored는 '조사한 적 있음' 기록으로만 남기고,
        누를 때마다 지형 사건(또는 5% 기세 센 괴물)을 새로 뽑는다.
      * 0.9.8 — 다만 아이템·은화를 주는 조사 보상 사건은 이 필드(스테이지)에서 최대 1번만 나온다.
-       이미 한 번 나온 필드는 그런 사건을 빼고(회복·서사 사건만) 뽑고, 남은 사건이 없으면 빈손 서술로 돌아간다.
-       필드를 옮기면 새 필드(새 stepKey)가 exploreLootUsed: false로 열려 다시 한 번 나올 수 있다. */
+     * 0.9.9 — 회복·서사 판정 사건까지 포함한 비전투 지형 사건 40종 전부로 넓힌다. 한 필드에서 1번 나오면
+       field.exploreEventUsed = true로 소진되고, 등장 뒤 3번의 필드 이동/전투 루틴이 지나야 다시 나온다
+       (fieldEventCooldown). 소진·쿨다운 중에는 일반 서술만 남기고 필드 선택으로 돌아간다. */
     field.exploredCount = (field.exploredCount || 0) + 1;
     // 5% 확률로 정예 개체가 먼저 모습을 드러낸다(기존 필드 탐험의 위험 요소 유지).
     // 0.5.18 — 5단계 등급 통일로 표시 이름을 '정예 개체'로 바꿨다(등급은 정예, 원본이 보스면 보스).
@@ -5968,12 +5991,19 @@
       startCombat(rareId, '기세 센 ' + source.name, 'field-stay');
       return;
     }
-    const event = pickFieldEvent(terrainClassOf(field), { allowLoot: !field.exploreLootUsed });
-    if (!event) {
-      showField(field, '이미 이 지역에서 챙길 만한 것을 다 뒤졌습니다. 더 살펴도 새로운 것은 없습니다.');
+    if (fieldEventBlocked(field)) {
+      showField(field, FIELD_EVENT_TIRED_LINE);
       return;
     }
-    /* 보상 사건은 '나온 순간' 한 번으로 센다 — 미루고 물러나도 같은 필드에서 다시 뽑히지 않는다. */
+    const event = pickFieldEvent(terrainClassOf(field));
+    if (!event) {
+      showField(field, FIELD_EVENT_TIRED_LINE);
+      return;
+    }
+    /* 사건은 '나온 순간' 한 번으로 센다 — 미루고 물러나도 같은 필드에서 다시 뽑히지 않는다.
+     * 0.9.9 — 회복·판정 사건도 즉시 소진하고, 등장 뒤 3번의 필드 이동/전투 루틴 동안은 다음 사건을 쉬게 한다. */
+    field.exploreEventUsed = true;
+    ensureCampaign().fieldEventCooldown = FIELD_EVENT_COOLDOWN;
     if (fieldEventGrantsLoot(event)) field.exploreLootUsed = true;
     const level = field.region.level || 1,
       dc = Math.max(6, 9 + Math.floor(level * 0.5) + (event.dcMod || 0)),
@@ -6021,6 +6051,8 @@
   }
   function advanceField() {
     const c = ensureCampaign();
+    /* 0.9.9 — 필드 이동 1번을 루틴으로 세어 비전투 지형 사건 쿨다운을 하나 내린다. */
+    tickFieldEventCooldown();
     let note = '';
     if (c.currentField?.stepKey && !c.completedFieldKeys.includes(c.currentField.stepKey)) {
       c.completedFieldKeys.push(c.currentField.stepKey);
@@ -6758,6 +6790,8 @@
       return;
     }
     if (id === 'field-won' || id === 'field-stay') {
+      /* 0.9.9 — 필드 전투 1번(승리·기세 센 괴물 격퇴)도 루틴으로 세어 비전투 지형 사건 쿨다운을 하나 내린다. */
+      tickFieldEventCooldown();
       game.campaign.currentField.monsterDefeated = true;
       /* 0.5.35 — 흔적을 먼저 쫓아 덮친 사냥은 경험·은화를 더 준다(길목당 1회). */
       const trackField = game.campaign.currentField;
@@ -7169,6 +7203,9 @@
       enterField,
       pickFieldEvent,
       fieldEventGrantsLoot,
+      fieldEventBlocked,
+      tickFieldEventCooldown,
+      FIELD_EVENT_COOLDOWN,
       exploreField,
       advanceField,
       nextRegion,
