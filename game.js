@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.6';
+const V43_APP_VERSION = '0.9.7';
 const DATA = {
   races: {
     human: {
@@ -188,19 +188,22 @@ const DATA = {
 const HARDER = { hp: 0.12, attack: 0.3 };
 function monsterStatsForLevel(level, mult = {}) {
   const L = Math.max(1, level);
-  /* 0.5.31 — 10레벨을 넘으면 기초 체력 증가를 완만하게(최대 −25%).
-   * 0.5.29 로스터의 강화·정예 개체가 4막에서 500~800 HP로 불어나 길목 전투가 12~16턴으로 늘어지던 것을 줄인다. */
+  /* 0.5.31 — 10레벨을 넘으면 기초 체력 증가를 완만하게.
+   * 0.9.7 (#10570) — 최대 −25%까지 깎던 것을 최대 −10%로 완화해 중반(14~20레벨) 몬스터가 너무 물렁해지지 않게 한다. */
   /* 0.8.0 — 능력치 숙련이 공격에 실린 만큼 생명력을 레벨당 0.8%씩(최대 30%) 더한다. */
   const growCurve = 1 + Math.min(0.3, Math.max(0, L - 4) * 0.008);
-  const hpCurve = L <= 10 ? 1 : Math.max(0.75, 1 - 0.0125 * (L - 10));
+  const hpCurve = L <= 10 ? 1 : Math.max(0.9, 1 - 0.01 * (L - 10));
   /* 0.5.31 — 15레벨을 넘으면 경험치를 조금 더 준다(최대 ×1.85): 4막 후반 권장 레벨이 한 길목에 +3씩 오르는데
    * 메인 길만 걸으면 5~6레벨 뒤처지던 것을 줄인다. */
   const xpCurve = L <= 15 ? 1 : Math.min(1.85, 1 + 0.06 * (L - 15));
   /* 0.5.34 — 후반 방어구(영웅·전설)와 턴당 재생이 몬스터 공격력을 앞질러 사실상 죽지 않던 문제:
    * 16레벨부터 공격력을 레벨당 +5%(최대 ×1.7) 더 올린다. 15레벨까지는 그대로. */
   const atkCurve = L <= 15 ? 1 : Math.min(1.7, 1 + 0.05 * (L - 15));
-  /* 0.9.2 — 난이도: 너무 쉽던 초·중반만 올린다. 3레벨부터 매워져 7~13레벨에서 가장 높고, 희귀 장비를 구하러 다니는 14레벨부터 줄어 21레벨부터는 예전 그대로다. */
-  const harder = Math.min(1, Math.max(0, L - 2) / 5) * Math.min(1, Math.max(0, 21 - L) / 8),
+  /* 0.9.2 — 난이도: 너무 쉽던 초·중반만 올린다. 3레벨부터 매워져 7~13레벨에서 가장 높다.
+   * 0.9.7 (#10570) — 13레벨 정점(+30% 공격 · +12% 생명력) 뒤 14~21레벨에서 곧바로 0으로 떨어지던 것을
+   * 7~16레벨까지 유지하고 17~24레벨에 걸쳐 완만하게 줄이도록 바꿔, 다음 마을로 넘어갈수록 몬스터가
+   * 약하게 느껴지던 14~21레벨 구간을 메운다(24레벨부터는 예전처럼 가산 없음). */
+  const harder = Math.min(1, Math.max(0, L - 2) / 5) * Math.min(1, Math.max(0, 24 - L) / 8),
     share = mult.harder ?? 1,
     hardHp = 1 + HARDER.hp * harder * share,
     hardAtk = 1 + HARDER.attack * harder * share;
@@ -3338,10 +3341,12 @@ function syncStoryWindowPadding() {
   if (!win) return;
   const h = win.getBoundingClientRect().height;
   if (!h) return;
-  /* 0.9.6 — 양피지(parchment_sheet_spread)의 크림 안쪽은 위 5.4% · 아래 10% · 좌우 13.4% 안쪽이다.
-     그 안에만 글이 오도록 위 5.8% · 아래 10.5%를 창 높이 비율로 잡는다(좌우 14%는 CSS). */
-  const top = `${(h * 0.058 + 1).toFixed(1)}px`,
-    bottom = `${(h * 0.105 + 1).toFixed(1)}px`;
+  /* 0.9.7 (#10499) — 양피지(parchment_sheet_spread 1440×333) 실측: 위 크림은 5.4~6.0%에서 시작하고
+     아래 크림은 91.6%에서 끝난다(찢긴 아래 테두리 8.4%). 모서리 덩굴은 좌 12.6% · 우 11.8% 안쪽(좌우 12.5%는 CSS).
+     위 8.2% · 아래 14.0%를 창 높이 비율로 잡아, 설명글·선택지 스크롤 클립 경계가 위아래 테두리 문양에서
+     충분히 떨어지게 한다(이전 5.8% · 10.5%는 테두리에 붙어 잘려 보였다). */
+  const top = `${(h * 0.082).toFixed(1)}px`,
+    bottom = `${(h * 0.14).toFixed(1)}px`;
   if (win.style.getPropertyValue('--parch-pad-top') !== top) win.style.setProperty('--parch-pad-top', top);
   if (win.style.getPropertyValue('--parch-pad-bottom') !== bottom) win.style.setProperty('--parch-pad-bottom', bottom);
 }
@@ -3356,15 +3361,17 @@ function scheduleStoryWindowPadding() {
     syncStoryWindowPadding();
   });
 }
-/* 0.9.6 — 도감·일지 양피지 책장: 페이지 높이에 맞춰 위 6.2% · 아래 10.5% 안쪽 여백을 잡아
-   제목 바·스크롤 상자·카드가 찢긴 테두리와 모서리 덩굴 문양을 1픽셀도 가리지 않게 한다. */
+/* 0.9.7 (#10570 · #10582) — 도감·일지 두루마리 양피지(codex_scroll.png 1280×700): 픽셀 실측으로
+   왼쪽 말림 그림자 끝 14.6% · 오른쪽 13.0%, 위 찢긴 가장자리 그림자 끝 12.8% · 아래 14.2%(아래에서)가
+   '깨끗한 평탄 크림'의 경계다. 페이지 높이 비율로 위 12.8% · 아래 14.2%를 잡아 제목 바·스크롤 상자·카드가
+   말린 두루마리 그림자와 위아래 찢긴 가장자리 안쪽에만 오게 한다(좌우는 CSS 14.6% · 13%). */
 function syncCodexPagePadding() {
   const page = document.querySelector('.codex-page');
   if (!page) return;
   const h = page.getBoundingClientRect().height;
   if (!h) return;
-  const top = `${(h * 0.062 + 0.5).toFixed(1)}px`,
-    bottom = `${(h * 0.105 + 0.5).toFixed(1)}px`;
+  const top = `${(h * 0.128).toFixed(1)}px`,
+    bottom = `${(h * 0.142).toFixed(1)}px`;
   if (page.style.getPropertyValue('--codex-pad-top') !== top) page.style.setProperty('--codex-pad-top', top);
   if (page.style.getPropertyValue('--codex-pad-bottom') !== bottom) page.style.setProperty('--codex-pad-bottom', bottom);
 }
@@ -5772,9 +5779,20 @@ $('#enter-world').onclick = () => {
   preloadCombatArt();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 };
-$('#restart').onclick = () => {
-  if (game) reset();
-  else if (!$('#setup').classList.contains('hidden')) {
+$('#restart').onclick = event => {
+  if (game) {
+    /* 0.9.7 (#10620) — 실수로 눌러도 바로 첫 화면으로 튀지 않게 한 번 확인한다.
+       취소하면 현재 여정을 그대로 두고(설정 창도 닫지 않는다) 저장 기록은 건드리지 않는다. */
+    const goOn =
+      typeof window.confirm === 'function'
+        ? window.confirm('새 여정을 시작할까요? 새 캐릭터로 첫 마을에 도착해 저장되기 전까지 이전 여정 기록은 유지됩니다.')
+        : true;
+    if (!goOn) {
+      event?.preventDefault?.();
+      return;
+    }
+    reset();
+  } else if (!$('#setup').classList.contains('hidden')) {
     $('#setup').classList.add('hidden');
     $('#hero').classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -7104,7 +7122,7 @@ log = function (text, kind = 'story') {
     v43SetReduceMotion(event.target.checked);
     v43RefreshSettings();
   });
-  $('#restart')?.addEventListener('click', () => v43CloseOverlay());
+  $('#restart')?.addEventListener('click', event => { if (!event.defaultPrevented) v43CloseOverlay(); });
   const soundSetting = $('#setting-sound');
   if (soundSetting)
     soundSetting.addEventListener('change', event => {

@@ -12,7 +12,7 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
     />
-    <link rel="stylesheet" href="style.css?v=91" />
+    <link rel="stylesheet" href="style.css?v=92" />
     <link rel="preload" href="assets/audio/battle_bgm.mp3" as="audio" type="audio/mpeg" />
   </head>
   <body>
@@ -506,15 +506,14 @@
                 <section class="settings-col">
                   <h4 class="block-title">여정 기록 <span>JOURNEY RECORD</span></h4>
                   <p class="pane-note">
-                    마을에 들어서면 조용히 자동으로 기록됩니다. 저장 슬롯을 따로 고를 필요 없이, 필요할 때만 이어하기 · 초기화 · 내보내기를 씁니다.
+                    마을에 들어서면 조용히 자동으로 기록됩니다. 저장 슬롯을 따로 고를 필요 없이, 필요할 때만 이어하기 · 새 여정 시작 · 내보내기를 씁니다.
                   </p>
                   <div class="settings-actions">
                     <button type="button" class="setting-button" id="settings-continue">이어하기</button>
                     <button type="button" class="setting-button" id="settings-export">현재 여정 내보내기 (JSON)</button>
-                    <button type="button" class="setting-button danger" id="restart">
-                      초기화 — 새 여정 시작
-                    </button>
+                    <button type="button" class="setting-button danger" id="restart">새 여정 시작</button>
                   </div>
+                  <p class="pane-note restart-note">새 캐릭터로 첫 마을에 도착해 저장되기 전까지 이전 여정 기록은 유지됩니다.</p>
                 </section>
                 <section class="settings-col">
                   <h4 class="block-title">소리 · 화면 설정 <span>SOUND &amp; DISPLAY</span></h4>
@@ -589,10 +588,10 @@
     </div>
     <script src="lightning.js?v=5"></script>
     <script src="audio.js?v=5"></script>
-    <script src="game.js?v=104"></script>
+    <script src="game.js?v=105"></script>
     <script src="world-content.js?v=41"></script>
     <script src="dungeon-maps.js?v=2"></script>
-    <script src="town-scenes.js?v=4"></script>
+    <script src="town-scenes.js?v=5"></script>
     <script src="campaign.js?v=67"></script>
     <script src="seals.js?v=2"></script>
     <script src="story-events.js?v=15"></script>

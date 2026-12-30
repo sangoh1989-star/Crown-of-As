@@ -20445,16 +20445,30 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
   background: linear-gradient(180deg, rgba(255, 206, 140, 0.28), rgba(0, 0, 0, 0.1) 12%, rgba(0, 0, 0, 0.62)), url('assets/ui/cedar_wood.jpg') 0 0 / 320px;
   box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.6);
 }
-.scene-frame > .town-say { position: absolute; left: 44%; right: 5%; bottom: 6%; z-index: 30; font: 400 15px/1.35 var(--font-heading, serif); color: #f7e6c4 !important; text-shadow: 0 1px 3px #000; pointer-events: none; }
+/* 0.9.7 (#10487) — 모든 일러스트 대사(상점 4곳·광장·주점)를 그림 속 캐릭터 바로 밑 하단 중앙으로 통일한다.
+   네모난 상자 없이, 부드러운 타원형 어둠과 은은한 글자 그림자만 깔아 영화 자막처럼 읽히게 한다. */
+.scene-frame > .town-say {
+  position: absolute; left: 50%; right: auto; bottom: 10px; transform: translateX(-50%);
+  z-index: 30; width: max-content; max-width: min(46%, 640px); padding: 0 4px; box-sizing: border-box;
+  text-align: center; font: 400 16px/1.35 var(--font-heading, serif); color: #f7e6c4 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 2px 8px rgba(0, 0, 0, 0.9), 0 0 18px rgba(0, 0, 0, 0.78);
+  pointer-events: none;
+}
+.scene-frame > .town-say::before {
+  content: ''; position: absolute; left: 50%; top: 52%; width: 140%; height: 300%; transform: translate(-50%, -50%);
+  z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(8, 4, 2, 0.68) 0%, rgba(8, 4, 2, 0.46) 42%, rgba(8, 4, 2, 0.16) 68%, rgba(8, 4, 2, 0) 82%);
+}
 .scene-frame > .town-say span { color: inherit !important; }
-.scene-frame > .town-say b { display: block; font-size: 12.5px; font-weight: 600; color: #eebd76 !important; }
+.scene-frame > .town-say b { display: block; font-size: 13px; font-weight: 600; letter-spacing: 0.04em; color: #f0c483 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.9); }
 @media (max-width: 899px) {
   .town-place .tp-keeper { left: -5%; height: 92%; }
   .town-place .tp-wall { left: 47%; right: 3%; top: 8%; bottom: 32%; flex-wrap: wrap; padding: 7px; }
   .town-place .tp-good { flex: 0 0 31%; height: 48%; }
   .town-place .tp-good:nth-child(7) { display: none; }
   .town-place .tp-counter { height: 26%; }
-  .scene-frame > .town-say { bottom: 5%; font-size: 13.5px; }
+  .scene-frame > .town-say { bottom: 8px; max-width: min(92%, 440px); padding: 0 2px; font-size: 13.5px; line-height: 1.32; }
+  .scene-frame > .town-say b { font-size: 11.5px; }
 }
 @media (prefers-reduced-motion: reduce) { .town-place { animation: none; } }
 /* ===== 0.9.2 — 상점 전체 유화(한 장 그림) 위에 주인 대사 ===== */
@@ -20474,12 +20488,7 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
   inset: 0;
   background: linear-gradient(180deg, rgba(10, 5, 2, 0.1) 0%, transparent 30%, transparent 54%, rgba(10, 5, 2, 0.5) 80%, rgba(8, 4, 2, 0.82) 100%);
 }
-.scene-frame.has-full > .town-say { left: 4%; right: 42%; bottom: 5%; font-size: 16px; text-shadow: 0 1px 3px #000, 0 0 14px rgba(0, 0, 0, 0.88); }
-.scene-frame.has-full > .town-say b { font-size: 13px; text-shadow: 0 1px 2px #000, 0 0 10px rgba(0, 0, 0, 0.9); }
-@media (max-width: 899px) {
-  .scene-frame.has-full > .town-say { left: 4%; right: 4%; bottom: 4%; font-size: 13.5px; }
-  .scene-frame.has-full > .town-say b { font-size: 12px; }
-}
+/* 0.9.7 — 전체 유화(has-full)도 같은 규칙을 쓴다(캐릭터가 그림 가운데에 서므로 하단 중앙 = 캐릭터 바로 밑). */
 
 /* ===== 0.9.0 — 선택지: 쇠못 박힌 나무판 · 진열대 탭: 바느질한 가죽 ===== */
 .game-layout .story-window .story-choice-line,
@@ -20682,7 +20691,8 @@ html body .overlay .overlay-body .overlay-pane[data-pane="status"] .relic-state 
   /* 0.9.4 — 양피지(1440×333)를 100% 100%로 늘려도 제목 바·카드·스크롤 경계가 좌우 장식 덩굴
      (최대 12.2%)과 위아래 찢긴 테두리(위 6.6% ~ 아래 90.1%) 안쪽에만 오도록 위아래는 vh, 좌우는 % 여백. */
   padding: clamp(40px, 7vh, 72px) 14% clamp(44px, 7.5vh, 78px);
-  background: url('assets/ui/parchment_sheet_spread.png') center / 100% 100% no-repeat;
+  /* 0.9.7 (#10570) — 펼친 책 대신 양 끝이 말린 두루마리 양피지(codex_scroll.png)를 배경으로 쓴다. */
+  background: url('assets/ui/codex_scroll.png') center / 100% 100% no-repeat;
   filter: drop-shadow(0 8px 14px rgba(10, 6, 3, 0.45));
 }
 .overlay .codex-page-scroll {
@@ -20953,22 +20963,28 @@ html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin { width: 14px; h
 html body .game-layout .story-top,
 html body .game-layout .story-top.is-dup-loc { display: none !important; }
 
-/* ② 양피지 상황 설명 책(.story-window) — 좌우 14%로 덩굴 문양(최대 13.4%) 바깥에 글자 영역 */
+/* ② 양피지 상황 설명 책(.story-window) — 0.9.7 (#10499): 실측한 모서리 덩굴 끝(좌 12.6% · 우 11.8%) 바로
+   바깥 12.5%로 좌우 여백을 줄여 글자·선택지 가로 폭을 넓혔다. 위아래(위 8.2% · 아래 14.0%)는
+   game.js syncStoryWindowPadding이 창 높이 비율로 잡아 테두리 문양과 여유 있게 떨어뜨린다. */
 html body .game-layout .story-window,
 html body .game-layout.combat-active .story-window,
 html body .game-layout:not(.combat-active):not(.ending-view) .story-window {
-  padding-left: 14% !important;
-  padding-right: 14% !important;
+  padding-left: 12.5% !important;
+  padding-right: 12.5% !important;
 }
 
 /* ② 도감·일지 책장 — 위/아래 여백은 game.js syncCodexPagePadding이 페이지 높이 비율로 잡는다 */
+/* 0.9.7 (#10570 · #10582) — 도감·일지 배경을 두루마리 양피지(codex_scroll.png 1280×700)로 교체.
+   실측: 왼쪽 말림 그림자 끝 14.6% · 오른쪽 말림 그림자 끝 13.0%(안쪽), 위 찢긴 가장자리 그림자 끝 12.8% ·
+   아래 찢긴 가장자리 그림자 끝 14.2%(아래에서). 그 '깨끗한 평탄 크림' 안쪽에만 제목 바·본문·카드·스크롤이 오게
+   위아래는 페이지 높이 비율(game.js syncCodexPagePadding)로 잡는다. */
 html body .overlay .overlay-body .overlay-pane[data-pane="codex"] .codex-page,
 html body .overlay .codex-page {
-  padding: var(--codex-pad-top, 6.2%) 14.2% var(--codex-pad-bottom, 10.5%) !important;
+  padding: var(--codex-pad-top, 12.8%) 13% var(--codex-pad-bottom, 14.2%) 14.6% !important;
 }
 html body .overlay .codex-book { gap: 14px; }
 html body .overlay .codex-page-scroll {
-  height: clamp(300px, 52vh, 470px) !important;
+  height: clamp(280px, 46vh, 410px) !important;
   max-height: none !important;
   box-sizing: border-box;
   padding: 2px 12px 2px 2px !important;
@@ -21065,3 +21081,52 @@ html body .overlay .overlay-body .codex-section .codex-beast-head .grade-badge {
   html body .overlay .overlay-frame { max-height: calc(100vh - 28px) !important; }
 }
 html body .overlay .overlay-body { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(122, 86, 50, 0.55) transparent; }
+
+/* ==========================================================================
+   0.9.7 (#10510) — 상단 왼쪽 캐릭터 정보 줄: Lv · 은화 주변 테두리/배경 박스를 없애고
+   이름 · 종족 · Lv · 은화 아이콘+숫자를 한 줄 높이와 세로 중심선에 맞춘다.
+   ========================================================================== */
+html body .game-layout .game-hud .hud-id-row {
+  display: flex !important; align-items: center !important; gap: 5px;
+  line-height: 1 !important;
+}
+html body .game-layout .game-hud .hud-id-row :is(.hud-name, .hud-dot, .hud-value) {
+  display: inline-flex !important; align-items: center;
+  height: auto !important; margin: 0; padding: 0; line-height: 1 !important;
+}
+html body .game-layout .game-hud .hud-id-row .hud-name { font-size: 18px; line-height: 1 !important; }
+html body .game-layout .game-hud .hud-id-row .hud-dot { font-size: 13px; line-height: 1 !important; }
+html body .game-layout .game-hud .hud-id-row .hud-value { font-size: 13px !important; line-height: 1 !important; }
+html body .game-layout .game-hud .hud-id-row .hud-level {
+  display: inline-flex !important; align-items: center;
+  flex: 0 0 auto; height: auto !important; min-height: 0;
+  margin: 0 0 0 6px; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important;
+  color: #ecd9b2 !important; font-family: var(--font-ui) !important;
+  font-size: 12.5px !important; font-weight: 700; line-height: 1 !important;
+  letter-spacing: 0.02em; white-space: nowrap;
+}
+html body .game-layout .game-hud .hud-id-row .hud-gold {
+  display: inline-flex !important; align-items: center !important; gap: 3px;
+  height: auto !important; min-height: 0;
+  margin: 0 0 0 6px; padding: 0 !important;
+  border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important;
+  color: #e9e1cf !important; font-family: var(--font-ui) !important;
+  font-size: 12.5px !important; font-weight: 700; line-height: 1 !important;
+  letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); white-space: nowrap; vertical-align: middle;
+}
+html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin {
+  width: 14px !important; height: 14px !important; flex: none; display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+}
+html body .game-layout .game-hud .hud-id-row .hud-gold #hud-gold-value { display: inline-flex; align-items: center; line-height: 1 !important; }
+@media (max-width: 899px) {
+  html body .game-layout .game-hud .hud-id-row { gap: 4px; }
+  html body .game-layout .game-hud .hud-id-row .hud-name { font-size: 15px !important; }
+  html body .game-layout .game-hud .hud-id-row .hud-level { margin-left: 4px; font-size: 12px !important; }
+  html body .game-layout .game-hud .hud-id-row .hud-gold { margin-left: 4px; font-size: 12px !important; }
+  html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin { width: 12px !important; height: 12px !important; }
+}

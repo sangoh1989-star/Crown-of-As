@@ -4964,10 +4964,11 @@
           : '이 지역을 더 살펴보거나, 잠시 숨을 돌리거나, 다음 길로 이어 갈 수 있습니다.'
       );
       if (slipped) button('괴물에게 다시 맞선다', '따돌린 괴물과 다시 싸운다', () => fightField(field));
-      if (!slipped && !field.explored)
+      /* 0.9.7 (#10642) — 한 번 조사한 지역도 선택지를 숨기지 않고 몇 번이고 다시 조사할 수 있다. */
+      if (!slipped)
         button(
           '현재 지역을 더 깊게 조사한다',
-          '이 지역을 더 살핀다 — 예상 못 한 강적이 숨어 있을지 모른다',
+          '이 지역을 다시 더 살핀다 — 예상 못 한 강적이 숨어 있을지 모른다',
           () => exploreField(field)
         );
       button('잠시 휴식한다', isRested() ? RESTED_TEXT : '숨을 돌린다 — 들키면 괴물의 습격을 받을 수 있다', () => {
@@ -5915,10 +5916,9 @@
     return `${label} — ${outcome}`;
   }
   function exploreField(field) {
-    if (field.explored) {
-      showField(field, '이미 이 필드를 충분히 살펴보았습니다.');
-      return;
-    }
+    /* 0.9.7 (#10642) — 조사는 1회 제한이 없다. field.explored는 '조사한 적 있음' 기록으로만 남기고,
+       누를 때마다 지형 사건(또는 5% 기세 센 괴물)을 새로 뽑아 보상·전투 흐름을 그대로 반복한다. */
+    field.exploredCount = (field.exploredCount || 0) + 1;
     // 5% 확률로 정예 개체가 먼저 모습을 드러낸다(기존 필드 탐험의 위험 요소 유지).
     // 0.5.18 — 5단계 등급 통일로 표시 이름을 '정예 개체'로 바꿨다(등급은 정예, 원본이 보스면 보스).
     if (Math.random() < 0.05) {

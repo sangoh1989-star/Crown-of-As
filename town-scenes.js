@@ -4,6 +4,7 @@
  *          선술집(주점)은 아직 전용 그림이 없어 기존 겹침 장면(배경·진열대·주인)을 쓴다.
  * 0.9.4 — 전체 유화는 cover 대신 contain(원본 16:9)으로 centered, 좌우는 흐린 같은 그림으로 채운다(style.css `.tp-full`).
  * 0.9.6 — 광장도 전체 유화(`shop_square.jpg`)를 쓴다. 다른 사람과 마주 선 화면(crowd)에서는 순찰병 대사만 감춘다.
+ * 0.9.7 — 주인 대사(.town-say)는 장소와 상관없이 그림 속 캐릭터 바로 밑 하단 중앙에 통일한다(style.css).
  * 겹침 장면의 그림은 이미 있는 장면·장비·인물 그림을 쓴다. 주인공과 같은 얼굴이 나오지 않게 다른 종족의 그림을 고른다. */
 (() => {
   'use strict';
@@ -83,7 +84,7 @@
       heading = document.querySelector('#story-title')?.textContent || '',
       /* 광장에서 다른 사람과 마주 선 화면, 선술집에서 사연·재회를 펼친 화면에는 주인을 세우지 않는다 */
       crowd = (id === 'square' && !/(?:광장|게시판)$/.test(heading)) || (id === 'tavern' && heading !== '잿불 선술집'),
-      /* 전체 유화(full) 장소는 주인 대사만 왼쪽 아래에 얹는다 */
+      /* 전체 유화(full) 장소는 주인 대사만 얹는다(위치는 style.css .town-say — 하단 중앙 통일) */
       full = Boolean(p?.full),
       key = id ? [id, town.id, game.race, crowd].join('|') : '';
     if (key === shown && (!key || frame.querySelector('.town-place'))) return id;

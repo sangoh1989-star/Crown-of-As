@@ -147,6 +147,8 @@ for (const race of ['human', 'elf', 'dwarf']) {
     actionBtn.click();
     assert(doc.querySelector('#story-title').textContent === field.name, '조사 후 필드로 돌아오지 않음');
     assert(!doc.querySelector('#story-feed').textContent.includes('심안'), '조사 판정에 심안 문구 잔존');
+    // 0.9.7 (#10642) — 한 번 조사한 지역도 '더 깊게 조사한다' 선택지가 남아 몇 번이고 다시 조사할 수 있다
+    assert(G.getCombat() || choiceLabels(doc).some(l => l.includes('더 깊게 조사한다')), '조사 후 재조사 선택지가 사라짐');
     // 다음 필드로 이동 — 0.5.28: 두 갈래 길 없음. 0.5.39: 길목 유형 3종(괴물·흔적·조용) 또는 이동 이벤트
     clickChoice(doc, '길을 이어간다');
     const nextEnc = G.getGame().campaign.currentField?.encounter,
@@ -3234,10 +3236,10 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       if (!['정예', '보스'].includes(W31.monsters[id].gradeLabel)) borrowed++;
     }
     assert(borrowed / 200 >= 0.72, `Lv14 정예뿐인 길목의 일반·강화 대체 ${(borrowed / 200 * 100).toFixed(0)}% (<72%)`);
-    // HP 곡선 — 10레벨까지 기존, 이후 완만(최소 0.75배)
-    const base10 = Math.round((7 + 12 * 10) * 1.048 * 1.12), base25 = Math.round((7 + 12 * 25) * 0.8125 * 1.168);
+    // HP 곡선 — 10레벨까지 기존, 이후 완만(0.9.7 #10570: 최소 0.9배)
+    const base10 = Math.round((7 + 12 * 10) * 1.048 * 1.12), base25 = Math.round((7 + 12 * 25) * 0.9 * 1.168);
     assert(G31.monsterStatsForLevel(10).hp === base10 && G31.monsterStatsForLevel(25).hp === base25, `HP 곡선 오류: L10 ${G31.monsterStatsForLevel(10).hp}/${base10} · L25 ${G31.monsterStatsForLevel(25).hp}/${base25}`);
-    assert(G31.monsterStatsForLevel(30).hp >= Math.round((7 + 12 * 30) * 0.75), 'HP 곡선 하한 0.75배 미적용');
+    assert(G31.monsterStatsForLevel(30).hp >= Math.round((7 + 12 * 30) * 0.9), 'HP 곡선 하한 0.9배 미적용');
     // 경험치 보정 — 15레벨까지 기존, 이후 최대 1.85배
     assert(G31.monsterStatsForLevel(15).xp === Math.round(8 + 5 * 15) && G31.monsterStatsForLevel(25).xp === Math.round((8 + 5 * 25) * 1.6) && G31.monsterStatsForLevel(30).xp === Math.round((8 + 5 * 30) * 1.85), `경험치 곡선 오류: L25 ${G31.monsterStatsForLevel(25).xp}`);
     // 탐색 돌발 '기세 센' 개체 완화(1.4/1.22/1.18배)
