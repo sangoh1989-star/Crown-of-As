@@ -20187,7 +20187,7 @@ html body .game-layout.combat-active .combat-choices-slot .choice-number[data-le
 html body .game-layout.combat-active .combat-choices-slot .choice-number[data-len="7"] { font-size: 11.5px !important; letter-spacing: -0.12em !important; }
 
 /* ==========================================================================
-   위험 표지 — 이름 옆 발톱 자국의 수(1~3)와 괴물 액자의 빛깔로만 알린다. 글자 팻말은 쓰지 않는다.
+   등급 글자 — 이름 앞에 강화(초록) · 정예(파랑) · 보스(주황). 어두운 전투 명판은 밝은 색, 밝은 도감은 짙은 색을 쓴다.
    ========================================================================== */
 html body .grade-badge {
   display: inline-flex !important;
@@ -20198,14 +20198,22 @@ html body .grade-badge {
   border-radius: 0 !important;
   background: none !important;
   box-shadow: none !important;
-  font-size: 18px !important;
+  font-family: var(--font-heading) !important;
+  font-size: 1em !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.75) !important;
   line-height: 1 !important;
-  vertical-align: -3px;
+  vertical-align: baseline;
 }
-.grade-mark { height: 1em; flex: none; filter: drop-shadow(0 1px 0 rgba(255, 220, 190, 0.35)); }
-html body .grade-badge.grade-enhanced { color: #a8542b !important; }
-html body .grade-badge.grade-elite { color: #b02a20 !important; }
-html body .grade-badge.grade-boss { color: #c1121a !important; }
+html body .grade-badge.grade-enhanced { color: #7fd45e !important; }
+html body .grade-badge.grade-elite { color: #6cb4ff !important; }
+html body .grade-badge.grade-boss { color: #ff9a3a !important; }
+html body .game-layout #combat-strip .grade-badge.grade-badge { background: none !important; border: 0 !important; box-shadow: none !important; }
+html body .overlay .grade-badge { text-shadow: none !important; }
+html body .overlay .grade-badge.grade-enhanced { color: #2f6b1c !important; }
+html body .overlay .grade-badge.grade-elite { color: #1f58a0 !important; }
+html body .overlay .grade-badge.grade-boss { color: #a84a00 !important; }
 html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
 .combat-fighter.fighter-enemy::after {
   content: '';
@@ -20224,7 +20232,7 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
 @keyframes danger-breathe { 50% { opacity: 0.66; } }
 @media (prefers-reduced-motion: reduce) { .game-layout #combat-panel .combat-fighter.fighter-enemy.danger-boss::after { animation: none; } }
 @media (max-width: 899px) {
-  html body #combat-strip .grade-badge { font-size: 14px !important; margin-right: 5px; vertical-align: -2px; }
+  html body #combat-strip .grade-badge { margin-right: 5px; }
 }
 
 /* 활·석궁 — 날아가 꽂히는 화살 */
@@ -20724,7 +20732,7 @@ html body .overlay .overlay-body .codex-section .clan-mat { border: 1px solid rg
 html body .overlay .overlay-body .codex-section .clan-mat.on { border-color: #8a5a1c; background: #f6dc9c; color: #24150a; }
 html body .overlay .overlay-body .codex-section .codex-stat { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 11px; font-family: var(--font-story) !important; font-size: 13px !important; color: #4a3018 !important; }
 html body .overlay .overlay-body .codex-section .codex-stat b { font-family: var(--font-heading) !important; font-weight: 400; color: #24170d !important; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; }
-html body .overlay .overlay-body .codex-section .codex-beast .grade-badge { border-color: rgba(122, 86, 50, 0.5) !important; background: rgba(255, 248, 228, 0.6) !important; }
+html body .overlay .overlay-body .codex-section .codex-beast .grade-badge { background: none !important; }
 html body .overlay .overlay-body .codex-section .codex-beasts .pane-note { margin: 4px 2px; }
 @media (max-width: 899px) {
   .overlay .codex-tabs { gap: 4px; }

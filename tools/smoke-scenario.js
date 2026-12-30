@@ -2672,6 +2672,14 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(names.length === 1 && dbg.questProgress(gather).have === 1, '의뢰 재료가 떨어지지 않음');
   });
 
+  test('0.9.5 몬스터 등급은 이름 옆 글자 — 강화·정예·보스, 일반은 없음', () => {
+    for (const [label, key] of [['강화', 'enhanced'], ['정예', 'elite'], ['보스', 'boss']]) {
+      const html = h31.run(`monsterGradeBadgeHtml({ name: '시험', gradeLabel: '${label}' })`);
+      assert(html.includes(`grade-${key}`) && html.includes(`>${label}<`), `${label} 표기 오류: ${html}`);
+    }
+    assert(h31.run("monsterGradeBadgeHtml({ name: '시험', gradeLabel: '일반' })") === '', '일반에 표기가 붙음');
+  });
+
   test('0.9.1 상점은 고급까지만 — 레벨이 아무리 높아도 진열대·명품에 희귀 이상이 없다', () => {
     const g = setup31(20), dbg = h31.window.CROWN_CAMPAIGN.debug, town = g.campaign.currentTown, D = G31.DATA.items;
     for (const level of [1, 8, 14, 20, 28, 42, 52]) {

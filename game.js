@@ -337,20 +337,11 @@ function pluralMonsterName(name) {
   if (!clean) return '괴물 무리';
   return /무리$/.test(clean) ? clean : `${clean} 무리`;
 }
-/* 위험 표지 — '강화·정예·보스' 같은 말을 붙이지 않고 이름 옆에 남은 발톱 자국의 수로 얼마나 위험한 놈인지 보인다.
- * 한 줄: 사나운 놈 · 두 줄: 흉포한 놈 · 세 줄: 우두머리. 일반은 아무 자국도 없다. */
-const DANGER_WORDS = { enhanced: '사나운 놈', elite: '흉포한 놈', boss: '우두머리' };
-const DANGER_CLAWS = { enhanced: 1, elite: 2, boss: 3 };
-function gradeMarkSvg(key) {
-  const n = DANGER_CLAWS[key];
-  if (!n) return '';
-  const claw = x => `<path d="M${x + 6.6} 1.6C${x + 5.9} 8.4 ${x + 3.4} 15.6 ${x + 0.4} 22.4 ${x + 1.2} 15 ${x + 3} 7.6 ${x + 6.6} 1.6z"/>`;
-  return `<svg class="grade-mark" viewBox="0 0 ${n * 6 + 2} 24" style="width:${(n * 0.3 + 0.1).toFixed(2)}em" fill="currentColor" aria-hidden="true">${Array.from({ length: n }, (_, i) => claw(i * 6)).join('')}</svg>`;
-}
+/* 등급 글자 — 이름 앞에 강화(초록) · 정예(파랑) · 보스(주황)를 적는다. 일반은 적지 않는다. */
+const GRADE_WORDS = { enhanced: '강화', elite: '정예', boss: '보스' };
 function monsterGradeBadgeHtml(enemy) {
   const key = monsterGradeKeyOf(enemy);
-  if (key === 'normal') return '';
-  return `<span class="grade-badge grade-${key}" role="img" aria-label="${DANGER_WORDS[key]}" title="${DANGER_WORDS[key]}">${gradeMarkSvg(key)}</span>`;
+  return GRADE_WORDS[key] ? `<span class="grade-badge grade-${key}">${GRADE_WORDS[key]}</span>` : '';
 }
 function xpForLevel(level) {
   return Math.round(15 * Math.pow(Math.max(1, level), 1.5) + 15);

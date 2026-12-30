@@ -3,13 +3,13 @@
  * 떨어진 것·산 것·세공한 것만으로 24마을을 걷는 verify-0531 --real을 난수열을 바꿔 여러 판 돌리고 평균으로 판단한다.
  * 한 판은 운에 따라 1~24번까지 쓰러져, 한 판으로는 난이도를 가릴 수 없다.
  *   혈통마다 평균 사망 2~12번 · 늘어진 구간은 한 판에 평균 1.5곳까지 · 모든 판이 완주(데드엔드 0)
- * 사용: node tools/verify-journey.js [--race human] [--seeds 4] [--jobs 4] */
+ * 사용: node tools/verify-journey.js [--race human] [--seeds 8] [--jobs 4] */
 'use strict';
 const { execFile } = require('child_process'),
   path = require('path');
 const arg = (k, d) => (process.argv.includes(k) ? process.argv[process.argv.indexOf(k) + 1] : d);
 const races = arg('--race', '') ? [arg('--race', '')] : ['human', 'elf', 'dwarf'],
-  SEEDS = Number(arg('--seeds', 4)),
+  SEEDS = Number(arg('--seeds', 8)),
   JOBS = Number(arg('--jobs', 4));
 const queue = races.flatMap(race => Array.from({ length: SEEDS }, (_, seed) => ({ race, seed }))),
   done = [];

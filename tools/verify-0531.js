@@ -411,18 +411,11 @@ for (const race of RACES) {
     if (innBtn) {
       innBtn.click();
       const innLabels = choiceLabels(doc);
-      if (innLabels.some(l => l.includes('소문 듣기')) && innLabels.some(l => l.includes('장비 손질'))) innOk = true;
+      if (innLabels.some(l => l.includes('장비 손질'))) innOk = true;
       // 숙박
       if ((g.gold || 0) >= 3 + Math.floor(g.level * 0.8)) {
         const stay = findChoice(doc, '하룻밤 묵는다');
         if (stay && !stay.classList.contains('is-disabled')) stay.click();
-      }
-      const rum = findChoice(doc, '소문 듣기');
-      if (rum) {
-        rum.click();
-        captureFeed();
-        const back = findChoice(doc, '여관으로 돌아간다');
-        if (back) back.click();
       }
       if ((g.campaign.gearCare || 0) <= 0) {
         const care = findChoice(doc, '장비 손질');
@@ -438,7 +431,16 @@ for (const race of RACES) {
         findChoice(doc, '마을 거리로 나간다')?.click();
       }
     }
-    if (!innOk) issues.push(`${town.name}: 여관 소문/손질 버튼 누락`);
+    if (!innOk) issues.push(`${town.name}: 여관 손질 버튼 누락`);
+    /* 소문은 0.9.3부터 주점에서 듣는다 */
+    findChoice(doc, '주점')?.click();
+    const rum = findChoice(doc, '소문 듣기');
+    if (rum) {
+      rum.click();
+      captureFeed();
+      findChoice(doc, '주점으로 돌아간다')?.click();
+    } else issues.push(`${town.name}: 주점 소문 버튼 누락`);
+    findChoice(doc, '마을 거리로 나간다')?.click();
 
     // 옛 유산 퀘스트
     let legacyDone = false;
