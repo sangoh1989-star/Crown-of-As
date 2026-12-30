@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.1';
+const V43_APP_VERSION = '0.9.2';
 const DATA = {
   races: {
     human: {
@@ -199,8 +199,8 @@ function monsterStatsForLevel(level, mult = {}) {
   /* 0.5.34 — 후반 방어구(영웅·전설)와 턴당 재생이 몬스터 공격력을 앞질러 사실상 죽지 않던 문제:
    * 16레벨부터 공격력을 레벨당 +5%(최대 ×1.7) 더 올린다. 15레벨까지는 그대로. */
   const atkCurve = L <= 15 ? 1 : Math.min(1.7, 1 + 0.05 * (L - 15));
-  /* 0.9.2 — 난이도: 너무 쉽던 초·중반만 올린다. 3레벨부터 매워져 7~15레벨에서 가장 높고, 이미 어려운 21레벨부터는 예전 그대로다. */
-  const harder = Math.min(1, Math.max(0, L - 2) / 5) * Math.min(1, Math.max(0, 21 - L) / 6),
+  /* 0.9.2 — 난이도: 너무 쉽던 초·중반만 올린다. 3레벨부터 매워져 7~13레벨에서 가장 높고, 희귀 장비를 구하러 다니는 14레벨부터 줄어 21레벨부터는 예전 그대로다. */
+  const harder = Math.min(1, Math.max(0, L - 2) / 5) * Math.min(1, Math.max(0, 21 - L) / 8),
     share = mult.harder ?? 1,
     hardHp = 1 + HARDER.hp * harder * share,
     hardAtk = 1 + HARDER.attack * harder * share;

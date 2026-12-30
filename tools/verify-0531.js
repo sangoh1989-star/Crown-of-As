@@ -260,16 +260,43 @@ function wearBest(hh) {
   }
   return now;
 }
+/* 0.9.2 — 대장간 세공: 상점이 고급까지만 팔므로 희귀부터는 가진 장비를 올려 쓴다. 게임과 같은 재료·삯·성공률을 치른다. */
+function forgeReal(hh, spare) {
+  const GG = hh.exports, g = GG.getGame(), dbg = hh.window.CROWN_CAMPAIGN.debug, D = GG.DATA.items;
+  let made = 0, tried = 0;
+  for (const slot of ['weapon', 'armor', 'helmet', 'shield', 'gloves', 'boots'])
+    for (let k = 0; k < 6; k++) {
+      const now = wearBest(hh), worn = hh.run(`itemIdOf(game.equipment['${slot}']) || ''`),
+        pick = [worn, ...g.inventory.map(s => s.id)]
+          .map(id => ({ id, t: D[id]?.slot === slot && D[id].weaponStat !== 'intelligence' ? dbg.forgeTargetOf(id) : null }))
+          .filter(x => x.t && (D[x.t.target].levelReq || 1) <= g.level && gearScore(D[x.t.target]) > gearScore(now(slot)) * 1.05)
+          .sort((a, b) => gearScore(D[b.t.target]) - gearScore(D[a.t.target]))
+          .map(x => ({ ...x, r: dbg.forgeRecipe(D[x.id], x.t.target, x.t.stage) }))
+          .find(x => dbg.recipeStatus(x.r).every(n => n.ok) && spare() >= x.r.fee);
+      if (!pick) break;
+      dbg.spendRecipe(pick.r);
+      g.gold -= pick.r.fee;
+      tried++;
+      if (hh.run('Math.random()') * 100 >= dbg.forgeChance(pick.t.stage)) continue;
+      made++;
+      if (pick.id !== worn) { const s = g.inventory.find(x => x.id === pick.id); if (--s.count <= 0) g.inventory.splice(g.inventory.indexOf(s), 1); }
+      GG.addItem(pick.t.target);
+      GG.equipItem(pick.t.target);
+      if (pick.id === worn) { const s = g.inventory.find(x => x.id === worn); if (s && --s.count <= 0) g.inventory.splice(g.inventory.indexOf(s), 1); }
+    }
+  return `${made}/${tried}`;
+}
 function shopReal(hh, town) {
   const GG = hh.exports, g = GG.getGame(), dbg = hh.window.CROWN_CAMPAIGN.debug, now = wearBest(hh), had = g.gold;
   let sold = 0, gear = 0, train = 0;
+  const spare = () => g.gold - dbg.innCost() - 3 * dbg.buyCost(GG.DATA.items.hpPotion, town, '잡화점');
+  const forged = forgeReal(hh, spare);
   for (const s of g.inventory.slice()) {
     const it = GG.DATA.items[s.id];
     if (it?.slot && it.slot !== 'quest' && (it.levelReq || 1) <= g.level) { sold += dbg.sellValue(it, town) * s.count; g.inventory.splice(g.inventory.indexOf(s), 1); }
   }
   g.gold += sold;
   /* 회복제 세 병과 하룻밤 방값은 남겨 둔다 */
-  const spare = () => g.gold - dbg.innCost() - 3 * dbg.buyCost(GG.DATA.items.hpPotion, town, '잡화점');
   const wants = [...dbg.fineStock(town).map(f => ({ id: f.id, cost: dbg.fineCost(f, town) })), ...dbg.storeItems(town, '무기점').map(id => ({ id, cost: dbg.buyCost(GG.DATA.items[id], town, '무기점') }))]
     .filter(w => (GG.DATA.items[w.id].levelReq || 1) <= g.level && GG.DATA.items[w.id].weaponStat !== 'intelligence');
   /* 무기가 크게 뒤처졌는데 조금 모자라면, 다른 것을 사지 않고 돈을 모은다 */
@@ -288,7 +315,7 @@ function shopReal(hh, town) {
   GG.syncEquipmentVitals();
   const real = GG.derivedStats(), hpNow = g.maxHp, ref = hh.run(`(() => { const keep = game; game = referenceGame(${g.level}); const d = derivedStats(), out = [d.attack, d.defense, game.maxHp]; game = keep; return out.join('/'); })()`);
   const grades = ['weapon', 'armor', 'helmet', 'gloves', 'boots', 'shield'].map(x => now(x)?.grade || 0).join('');
-  ledger.push(`${String(town.level).padStart(2)} Lv${String(g.level).padStart(2)} 도착 ${String(had).padStart(5)}닢 · 판매 ${sold} · 장비 ${gear} · 단련 ${train}(${Object.values(g.training || {}).join('/')}) · 남음 ${g.gold} · 등급 ${grades} · 공/방/생 ${real.attack}/${real.defense}/${hpNow} (기준 ${ref})`);
+  ledger.push(`${String(town.level).padStart(2)} Lv${String(g.level).padStart(2)} 도착 ${String(had).padStart(5)}닢 · 판매 ${sold} · 세공 ${forged} · 장비 ${gear} · 단련 ${train}(${Object.values(g.training || {}).join('/')}) · 남음 ${g.gold} · 등급 ${grades} · 공/방/생 ${real.attack}/${real.defense}/${hpNow} (기준 ${ref})`);
 }
 function upgradeToBaseline(GG, level) {
   if (REAL) return void wearBest(GG.__h);
@@ -709,14 +736,16 @@ for (const race of RACES) {
   else console.log('문제 0건');
   assert(rows.length === 24, `[${race}] 24마을을 모두 걷지 못함 (${rows.length})`);
   /* 0.7.0 — 떨어진 것과 산 것만으로 걸으면(--real) 여정 내내 12번까지, 제 등급 장비를 갖추면 3번까지 쓰러질 수 있다. */
-  assert(deaths <= (REAL ? 12 : 3), `[${race}] 사망 ${deaths}회(너무 많음)`);
+  /* JOURNEY=1(tools/verify-journey.js)이면 판마다 흔들리는 두 값은 여기서 막지 않고 여러 판 평균으로 본다. */
+  const many = REAL && process.env.JOURNEY;
+  assert(many || deaths <= (REAL ? 12 : 3), `[${race}] 사망 ${deaths}회(너무 많음)`);
   const fights = rows.reduce((n, x) => n + x.combats, 0),
     meanTurns = rows.reduce((n, x) => n + x.combats * x.avgTurns, 0) / Math.max(1, fights);
   assert(meanTurns >= 2.5 && meanTurns <= 8, `[${race}] 여정 전체 평균 전투 ${meanTurns.toFixed(1)}턴`);
   console.log(`최종 능력치 힘 ${g.stats.might} · 민첩 ${g.stats.agility} · 체력 ${g.stats.vitality} · 지력 ${g.stats.intelligence} · 지혜 ${g.stats.wisdom} · 행운 ${g.stats.luck}`);
   console.log(`여정 전체 평균 전투 ${meanTurns.toFixed(1)}턴`);
   assert(deadEnds === 0, `[${race}] 데드엔드 ${deadEnds}건`);
-  assert(issues.length === 0, `[${race}] 페이싱 문제 ${issues.length}건`);
+  assert(many || issues.length === 0, `[${race}] 페이싱 문제 ${issues.length}건`);
 }
 
 console.log('\n=== 요약 ===');
