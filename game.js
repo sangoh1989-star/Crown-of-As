@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.3';
+const V43_APP_VERSION = '0.9.4';
 const DATA = {
   races: {
     human: {
@@ -1956,6 +1956,7 @@ function render() {
     renderEquipment();
   }
   $('#gold').textContent = game.gold;
+  { const hg = $('#hud-gold-value'); if (hg) hg.textContent = Number(game.gold || 0).toLocaleString('ko-KR'); }
   $('#location-kicker').textContent = game.location;
   applyStoryTheme();
   renderCombatMeters();
@@ -3346,8 +3347,10 @@ function syncStoryWindowPadding() {
   if (!win) return;
   const h = win.getBoundingClientRect().height;
   if (!h) return;
+  /* 0.9.4 — 아래 여백을 양피지 크림 끝(90.1%)보다 더 안쪽(약 87%)까지 올려, 선택지 마지막 줄과
+     스크롤 클립 경계가 하단 찢긴 테두리에 닿지 않고 여유 있게 들어간다. */
   const top = `${(h * 0.054 + 2).toFixed(1)}px`,
-    bottom = `${(h * 0.099 + 2).toFixed(1)}px`;
+    bottom = `${(h * 0.13 + 6).toFixed(1)}px`;
   if (win.style.getPropertyValue('--parch-pad-top') !== top) win.style.setProperty('--parch-pad-top', top);
   if (win.style.getPropertyValue('--parch-pad-bottom') !== bottom) win.style.setProperty('--parch-pad-bottom', bottom);
 }
@@ -6969,19 +6972,24 @@ function updateStageHeader() {
       kingdomName = W?.kingdom?.name || '세이룬 왕국';
     desc = [kingdomName, p?.name, town.kind].filter(Boolean).join(' · ');
   } else {
-    desc = `${W?.kingdom?.name || '세이룬 왕국'} · 세 지방의 여정`;
+    /* 0.9.4 — 상점·여관 등 마을 안 장소: 명판 부제 옆에 지금 왕국·막을 함께 적는다 (세이룬 왕국 · 2막 · 세 지방의 여정) */
+    const actShort = String(document.body.dataset.actLabel || '').split(' · ')[0];
+    desc = [W?.kingdom?.name || '세이룬 왕국', /막$/.test(actShort) ? actShort : '', '세 지방의 여정'].filter(Boolean).join(' · ');
   }
   if (descEl) {
     descEl.textContent = desc;
     descEl.classList.toggle('is-combat-lore', Boolean(combat));
   }
   /* 0.5.45 — 일러스트 아래 제목·메타 줄이 상단 명판과 같은 지명이면 중복으로 보고 숨긴다. */
+  /* 0.9.4 — 마을 안 장소(상점·여관·주점·광장·공방 등)도 상단 명판이 지명을 보여 주므로
+     일러스트 아래 큰 제목·메타 줄(story-top)은 중복으로 보고 감춰 양피지 글자 영역을 넓힌다. */
   const storyTitleNow = $('#story-title'),
-    storyTopEl = document.querySelector('.story-top');
+    storyTopEl = document.querySelector('.story-top'),
+    townPlace = Boolean(window.CROWN_TOWN?.inTown?.(game, Boolean(combat)));
   if (storyTopEl)
     storyTopEl.classList.toggle(
       'is-dup-loc',
-      Boolean(storyTitleNow && titleEl && storyTitleNow.textContent.trim() === titleEl.textContent.trim())
+      townPlace || Boolean(storyTitleNow && titleEl && storyTitleNow.textContent.trim() === titleEl.textContent.trim())
     );
 }
 function refreshV43UI() {

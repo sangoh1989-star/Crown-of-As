@@ -2,6 +2,7 @@
  * 무기점·세트 공방·여관·주점·잡화점·광장에 들어가면 장면 액자 안에 그곳의 장면을 겹쳐 그린다.
  * 0.9.3 — 상점 4종(무기점·여관·잡화점·세트 공방)은 16:9 전체 유화(full) 한 장 위에 주인 대사만 얹는다.
  *          선술집(주점)은 아직 전용 그림이 없어 기존 겹침 장면(배경·진열대·주인)을 쓴다.
+ * 0.9.4 — 전체 유화는 cover 대신 contain(원본 16:9)으로 centered, 좌우는 흐린 같은 그림으로 채운다(style.css `.tp-full`).
  * 겹침 장면의 그림은 이미 있는 장면·장비·인물 그림을 쓴다. 주인공과 같은 얼굴이 나오지 않게 다른 종족의 그림을 고른다. */
 (() => {
   'use strict';
@@ -101,7 +102,7 @@
     box.dataset.place = id;
     box.style.setProperty('--warm', p.warm);
     if (full) {
-      box.append(el('tp-full', p.full), el('tp-shade'));
+      box.append(el('tp-full-blur', p.full), el('tp-full', p.full), el('tp-shade'));
       img.after(box);
     } else {
       const back = el('tp-back', p.bg);

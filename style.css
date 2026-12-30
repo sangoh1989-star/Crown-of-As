@@ -20160,7 +20160,7 @@ html body .game-layout .story-window,
 html body .game-layout.combat-active .story-window,
 html body .game-layout:not(.combat-active):not(.ending-view) .story-window {
   padding-top: var(--parch-pad-top, 16px) !important;
-  padding-bottom: var(--parch-pad-bottom, 24px) !important;
+  padding-bottom: var(--parch-pad-bottom, 40px) !important;
   padding-left: 12.5% !important;
   padding-right: 12.5% !important;
 }
@@ -20464,7 +20464,18 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
 }
 @media (prefers-reduced-motion: reduce) { .town-place { animation: none; } }
 /* ===== 0.9.2 — 상점 전체 유화(한 장 그림) 위에 주인 대사 ===== */
-.town-place .tp-full { inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; }
+/* 0.9.4 — 상점 전체 유화: 원본 16:9 비율 그대로(contain) 가운데에 두어 머리·얼굴이 잘리지 않고
+   캐릭터가 작게 비율대로 보이게 한다. 좌우 여백은 같은 그림을 어둡게 흐린 배경(tp-full-blur)이 이어받는다. */
+.town-place .tp-full-blur {
+  inset: -18px; z-index: 0;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  filter: blur(18px) brightness(0.45) saturate(0.9); transform: scale(1.04);
+}
+.town-place .tp-full {
+  inset: 0; z-index: 1; background-size: contain; background-position: center; background-repeat: no-repeat;
+  -webkit-mask: linear-gradient(90deg, transparent 0, #000 4.5%, #000 95.5%, transparent 100%);
+  mask: linear-gradient(90deg, transparent 0, #000 4.5%, #000 95.5%, transparent 100%);
+}
 .town-place .tp-shade {
   inset: 0;
   background: linear-gradient(180deg, rgba(10, 5, 2, 0.1) 0%, transparent 30%, transparent 54%, rgba(10, 5, 2, 0.5) 80%, rgba(8, 4, 2, 0.82) 100%);
@@ -20674,12 +20685,14 @@ html body .overlay .overlay-body .overlay-pane[data-pane="status"] .relic-state 
 }
 .overlay .codex-page {
   position: relative; box-sizing: border-box; min-width: 0;
-  padding: clamp(20px, 2.4vw, 32px) clamp(34px, 5vw, 76px) clamp(18px, 2vw, 26px);
+  /* 0.9.4 — 양피지(1440×333)를 100% 100%로 늘려도 제목 바·카드·스크롤 경계가 좌우 장식 덩굴
+     (최대 12.2%)과 위아래 찢긴 테두리(위 6.6% ~ 아래 90.1%) 안쪽에만 오도록 위아래는 vh, 좌우는 % 여백. */
+  padding: clamp(40px, 7vh, 72px) 14% clamp(44px, 7.5vh, 78px);
   background: url('assets/ui/parchment_sheet_spread.png') center / 100% 100% no-repeat;
   filter: drop-shadow(0 8px 14px rgba(10, 6, 3, 0.45));
 }
 .overlay .codex-page-scroll {
-  max-height: clamp(360px, 52vh, 520px); overflow-y: auto; overflow-x: hidden; padding: 2px 8px 2px 2px;
+  max-height: clamp(300px, 44vh, 480px); overflow-y: auto; overflow-x: hidden; padding: 2px 10px 2px 2px;
   scrollbar-width: thin; scrollbar-color: rgba(122, 86, 50, 0.6) transparent;
 }
 .overlay .codex-section { min-width: 0; }
@@ -20730,8 +20743,8 @@ html body .overlay .overlay-body .codex-section .codex-beasts .pane-note { margi
 @media (max-width: 899px) {
   .overlay .codex-tabs { gap: 4px; }
   .overlay .overlay-body .codex-tab { padding: 5px 10px 6px; font-size: 13px; }
-  .overlay .codex-page { padding: 18px 18px 16px; }
-  .overlay .codex-page-scroll { max-height: clamp(320px, 54vh, 480px); padding-right: 4px; }
+  .overlay .codex-page { padding: clamp(46px, 7vh, 62px) 14% clamp(48px, 7.5vh, 66px); }
+  .overlay .codex-page-scroll { max-height: clamp(260px, 48vh, 420px); padding-right: 6px; }
   .overlay .overlay-body .codex-turn { height: 36px; padding: 0 16px; font-size: 14px; }
 }
 
@@ -20800,13 +20813,136 @@ html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-log-emp
 
 /* 붉은 봉랍의 연대기 — 넓은 책장 배경에 맞춰 글자영역을 넓힌다 */
 html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .page-reader-page {
-  height: clamp(280px, 40vh, 360px);
-  padding: clamp(24px, 2.4vw, 34px) clamp(64px, 8.5vw, 124px) clamp(20px, 2vw, 28px) !important;
+  height: clamp(300px, 42vh, 400px);
+  /* 0.9.4 — 책장 양피지 덩굴(좌우 12.2%)·위아래 찢긴 테두리 안쪽에만 제목·기록이 오도록 여백 확대 */
+  padding: clamp(28px, 3.5vh, 38px) 13.5% clamp(40px, 5vh, 54px) !important;
 }
 html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .chronicle-entry { padding: 8px 8px 9px 4px; }
 html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .chronicle-entry { grid-template-columns: 38px minmax(0, 1fr); gap: 14px; }
 @media (max-width: 899px) {
   html body .overlay .overlay-body .overlay-pane[data-pane="quest"] .quest-chronicle-wide .page-reader-page {
-    height: clamp(300px, 46vh, 420px); padding: 22px 36px 20px !important;
+    height: clamp(320px, 50vh, 440px); padding: clamp(30px, 4.2vh, 44px) 13.5% clamp(42px, 5.6vh, 58px) !important;
   }
+}
+
+/* ==========================================================================
+   0.9.4 — ① 상단 중앙 지명 명판: 엔틱 황동 리벳·짙은 오크 명판(top_location_plaque.png) 하나로
+              마을·상점·여관·주점·광장·길목·던전·전투 등 모든 화면을 조건 없이 통일한다.
+           ② 캐릭터 정보 줄(Lv. 옆): 은화 아이콘 + 숫자만 표시(보유 은화 글자 없이).
+   ========================================================================== */
+html body .game-layout .game-hud .hud-center {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  min-width: 232px;
+  max-width: min(46vw, 560px);
+  min-height: 46px;
+  padding: 7px 40px 8px;
+  background: url('assets/ui/top_location_plaque.png') center / 100% 100% no-repeat !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.55));
+  pointer-events: none;
+}
+html body .game-layout .game-hud .hud-center .hud-map-title,
+html body .game-layout .game-hud .hud-center .stage-desc {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: none !important;
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+html body .game-layout .game-hud .hud-center .hud-map-title { display: flex; align-items: center; justify-content: center; min-width: 0; }
+html body .game-layout .game-hud .hud-center .hud-map-title::before,
+html body .game-layout .game-hud .hud-center .hud-map-title::after { content: none !important; display: none !important; }
+html body .game-layout .game-hud .hud-center .hud-map-title :is(strong, b),
+html body .game-layout .game-hud .hud-center .hud-map-title strong {
+  display: block;
+  max-width: 100%;
+  padding: 0;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  font-family: var(--font-heading) !important;
+  font-weight: 400 !important;
+  font-size: clamp(16px, 1.45vw, 20px) !important;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  color: #ffe8b8 !important;
+  text-shadow: 0 1px 2px rgba(16, 7, 2, 0.95), 0 0 8px rgba(0, 0, 0, 0.5) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html body .game-layout .game-hud .hud-center .stage-desc {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-story, 'Jeonju_gakR', var(--font-ui)) !important;
+  font-size: 11.5px !important;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: #e6c88f !important;
+  text-shadow: 0 1px 2px rgba(16, 7, 2, 0.95);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 전투 중 몬스터 설명 줄은 기존처럼 숨긴다(⑪ 0.5.46) */
+html body .game-layout .game-hud .hud-center .stage-desc.is-combat-lore { display: none !important; }
+
+/* ② 캐릭터 정보 줄 — Lv. 옆 은화 아이콘 + 숫자 */
+html body .game-layout .game-hud .hud-id-row .hud-gold {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 7px 0 4px;
+  box-sizing: border-box;
+  border: 1px solid #6b5530;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #2b2118, #120d09);
+  color: #e9e1cf !important;
+  font-family: var(--font-ui) !important;
+  font-size: 12.5px !important;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin { width: 14px; height: 14px; flex: none; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+
+@media (max-width: 899px) {
+  html body .game-layout .game-hud .hud-center {
+    order: 5;
+    flex: 0 0 auto !important;
+    margin: 0 auto !important;
+    min-width: 216px;
+    max-width: 94vw;
+    min-height: 42px;
+    padding: 6px 32px 7px;
+  }
+  html body .game-layout .game-hud .hud-center .hud-map-title strong { font-size: 15.5px !important; }
+  html body .game-layout .game-hud .hud-center .stage-desc { font-size: 11.5px !important; }
+  html body .game-layout .game-hud .hud-id-row .hud-gold { height: 18px; margin-left: 2px; padding: 0 6px 0 3px; font-size: 11.5px !important; }
+  html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin { width: 12px; height: 12px; }
 }
