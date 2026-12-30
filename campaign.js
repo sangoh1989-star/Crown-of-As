@@ -4179,6 +4179,8 @@
         stepKey: c.kingdom + '-' + c.townIndex + '-' + c.fieldStep,
         rumor,
         explored: false,
+        /* 0.9.8 — 이 필드(스테이지)에서 조사 보상 사건(아이템·은화)을 이미 한 번 겪었는지. 새 필드가 열리면 false로 돌아간다. */
+        exploreLootUsed: false,
         monsterDefeated: false,
         questMark: wanted?.mark ? wanted.quest.id : null,
         questId: wanted?.quest.id || null,
@@ -5841,10 +5843,24 @@
       TERRAIN_EVENT_POOLS.other
     );
   }
-  function pickFieldEvent(terrainClass) {
+  /* 0.9.8 — 조사 사건이 성공 시 아이템·은화를 주는 '보상 사건'인지 판별한다(물약·붕대·약초·은화 등).
+   * 이런 사건은 한 필드(스테이지)에서 최대 1번만 나오게 exploreField가 제한한다. 회복·서사 사건은 보상 사건이 아니다. */
+  function fieldEventGrantsLoot(event) {
+    const outcome = event?.success;
+    if (!outcome) return false;
+    if (outcome.item) return true;
+    if (Array.isArray(outcome.items) ? outcome.items.length > 0 : Boolean(outcome.items)) return true;
+    if (typeof outcome.gold === 'function') return true;
+    return Number(outcome.gold) > 0;
+  }
+  function pickFieldEvent(terrainClass, options = {}) {
     const c = ensureCampaign(),
-      pool = terrainEventPool(terrainClass),
-      recent = c.recentFieldEvents || [];
+      terrainPool = terrainEventPool(terrainClass),
+      allowLoot = options.allowLoot !== false,
+      pool = allowLoot ? terrainPool : terrainPool.filter(e => !fieldEventGrantsLoot(e));
+    /* 보상 사건을 뺀 풀이 비면(산길·큰길처럼 4종 모두 보상 사건인 지형) null — exploreField가 빈손 서술로 처리한다. */
+    if (!pool.length) return null;
+    const recent = c.recentFieldEvents || [];
     let available = pool.filter(e => !recent.includes(e.id));
     if (!available.length) {
       // 이 지형의 사건을 다 겪었으면 그 지형 기록만 지워 다시 돌 수 있게 한다.
@@ -5916,8 +5932,11 @@
     return `${label} — ${outcome}`;
   }
   function exploreField(field) {
-    /* 0.9.7 (#10642) — 조사는 1회 제한이 없다. field.explored는 '조사한 적 있음' 기록으로만 남기고,
-       누를 때마다 지형 사건(또는 5% 기세 센 괴물)을 새로 뽑아 보상·전투 흐름을 그대로 반복한다. */
+    /* 0.9.7 (#10642) — 조사는 몇 번이고 다시 할 수 있다. field.explored는 '조사한 적 있음' 기록으로만 남기고,
+       누를 때마다 지형 사건(또는 5% 기세 센 괴물)을 새로 뽑는다.
+     * 0.9.8 — 다만 아이템·은화를 주는 조사 보상 사건은 이 필드(스테이지)에서 최대 1번만 나온다.
+       이미 한 번 나온 필드는 그런 사건을 빼고(회복·서사 사건만) 뽑고, 남은 사건이 없으면 빈손 서술로 돌아간다.
+       필드를 옮기면 새 필드(새 stepKey)가 exploreLootUsed: false로 열려 다시 한 번 나올 수 있다. */
     field.exploredCount = (field.exploredCount || 0) + 1;
     // 5% 확률로 정예 개체가 먼저 모습을 드러낸다(기존 필드 탐험의 위험 요소 유지).
     // 0.5.18 — 5단계 등급 통일로 표시 이름을 '정예 개체'로 바꿨다(등급은 정예, 원본이 보스면 보스).
@@ -5949,8 +5968,14 @@
       startCombat(rareId, '기세 센 ' + source.name, 'field-stay');
       return;
     }
-    const event = pickFieldEvent(terrainClassOf(field)),
-      level = field.region.level || 1,
+    const event = pickFieldEvent(terrainClassOf(field), { allowLoot: !field.exploreLootUsed });
+    if (!event) {
+      showField(field, '이미 이 지역에서 챙길 만한 것을 다 뒤졌습니다. 더 살펴도 새로운 것은 없습니다.');
+      return;
+    }
+    /* 보상 사건은 '나온 순간' 한 번으로 센다 — 미루고 물러나도 같은 필드에서 다시 뽑히지 않는다. */
+    if (fieldEventGrantsLoot(event)) field.exploreLootUsed = true;
+    const level = field.region.level || 1,
       dc = Math.max(6, 9 + Math.floor(level * 0.5) + (event.dcMod || 0)),
       waystoneBonus = game.flags.waystone ? 2 : 0,
       bonus = waystoneBonus,
@@ -7143,6 +7168,7 @@
       continueJourney,
       enterField,
       pickFieldEvent,
+      fieldEventGrantsLoot,
       exploreField,
       advanceField,
       nextRegion,

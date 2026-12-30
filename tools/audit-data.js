@@ -342,6 +342,9 @@ for (const [terrain, list] of Object.entries(pools)) {
 }
 check(eventProblems.length === 0, '지형 사건 필드·판정 능력치·보상', eventProblems.slice(0, 4).join(' / '));
 check(new Set(eventIds).size === eventIds.length, '지형 사건 id 고유', `${eventIds.length}개`);
+/* 0.9.8 — 조사 보상 사건(성공 시 아이템·은화)은 한 필드당 1번만: 판별 함수와 allowLoot:false 추첨 확인. */
+const lootEventIds = Object.values(pools).flat().filter(e => dbg.fieldEventGrantsLoot(e)).map(e => e.id);
+check(lootEventIds.length === 30 && lootEventIds.includes('road-puddle') && !lootEventIds.includes('water-echo'), '조사 보상 사건 30종 판별(수레바퀴 자국 포함 · 회복 사건 제외)', `${lootEventIds.length}종`);
 
 check(dbg.TOWN_ENCOUNTERS.length >= 8, '광장 재회 사건 8종 이상', String(dbg.TOWN_ENCOUNTERS.length));
 check(new Set(dbg.TOWN_ENCOUNTERS.map(e => e.id)).size === dbg.TOWN_ENCOUNTERS.length, '재회 사건 id 고유');
@@ -385,6 +388,14 @@ G.setGame({
   name: '점검자',
   calendar: { year: 843, month: 1 }
 });
+const lootLeaks = Object.keys(pools).filter(t => {
+  for (let i = 0; i < 12; i++) {
+    const ev = dbg.pickFieldEvent(t, { allowLoot: false });
+    if (ev && dbg.fieldEventGrantsLoot(ev)) return true;
+  }
+  return false;
+});
+check(lootLeaks.length === 0 && dbg.pickFieldEvent('road', { allowLoot: false }) === null && dbg.pickFieldEvent('mountain', { allowLoot: false }) === null, 'allowLoot:false 추첨에 보상 사건 0건 · 전부 보상인 지형은 null(빈손 서술)');
 for (const kid of ['river', 'leaf', 'stone']) {
   const contact = dbg.KINGDOM_CONTACTS[kid];
   check(Boolean(contact?.name && contact?.subtitle && typeof contact?.lines === 'function'), `왕국 인연 NPC ${kid}`);
