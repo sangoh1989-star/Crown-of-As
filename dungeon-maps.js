@@ -205,68 +205,57 @@
   };
   const hintOf = r => HINTS[r.guard ? 'guard' : r.kind] || '조용하다',
     nameOf = r => (r.kind === 'monster' && !r.done ? '괴물이 버티는 방' : ROOM_NAMES[r.kind] || '빈 방');
-  /* ----- 양피지에 그린 지도 ----- */
-  const CW = 100,
-    CH = 72,
-    wob = (i, k) => (((i * 37 + k * 17) % 11) - 5) * 0.7;
-  function roomPath(shape, cx, cy, i) {
-    const w = 29,
-      h = 20;
-    if (shape === 'blob') {
-      const pts = Array.from({ length: 9 }, (_, k) => {
-        const a = (k / 9) * Math.PI * 2;
-        return [cx + Math.cos(a) * (w + wob(i, k) * 1.3), cy + Math.sin(a) * (h + wob(i, k + 3))];
-      });
-      return (
-        pts.map((p, k) => {
-          const q = pts[(k + 1) % 9];
-          return `${k ? '' : `M${((pts[8][0] + p[0]) / 2).toFixed(1)} ${((pts[8][1] + p[1]) / 2).toFixed(1)}`}Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${((p[0] + q[0]) / 2).toFixed(1)} ${((p[1] + q[1]) / 2).toFixed(1)}`;
-        }).join('') + 'Z'
-      );
-    }
-    const a = wob(i, 1) * 0.5,
-      b = wob(i, 2) * 0.5;
-    if (shape === 'arch') return `M${cx - w} ${cy + h + a}L${cx - w + b} ${cy - h * 0.35}Q${cx} ${cy - h * 1.7} ${cx + w} ${cy - h * 0.35 + a}L${cx + w + b} ${cy + h}Z`;
-    return `M${cx - w + 5} ${cy - h + a}L${cx + w - 5} ${cy - h + b}L${cx + w} ${cy - h + 6}L${cx + w + b} ${cy + h - 6}L${cx + w - 6} ${cy + h + a}L${cx - w + 6} ${cy + h}L${cx - w + a} ${cy + h - 5}L${cx - w} ${cy - h + 5}Z`;
+  /* ----- 이야기 양피지 위에 바로 놓이는 지도 (0.9.5) -----
+   * 테두리와 제목 없이 방 그림만 둔다. 방 그림은 tools/bake-dungeon-rooms.py가 유화 배경에서 잘라 굽는다.
+   * 가 본 방은 채색, 아직 모르는 방은 갈색 밑그림(_s), 지금 있는 방은 붉은 먹 고리. */
+  const CW = 112,
+    CH = 75,
+    RW = 88,
+    RH = 63,
+    ART = name => `assets/dungeon/${name}.webp?v=1`,
+    STONE = ['sewer', 'crypt', 'chapel', 'rift'];
+  /* 그 방의 그림. 모르는 방은 종류를 들키지 않도록 그 던전의 흔한 풍경만 쓴다. */
+  function roomArt(d, r) {
+    const type = typeOf(d.type),
+      plain = `${type}${((r.x + r.y * 2 + (d.floor || 1)) % 4) + 1}`;
+    if (r.kind === 'vault' || r.kind === 'lair') return r.kind === 'vault' && r.seen ? 'chest' : r.kind;
+    if (!r.seen) return plain;
+    if (r.kind === 'chest' || r.kind === 'spring') return r.kind;
+    if (r.kind === 'stairs') return STONE.includes(type) ? 'stairs_stone' : 'stairs_rock';
+    return plain;
   }
-  const ICONS = {
-    entry: '<path d="M-8 9V-3a8 8 0 0 1 16 0V9M-3 9v-9h6v9"/>',
-    monster: '<path d="M-9-7l4 5M9-7l-4 5M-7 1q7 7 14 0M-4 3l1.5 5M4 3L2.5 8"/>',
-    guard: '<path d="M-10-8L6 8M10-8L-6 8M-9 5l5 5M9 5l-5 5"/>',
-    incident: '<path d="M-4-5q0-5 4.5-5T5-5.500Q5-2 .5 0v3"/><circle cx=".5" cy="8" r="1.4" fill="currentColor"/>',
-    chest: '<path d="M-10-2h20V8h-20zM-10-2q0-6 6-6h8q6 0 6 6M-1.500 0h3v4h-3z"/>',
-    trap: '<path d="M-10 8L-6-6l4 14L2-6l4 14 4-14"/>',
-    spring: '<path d="M0-10Q7 0 7 3.500A7 7 0 0 1-7 3.500Q-7 0 0-10z"/>',
-    vault: '<path d="M-7-1H7V9H-7zM-4-1v-4a4 4 0 0 1 8 0v4M0 3v3"/>',
-    stairs: '<path d="M-10-7h5v5h5v5h5v5h5"/>',
-    lair: '<path d="M-8 0Q-9-10 0-10T8 0l-3 3v5h-10V3z"/><circle cx="-3.200" cy="-1.500" r="1.700"/><circle cx="3.200" cy="-1.500" r="1.700"/>',
-    unknown: '<path d="M-4-5q0-5 4.500-5T5-5.500Q5-2 .5 0v3"/><circle cx=".5" cy="8" r="1.200" fill="currentColor"/>'
-  };
+  const image = (name, cls, cx, cy, w, h) => `<image class="${cls}" href="${ART(name)}" x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"/>`;
   function mapHtml(d) {
     const map = d.map,
       t = typeInfo(d),
       near = new Set(roomNow(map).links),
-      known = i => map.rooms[i].seen || map.rooms[i].links.some(j => map.rooms[j].seen),
-      c = r => [r.x * CW + CW / 2, r.y * CH + CH / 2 + 2],
+      known = map.rooms.map(r => r.seen || r.links.some(j => map.rooms[j].seen)),
+      shown = map.rooms.filter((_, i) => known[i]),
+      left = Math.min(...shown.map(r => r.x)),
+      top = Math.min(...shown.map(r => r.y)),
+      cols = Math.max(...shown.map(r => r.x)) - left + 1,
+      rows = Math.max(...shown.map(r => r.y)) - top + 1,
+      c = r => [(r.x - left) * CW + CW / 2, (r.y - top) * CH + CH / 2],
       halls = [],
       rooms = [];
     map.rooms.forEach((r, i) => {
       const [x, y] = c(r);
       for (const j of r.links) {
-        if (j < i || !(map.rooms[i].seen || map.rooms[j].seen)) continue;
-        const [x2, y2] = c(map.rooms[j]),
-          bend = wob(i + j, 4) * 1.6;
-        halls.push(`M${x} ${y}Q${(x + x2) / 2 + (y === y2 ? 0 : bend)} ${(y + y2) / 2 + (y === y2 ? bend : 0)} ${x2} ${y2}`);
+        const o = map.rooms[j];
+        if (j < i || !(r.seen || o.seen)) continue;
+        const [x2, y2] = c(o),
+          flat = y === y2;
+        halls.push(image(flat ? 'path_h' : 'path_v', `dm-path${r.seen && o.seen ? ' is-walked' : ''}`, (x + x2) / 2, (y + y2) / 2, flat ? 45 : 14, flat ? 18 : 26));
       }
-      if (!known(i)) return;
+      if (!known[i]) return;
       const here = i === map.at,
-        kind = r.seen ? (r.guard && !r.done ? 'guard' : r.kind) : r.kind === 'vault' || r.kind === 'lair' ? r.kind : 'unknown',
+        foe = r.seen && !r.done && ['monster', 'lair'].includes(r.kind),
         label = r.seen ? nameOf(r) : r.kind === 'vault' ? '잠긴 방' : r.kind === 'lair' ? '돌문' : '아직 모르는 방';
       rooms.push(
-        `<g class="dm-room${r.seen ? ' is-seen' : ''}${here ? ' is-here' : ''}${near.has(i) ? ' is-near' : ''}${r.done ? ' is-done' : ''}" data-room="${i}"${near.has(i) ? ' role="button" tabindex="0"' : ''}><title>${label}</title><path class="dm-shape" d="${roomPath(t.shape, x, y, i)}"/><g class="dm-icon" transform="translate(${x} ${y - 1})">${ICONS[kind] || ''}</g>${here ? `<path class="dm-me" d="M${x} ${y - 21}l-7-12a8 8 0 1 1 14 0z"/>` : ''}</g>`
+        `<g class="dm-room${r.seen ? ' is-seen' : ''}${here ? ' is-here' : ''}${near.has(i) ? ' is-near' : ''}${r.done ? ' is-done' : ''}${foe ? ' is-foe' : ''}" data-room="${i}"${near.has(i) ? ` role="button" tabindex="0" aria-label="${dirTo(map, i)} · ${label}"` : ''}><title>${label}</title>${image(roomArt(d, r) + (r.seen ? '' : '_s'), 'dm-art', x, y, RW, RH)}${here ? image('here', 'dm-here', x, y, RW * 1.13, RH * 1.17) : ''}</g>`
       );
     });
-    return `<div class="dungeon-map" style="--dm-ink:${t.ink}" data-type="${typeOf(d.type)}"><div class="dungeon-map-head"><strong>${t.name} · 지하 ${d.floor}층</strong><span>가 본 방 ${map.rooms.filter(r => r.seen).length} / ${map.rooms.length}${map.key ? ' · 열쇠를 지녔다' : ''}</span></div><svg viewBox="0 0 ${COLS * CW} ${ROWS * CH + 4}" role="img" aria-label="${t.name} 지하 ${d.floor}층 지도"><g class="dm-halls"><path class="dm-hall-ink" d="${halls.join('')}"/><path class="dm-hall-floor" d="${halls.join('')}"/></g>${rooms.join('')}</svg></div>`;
+    return `<div class="dungeon-map" style="--dm-cols:${cols}" data-type="${typeOf(d.type)}"><svg viewBox="0 0 ${cols * CW} ${rows * CH}" role="group" aria-label="${t.name} 지하 ${d.floor}층 지도 · 가 본 방 ${map.rooms.filter(r => r.seen).length} / ${map.rooms.length}">${halls.join('')}${rooms.join('')}</svg>${map.key ? '<p class="dungeon-map-key">열쇠를 지녔다</p>' : ''}</div>`;
   }
   window.CROWN_DUNGEONS = { TYPES, FLOORS, EVENTS, DIRS, typeOf, typeInfo, pickType, floorsFor, roomsFor, makeFloor, roomNow, dirTo, hintOf, nameOf, mapHtml };
 })();
