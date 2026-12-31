@@ -49,7 +49,9 @@ const ROUTE_EXPECT = [
   ['데벤울', 13], ['묵은종터', 15], ['옛 왕도 드라고니아', 16], ['돌심장 성도', 18], ['포탄굴뚝', 19], ['무쇠다리', 20],
   ['부빈광산촌', 21], ['서리목', 22], ['리온봉', 24], ['검은모래터', 26], ['무로스재', 27], ['등불터', 28], ['용화염 문·신들의 무덤 관문', 30]
 ];
-const FIELD_EXPECT = { river: 24, leaf: 32, stone: 36 };
+/* 0.9.16 — 레벨 6 마을(왕도) 이후 19구간에 길목 1곳씩 늘려 92 → 111곳(강 26 · 은잎 40 · 돌숨 45). */
+const FIELD_EXPECT = { river: 26, leaf: 40, stone: 45 };
+const REGION_TOTAL = 111;
 check(W.villages.length === 24, '마을 총 24곳', String(W.villages.length));
 check(
   W.villages.every((v, i) => v.name === ROUTE_EXPECT[i][0] && v.level === ROUTE_EXPECT[i][1] && v.routeIndex === i && v.mapIndex === i),
@@ -78,7 +80,7 @@ const villageNames = W.villages.map(v => v.name);
 check(new Set(villageNames).size === villageNames.length, '마을 이름 고유');
 
 section('2) 지역·지명');
-check(W.regions.length === 92, '지역 92곳(23구간×4 고정 길목)', String(W.regions.length));
+check(W.regions.length === REGION_TOTAL, '지역 111곳(23구간 — 레벨 6 마을 이후 19구간은 5곳씩)', String(W.regions.length));
 const regionNames = W.regions.map(r => r.name);
 check(new Set(regionNames).size === regionNames.length, '지역 이름 고유');
 check(
@@ -109,12 +111,12 @@ for (const k of W.kingdoms) {
   );
   allPlaceNames.push(...list.map(p => p.name));
 }
-check(placeTotal === 92, '고정 필드 지명 총 92개(랜덤 1,080개 폐기)', String(placeTotal));
+check(placeTotal === REGION_TOTAL, '고정 필드 지명 총 111개(랜덤 1,080개 폐기)', String(placeTotal));
 const uniquePlaces = new Set(allPlaceNames).size;
 check(uniquePlaces === allPlaceNames.length, '필드 지명 서로 겹치지 않음', `${uniquePlaces}/${allPlaceNames.length}`);
 const allNames = new Set([...villageNames, ...regionNames, ...allPlaceNames]).size;
-/* 0.5.29 — 23구간×4 고정 길목이 지역과 필드 지명을 함께 이룬다(24마을 + 92길목 = 116). */
-check(allNames === W.villages.length + 92 && new Set(regionNames).size === 92, '마을 24 + 고정 길목 92 지명 전체 고유(지역=필드 지명)', `${allNames}`);
+/* 0.5.29 — 고정 길목이 지역과 필드 지명을 함께 이룬다(24마을 + 111길목 = 135). 0.9.16 — 길목 111곳. */
+check(allNames === W.villages.length + REGION_TOTAL && new Set(regionNames).size === REGION_TOTAL, '마을 24 + 고정 길목 111 지명 전체 고유(지역=필드 지명)', `${allNames}`);
 
 section('3) 몬스터 — 고정 로스터 118종 · 4티어 · 4단계 등급(일반·강화·정예·보스)');
 const bestiaryIds = Object.keys(W.monsters).filter(id => id.startsWith('bestiary-'));
@@ -546,7 +548,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   const weaponShop = dbg.storeItems(dummyTown, '무기점');
   check(weaponShop.length >= 4 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성', weaponShop.join(', '));
   check(weaponShop.every(id => /-g[1-5]$/.test(id)), '무기점은 1~5등급 신규 장비만 판매', weaponShop.join(', '));
-  check(weaponShop.every(id => DATA.items[id].grade <= 2), '#2088 마을 무기점은 희귀(3등급) 이상 판매 0건', weaponShop.filter(id => DATA.items[id].grade > 2).join(', '));
+  check(weaponShop.every(id => DATA.items[id].grade === dbg.gearShopGrade(dummyTown)), '0.9.16 무기점 등급 = 주변 괴물 레벨 기준(gearShopGrade) · 진열 전부 같은 등급', weaponShop.filter(id => DATA.items[id].grade !== dbg.gearShopGrade(dummyTown)).join(', '));
   /* 0.5.16(#2088) — 전 마을 · 전 레벨 구간에서 무기점 진열에 구간보다 높은 등급 0건(고급까지는 그 구간, 희귀부터는 한 등급 아래) · 재고 비어 있지 않음 */
   const shopCapProblems = [], rareSold = [];
   {
@@ -556,7 +558,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
       const list = dbg.storeItems(dummyTown, '무기점');
       if (list.length < 4) shopCapProblems.push(`Lv${lv} 재고 ${list.length}`);
       for (const id of list) if (!DATA.items[id] || DATA.items[id].slot !== 'weapon' && !DATA.items[id].slot) shopCapProblems.push(`Lv${lv} ${id} 누락`);
-      rareSold.push(...list.filter(id => DATA.items[id] && DATA.items[id].grade > Math.max(2, G.itemGradeForLevel(lv) - 1)));
+      rareSold.push(...list.filter(id => DATA.items[id] && DATA.items[id].grade > Math.min(5, Math.max(2, G.itemGradeForLevel(lv)))));
     }
     gRef.level = savedLevel;
   }
@@ -568,11 +570,12 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     gRef.campaign.townIndex = W.villages.filter(x => x.kingdom === v.kingdom).findIndex(x => x.id === v.id);
     const list = dbg.storeItems(v, '무기점');
     if (list.length < 4) villageShopProblems.push(`${v.name} 재고 ${list.length}`);
-    if (list.some(id => DATA.items[id]?.grade > Math.max(2, dbg.shopTier(v) - 1))) villageShopProblems.push(`${v.name} 구간보다 높은 등급 판매`);
+    if (list.some(id => DATA.items[id]?.grade !== dbg.gearShopGrade(v))) villageShopProblems.push(`${v.name} 등급이 주변 괴물 레벨 기준과 다름`);
+    if (DATA.items[list[0]]?.grade < Math.min(5, G.itemGradeForLevel(W.townMonsterLevel(v.routeIndex)))) villageShopProblems.push(`${v.name} 주변 괴물(Lv${W.townMonsterLevel(v.routeIndex)})보다 낮은 등급 판매`);
     gRef.campaign.currentTown = oldTown; gRef.campaign.kingdom = oldKingdom; gRef.campaign.townIndex = oldIdx;
   }
-  check(rareSold.length === 0 && shopCapProblems.length === 0, '#2088 무기점 전 레벨(Lv1~30) 구간보다 높은 등급 0건(고급까지는 그 구간, 희귀부터는 한 등급 아래) · 진열 4종 이상', [...shopCapProblems, ...rareSold].slice(0, 4).join(' / '));
-  check(villageShopProblems.length === 0, '#2088 마을 32곳 무기점 구간보다 높은 등급 0건(고급까지는 그 구간, 희귀부터는 한 등급 아래) · 재고 유지', villageShopProblems.slice(0, 4).join(' / '));
+  check(rareSold.length === 0 && shopCapProblems.length === 0, '0.9.16 무기점 전 레벨(Lv1~30) — 내/주변 레벨 등급을 넘지 않음(2등급 하한) · 진열 4종 이상', [...shopCapProblems, ...rareSold].slice(0, 4).join(' / '));
+  check(villageShopProblems.length === 0, '0.9.16 마을 24곳 무기점 등급 = 주변 괴물 레벨 등급(뒤처지지 않음) · 재고 유지', villageShopProblems.slice(0, 4).join(' / '));
   check(dbg.price(hpP) === dbg.price(mpP) && dbg.price(hpP) === Math.round(9 + 1.2 * G.getGame().level), '회복제 값은 레벨을 따라간다(9 + 1.2 × 레벨)');
   check([...weaponShop, ...shop].every(id => dbg.buyCost(DATA.items[id]) > dbg.sellValue(DATA.items[id])), '모든 상점 품목 buyCost > sellValue');
   const sample = weaponShop[0];

@@ -112,12 +112,25 @@
     const idx = Math.max(0, Math.min(ROUTE_LEVELS.length - 1, Math.round(Number(i) || 0)));
     return ROUTE_LEVELS[idx];
   }
+  /* 0.9.16 — 레벨 6 마을(세이룬 왕도) 이후 구간: 마을 사이 길목을 4곳 → 5곳으로 늘리고 괴물 레벨을 +4 올린다.
+   *   · 레벨 6 마을을 떠나는 구간(leg 4 = 왕도 → 은잎숲)부터 길목 5곳.
+   *   · 그 뒤 구간의 길목 레벨 = 마을 레벨 보간값 + 4 (30 상한). 마을 레벨 표(routeTownLevel)는 그대로다. */
+  const FIELD_LEVEL_SHIFT = 4;
+  const FIELD_SHIFT_FROM_LEG = 4;
+  const LATE_FIELDS_PER_LEG = 5;
+  function routeLegFieldCount(legIdx) {
+    const i = Math.max(0, Math.min(ROUTE_LEGS.length - 1, Math.round(Number(legIdx) || 0)));
+    return i >= FIELD_SHIFT_FROM_LEG ? LATE_FIELDS_PER_LEG : FIELDS_PER_LEG;
+  }
   // 노선의 두 마을 사이(구간)에서 필드 단계별 권장 레벨 — 마을 레벨 사이를 선형 보간한다(끝 필드 = 도착 마을 레벨).
-  function routeFieldLevel(fromIdx, toIdx, stage = 0, fieldTarget = FIELDS_PER_LEG) {
+  function routeFieldLevel(fromIdx, toIdx, stage = 0, fieldTarget = null) {
     const a = routeTownLevel(fromIdx),
       b = routeTownLevel(toIdx),
-      ratio = Math.max(0, Math.min(1, ((Number(stage) || 0) + 1) / Math.max(1, Number(fieldTarget) || 1)));
-    return Math.max(1, Math.min(30, Math.round(a + (b - a) * ratio)));
+      target = Math.max(1, Number(fieldTarget) || routeLegFieldCount(fromIdx)),
+      ratio = Math.max(0, Math.min(1, ((Number(stage) || 0) + 1) / target));
+    let level = Math.round(a + (b - a) * ratio);
+    if (Math.round(Number(fromIdx) || 0) >= FIELD_SHIFT_FROM_LEG) level += FIELD_LEVEL_SHIFT;
+    return Math.max(1, Math.min(30, level));
   }
   // ===== 24마을·23구간·92개 고정 테마 길목 =====
   //   마을과 마을 사이 23구간마다 4곳씩 고정된 길목을 둔다.
@@ -133,43 +146,43 @@
     // 메벤포구(5) → 세이룬 왕도(6)
     [['소금 창고 앞 포구길', '포구', 'water'], ['황금 밀밭 평원', '평원', 'plain'], ['낡은 석교', '석교', 'water'], ['왕도 외곽 장터터', '장터 터', 'ruin']],
     // 세이룬 왕도(6) → 은잎숲(7)
-    [['왕도 성벽 아래 길', '성벽길', 'road'], ['녹음이 스며드는 숲길', '숲길', 'forest'], ['이끼 낀 구릉', '구릉', 'hill'], ['은잎숲 입구', '숲 입구', 'forest']],
+    [['왕도 성벽 아래 길', '성벽길', 'road'], ['녹음이 스며드는 숲길', '숲길', 'forest'], ['이끼 낀 구릉', '구릉', 'hill'], ['은잎숲 입구', '숲 입구', 'forest'], ['은잎숲 외곽 이정표', '숲길', 'forest']],
     // 2막 · 숲과 늪의 경계 (은잎 숲지방) — 은잎숲(7) → 이슬골(8)
-    [['큰키나무 군락', '큰키나무 군락', 'forest'], ['달빛 연못', '연못', 'water'], ['잎새 터널', '잎새 터널', 'forest'], ['새벽 이슬 숲길', '숲길', 'forest']],
+    [['큰키나무 군락', '큰키나무 군락', 'forest'], ['달빛 연못', '연못', 'water'], ['잎새 터널', '잎새 터널', 'forest'], ['새벽 이슬 숲길', '숲길', 'forest'], ['이슬 맺힌 버들숲', '숲', 'forest']],
     // 이슬골(8) → 마로스잎터(9)
-    [['거미줄 걸린 덤불길', '덤불길', 'forest'], ['숲 가장자리 갈림길', '갈림길', 'forest'], ['사슴 뿔 언덕', '언덕', 'hill'], ['마로스 늪가 숲', '늪가 숲', 'marsh']],
+    [['거미줄 걸린 덤불길', '덤불길', 'forest'], ['숲 가장자리 갈림길', '갈림길', 'forest'], ['사슴 뿔 언덕', '언덕', 'hill'], ['마로스 늪가 숲', '늪가 숲', 'marsh'], ['안개 낀 늪가 오솔길', '오솔길', 'marsh']],
     // 마로스잎터(9) → 옹이마루(10)
-    [['안개 늪', '늪', 'marsh'], ['뿌리 얽힌 고목길', '고목길', 'forest'], ['쓰러진 거목 다리', '계곡', 'ravine'], ['속 빈 나무 굴', '나무 굴', 'cave']],
+    [['안개 늪', '늪', 'marsh'], ['뿌리 얽힌 고목길', '고목길', 'forest'], ['쓰러진 거목 다리', '계곡', 'ravine'], ['속 빈 나무 굴', '나무 굴', 'cave'], ['이끼 덮인 늪 나무다리', '나무다리', 'marsh']],
     // 옹이마루(10) → 아르실라(11)
-    [['숨겨진 샘터', '샘터', 'water'], ['속삭이는 숲', '숲', 'forest'], ['돌이 된 나무 군락', '돌숲', 'rock'], ['아르실라 옛 사원터', '사원 터', 'ruin']],
+    [['숨겨진 샘터', '샘터', 'water'], ['속삭이는 숲', '숲', 'forest'], ['돌이 된 나무 군락', '돌숲', 'rock'], ['아르실라 옛 사원터', '사원 터', 'ruin'], ['사원 뒤편 돌계단 길', '돌계단', 'ruin']],
     // 아르실라(11) → 카칸뜰(12)
-    [['사원 아래 뿌리굴 입구', '뿌리굴', 'cave'], ['버섯 구름 숲', '숲', 'forest'], ['카칸 못', '못', 'water'], ['끝자락 안개 늪', '늪', 'marsh']],
+    [['사원 아래 뿌리굴 입구', '뿌리굴', 'cave'], ['버섯 구름 숲', '숲', 'forest'], ['카칸 못', '못', 'water'], ['끝자락 안개 늪', '늪', 'marsh'], ['뿌리 위로 난 숲그늘', '숲', 'forest']],
     // 카칸뜰(12) → 데벤울(13)
-    [['수몰된 논길', '논길', 'marsh'], ['버려진 봉분 터', '봉분 터', 'graveyard'], ['무너진 돌문 숲', '숲', 'forest'], ['잊힌 돌길', '돌길', 'ruin']],
+    [['수몰된 논길', '논길', 'marsh'], ['버려진 봉분 터', '봉분 터', 'graveyard'], ['무너진 돌문 숲', '숲', 'forest'], ['잊힌 돌길', '돌길', 'ruin'], ['안개 낀 논두렁 길', '논두렁', 'marsh']],
     // 3막 · 유적과 왕릉 — 데벤울(13) → 묵은종터(15)
-    [['데벤 늪지 갈대', '갈대밭', 'marsh'], ['이름 지워진 비석길', '비석길', 'graveyard'], ['떨어진 종이 누운 골짜기', '골짜기', 'ravine'], ['부서진 수도원 터', '수도원 터', 'ruin']],
+    [['데벤 늪지 갈대', '갈대밭', 'marsh'], ['이름 지워진 비석길', '비석길', 'graveyard'], ['떨어진 종이 누운 골짜기', '골짜기', 'ravine'], ['부서진 수도원 터', '수도원 터', 'ruin'], ['종소리 그친 언덕길', '언덕', 'hill']],
     // 묵은종터(15) → 옛 왕도 드라고니아(16)
-    [['허물어진 시장 터', '시장 터', 'ruin'], ['드라고니아 성벽 밖', '성벽길', 'road'], ['옛 왕도 공동묘지', '공동묘지', 'graveyard'], ['잿빛 돌산 길', '돌산', 'rock']],
+    [['허물어진 시장 터', '시장 터', 'ruin'], ['드라고니아 성벽 밖', '성벽길', 'road'], ['옛 왕도 공동묘지', '공동묘지', 'graveyard'], ['잿빛 돌산 길', '돌산', 'rock'], ['옛 왕도 외곽 성벽터', '성벽 터', 'ruin']],
     // 옛 왕도 드라고니아(16) → 돌심장 성도(18)
-    [['왕릉 입구', '왕릉', 'crypt'], ['납골당 회랑', '납골당', 'crypt'], ['돌숨 산길 초입', '산길', 'mountain'], ['철맥 바위 고개', '바위 고개', 'rock']],
+    [['왕릉 입구', '왕릉', 'crypt'], ['납골당 회랑', '납골당', 'crypt'], ['돌숨 산길 초입', '산길', 'mountain'], ['철맥 바위 고개', '바위 고개', 'rock'], ['왕릉 앞 잿빛 계단', '계단', 'crypt']],
     // 돌심장 성도(18) → 포탄굴뚝(19)
-    [['화덕 골짜기', '골짜기', 'hill'], ['포탄 광산 폐갱', '광산', 'mine'], ['검은 돌산 능선', '돌산', 'rock'], ['불티 나는 화덕길', '화덕길', 'road']],
+    [['화덕 골짜기', '골짜기', 'hill'], ['포탄 광산 폐갱', '광산', 'mine'], ['검은 돌산 능선', '돌산', 'rock'], ['불티 나는 화덕길', '화덕길', 'road'], ['화덕 연기 오르는 고개', '고개', 'rock']],
     // 포탄굴뚝(19) → 무쇠다리(20)
-    [['식은 쇳물 도랑', '도랑', 'ravine'], ['버려진 망루 터', '망루 터', 'ruin'], ['지하 수로 입구', '지하 수로', 'underground'], ['불구덩이 협곡', '협곡', 'ravine']],
+    [['식은 쇳물 도랑', '도랑', 'ravine'], ['버려진 망루 터', '망루 터', 'ruin'], ['지하 수로 입구', '지하 수로', 'underground'], ['불구덩이 협곡', '협곡', 'ravine'], ['쇳물 식은 바위 협곡', '협곡', 'ravine']],
     // 무쇠다리(20) → 부빈광산촌(21)
-    [['용암 대지 가장자리', '용암 지대', 'volcano'], ['붉은 바위산', '돌산', 'rock'], ['재 내리는 산길', '산길', 'mountain'], ['부빈 광산 갱도 앞', '광산', 'mine']],
+    [['용암 대지 가장자리', '용암 지대', 'volcano'], ['붉은 바위산', '돌산', 'rock'], ['재 내리는 산길', '산길', 'mountain'], ['부빈 광산 갱도 앞', '광산', 'mine'], ['용암 열기 어린 절벽길', '절벽길', 'volcano']],
     // 4막 · 용화염 문과 신들의 무덤 (돌숨 산지방) — 부빈광산촌(21) → 서리목(22)
-    [['잿빛 안개 광산', '광산', 'mine'], ['화산재 협곡', '협곡', 'ravine'], ['얼음 맺힌 돌계단', '산길', 'mountain'], ['첫눈 내린 설산 길', '설산', 'snow']],
+    [['잿빛 안개 광산', '광산', 'mine'], ['화산재 협곡', '협곡', 'ravine'], ['얼음 맺힌 돌계단', '산길', 'mountain'], ['첫눈 내린 설산 길', '설산', 'snow'], ['안개 낀 얼음 호수', '호수', 'snow']],
     // 서리목(22) → 리온봉(24)
-    [['얼어붙은 폭포', '설산', 'snow'], ['눈 덮인 사냥꾼 묘지', '공동묘지', 'graveyard'], ['김 오르는 온천 골짜기', '골짜기', 'ravine'], ['리온 화산 능선', '화산', 'volcano']],
+    [['얼어붙은 폭포', '설산', 'snow'], ['눈 덮인 사냥꾼 묘지', '공동묘지', 'graveyard'], ['김 오르는 온천 골짜기', '골짜기', 'ravine'], ['리온 화산 능선', '화산', 'volcano'], ['화산재 덮인 참나무 숲', '숲', 'volcano']],
     // 리온봉(24) → 검은모래터(26)
-    [['눈보라 설산 고개', '설산', 'snow'], ['바람 부는 돌산 정상', '돌산', 'rock'], ['용암 동굴 입구', '동굴', 'cave'], ['식은 용암 벌판', '용암 지대', 'volcano']],
+    [['눈보라 설산 고개', '설산', 'snow'], ['바람 부는 돌산 정상', '돌산', 'rock'], ['용암 동굴 입구', '동굴', 'cave'], ['식은 용암 벌판', '용암 지대', 'volcano'], ['설산 능선 바람 고개', '고개', 'snow']],
     // 검은모래터(26) → 무로스재(27)
-    [['잿빛 사막 황무지', '사막', 'desert'], ['모래에 묻힌 석상길', '석상길', 'desert'], ['무너진 고대 유적', '유적', 'ruin'], ['재바람 부는 고개', '고개', 'mountain']],
+    [['잿빛 사막 황무지', '사막', 'desert'], ['모래에 묻힌 석상길', '석상길', 'desert'], ['무너진 고대 유적', '유적', 'ruin'], ['재바람 부는 고개', '고개', 'mountain'], ['재빛 모래 언덕', '모래 언덕', 'desert']],
     // 무로스재(27) → 등불터(28)
-    [['재의 사원 터', '사원 터', 'ruin'], ['봉인 동굴', '동굴', 'cave'], ['순례자의 돌무덤 길', '돌무덤', 'graveyard'], ['꺼진 등불의 비탈', '비탈', 'mountain']],
+    [['재의 사원 터', '사원 터', 'ruin'], ['봉인 동굴', '동굴', 'cave'], ['순례자의 돌무덤 길', '돌무덤', 'graveyard'], ['꺼진 등불의 비탈', '비탈', 'mountain'], ['등불 꺼진 순례길', '순례길', 'graveyard']],
     // 등불터(28) → 용화염 문·신들의 무덤 관문(30)
-    [['용화염 문 앞 화산길', '화산', 'volcano'], ['용의 뼈 골짜기', '골짜기', 'ravine'], ['신들의 무덤 설산 잔도', '설산', 'snow'], ['잿빛 심장 앞 용암 틈', '화산', 'volcano']]
+    [['용화염 문 앞 화산길', '화산', 'volcano'], ['용의 뼈 골짜기', '골짜기', 'ravine'], ['신들의 무덤 설산 잔도', '설산', 'snow'], ['잿빛 심장 앞 용암 틈', '화산', 'volcano'], ['신들의 무덤 앞 잿빛 계곡', '계곡', 'volcano']]
   ];
   const FIELDS_PER_LEG = 4;
   const FIELD_BIOME_BY_CLASS = {
@@ -179,13 +192,22 @@
   };
   const regions = [];
   const placeNames = { river: [], leaf: [], stone: [] };
+  const REGION_BASE = [];
+  {
+    let seq = 0;
+    ROUTE_LEGS.forEach((leg, legIdx) => {
+      REGION_BASE[legIdx] = seq;
+      seq += leg.length;
+    });
+  }
   ROUTE_LEGS.forEach((leg, legIdx) => {
     const from = ROUTE_TOWNS[legIdx],
       to = ROUTE_TOWNS[Math.min(ROUTE_TOWNS.length - 1, legIdx + 1)],
       k = kingdoms.find(x => x.id === from.province) || kingdoms[0];
     leg.forEach(([name, terrain, terrainClass], stage) => {
-      const idx = legIdx * FIELDS_PER_LEG + stage,
-        level = routeFieldLevel(legIdx, Math.min(ROUTE_TOWNS.length - 1, legIdx + 1), stage, FIELDS_PER_LEG);
+      const count = leg.length,
+        idx = REGION_BASE[legIdx] + stage,
+        level = routeFieldLevel(legIdx, Math.min(ROUTE_TOWNS.length - 1, legIdx + 1), stage, count);
       unique(name);
       regions.push({
         id: `r-${idx}`,
@@ -207,12 +229,22 @@
     });
   });
   function routeLegFields(townIndex) {
-    const legIdx = Math.max(0, Math.min(ROUTE_LEGS.length - 1, Math.round(Number(townIndex) || 0)));
-    return ROUTE_LEGS[legIdx].map(([name, terrain, terrainClass], stage) => {
-      const idx = legIdx * FIELDS_PER_LEG + stage,
-        level = routeFieldLevel(legIdx, Math.min(ROUTE_TOWNS.length - 1, legIdx + 1), stage, FIELDS_PER_LEG);
+    const legIdx = Math.max(0, Math.min(ROUTE_LEGS.length - 1, Math.round(Number(townIndex) || 0))),
+      leg = ROUTE_LEGS[legIdx];
+    return leg.map(([name, terrain, terrainClass], stage) => {
+      const idx = REGION_BASE[legIdx] + stage,
+        level = routeFieldLevel(legIdx, Math.min(ROUTE_TOWNS.length - 1, legIdx + 1), stage, leg.length);
       return { ...regions[idx], stage, legIndex: legIdx, level, terrain, terrainClass };
     });
+  }
+  /* 0.9.16 — 그 마을을 둘러싼 길목(들어오는 길·떠나는 길)의 괴물 레벨 중 가장 높은 값.
+   * 무기점 진열 등급이 '주변 괴물 레벨'을 따르도록 하는 기준이다. */
+  function townMonsterLevel(townIndex) {
+    const i = Math.max(0, Math.min(villages.length - 1, Math.round(Number(townIndex) || 0))),
+      levels = [];
+    if (i < ROUTE_LEGS.length) levels.push(...routeLegFields(i).map(f => f.level));
+    if (i > 0) levels.push(...routeLegFields(i - 1).map(f => f.level));
+    return levels.length ? Math.max(...levels) : villages[i].level;
   }
   // ===== 0.5.24 — 1~4막(지역 막) 권장 레벨 · 보스 관문 · 돌파 보상 =====
   //   막은 지역·필드의 권장 레벨대로 나눈다: 1막 변경지 Lv1~6 → 2막 숲/늪 Lv7~12 → 3막 유적/왕릉 Lv13~19 → 4막 용화염 문/신들의 무덤 Lv20~30.
@@ -1764,7 +1796,12 @@
     routeFieldLevel,
     ROUTE_LEGS,
     FIELDS_PER_LEG,
+    FIELD_LEVEL_SHIFT,
+    FIELD_SHIFT_FROM_LEG,
+    LATE_FIELDS_PER_LEG,
+    routeLegFieldCount,
     routeLegFields,
+    townMonsterLevel,
     FIELD_BIOME_BY_CLASS,
     TOWN_SPECIALS,
     TOWN_VOICES,
