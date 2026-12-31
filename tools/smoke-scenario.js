@@ -3935,6 +3935,22 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(choiceLabels(h913.document).some(l => l.includes('괴물과 맞선다')) && choiceLabels(h913.document).some(l => l.includes('물러난다')), '길목 괴물 앞 선택지 없음');
   });
 
+  test('0.9.14 갈림길 상자 — 그 레벨에서 나올 수 있는 등급까지만', () => {
+    seed(7);
+    const g = setup913(12), cc = dbgF.ensureCampaign(), regions = h913.window.CROWN_WORLD.regions, odds = DGf.forkChestGrade;
+    for (const [level, want] of [[3, 1], [8, 2], [12, 3], [20, 4], [30, 5]]) {
+      const region = { ...regions[3], level };
+      dbgF.enterDungeon({ name: region.name, region, dungeonType: 'cave', dungeonStyle: 'fork' });
+      DGf.forkChestGrade = () => 5;
+      const text = dbgF.openForkChest(cc.dungeon);
+      DGf.forkChestGrade = odds;
+      const label = { 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설' }[want];
+      assert(text.includes(`${label} 등급의 장비`), `Lv${level}: ${text}`);
+    }
+    cc.dungeon = null;
+    h913.run('Math.random = () => 0.5;');
+  });
+
   test('0.9.13 끝방 상자 — 희귀 10% · 영웅 5% · 전설 1% · 전리품 84%, 던전 절반은 갈림길', () => {
     seed(99);
     const N = 40000, c = { 0: 0, 3: 0, 4: 0, 5: 0 };

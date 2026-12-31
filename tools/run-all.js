@@ -14,7 +14,8 @@ const steps = [
   ['전투 밸런스', ['tools/simulate-combat.js', '--check']],
   ['보스 밸런스', ['tools/simulate-boss.js', '--check']],
   ['길목 밸런스', ['tools/simulate-field.js', '--check']],
-  ['무기 균형', ['tools/simulate-weapons.js', '--check', '--fights', '60']],
+  ['무기 균형', ['tools/simulate-weapons.js', '--check', '--fights', '200']],
+  ['무기 균형 · 둘째 갈래', ['tools/simulate-weapons.js', '--check', '--fights', '200', '--line', 'b']],
   ['다섯 봉인 원정', ['tools/simulate-seals.js', '--check', '--runs', '2']]
 ];
 

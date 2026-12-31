@@ -4,20 +4,22 @@
  * 스킬이 있으면 마력과 재사용 대기를 보며 쓴다. 한손 무기는 방패를 들고, 양손 무기는 방패를 들지 못한다.
  *   점수 = 한 번 쓰러질 만큼의 생명력으로 몇 마리를 잡는가(빠르게 잡고 덜 맞을수록 높다). 그 등급 평균 = 100.
  * --tune n을 주면 평균에 가까워지도록 위력을 n번 고쳐 가며 world-content.js의 WEAPON_TUNE에 넣을 값을 알려 준다(파일은 고치지 않는다).
- * 사용: node tools/simulate-weapons.js [--check] [--fights 60] [--grade 4] [--line b] [--tune 6] */
+ * 사용: node tools/simulate-weapons.js [--check] [--fights 200] [--grade 4] [--line b] [--tune 6] */
 'use strict';
 const { loadGame } = require('./lib/load-game.js');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i >= 0 ? process.argv[i + 1] : d; };
-const FIGHTS = Number(arg('--fights', 60)), LINE = arg('--line', ''), ONLY = Number(arg('--grade', 0)), TUNE = Number(arg('--tune', 0));
+const FIGHTS = Number(arg('--fights', 200)), LINE = arg('--line', ''), ONLY = Number(arg('--grade', 0)), TUNE = Number(arg('--tune', 0));
 const LEVEL = { 1: 3, 2: 8, 3: 14, 4: 20, 5: 28, 6: 42 }, TOLERANCE = 15;
 const h = loadGame(), G = h.exports, W = h.window.CROWN_WORLD;
-h.run(`(() => { let s = 777; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
+/* 등급마다 난수를 처음부터 — 등급별로 나눠 돌려도 한꺼번에 돌린 것과 결과가 같다 */
+const reseed = () => h.run(`(() => { let s = 777; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
 /* 화면 그리기는 결과에 영향을 주지 않으므로 건너뛴다 */
 h.run(`for (const f of ['render', 'log', 'renderCombatMeters', 'renderCombatMainChoices', 'renderCombatStatuses', 'spawnCombatFloater', 'spawnCombatHitImage', 'setStageAnimClass', 'crownSfx', 'crownBgm']) if (typeof globalThis[f] === 'function') globalThis[f] = () => {};`);
 const defs = [...W.WEAPON_TYPES, ...W.CASTER_WEAPONS];
 let failed = 0;
 for (const grade of [1, 2, 3, 4, 5, 6]) {
   if ((ONLY && ONLY !== grade) || !G.DATA.items[`dagger${LINE}-g${grade}`]) continue;
+  reseed();
   const L = LEVEL[grade], ids = defs.map(d => `${d.id}${LINE}-g${grade}`), base = ids.map(id => G.DATA.items[id].attack), tune = base.map(() => 1);
   let rows, mean;
   for (let round = 0; round <= TUNE; round++) {

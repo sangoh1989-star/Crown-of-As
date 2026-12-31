@@ -512,7 +512,7 @@
       turnsToKill = stats.hp / myDps,
       turnsToDie = game.maxHp / foeDps,
       margin = turnsToDie / Math.max(0.5, turnsToKill),
-      verdict = margin >= 1.8 ? 'ready' : margin >= 0.85 ? 'tight' : margin >= 0.2 ? 'risky' : 'hopeless';
+      verdict = margin >= 1.8 ? 'ready' : margin >= 0.8 ? 'tight' : margin >= 0.2 ? 'risky' : 'hopeless';
     return {
       gate,
       level,
@@ -4497,7 +4497,7 @@
       if (room.kind === 'incident') return showDungeonIncident(d, room, done);
       if (room.kind === 'chest' && map.fork) {
         log('길 끝 벽감에 쇠테를 두른 상자가 놓여 있습니다. 먼지 위에 사람 손자국은 없습니다.');
-        button('상자를 연다', '전리품이나 희귀 등급 이상의 장비를 얻는다', () => done(openForkChest(d)));
+        button('상자를 연다', dropGradeCap(dungeonEventField(d).region.level) >= 3 ? '전리품이나 희귀 등급 이상의 장비를 얻는다' : '전리품이나 쓸 만한 장비를 얻는다', () => done(openForkChest(d)));
         return back();
       }
       if (room.kind === 'chest') {
@@ -4672,14 +4672,16 @@
   /* 갈림길 끝의 상자 — 희귀 10% · 영웅 5% · 전설 1%, 나머지는 은화와 잡화. */
   function openForkChest(d) {
     const field = dungeonEventField(d),
-      grade = DG.forkChestGrade();
+      rolled = DG.forkChestGrade(),
+      /* 다른 드랍과 같이 그 레벨에서 나올 수 있는 등급까지만 — 넘치면 그 레벨에 맞는 등급으로 준다 */
+      grade = Math.min(rolled, dropGradeCap(field.region.level));
     let id = null;
     for (let i = 0; grade && !id && i < 20; i++) id = rollEquipDropId({ level: field.region.level }, grade);
     if (id) return `상자 안에서 ${itemGradeName(grade)} 등급의 장비가 빛을 냅니다! ${applyFieldOutcome({ gold: l => 5 + l * 1.5, item: id }, field)}`;
     const goods = FIELD_CHEST_GOODS[Math.floor(Math.random() * FIELD_CHEST_GOODS.length)];
     return `상자 안에 전리품이 들어 있습니다. ${applyFieldOutcome({ gold: l => 8 + l * 2.5, item: goods }, field)}`;
   }
-  const itemGradeName = grade => ({ 3: '희귀', 4: '영웅', 5: '전설' })[grade];
+  const itemGradeName = grade => ({ 1: '일반', 2: '고급', 3: '희귀', 4: '영웅', 5: '전설' })[grade];
   function fightDungeonRoom(d) {
     const room = DG.roomNow(d.map),
       pool = dungeonMonsterPool(d),
@@ -7550,6 +7552,7 @@
       dungeonStep,
       showDungeonIncident,
       enterDungeon,
+      openForkChest,
       showWorldMap,
       rumorLine,
       ensureCampaign,

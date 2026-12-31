@@ -20328,6 +20328,12 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
 .dungeon-map.is-fork.is-end { width: min(100%, 190px); }
 .dungeon-map.is-fork .dm-room:not(.is-seen) .dm-art { filter: contrast(1.7) brightness(0.86); }
 .dungeon-map.is-fork .dm-path { opacity: 1; }
+/* 휴대폰: 갈림길 그림이 양피지 위로 말려 올라가지 않게 글과 함께 다 펼친다 */
+@media (max-width: 899px) {
+  .dungeon-map.is-fork { width: min(100%, 224px); }
+  .dungeon-map.is-fork.is-end { width: min(100%, 150px); }
+  .game-layout:not(.combat-active) .story-window .story-feed:has(.dungeon-map.is-fork) { height: auto !important; max-height: none !important; }
+}
 .dm-side { text-anchor: middle; font-size: 13px; fill: #4a2f18; paint-order: stroke; stroke: rgba(240, 224, 190, 0.85); stroke-width: 3px; }
 .dm-room.is-dead .dm-art { filter: grayscale(0.75) brightness(0.6); }
 @media (min-width: 900px) {

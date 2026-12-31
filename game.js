@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.13';
+const V43_APP_VERSION = '0.9.14';
 const DATA = {
   races: {
     human: {
@@ -223,7 +223,7 @@ const BOSS_TUNING = {
   lair: { hp: 2.6, attack: 1.5, late: 0.05, defense: 1.25, xp: 3.2 },
   lairDeep: { hp: 2.8, attack: 1.6, late: 0.04, defense: 1.25, xp: 5 },
   seal: { hp: 5.2, attack: 2.6, defense: 1.25, xp: 4.5 },
-  guardian: { hp: 5.5, attack: 3, defense: 1.3, xp: 8 },
+  guardian: { hp: 5.2, attack: 3, defense: 1.3, xp: 8 },
   echo: { hp: 4.2, attack: 2.0, defense: 1.3, xp: 4 },
   gateReach: 4,
   guardianReach: 8,
