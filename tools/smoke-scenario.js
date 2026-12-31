@@ -3968,6 +3968,137 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 }
 
+/* 0.9.15 — 무기 15종 타격음 · 마을 BGM 페이드 인 · 자리 단련 은화 3배 */
+console.log('\n[0.9.15] 무기 15종 타격음 · 마을 BGM 페이드 인 · 자리 단련 3배');
+{
+  const h14 = loadGame();
+  seedRandom(h14, SEED + 140);
+  const G14 = h14.exports,
+    A14 = G14.getAudio(),
+    I14 = A14.__internals;
+
+  test('0.9.15 무기 15종 타격음 — 17계열+맨손을 15무기로 묶고 무기마다 합성 빌더가 있다', () => {
+    const keys = I14.WEAPON_SFX_KEYS;
+    assert(keys.length === 15 && new Set(keys).size === 15, `무기 키 15종이 아님: ${keys}`);
+    const fams = ['dagger', 'shortsword', 'longsword', 'sword', 'dao', 'dualsword', 'greatsword', 'scythe', 'axe', 'poleaxe', 'spear', 'mace', 'battlemace', 'warhammer', 'hammer', 'bow', 'longbow', 'crossbow', 'staff', 'wand'];
+    for (const fam of fams) {
+      const tone = I14.attackToneFor(fam);
+      assert(tone && keys.includes(tone.weapon) && typeof I14.WEAPON_ATTACK_BUILDERS[tone.weapon] === 'function', `계열 ${fam} → 빌더 없음`);
+      assert(I14.ATTACK_FAMILY_TONES[fam] === tone, `계열 ${fam} 톤 표 누락`);
+    }
+    assert(I14.attackToneFor('').weapon === 'unarmed' && I14.attackToneFor(null).weapon === 'unarmed', '빈 계열(맨손)이 unarmed로 가지 않음');
+    assert(I14.attackToneFor('shortsword').weapon === 'sword' && I14.attackToneFor('battlemace').weapon === 'mace' && I14.attackToneFor('longbow').weapon === 'bow' && I14.attackToneFor('hammer').weapon === 'warhammer', '계열 묶음 오류');
+    assert(I14.attackToneFor('알수없음').weapon === 'sword', '모르는 계열이 검으로 안전하게 떨어지지 않음');
+    assert(Object.keys(I14.WEAPON_ATTACK_BUILDERS).sort().join(',') === [...keys].sort().join(','), '빌더 표와 15무기 키가 다름');
+    assert(Object.keys(I14.sfxBuilders).sort().join(',') === 'attack,crit,enemyAttack,evade,guard,guardBlock,miss,skill,spell', '기존 효과음 빌더 9종이 바뀜');
+  });
+
+  test('0.9.15 무기별 타격 시점·무게 — 쌍검은 두 번째 타격이 늦고 석궁·창·맨손은 빠르며 망치가 가장 무겁다', () => {
+    const lead = I14.WEAPON_HIT_LEADS;
+    assert(lead.dualsword > lead.sword && lead.dualsword > lead.dagger, '쌍검 두 번째 타격 시점 오류');
+    assert(lead.crossbow < lead.bow, '석궁이 활보다 빠르지 않음');
+    assert(lead.spear < lead.sword && lead.unarmed < lead.sword, '창·맨손 찌르기 시점 오류');
+    assert(lead.greatsword > lead.sword && lead.scythe > lead.sword, '대검·낫 예비 동작 시점 오류');
+    assert(lead.staff > lead.wand, '지팡이/완드 시전 시점 오류');
+    assert(I14.ATTACK_FAMILY_TONES.warhammer.weight > I14.ATTACK_FAMILY_TONES.mace.weight && I14.ATTACK_FAMILY_TONES.mace.weight > I14.ATTACK_FAMILY_TONES.sword.weight, '둔기 무게 순서 오류');
+    assert(I14.ATTACK_FAMILY_TONES.staff.pitch < I14.ATTACK_FAMILY_TONES.wand.pitch, '지팡이/완드 피치 오류');
+    assert(I14.ATTACK_FAMILY_TONES.dagger.pitch > I14.ATTACK_FAMILY_TONES.sword.pitch, '단검 피치 오류');
+    for (const w of I14.WEAPON_SFX_KEYS) assert(I14.hitLeadOf(w) > 0 && I14.hitLeadOf(w) < 0.15, `타격 시점 범위 오류: ${w}`);
+  });
+
+  test('0.9.15 마을 BGM 페이드 인 — 1.5초 사인 곡선 0→0.3, 새 페이드가 옛 타이머를 취소한다', () => {
+    const timers = new Map();
+    let seq = 0;
+    const win = h14.window,
+      os = win.setInterval,
+      oc = win.clearInterval;
+    win.setInterval = (fn, ms) => {
+      const id = ++seq;
+      timers.set(id, { fn, ms });
+      return id;
+    };
+    win.clearInterval = id => {
+      timers.delete(id);
+    };
+    try {
+      const town = I14.townState;
+      assert(I14.TOWN_FADE_IN === 1.5 && I14.TOWN_FADE_OUT === 0.9 && I14.TOWN_LEVEL === 0.3, '마을 페이드 상수 오류');
+      assert(A14.getStats().townFadeIn === 1.5 && I14.TOWN_SRC === 'assets/audio/town_bgm.mp3', 'getStats 마을 페이드 정보 오류');
+      town.el = { volume: 0, pause() {} };
+      town.volume = 0;
+      town.timer = 0;
+      town.ramp = 0;
+      I14.townFade(I14.TOWN_LEVEL, I14.TOWN_FADE_IN);
+      assert(timers.size === 1, '페이드 타이머가 하나가 아님');
+      const vals = [town.volume];
+      let n = 0;
+      while (timers.size && n++ < 200) {
+        for (const t of [...timers.values()]) t.fn();
+        vals.push(town.volume);
+      }
+      assert(vals.length === 39, `1.5초/40ms = 38걸음이어야 함: ${vals.length - 1}`);
+      assert(vals[0] === 0 && Math.abs(vals[vals.length - 1] - 0.3) < 1e-9, `시작·끝 음량 오류: ${vals[0]} → ${vals[vals.length - 1]}`);
+      assert(vals.every((v, i) => i === 0 || v >= vals[i - 1]), '음량이 단조 증가하지 않음');
+      assert(Math.abs(vals[10] - 0.3 * (0.5 - 0.5 * Math.cos((Math.PI * 10) / 38))) < 1e-9, '사인 곡선 보간이 아님');
+      assert(Math.abs(vals[19] - 0.15) < 0.0001, `중간 지점이 절반이 아님: ${vals[19]}`);
+      const maxStep = Math.max(...vals.slice(1).map((v, i) => v - vals[i]));
+      assert(maxStep < 0.02, `한 걸음에 음량이 크게 튐: ${maxStep}`);
+      assert(town.el.volume === town.volume, '엘리먼트 음량에 반영되지 않음');
+      /* 내리다 만 페이드가 새 페이드를 시작하면 옛 타이머를 지운다 */
+      I14.townFade(I14.TOWN_LEVEL, I14.TOWN_FADE_IN);
+      for (let i = 0; i < 10; i++) for (const t of [...timers.values()]) t.fn();
+      const mid = town.volume;
+      I14.townFade(0, I14.TOWN_FADE_OUT);
+      assert(timers.size === 1, '옛 페이드 타이머가 남아 있음');
+      n = 0;
+      while (timers.size && n++ < 200) for (const t of [...timers.values()]) t.fn();
+      assert(mid > 0.02 && town.volume === 0, `페이드 아웃 실패: ${mid} → ${town.volume}`);
+      town.el = null;
+      town.timer = 0;
+    } finally {
+      win.setInterval = os;
+      win.clearInterval = oc;
+    }
+  });
+
+  test('0.9.15 자리 단련 은화 3배 — 단계별 24·36·51·72·96·123…닢, 표시 문구와 실제 차감이 같다', () => {
+    playToTown(h14, 'human');
+    const g = G14.getGame(),
+      doc = h14.document,
+      dbg = h14.window.CROWN_CAMPAIGN.debug,
+      town = g.campaign.currentTown;
+    const oldWeapon = n => Math.round((4 + 0.95 * Math.pow(n + 1, 1.75)) * 1.6);
+    const oldArmor = n => Math.round(4 + 0.95 * Math.pow(n + 1, 1.75));
+    for (let n = 0; n < 25; n++) {
+      g.training = { weapon: n, armor: n };
+      assert(h14.run(`trainCost('weapon')`) === oldWeapon(n) * 3, `무기 ${n + 1}단계 비용 오류: ${h14.run(`trainCost('weapon')`)} vs ${oldWeapon(n) * 3}`);
+      assert(h14.run(`trainCost('armor')`) === oldArmor(n) * 3, `갑옷 ${n + 1}단계 비용 오류: ${h14.run(`trainCost('armor')`)} vs ${oldArmor(n) * 3}`);
+    }
+    g.training = {};
+    g.level = 12; // 상한 6단계
+    g.gold = 10000;
+    const costs = [];
+    for (let i = 1; i <= 6; i++) {
+      dbg.showTraining(town);
+      const btn = findChoice(doc, '무기 · ');
+      const cost = h14.run(`trainCost('weapon')`);
+      costs.push(cost);
+      assert(btn && `${btn.innerHTML || ''} ${btn.textContent || ''}`.includes(`은화 ${cost}닢`), `${i}단계 표시 금액 불일치(기대 ${cost}닢)`);
+      const before = g.gold;
+      btn.click();
+      assert(g.gold === before - cost && g.training.weapon === i, `${i}단계 차감 오류: ${before}→${g.gold} (기대 -${cost})`);
+    }
+    assert(costs.join(',') === '24,36,51,72,96,123', `무기 1~6단계 비용표 오류: ${costs.join(',')}`);
+    dbg.showTraining(town);
+    const armorBtn = findChoice(doc, '갑옷 · ');
+    const armorCost = h14.run(`trainCost('armor')`);
+    assert(armorBtn && armorCost === 15 && `${armorBtn.innerHTML || ''} ${armorBtn.textContent || ''}`.includes(`은화 ${armorCost}닢`), `갑옷 1단계 표시 오류(기대 15닢, 실제 ${armorCost})`);
+    const gb = g.gold;
+    armorBtn.click();
+    assert(g.gold === gb - 15 && g.training.armor === 1, '갑옷 1단계 차감 오류');
+  });
+}
+
 console.log(`\n통과 ${passed} · 실패 ${failures.length}`);
 if (failures.length) {
   failures.forEach(f => console.log('  ✗ ' + f));
