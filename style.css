@@ -20323,10 +20323,19 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
 .dm-room.is-near:hover .dm-art, .dm-room.is-near:focus-visible .dm-art { filter: brightness(1.12) drop-shadow(0 0 5px rgba(196, 128, 28, 0.95)); }
 .dm-room:not(.is-seen).is-near:hover .dm-art, .dm-room:not(.is-seen).is-near:focus-visible .dm-art { filter: contrast(1.5) drop-shadow(0 0 5px rgba(150, 90, 20, 0.9)); }
 .dm-room:focus { outline: none; }
+/* 0.9.13 — 갈림길 던전 */
+.dungeon-map.is-fork { width: min(100%, 300px); }
+.dungeon-map.is-fork.is-end { width: min(100%, 190px); }
+.dungeon-map.is-fork .dm-room:not(.is-seen) .dm-art { filter: contrast(1.7) brightness(0.86); }
+.dungeon-map.is-fork .dm-path { opacity: 1; }
+.dm-side { text-anchor: middle; font-size: 13px; fill: #4a2f18; paint-order: stroke; stroke: rgba(240, 224, 190, 0.85); stroke-width: 3px; }
+.dm-room.is-dead .dm-art { filter: grayscale(0.75) brightness(0.6); }
 @media (min-width: 900px) {
   .game-layout .story-feed:has(> .dungeon-map-card) { display: block; }
   .story-feed > .dungeon-map-card { float: left; max-width: 58%; margin: 0 22px 10px 0; }
   .story-feed > .dungeon-map-card .dungeon-map { width: calc(var(--dm-cols, 4) * 108px); max-width: 100%; }
+  .story-feed > .dungeon-map-card .dungeon-map.is-fork { width: 320px; }
+  .story-feed > .dungeon-map-card .dungeon-map.is-fork.is-end { width: 190px; }
 }
 
 /* ===== 0.8.0 — 레벨 상승 ===== */

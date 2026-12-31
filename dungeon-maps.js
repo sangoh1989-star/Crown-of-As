@@ -1,7 +1,8 @@
 /* 던전 지도 — 던전의 종류와 층 지도를 짓는다.
  *   · 던전은 땅의 깊이(권장 레벨)에 따라 여덟 가지다. 깊은 땅일수록 층이 많고 방이 넓다.
  *   · 한 층은 이어진 방들이다. 가 본 방과 그 옆방만 지도에 그려지고, 문틈의 기척으로 안을 짐작한다.
- *   · 잠긴 보물방은 그 층의 열쇠지기를 쓰러뜨려야 열린다. 이 파일은 지도만 다루고 전투와 보상은 campaign.js가 맡는다. */
+ *   · 잠긴 보물방은 그 층의 열쇠지기를 쓰러뜨려야 열린다. 이 파일은 지도만 다루고 전투와 보상은 campaign.js가 맡는다.
+ *   · 0.9.13 — 던전의 절반은 지도 대신 갈림길로 이어진다. 외길이 두 갈래로 나뉘기를 많아야 세 번, 끝방마다 계단·상자·막다른 길·괴물이 있다. */
 (() => {
   const COLS = 4,
     ROWS = 3;
@@ -190,8 +191,68 @@
     rooms[0].seen = rooms[0].done = true;
     return { cols: COLS, rows: ROWS, rooms, at: 0, prev: 0, key: false };
   }
+  /* ----- 갈림길 던전 (0.9.13) -----
+   * 외길 끝이 왼쪽·오른쪽으로 나뉘고, 고른 길 끝에 다시 갈래가 있다. 들머리에서 끝방까지 갈래는 많아야 세 번이다.
+   * 끝방에는 다음 층으로 가는 계단(맨 아래층은 우두머리), 상자, 막다른 길이 반드시 하나씩 있고 나머지는 괴물이 지킨다. */
+  const MAX_FORKS = 3,
+    MAX_ENDS = 6,
+    SIDES = ['왼쪽 길', '오른쪽 길'];
+  function makeForks({ level = 1, floor = 1, last = false, lair = last }, rnd = Math.random) {
+    const deepest = level < 7 && floor === 1 ? 2 : MAX_FORKS,
+      need = 2 + (last ? 0 : 1) + (lair ? 1 : 0),
+      mix = list => list.map(v => [rnd(), v]).sort((a, b) => a[0] - b[0]).map(v => v[1]);
+    let rooms, ends;
+    for (let tries = 0; ; tries++) {
+      rooms = [{ x: 0, y: 0, links: [], depth: 0, parent: null }];
+      let row = [0];
+      for (let depth = 1; depth <= deepest; depth++) {
+        const next = [];
+        for (const from of row)
+          for (const side of SIDES) {
+            const id = rooms.push({ x: rooms.length, y: depth, links: [from], depth, parent: from, side }) - 1;
+            rooms[from].links.push(id);
+            next.push(id);
+          }
+        /* 적어도 한 길은 끝까지 갈라지고, 나머지는 거기서 끝나기도 한다. */
+        const order = mix(next);
+        row = order.filter((_, i) => i === 0 || rnd() < (tries > 20 ? 1 : 0.45));
+      }
+      ends = rooms.map((_, i) => i).filter(i => rooms[i].links.length === 1 && i > 0);
+      if (ends.length >= need && ends.length <= MAX_ENDS) break;
+      if (tries > 60) break;
+    }
+    rooms.forEach(r => (r.kind = 'monster'));
+    rooms[0].kind = 'entry';
+    const rest = mix(ends).sort((a, b) => rooms[b].depth - rooms[a].depth),
+      take = (kind, ok = () => true) => {
+        const at = rest.findIndex(ok);
+        if (at >= 0) rooms[rest.splice(at, 1)[0]].kind = kind;
+      };
+    if (lair) take('lair');
+    if (!last) take('stairs');
+    const others = mix(rest.splice(0));
+    rest.push(...others);
+    take('chest');
+    take('dead');
+    if (ends.length >= 5) take('chest');
+    /* 두 갈래가 모두 막힌 길목은 만들지 않는다. */
+    if (ends.length >= MAX_ENDS) take('dead', i => !rooms[rooms[i].parent].links.some(j => rooms[j].kind === 'dead'));
+    rooms.forEach(r => ((r.seen = false), (r.done = false)));
+    rooms[0].seen = rooms[0].done = true;
+    return { fork: true, rooms, at: 0, prev: 0, key: false };
+  }
+  /* 끝방 상자 — 희귀 10% · 영웅 5% · 전설 1%, 나머지 84%는 전리품(0) */
+  const FORK_CHEST_ODDS = { 3: 0.1, 4: 0.05, 5: 0.01 };
+  function forkChestGrade(roll = Math.random()) {
+    for (const grade of [5, 4, 3]) if ((roll -= FORK_CHEST_ODDS[grade]) < 0) return grade;
+    return 0;
+  }
+  /* 되돌아온 길목에 다른 괴물이 와 있을 확률 */
+  const FORK_ROAM = 0.5;
+  const branches = map => (map.fork ? roomNow(map).links.filter(i => map.rooms[i].parent === map.at) : []);
   const roomNow = map => map.rooms[map.at],
     dirTo = (map, i) => {
+      if (map.fork) return map.rooms[i].parent === map.at ? map.rooms[i].side : '왔던 길';
       const a = roomNow(map),
         b = map.rooms[i];
       return DIRS.find(([dx, dy]) => a.x + dx === b.x && a.y + dy === b.y)?.[2] || '곁길';
@@ -201,10 +262,10 @@
     trap: '문턱의 돌이 유난히 반들거린다', spring: '맑은 물 떨어지는 소리가 들린다', vault: '자물쇠가 걸린 쇠문이다', stairs: '아래에서 찬 바람이 올라온다', lair: '돌문 너머에서 땅이 울린다'
   };
   const ROOM_NAMES = {
-    entry: '들어온 곳', monster: '비워 낸 방', incident: '살펴본 방', chest: '빈 상자의 방', trap: '함정의 방', spring: '샘이 솟는 방', vault: '보물방', stairs: '내려가는 계단', lair: '우두머리의 방'
+    entry: '들어온 곳', monster: '비워 낸 방', incident: '살펴본 방', chest: '빈 상자의 방', trap: '함정의 방', spring: '샘이 솟는 방', vault: '보물방', stairs: '내려가는 계단', lair: '우두머리의 방', dead: '막다른 길'
   };
   const hintOf = r => HINTS[r.guard ? 'guard' : r.kind] || '조용하다',
-    nameOf = r => (r.kind === 'monster' && !r.done ? '괴물이 버티는 방' : ROOM_NAMES[r.kind] || '빈 방');
+    nameOf = r => (r.depth >= 0 && r.links.length > 1 ? (r.depth ? '갈림길' : '들어온 길목') : r.depth >= 0 && r.kind === 'monster' ? (r.done ? '괴물을 물리친 길' : '괴물이 버티는 길') : r.kind === 'monster' && !r.done ? '괴물이 버티는 방' : ROOM_NAMES[r.kind] || '빈 방');
   /* ----- 이야기 양피지 위에 바로 놓이는 지도 (0.9.5) -----
    * 테두리와 제목 없이 방 그림만 둔다. 방 그림은 tools/bake-dungeon-rooms.py가 유화 배경에서 잘라 굽는다.
    * 가 본 방은 채색, 아직 모르는 방은 갈색 밑그림(_s), 지금 있는 방은 붉은 먹 고리. */
@@ -225,7 +286,29 @@
     return plain;
   }
   const image = (name, cls, cx, cy, w, h) => `<image class="${cls}" href="${ART(name)}" x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}"/>`;
+  /* 갈림길 그림 — 지금 선 자리와 앞의 두 갈래만 보인다. 지도는 없다. */
+  function forkHtml(d) {
+    const map = d.map,
+      here = roomNow(map),
+      ways = branches(map),
+      draw = (i, x, y, k) => {
+        const r = map.rooms[i],
+          near = i !== map.at,
+          label = !near ? nameOf(r) : `${r.side} · ${r.seen ? nameOf(r) : '아직 모르는 길'}`;
+        return `<g class="dm-room${r.seen ? ' is-seen' : ''}${near ? ' is-near' : ' is-here'}${r.done ? ' is-done' : ''}${r.seen && !r.done && (r.roam || ['monster', 'lair'].includes(r.kind)) ? ' is-foe' : ''}${r.seen && r.kind === 'dead' ? ' is-dead' : ''}" data-room="${i}"${near ? ` role="button" tabindex="0" aria-label="${label}"` : ''}><title>${label}</title>${image(roomArt(d, r) + (r.seen ? '' : '_s'), 'dm-art', x, y, RW * k, RH * k)}${near ? `<text class="dm-side" x="${x + (x < 160 ? -16 : 16)}" y="${y + RH * k * 0.5 + 15}">${r.side}</text>` : image('here', 'dm-here', x, y, RW * k * 1.13, RH * k * 1.17)}</g>`;
+      };
+    if (!ways.length) return `<div class="dungeon-map is-fork is-end" data-type="${typeOf(d.type)}"><svg viewBox="0 0 170 124" role="group" aria-label="${nameOf(here)}">${draw(map.at, 85, 62, 1.6)}</svg></div>`;
+    const trail = (x1, y1, x2, y2, walked) => {
+      const len = Math.hypot(x2 - x1, y2 - y1),
+        cx = (x1 + x2) / 2,
+        cy = (y1 + y2) / 2;
+      return `<g transform="rotate(${(Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI} ${cx} ${cy})">${image('path_h', `dm-path${walked ? ' is-walked' : ''}`, cx, cy, len, 22)}</g>`;
+    };
+    const spots = [[72, 50], [248, 50]];
+    return `<div class="dungeon-map is-fork" data-type="${typeOf(d.type)}"><svg viewBox="0 0 320 218" role="group" aria-label="${typeInfo(d).name} 지하 ${d.floor}층 · 두 갈래 길">${ways.map((i, n) => trail(n ? 180 : 140, 130, n ? 214 : 106, 96, map.rooms[i].seen)).join('')}${ways.map((i, n) => draw(i, ...spots[n], 1.55)).join('')}${draw(map.at, 160, 170, 1.25)}</svg></div>`;
+  }
   function mapHtml(d) {
+    if (d.map.fork) return forkHtml(d);
     const map = d.map,
       t = typeInfo(d),
       near = new Set(roomNow(map).links),
@@ -257,5 +340,5 @@
     });
     return `<div class="dungeon-map" style="--dm-cols:${cols}" data-type="${typeOf(d.type)}"><svg viewBox="0 0 ${cols * CW} ${rows * CH}" role="group" aria-label="${t.name} 지하 ${d.floor}층 지도 · 가 본 방 ${map.rooms.filter(r => r.seen).length} / ${map.rooms.length}">${halls.join('')}${rooms.join('')}</svg>${map.key ? '<p class="dungeon-map-key">열쇠를 지녔다</p>' : ''}</div>`;
   }
-  window.CROWN_DUNGEONS = { TYPES, FLOORS, EVENTS, DIRS, typeOf, typeInfo, pickType, floorsFor, roomsFor, makeFloor, roomNow, dirTo, hintOf, nameOf, mapHtml };
+  window.CROWN_DUNGEONS = { TYPES, FLOORS, EVENTS, DIRS, typeOf, typeInfo, pickType, floorsFor, roomsFor, makeFloor, makeForks, branches, forkChestGrade, FORK_CHEST_ODDS, FORK_ROAM, MAX_FORKS, roomNow, dirTo, hintOf, nameOf, mapHtml };
 })();

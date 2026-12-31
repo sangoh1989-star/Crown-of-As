@@ -3855,6 +3855,103 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 }
 
+/* 0.9.13 — 갈림길 던전 */
+{
+  const h913 = loadGame(), G913 = h913.exports,
+    setup913 = lvl => {
+      const g = G913.referenceGame(lvl);
+      g.campaign = { completed: {}, visitedFields: 0, completedFieldKeys: [], visitedTowns: [], townEncounters: {}, townContacts: {}, recentFieldEvents: [], quests: [], dungeon: null };
+      g.inventory = []; g.customItems = {}; g.permanent = {};
+      G913.setGame(g);
+      return g;
+    };
+  const DGf = h913.window.CROWN_DUNGEONS, dbgF = h913.window.CROWN_CAMPAIGN.debug,
+    seed = n => h913.run(`(() => { let s = ${n}; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`),
+    start = (level, floor) => {
+      const g = setup913(level), c = dbgF.ensureCampaign(), region = h913.window.CROWN_WORLD.regions[3];
+      c.dungeon = { type: 'cave', style: 'fork', name: '젖은 굴', field: { name: region.name, region, monsterId: 'bestiary-030' }, floor };
+      G913.scene('dungeon-floor');
+      return { g, c, d: c.dungeon };
+    },
+    win = () => {
+      h913.run('combat.hp = 1; combat.attack = 1; combat.dodge = 0; if (combat.pack) combat.pack.forEach(e => (e.hp = 1)); game.hp = game.maxHp;');
+      resolveCombat(h913);
+    };
+
+  test('0.9.13 갈림길 지도 — 갈래는 언제나 둘 · 많아야 세 번 · 끝방마다 계단·상자·막다른 길', () => {
+    seed(7);
+    const deep = new Set();
+    for (let n = 0; n < 2000; n++) {
+      const level = 1 + (n % 30), floors = DGf.floorsFor(level), floor = 1 + (n % floors), last = floor === floors, lair = last || n % 3 === 0,
+        m = DGf.makeForks({ level, floor, last, lair }, h913.run('Math.random')), ends = m.rooms.filter((r, i) => i && r.links.length === 1), has = k => ends.filter(r => r.kind === k).length;
+      assert(m.rooms.every((r, i) => (i ? [1, 3] : [2]).includes(r.links.length)), '갈래가 둘이 아님');
+      assert(m.rooms.every(r => r.depth <= DGf.MAX_FORKS) && ends.length >= 3 && ends.length <= 6, `갈래 깊이·끝방 수 오류 ${ends.length}`);
+      assert(has('stairs') === (last ? 0 : 1) && has('lair') === (lair ? 1 : 0) && has('chest') >= 1 && has('dead') >= 1, '끝방 구성 오류');
+      assert(m.rooms.every((r, i) => !i || r.links.length === 1 || r.kind === 'monster'), '갈림길에 괴물 없음');
+      assert(m.rooms.every((r, i) => r.links.filter(j => m.rooms[j].parent === i && m.rooms[j].kind === 'dead').length < 2), '두 갈래가 모두 막힘');
+      deep.add(Math.max(...m.rooms.map(r => r.depth)));
+    }
+    assert(deep.has(3), '세 번 갈라지는 층 없음');
+  });
+
+  test('0.9.13 갈림길 걷기 — 괴물·상자·막다른 길·되돌아온 길목의 괴물·계단', () => {
+    seed(20);
+    let roam = 0, back = 0;
+    for (let k = 0; k < 12; k++) {
+      const { d } = start(12, 1), m = d.map;
+      assert(m.fork && h913.document.querySelector('.dungeon-map.is-fork') && !choiceLabels(h913.document).some(l => /동쪽|서쪽|남쪽|북쪽/.test(l)), '갈림길 화면 아님');
+      const visit = i => {
+        dbgF.dungeonStep(i);
+        if (m.rooms[i].kind === 'monster') { assert(G913.getCombat(), '새 길목에 괴물 없음'); win(); assert(m.rooms[i].done, '이긴 길목이 끝나지 않음'); }
+        for (const x of DGf.mapHtml(d).matchAll(/href="(assets\/dungeon\/[^"?]+)/g)) assert(require('fs').existsSync(require('path').join(__dirname, '..', x[1])), `그림 없음 ${x[1]}`);
+        const L = choiceLabels(h913.document);
+        if (m.rooms[i].kind === 'chest') { clickChoice(h913.document, '상자를 연다'); assert(m.rooms[i].done, '상자 뒤 끝나지 않음'); }
+        if (m.rooms[i].kind === 'dead') assert(L.some(l => l.includes('왔던 갈림길로')) && !L.some(l => l.includes('들어선다')), '막다른 길 선택지 오류');
+        if (m.rooms[i].kind === 'stairs') assert(L.some(l => l.includes('지하 2층으로 내려간다')), '계단 선택지 없음');
+        const ways = DGf.branches(m);
+        if (ways.length) assert(ways.length === 2 && choiceLabels(h913.document).filter(l => /왼쪽 길|오른쪽 길/.test(l)).length === 2, '갈래 선택지 둘이 아님');
+        for (const j of ways) {
+          visit(j);
+          dbgF.dungeonStep(i);
+          back++;
+          if (G913.getCombat()) { roam++; win(); assert(m.at === i && m.rooms[i].done && !m.rooms[i].roam, '되돌아온 길목 전투 뒤 상태 오류'); }
+        }
+      };
+      for (const j of DGf.branches(m)) { visit(j); dbgF.dungeonStep(0); back++; if (G913.getCombat()) { roam++; win(); } }
+      assert(m.rooms.every(r => r.seen && r.done), '끝나지 않은 방');
+    }
+    assert(Math.abs(roam / back - 0.5) < 0.15, `되돌아온 길목의 괴물 ${roam}/${back}`);
+  });
+
+  test('0.9.13 갈림길에서 달아나기 — 괴물은 그 길목에 남고 갇히지 않는다', () => {
+    seed(3);
+    const { d } = start(12, 1), m = d.map, j = DGf.branches(m)[0];
+    dbgF.dungeonStep(j);
+    h913.run('combat = null');
+    G913.scene('dungeon-fled');
+    assert(m.at === 0 && !m.rooms[j].done, '달아난 뒤 자리 오류');
+    m.rooms[0].done = false; m.rooms[0].roam = true;
+    dbgF.showDungeonFloor();
+    assert(choiceLabels(h913.document).some(l => l.includes('괴물과 맞선다')) && choiceLabels(h913.document).some(l => l.includes('물러난다')), '길목 괴물 앞 선택지 없음');
+  });
+
+  test('0.9.13 끝방 상자 — 희귀 10% · 영웅 5% · 전설 1% · 전리품 84%, 던전 절반은 갈림길', () => {
+    seed(99);
+    const N = 40000, c = { 0: 0, 3: 0, 4: 0, 5: 0 };
+    for (let i = 0; i < N; i++) c[DGf.forkChestGrade(h913.run('Math.random()'))]++;
+    const p = k => (100 * c[k]) / N;
+    assert(Math.abs(p(3) - 10) < 0.6 && Math.abs(p(4) - 5) < 0.5 && Math.abs(p(5) - 1) < 0.25 && Math.abs(p(0) - 84) < 0.8, `상자 ${p(3)} ${p(4)} ${p(5)} ${p(0)}`);
+    const g = setup913(12), cc = dbgF.ensureCampaign(), region = h913.window.CROWN_WORLD.regions[3];
+    let fork = 0;
+    for (let i = 0; i < 400; i++) { dbgF.enterDungeon({ name: region.name, region, dungeonType: 'cave' }); if (cc.dungeon.map.fork) fork++; }
+    assert(Math.abs(fork / 400 - 0.5) < 0.08, `갈림길 비율 ${fork}/400`);
+    dbgF.enterDungeon({ name: region.name, region, dungeonType: 'cave', dungeonStyle: 'map' });
+    assert(!cc.dungeon.map.fork, '정해진 방식이 유지되지 않음');
+    cc.dungeon = null;
+    h913.run('Math.random = () => 0.5;');
+  });
+}
+
 console.log(`\n통과 ${passed} · 실패 ${failures.length}`);
 if (failures.length) {
   failures.forEach(f => console.log('  ✗ ' + f));

@@ -4320,7 +4320,7 @@
     d.questCounted = false;
     d.lairLoot = null;
     d.lair = last || Math.random() < (LAIR_CHANCE[d.floor || 1] ?? 1);
-    d.map = DG.makeFloor({ level: d.field?.region?.level || 1, floor: d.floor, last, lair: d.lair });
+    d.map = (d.style === 'fork' ? DG.makeForks : DG.makeFloor)({ level: d.field?.region?.level || 1, floor: d.floor, last, lair: d.lair });
   }
   /* 우두머리가 깃든 층일 확률. 지하 2층부터 나오고 맨 아래층에는 반드시 있다. */
   const LAIR_CHANCE = { 1: 0, 2: 0.35, 3: 0.45, 4: 0.6, 5: 1 };
@@ -4394,7 +4394,7 @@
       town = Number.isInteger(leg) ? c.currentTown || W.villages[leg] : null;
     if (!town) return;
     c.knownDungeons = c.knownDungeons || {};
-    c.knownDungeons[town.id] = { leg, stage: field.region.stage || 0, type: DG.typeOf(field.dungeonType) };
+    c.knownDungeons[town.id] = { leg, stage: field.region.stage || 0, type: DG.typeOf(field.dungeonType), style: field.dungeonStyle };
   }
   function knownDungeon(town, c = ensureCampaign()) {
     const known = c.knownDungeons?.[town?.id],
@@ -4405,6 +4405,7 @@
       region,
       dungeonAvailable: true,
       dungeonType: known.type,
+      dungeonStyle: known.style,
       monsterDefeated: true,
       explored: true
     };
@@ -4432,10 +4433,12 @@
   function enterDungeon(field) {
     const c = ensureCampaign();
     field.dungeonVisited = true;
+    /* 0.9.13 — 던전의 절반은 지도로, 절반은 갈림길로 이어진다. 한 번 정해진 방식은 그 던전에 그대로 남는다. */
+    field.dungeonStyle = field.dungeonStyle || (Math.random() < 0.5 ? 'fork' : 'map');
     rememberDungeon(c, field);
     const type = field.dungeonType || 'cave',
       meta = dungeonTypes[type] || dungeonTypes.cave;
-    c.dungeon = { type, name: meta.name, floor: 1, floors: DG.floorsFor(field.region?.level || 1), field, bossDefeated: false };
+    c.dungeon = { type, style: field.dungeonStyle, name: meta.name, floor: 1, floors: DG.floorsFor(field.region?.level || 1), field, bossDefeated: false };
     resetDungeonFloor(c.dungeon);
     showDungeonFloor();
   }
@@ -4464,7 +4467,7 @@
     showDungeonMap(d);
     if (note) log(note);
     else {
-      log(`지하 ${n}층에 들어섭니다. 갈라진 길 끝마다 방이 있습니다.${last ? ' 더 내려가는 길은 없습니다.' : ''}`);
+      log(`지하 ${n}층에 들어섭니다. ${map.fork ? '외길을 따라 걷자 앞이 두 갈래로 나뉩니다.' : '갈라진 길 끝마다 방이 있습니다.'}${last ? ' 더 내려가는 길은 없습니다.' : ''}`);
       log(loreLine);
       if (gimmick) log(`${gimmick.line}`);
       if (d.lair) log('이 층 안쪽에서 무거운 숨소리가 울립니다. 우두머리가 깃들어 있습니다.', 'system');
@@ -4475,14 +4478,28 @@
       render();
       showDungeonFloor(text);
     };
-    const back = () => button('왔던 방으로 물러난다', '이 방은 나중에 다시 들를 수 있다', () => dungeonStep(map.prev, '문을 닫고 왔던 방으로 돌아왔습니다.'));
+    const back = () => {
+      if (!map.fork) return button('왔던 방으로 물러난다', '이 방은 나중에 다시 들를 수 있다', () => dungeonStep(map.prev, '문을 닫고 왔던 방으로 돌아왔습니다.'));
+      const to = map.prev !== map.at && room.links.includes(map.prev) ? map.prev : room.links[0];
+      button('왔던 길로 물러난다', '그 길목에 다른 괴물이 와 있을 수 있다', () => dungeonStep(to));
+    };
     if (!room.done) {
+      if (room.roam) {
+        log('되돌아온 길목을 다른 괴물이 막고 있습니다.');
+        button('괴물과 맞선다', '쓰러뜨려야 길목을 지날 수 있다', () => fightDungeonRoom(d));
+        return back();
+      }
       if (room.kind === 'monster') {
         log(room.guard ? '허리에 쇠열쇠를 찬 열쇠지기가 문 앞을 지키고 있습니다.' : '방 안의 괴물이 아직 이쪽을 노려보고 있습니다.');
         button(room.guard ? '열쇠지기와 맞선다' : '괴물과 맞선다', room.guard ? '쓰러뜨리면 보물방 열쇠를 얻는다' : '쓰러뜨려야 방을 지날 수 있다', () => fightDungeonRoom(d));
         return back();
       }
       if (room.kind === 'incident') return showDungeonIncident(d, room, done);
+      if (room.kind === 'chest' && map.fork) {
+        log('길 끝 벽감에 쇠테를 두른 상자가 놓여 있습니다. 먼지 위에 사람 손자국은 없습니다.');
+        button('상자를 연다', '전리품이나 희귀 등급 이상의 장비를 얻는다', () => done(openForkChest(d)));
+        return back();
+      }
       if (room.kind === 'chest') {
         log('먼지 쌓인 상자 하나가 벽감에 놓여 있습니다. 자물쇠는 이미 삭았습니다.');
         button('상자를 연다', '은화와 쓸 만한 물건을 찾는다', () => {
@@ -4542,8 +4559,21 @@
     }
     if (room.kind === 'lair' && last && !d.fromTown)
       button('우두머리를 물리치고 다음 길로 건너간다', '전리품을 챙겨 여정을 계속한다', () => leaveDungeon('', true));
+    if (map.fork) {
+      const ways = DG.branches(map);
+      if (ways.length && (note || room.depth)) log(`길이 다시 왼쪽과 오른쪽으로 나뉩니다. (${['첫', '두', '세'][room.depth]} 번째 갈림길)`);
+      for (const i of ways) {
+        const next = map.rooms[i];
+        button(
+          next.seen ? `${next.side} · ${josa(DG.nameOf(next), '으로/로')} 다시 간다` : `${next.side}로 들어선다`,
+          next.seen ? (next.done ? '이미 가 본 곳' : '아직 끝나지 않은 곳') : '어둠에 잠겨 끝이 보이지 않는다',
+          () => dungeonStep(i)
+        );
+      }
+      if (room.parent !== null) button('왔던 갈림길로 되돌아간다', '그 길목에 다른 괴물이 와 있을 수 있다', () => dungeonStep(room.parent));
+    }
     /* 이어진 방으로 가는 길 */
-    for (const i of room.links) {
+    for (const i of map.fork ? [] : room.links) {
       const next = map.rooms[i],
         locked = next.kind === 'vault' && !next.seen && !map.key;
       button(
@@ -4596,7 +4626,7 @@
       const here = DG.roomNow(d.map);
       if (!Number.isInteger(i) || game.campaign?.dungeon !== d || !here.links.includes(i)) return;
       e.preventDefault?.();
-      if (!here.done && i !== d.map.prev) return showDungeonFloor('이 방의 일을 마쳐야 더 나아갈 수 있습니다.');
+      if (!here.done && i !== d.map.prev) return showDungeonFloor(d.map.fork ? '이곳의 일을 마쳐야 더 나아갈 수 있습니다.' : '이 방의 일을 마쳐야 더 나아갈 수 있습니다.');
       if (d.map.rooms[i].kind === 'vault' && !d.map.rooms[i].seen && !d.map.key) return showDungeonFloor('쇠문은 잠겨 있습니다. 이 층의 열쇠지기가 열쇠를 지녔습니다.');
       dungeonStep(i);
     };
@@ -4613,9 +4643,43 @@
     const first = !room.seen;
     room.seen = true;
     d.event = null;
+    if (map.fork) {
+      /* 갈림길 — 되돌아온 길목에는 다시 괴물이 나타나기도 한다. 계단·상자·막다른 길에는 오지 않는다. */
+      if (!first && room.done && ['entry', 'monster'].includes(room.kind) && Math.random() < DG.FORK_ROAM) {
+        room.done = false;
+        room.roam = true;
+      }
+      if (room.roam || (room.kind === 'monster' && !room.done)) {
+        clear();
+        log(room.roam ? '되돌아온 길목에 다른 괴물이 들어와 있습니다.' : first ? `${josa(room.side, '으로/로')} 들어서자 어둠 속에서 괴물이 길을 막아섭니다.` : '아까 달아났던 길목에 괴물이 그대로 버티고 있습니다.');
+        return fightDungeonRoom(d);
+      }
+      if (first && room.kind === 'dead') {
+        room.done = true;
+        note = FORK_DEAD_ENDS[Math.floor(Math.random() * FORK_DEAD_ENDS.length)];
+      }
+      if (!note && room.done && room.kind !== 'stairs') note = map.at ? `${josa(DG.nameOf(room), '으로/로')} 돌아왔습니다.` : '들어온 길목으로 돌아왔습니다.';
+      return showDungeonFloor(note || (room.kind === 'stairs' ? '길 끝에서 아래로 이어지는 계단을 찾았습니다.' : '조심스레 길 끝으로 다가갑니다.'));
+    }
     if (first && room.kind === 'monster') return fightDungeonRoom(d);
     showDungeonFloor(note || (room.kind === 'stairs' ? '아래로 이어지는 계단을 찾았습니다.' : room.done ? `${josa(DG.nameOf(room), '으로/로')} 돌아왔습니다.` : '조심스레 문을 밀고 들어섭니다.'));
   }
+  const FORK_DEAD_ENDS = [
+    '무너진 돌무더기가 길을 막고 있습니다. 막다른 길입니다. 되돌아가는 수밖에 없습니다.',
+    '길이 점점 좁아지더니 맨벽으로 끝납니다. 벽에는 먼저 온 이가 손톱으로 그은 자국뿐입니다.',
+    '발밑이 끊기고 바닥 없는 틈이 입을 벌립니다. 건널 길이 없습니다. 막다른 길입니다.'
+  ];
+  /* 갈림길 끝의 상자 — 희귀 10% · 영웅 5% · 전설 1%, 나머지는 은화와 잡화. */
+  function openForkChest(d) {
+    const field = dungeonEventField(d),
+      grade = DG.forkChestGrade();
+    let id = null;
+    for (let i = 0; grade && !id && i < 20; i++) id = rollEquipDropId({ level: field.region.level }, grade);
+    if (id) return `상자 안에서 ${itemGradeName(grade)} 등급의 장비가 빛을 냅니다! ${applyFieldOutcome({ gold: l => 5 + l * 1.5, item: id }, field)}`;
+    const goods = FIELD_CHEST_GOODS[Math.floor(Math.random() * FIELD_CHEST_GOODS.length)];
+    return `상자 안에 전리품이 들어 있습니다. ${applyFieldOutcome({ gold: l => 8 + l * 2.5, item: goods }, field)}`;
+  }
+  const itemGradeName = grade => ({ 3: '희귀', 4: '영웅', 5: '전설' })[grade];
   function fightDungeonRoom(d) {
     const room = DG.roomNow(d.map),
       pool = dungeonMonsterPool(d),
@@ -7188,7 +7252,7 @@
         const ambush = d.event === 'ambush';
         d.event = null;
         if (d.map && !ambush) d.map.at = d.map.prev;
-        showDungeonFloor(ambush ? '습격해 온 괴물을 따돌렸습니다.' : '왔던 방으로 달아났습니다. 괴물은 아직 그 방에 있습니다.');
+        showDungeonFloor(ambush ? '습격해 온 괴물을 따돌렸습니다.' : `왔던 ${d.map?.fork ? '길로' : '방으로'} 달아났습니다. 괴물은 아직 ${d.map?.fork ? '그 길목' : '그 방'}에 있습니다.`);
       } else openCampaign();
       return;
     }
@@ -7255,8 +7319,12 @@
       const d = game.campaign.dungeon;
       const room = d.map && DG.roomNow(d.map);
       let note = '괴물을 물리쳤습니다. 방이 조용해졌습니다.';
-      if (d.event !== 'ambush' && room?.kind === 'monster') {
+      if (d.event !== 'ambush' && (room?.kind === 'monster' || room?.roam)) {
         room.done = true;
+        if (d.map.fork) {
+          room.roam = false;
+          note = '괴물을 물리쳤습니다. 길목이 조용해졌습니다.';
+        }
         if (room.guard) {
           d.map.key = true;
           note = '열쇠지기가 쓰러지며 쇠열쇠를 떨어뜨렸습니다. 이 층의 잠긴 문을 열 수 있습니다.';
