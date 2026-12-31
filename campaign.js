@@ -815,6 +815,8 @@
     if (!Array.isArray(game.campaign.recentFieldEvents)) game.campaign.recentFieldEvents = [];
     // 0.9.9 — 비전투 지형 사건(조사) 쿨다운(남은 필드 이동/전투 루틴 수). 옛 세이브에는 없으므로 0으로 채운다.
     if (!Number.isFinite(game.campaign.fieldEventCooldown)) game.campaign.fieldEventCooldown = 0;
+    // 0.9.11 — 최근에 본 조사 상황 묘사·괴물 조우 서술 ID(연속 중복 방지). 옛 세이브에는 없으므로 빈 배열로 채운다.
+    if (!Array.isArray(game.campaign.recentExploreScenes)) game.campaign.recentExploreScenes = [];
     // 마을 광장에서 완료한 재회 사건(마을 id -> 사건 id).
     if (!game.campaign.townEncounters || typeof game.campaign.townEncounters !== 'object')
       game.campaign.townEncounters = {};
@@ -5854,6 +5856,312 @@
       }
     ]
   };
+  /* ===== 0.9.11 (#11573) — 조사 '상황 묘사'(flavor scene)와 괴물 조우 =====
+   * '현재 지역을 더 깊게 조사한다'의 말을 이어받아, 지형에 맞는 짧은 장면을 상황 창에 펼친다.
+   * 특별 지형 사건(40종)이 나오지 못한 조사(이미 소진·쿨다운·사건 없음)에서만 고른다.
+   * 지형 18종(BIOME_LABELS)마다 6편씩, 괴물 조우 서술은 2편씩({monster}에 괴물 이름이 들어간다). */
+  const EXPLORE_FLAVOR_SCENES = {
+    water: [
+      { id: 'water-s1', title: '갈대가 흔들리는 물가', text: '강변 갈대숲으로 더 깊게 들어가 물가를 살펴보았다.\n바람이 갈대를 쓸어 가자 이삭들이 한꺼번에 고개를 숙였다. 물 아래로 작은 물고기 떼가 흩어지고, 강 건너에서 들려오던 어부의 노랫소리인 듯한 메아리만 멀어졌다.' },
+      { id: 'water-s2', title: '잔물결 위의 빗방울', text: '자갈이 깔린 여울가로 발을 옮겨 물결을 들여다보았다.\n잔물결 위에 빗방울이 하나둘 동그라미를 그렸다. 물에 배인 신발 끝이 차가웠지만, 발밑을 지나는 물소리는 이상할 만큼 마음을 가라앉혔다.' },
+      { id: 'water-s3', title: '물안개 속 부러진 노', text: '물안개가 낀 포구 쪽으로 더 들어가 둑을 살펴보았다.\n안개 사이로 부러진 노 하나가 물가에 걸려 흔들렸다. 임자를 잃은 지 오래된 듯 나무결이 물에 불어 있었고, 주변에는 아무도 없었다.' },
+      { id: 'water-s4', title: '모래톱의 새 발자국', text: '물가 모래톱까지 나가 발자국을 살펴보았다.\n가는 새 발자국이 물가를 따라 점점이 이어져 있었다. 발자국을 따라 고개를 들자 회색 새 한 마리가 날개를 펴고 강 너머로 낮게 날아갔다.' },
+      { id: 'water-s5', title: '물에 잠긴 닻줄', text: '강가 돌무더기 사이를 헤치며 물속을 살펴보았다.\n물속에 잠긴 닻줄이 이끼를 뒤집어쓴 채 늘어져 있었다. 누군가 버리고 간 배의 흔적이었다. 잡아당겨 보아도 끌려나올 것은 없었다.' },
+      { id: 'water-s6', title: '돌다리 아래의 속삭임', text: '낡은 돌다리 아래 그늘진 물가로 들어가 보았다.\n물이 돌기둥을 훑으며 나지막이 속삭이는 소리가 등 뒤에서 따라오는 듯했다. 돌아보니 물 위에 일렁이는 빛뿐, 아무것도 없었다.' }
+    ],
+    marsh: [
+      { id: 'marsh-s1', title: '거품이 오르는 늪가', text: '갈대가 우거진 늪가로 더 깊게 들어가 발밑을 살펴보았다.\n검은 물 위에 작은 거품이 뽀글뽀글 올랐다가 터졌다. 늪 밑에서 무언가 숨을 쉬는 듯했지만, 수면 아래로 비치는 것은 뒤엉킨 뿌리뿐이었다.' },
+      { id: 'marsh-s2', title: '반딧불의 흔적', text: '습지 안쪽으로 들어가 물가 풀숲을 살펴보았다.\n해 질 무렵의 반딧불이 아직 남았는지, 풀 사이로 푸른 빛 몇 점이 느리게 떠다녔다. 손을 뻗자 빛은 이슬처럼 흩어져 사라졌다.' },
+      { id: 'marsh-s3', title: '수렁에 빠진 장화', text: '늪 가장자리 수렁을 조심하며 더 안쪽을 살펴보았다.\n진흙에 반쯤 빠진 낡은 장화 한 짝이 덩굴에 걸려 있었다. 임자가 어떻게 되었는지는 알 수 없었지만, 주변에 발자국은 없었다.' },
+      { id: 'marsh-s4', title: '개구리 떼의 침묵', text: '물풀이 뜬 늪으로 들어가 소리를 살펴보았다.\n울음이 요란하던 개구리 떼가 발소리에 한꺼번에 입을 다물었다. 잠시 뒤 다시 울음이 터져 나왔고, 습지에는 도리어 더 깊은 적막이 남았다.' },
+      { id: 'marsh-s5', title: '썩은 나무다리의 흔적', text: '습지 위로 걸쳐진 오래된 나무다리 흔적을 살펴보았다.\n이끼 뒤덮인 널빤지가 군데군데 부러져 물속에 잠겨 있었다. 건너편 끝에 사람이 서 있던 듯한 자국이 있었지만, 그 너머는 안개뿐이었다.' },
+      { id: 'marsh-s6', title: '물 위에 뜬 깃털', text: '늪 안쪽 고인 물가로 들어가 수면을 살펴보았다.\n물 위에 떠다니는 물새의 깃털이 천천히 발밑까지 밀려왔다. 집어 들자 물기가 축축하게 배어 있었고, 늪은 여전히 조용했다.' }
+    ],
+    forest: [
+      { id: 'forest-s1', title: '바스락거리는 덤불', text: '주변 풀숲으로 더 깊게 들어가 살펴보았다.\n바스락 소리가 들려 뒤를 돌아보았으나, 지나가던 작은 동물이었다. 발자국만 남기고 사라진 자리에는 낙엽이 천천히 가라앉았다.' },
+      { id: 'forest-s2', title: '이끼 낀 바위의 빗방울', text: '숲 안쪽 이끼 낀 바위틈을 헤치고 들어가 보았다.\n빗방울이 이끼 위에 떨어질 때마다 작고 둥근 소리를 냈다. 바위 틈에 손을 넣어 보았지만 차가운 물기만 손끝에 배었다.' },
+      { id: 'forest-s3', title: '까마귀 떼', text: '고목이 늘어선 숲 그늘로 들어가 위를 살펴보았다.\n가지마다 앉아 있던 까마귀 떼가 한꺼번에 날아올라 시커먼 잎처럼 하늘을 덮었다. 울음소리가 멀어지자 숲은 다시 제자리로 돌아왔다.' },
+      { id: 'forest-s4', title: '버섯이 핀 나무뿌리', text: '큰키나무 뿌리 사이로 들어가 발밑을 살펴보았다.\n습한 나무뿌리를 따라 붉은 갓의 버섯이 줄지어 피어 있었다. 만져 보니 미지근했고, 이상하게도 숲 냄새가 잠시 사라졌다.' },
+      { id: 'forest-s5', title: '사슴이 누웠던 자리', text: '덤불을 따라 숲 더 깊은 곳으로 들어가 보았다.\n풀이 눌린 자리가 둥글게 드러나 있었다. 사슴이 잠시 누웠던 자리인 듯 털 한 가닥이 남아 있었고, 아직 온기가 옅게 배어 있었다.' },
+      { id: 'forest-s6', title: '숲 사이로 든 길', text: '숲길 옆의 어두운 수풀을 헤쳐 들어가 보았다.\n짐승이 다닌 듯한 가느다란 길이 앞으로 이어졌다. 몇 걸음 따라가니 다시 덤불에 막혔고, 숲은 아무 일도 없었다는 듯 조용했다.' }
+    ],
+    plain: [
+      { id: 'plain-s1', title: '바람에 흔들리는 풀', text: '들길 옆 풀밭으로 더 들어가 지평선을 살펴보았다.\n허리까지 오는 풀이 바람을 타고 한 방향으로 눕혔다 일어섰다. 풀결 사이로 메뚜기 몇 마리가 튀어 오르고, 멀리 보리밭 너머로 연기가 한 줄기 피어올랐다.' },
+      { id: 'plain-s2', title: '수레바퀴 자국', text: '평원 한가운데 난 흙길을 따라가 자국을 살펴보았다.\n오래된 수레바퀴 자국이 풀 사이에 희미하게 이어져 있었다. 자국은 얼마 가지 않아 멈췄고, 그 옆에 녹슨 못 하나가 떨어져 있었다.' },
+      { id: 'plain-s3', title: '들새의 그림자', text: '넓은 들판을 가로질러 더 먼 곳을 살펴보았다.\n하늘 높이 들새 한 마리가 원을 그리며 맴돌았다. 그림자가 풀밭 위를 천천히 지나갔고, 풀은 그저 바람에 흔들릴 뿐이었다.' },
+      { id: 'plain-s4', title: '식은 모닥불 자리', text: '들길이 갈라지는 목초지 가장자리를 살펴보았다.\n누군가 불을 피웠던 자리에 식은 재만 남아 있었다. 손을 대 보니 완전히 차가웠고, 남은 것은 발자국과 부러진 꼬챙이뿐이었다.' },
+      { id: 'plain-s5', title: '풀 위의 안개', text: '이른 아침 평원 쪽으로 발을 옮겨 주변을 살펴보았다.\n낮게 깔린 안개가 풀 끝을 어루만지듯 흘러갔다. 그 안에서 무엇인가 움직인 듯했으나, 안개가 걷히자 빈 들판만 드러났다.' },
+      { id: 'plain-s6', title: '메마른 도랑', text: '들 사이로 난 마른 도랑을 따라가 보았다.\n물기가 완전히 마른 도랑 바닥에 조약돌과 마른 나뭇잎이 켜켜이 쌓여 있었다. 발로 밀어 보니 그 밑에서 작은 도마뱀이 빠져나가 풀 속으로 사라졌다.' }
+    ],
+    hill: [
+      { id: 'hill-s1', title: '언덕 위의 바람', text: '구릉 위로 올라가 사방을 둘러보았다.\n능선을 넘는 바람이 옷자락을 밀어붙였다. 아래로 펼쳐진 길들이 구불구불 이어져 있었고, 지나가는 구름 그림자가 언덕을 하나씩 삼켰다.' },
+      { id: 'hill-s2', title: '기울어진 돌탑', text: '언덕 중턱에 쌓인 돌무더기를 살펴보았다.\n누군가 세워 둔 돌탑이 한쪽으로 기울어져 있었다. 맨 위의 돌을 내려다보니 밑에 이끼가 낀 채 오래전 누군가 새긴 손자국이 남아 있었다.' },
+      { id: 'hill-s3', title: '양 떼의 발자국', text: '구릉 사이 좁은 오솔길을 따라가 보았다.\n흙 위에 작은 발굽 자국이 빼곡히 찍혀 있었다. 양 떼가 지나간 자리였다. 잠시 뒤 멀리서 목동의 휘파람 소리 같은 것이 바람에 섞여 날아왔다.' },
+      { id: 'hill-s4', title: '마른 풀숲의 까마귀', text: '언덕 위 마른 풀숲으로 들어가 보았다.\n까마귀 한 마리가 바짝 마른 풀숲에 앉아 이쪽을 노려보다가 날아올랐다. 그 자리에 깃털 한 장이 남아 바람에 굴렀다.' },
+      { id: 'hill-s5', title: '구릉 너머의 저녁', text: '언덕의 반대편 비탈로 내려가며 주변을 살펴보았다.\n해가 구릉 뒤로 넘어가며 풀잎마다 붉은빛이 얹혔다. 그림자가 길어지는 동안, 멀리 마을의 불빛이 하나둘 켜지는 것이 보였다.' },
+      { id: 'hill-s6', title: '도랑에 남은 빗물', text: '언덕 아래 도랑가로 내려가 물을 살펴보았다.\n도랑에 고인 빗물에 하늘이 동그랗게 비쳐 있었다. 손을 담그자 흙탕물이 번지며 비친 하늘이 일그러졌다.' }
+    ],
+    mountain: [
+      { id: 'mountain-s1', title: '바위틈의 바람', text: '비탈을 오르며 바위틈 사이로 들어가 보았다.\n틈새를 지나는 바람이 피리처럼 울었다. 안쪽 벽에 손을 짚자 축축한 이끼가 묻었고, 깊이도 모를 틈 사이로는 차가운 공기만 숨을 쉬듯 나왔다.' },
+      { id: 'mountain-s2', title: '산길의 발자국', text: '산길 가장자리 흙 위를 살펴보았다.\n굽이 깊은 발자국이 바위 사이로 이어져 있었다. 사람의 것이 아니었다. 발자국은 비탈을 오르다가 사라졌고, 그 위로는 구름만 낮게 걸려 있었다.' },
+      { id: 'mountain-s3', title: '산양의 그림자', text: '능선 위 바위를 넘어 아래를 내려다보았다.\n절벽 사이를 뛰는 산양의 그림자가 눈에 스쳤다. 돌부스러기가 작게 흘러내리는 소리만 남고, 바위 벽에는 아무것도 없었다.' },
+      { id: 'mountain-s4', title: '눈이 남은 그늘', text: '산 그늘진 골을 따라가며 주변을 살폈다.\n해가 들지 않는 바위 밑에 녹지 않은 눈이 쌓여 있었다. 만져 보니 단단하게 얼어붙어 있었고, 오래전 지나간 발자국이 눈 위에 움푹 남아 있었다.' },
+      { id: 'mountain-s5', title: '산울림', text: '산 중턱에서 숨을 고르며 사방을 살펴보았다.\n돌멩이 하나가 발밑에서 굴러떨어지자 골짜기가 잠시 뒤 같은 소리를 되돌려주었다. 메아리가 잦아들고 나니, 산은 더 조용해진 듯했다.' },
+      { id: 'mountain-s6', title: '바위 사이의 산쑥', text: '바위 사이로 자란 풀숲을 헤치고 들어가 보았다.\n산쑥 냄새가 바람을 타고 짙게 끼쳤다. 풀 사이로 무언가 반짝여 접어 보니, 그저 이슬을 머금은 부서진 그릇 조각이었다.' }
+    ],
+    ravine: [
+      { id: 'ravine-s1', title: '골짜기의 메아리', text: '골짜기 안쪽으로 더 들어가 바위 벽을 살펴보았다.\n발소리가 양쪽 벽에 부딪혀 두 번, 세 번 되돌아왔다. 걸음을 멈추자 메아리도 한 박자 늦게 멈췄고, 골짜기에는 물 떨어지는 소리만 남았다.' },
+      { id: 'ravine-s2', title: '계곡물에 젖은 돌', text: '계곡물을 따라 안쪽으로 들어가 보았다.\n물에 젖은 돌들이 미끄럽게 빛났다. 한 발짝 디디자 물결이 퍼지며 발밑의 작은 물고기들이 그림자 속으로 흩어졌다.' },
+      { id: 'ravine-s3', title: '바위에 남은 금', text: '협곡 벽의 갈라진 틈을 살펴보았다.\n바위를 가로지른 금에 손가락을 대 보았다. 차가운 틈새에서 희미한 바람이 새어 나왔고, 틈 안쪽은 빛이 닿지 않아 어둠만 남아 있었다.' },
+      { id: 'ravine-s4', title: '절벽의 까마귀 둥지', text: '계곡 위쪽 절벽을 올려다보며 주변을 살폈다.\n절벽 틈에 걸린 까마귀 둥지에서 새끼 울음소리가 들렸다. 부리를 내민 새끼들에게 위협을 느꼈는지, 어미가 낮게 울며 머리 위를 한 바퀴 돌았다.' },
+      { id: 'ravine-s5', title: '물에 잠긴 나무다리', text: '계곡 깊은 곳, 물가로 내려가 살펴보았다.\n오래전 무너진 나무다리의 기둥이 물속에 반쯤 박혀 있었다. 물이 불어 탄 듯 나무는 검게 삭아 있었고, 건너편으로 이어지던 길은 끊겨 있었다.' },
+      { id: 'ravine-s6', title: '낙엽 쌓인 바닥', text: '골짜기 바닥의 낙엽을 헤치며 살펴보았다.\n발이 푹 빠질 만큼 낙엽이 두껍게 쌓여 있었다. 그 밑에서 축축한 흙냄새가 올라왔고, 작은 벌레 한 마리가 낙엽 사이로 급히 숨었다.' }
+    ],
+    road: [
+      { id: 'road-s1', title: '수레바퀴의 옛 자국', text: '길가 흙을 살펴보며 수레바퀴 자국을 따라가 보았다.\n비에 파인 자국이 오래된 것처럼 깊게 골을 만들고 있었다. 자국 사이에 부러진 편자 하나가 박혀 있었고, 그 너머로 길은 아무도 없이 뻗어 있었다.' },
+      { id: 'road-s2', title: '까마귀가 앉은 이정표', text: '길가에 선 낡은 이정표 주변을 살펴보았다.\n이정표 위에 까마귀 한 마리가 앉아 이쪽을 잠시 내려다보다 푸드덕 날아갔다. 글씨는 마모되어 읽을 수 없었지만, 손대면 마른 나무가 바스락거렸다.' },
+      { id: 'road-s3', title: '풀숲에 걸린 보따리 끈', text: '길옆 풀숲을 헤치며 살펴보았다.\n낡은 보따리 끈이 풀숲에 걸려 있었다. 주인을 기다리던 흔적인지 끈은 오래전 끊어져 있었고, 주변에는 아무도 없었다.' },
+      { id: 'road-s4', title: '길가의 식은 모닥불', text: '길가 바위 그늘에 남은 자리를 살펴보았다.\n누군가 눌러앉았던 자리에 모닥불의 재가 회색으로 남아 있었다. 만져 보니 차가웠고, 재 옆에는 먹다 만 빵 껍질이 놓여 있었다.' },
+      { id: 'road-s5', title: '빗물 고인 자국', text: '길 한가운데 고인 웅덩이를 들여다보았다.\n웅덩이에 발자국이 몇 개 퍼져 있었다. 고개를 들자 먼 길 위로 안개가 걷히고, 길가 풀들이 일제히 젖은 빛을 냈다.' },
+      { id: 'road-s6', title: '작은 돌다리 위', text: '길가의 작은 돌다리 위에 올라가 주변을 살펴보았다.\n난간을 넘어오는 바람에 먼지가 낮게 흘러갔다. 다리 아래로는 말라붙은 도랑이 보였고, 다리 끝에는 먼 길에서 오는 듯한 발소리가 잦아든 듯했다.' }
+    ],
+    ruin: [
+      { id: 'ruin-s1', title: '무너진 담장 너머', text: '무너진 돌담 사이로 들어가 안쪽을 살펴보았다.\n담장 안쪽에는 부러진 기둥이 반쯤 흙에 묻혀 있었다. 그 위에 작은 짐승의 발자국이 지저분하게 남아 있었고, 풀만이 담을 넘어 자라고 있었다.' },
+      { id: 'ruin-s2', title: '이끼 낀 조각상', text: '폐허 한가운데 남은 조각상 주변을 살펴보았다.\n얼굴이 깎여 나간 석상이 이끼를 뒤집어쓴 채 서 있었다. 손을 대 보니 손바닥만 한 돌조각이 부스러져 떨어졌다.' },
+      { id: 'ruin-s3', title: '바람이 드는 창문', text: '지붕이 사라진 사원 터 안으로 들어가 보았다.\n창 없이 뚫린 벽 사이로 바람이 지나가며 낮게 울었다. 문득 누군가의 숨소리 같았지만, 돌아보니 그저 풀잎이 벽을 긁고 있을 뿐이었다.' },
+      { id: 'ruin-s4', title: '깨진 종의 조각', text: '종루 터의 무너진 돌 사이를 살펴보았다.\n흙에 반쯤 묻힌 종 조각이 드러나 있었다. 손끝으로 두드리자 먹먹한 울림이 손목까지 전해졌고, 바람이 옛 종소리를 흉내 내듯 그쳤다.' },
+      { id: 'ruin-s5', title: '오래된 불탄 자리', text: '폐허 안쪽 그을린 벽을 살펴보았다.\n벽면에 검은 그을음이 길게 남아 있었다. 오래전 이곳을 삼킨 불의 흔적이었다. 손을 대 보니 재가 묻어났고, 냄새는 오래전에 사라졌다.' },
+      { id: 'ruin-s6', title: '돌바닥의 문양', text: '폐허 아래 깔린 돌바닥을 쓸어 내며 살펴보았다.\n흙먼지를 걷어 내자 빛바랜 문양이 드러났다. 손가락으로 따라가 보았지만 뜻은 알 수 없었고, 문양 끝은 이미 깨져 나가 있었다.' }
+    ],
+    desert: [
+      { id: 'desert-s1', title: '모래 위의 뱀 자국', text: '모래언덕 그늘로 들어가 모래 표면을 살펴보았다.\n물결처럼 구불구불한 뱀의 지나간 자국이 이어져 있었다. 자국은 모래에 묻혀 흐려졌고, 바람이 이내 그 위를 덮어 버렸다.' },
+      { id: 'desert-s2', title: '모래에 반쯤 묻힌 기둥', text: '황무지 가운데 선 돌기둥 옆을 살펴보았다.\n모래가 반쯤 덮은 기둥에 오래된 글씨가 남아 있었다. 읽을 수는 없었지만, 손끝에 닿는 돌은 낮의 열기를 먹은 듯 뜨거웠다.' },
+      { id: 'desert-s3', title: '마른 강바닥의 조개껍데기', text: '마른 강바닥을 따라가며 주변을 살폈다.\n갈라진 흙 사이에 조개껍데기 조각이 박혀 있었다. 아주 오래전 이곳에 물이 흘렀다는 것만 알려 줄 뿐, 주변은 메마르게 조용했다.' },
+      { id: 'desert-s4', title: '모래바람의 속삭임', text: '불어오는 모래바람 사이로 더 깊이 들어가 보았다.\n모래가 옷깃을 긁으며 지나갔다. 바람소리 사이로 누군가 부르는 듯한 소리가 섞였으나, 고개를 돌리자 그저 모래 언덕만이 출렁이고 있었다.' },
+      { id: 'desert-s5', title: '낙타 뼈의 그늘', text: '백골이 드러난 모래 구릉 아래를 살펴보았다.\n오래전 주인을 잃은 낙타의 뼈가 하얗게 탈색되어 있었다. 등뼈 그늘에 숨은 작은 도마뱀이 사람 발소리에 놀라 모래 속으로 파고들었다.' },
+      { id: 'desert-s6', title: '마른 우물터', text: '말라붙은 우물터 주변을 살펴보았다.\n우물 안은 모래에 메워져 있었고, 두레박 줄만 끊어진 채 감겨 있었다. 손을 넣어 보았지만, 바닥에서 올라오는 것은 메마른 바람뿐이었다.' }
+    ],
+    rock: [
+      { id: 'rock-s1', title: '바위틈의 이끼', text: '바위산 사면의 틈새로 들어가 살펴보았다.\n햇볕이 들지 않는 틈에 이끼가 두툼하게 앉아 있었다. 만지자 물기가 손끝에 배었고, 바위 벽에 걸린 물방울이 하나 떨어져 내렸다.' },
+      { id: 'rock-s2', title: '돌계단의 흔적', text: '바위에 새겨진 듯한 좁은 돌계단을 따라가 보았다.\n계단은 몇 개 만에 풀에 덮여 끊어졌다. 누군가 오래전 이곳을 다녔던 흔적이었지만, 지금은 바람에 쓸린 흙먼지만 남아 있었다.' },
+      { id: 'rock-s3', title: '독수리의 그림자', text: '바위 봉우리 아래 평평한 돌 위에 올라가 주변을 살폈다.\n커다란 새의 그림자가 바위 위를 빠르게 지나갔다. 고개를 들자 날개를 편 독수리가 맑은 하늘을 한 바퀴 돌고 있었다.' },
+      { id: 'rock-s4', title: '돌무더기의 발자국', text: '무너진 돌무더기 사이를 헤치며 살펴보았다.\n흙 묻은 돌들 사이에 작은 짐승의 발자국이 찍혀 있었다. 돌무더기 깊은 틈에서 낮은 숨소리 같은 것이 들렸지만, 들여다보아도 어둠뿐이었다.' },
+      { id: 'rock-s5', title: '메마른 산쑥', text: '바위 사이로 자란 풀을 살펴보았다.\n거친 바람을 견뎌 낸 산쑥이 바위틈에서 자라 있었다. 잎을 문지르자 냄새가 퍼졌고, 그 냄새에 기대어 잠시 숨을 돌렸다.' },
+      { id: 'rock-s6', title: '돌에 남은 옛 손자국', text: '바위 면에 새겨진 흔적을 살펴보았다.\n누군가 돌에 손을 짚었던 듯한 자국이 패어 있었다. 손을 포개 보니 자국은 내 손보다 훨씬 컸고, 바위는 여전히 차가웠다.' }
+    ],
+    snow: [
+      { id: 'snow-s1', title: '눈 위의 발자국', text: '눈 덮인 비탈을 지나며 발자국을 살펴보았다.\n성긴 발자국이 능선 위로 이어져 있었다. 발자국은 바람에 반쯤 메워져 있었고, 따라 올라가자 그 끝은 어느새 하얀 안개 속에 묻혔다.' },
+      { id: 'snow-s2', title: '얼어붙은 가지', text: '눈 내린 숲 가장자리로 들어가 보았다.\n가지마다 유리처럼 얼음이 입혀져 있었다. 손으로 건드리자 잘게 부서지는 소리가 나고, 눈가루가 바람에 흩어졌다.' },
+      { id: 'snow-s3', title: '고드름 아래의 물방울', text: '바위 처마에 매달린 고드름을 살펴보았다.\n녹기 시작한 고드름 끝에 맺힌 물방울이 천천히 떨어졌다. 눈에 떨어질 때마다 작은 구멍이 하나씩 났고, 산은 여전히 숨을 죽인 듯 조용했다.' },
+      { id: 'snow-s4', title: '눈 속의 마른 풀', text: '눈을 헤치고 그 아래를 살펴보았다.\n눈 밑에 파묻힌 마른 풀이 잿빛으로 드러났다. 얼어붙은 줄기를 꺾어 보자 바삭한 소리가 났고, 다시 눈을 덮어 주었다.' },
+      { id: 'snow-s5', title: '눈보라가 지난 자리', text: '눈보라가 잦아든 능선 너머를 살펴보았다.\n바람이 쓸고 간 자리에 눈이 물결처럼 매끄럽게 남아 있었다. 그 위에 작은 새의 발자국이 몇 점 찍혀 있었고, 곧 또 눈이 내리기 시작했다.' },
+      { id: 'snow-s6', title: '얼어붙은 개울', text: '얼어붙은 개울가로 내려가 살펴보았다.\n두꺼운 얼음 아래로 검은 물이 흐르는 듯한 그림자가 보였다. 귀를 대 보니 아주 작게 물소리가 들렸고, 얼음은 뼈까지 차가웠다.' }
+    ],
+    volcano: [
+      { id: 'volcano-s1', title: '재가 쌓인 길', text: '잿빛 재가 깔린 비탈로 들어가 살펴보았다.\n발소리마다 재가 뽀얗게 일어올랐다. 그 밑에서 아직 온기가 남은 흙이 드러났고, 바람이 재를 실어 멀리까지 날려 보냈다.' },
+      { id: 'volcano-s2', title: '굳은 용암의 갈라진 틈', text: '검게 굳은 용암 사이로 들어가 틈을 살펴보았다.\n갈라진 틈 안쪽에서 흐릿한 붉은빛이 숨 쉬듯 어른거렸다. 손을 가까이 대자 열기가 남아 있었지만, 금세 식어 가는 것이 느껴졌다.' },
+      { id: 'volcano-s3', title: '재 속의 뼈', text: '재가 두껍게 쌓인 자리를 살펴보았다.\n재 밑에서 짐승의 갈비뼈 같은 것이 반쯤 드러나 있었다. 불에 그을린 흔적이 선명했고, 만지자 부스러져 재가 되었다.' },
+      { id: 'volcano-s4', title: '연기 자욱한 골', text: '연기가 낮게 깔린 골짜기로 들어가 보았다.\n숨을 쉴 때마다 목이 칼칼했다. 연기 사이로 붉은 불꽃이 아지랑이처럼 흔들렸지만, 가까이 가 보니 그저 뜨거운 돌 위로 열기가 피어오르는 것이었다.' },
+      { id: 'volcano-s5', title: '검은 흙의 발자국', text: '화산 기슭의 검은 흙을 살펴보았다.\n발자국 하나가 검은 흙에 선명하게 남아 있었다. 최근의 것이었지만 주변에는 아무도 없었고, 재가 천천히 그 발자국을 메워 가고 있었다.' },
+      { id: 'volcano-s6', title: '불기운이 남은 바위', text: '바위틈으로 피어오르는 열기를 살펴보았다.\n손을 대 보니 바위가 아직 미지근했다. 작은 틈에서 하얀 김만 뽀얗게 올라왔고, 귀를 기울여도 들리는 것은 바람소리뿐이었다.' }
+    ],
+    cave: [
+      { id: 'cave-s1', title: '동굴 입구의 물방울', text: '동굴 입구 안쪽으로 들어가 어둠을 살펴보았다.\n천장에 매달린 물방울이 일정한 간격으로 떨어졌다. 소리가 동굴 안쪽으로 퍼지며 메아리가 되어 돌아왔고, 그 사이로 차가운 바람이 불어왔다.' },
+      { id: 'cave-s2', title: '어둠 속의 이끼', text: '동굴 벽을 짚으며 조금 더 안쪽을 살펴보았다.\n손끝에 축축하고 미끄러운 이끼가 묻었다. 벽을 따라가 보니 이끼가 없는 곳을 중심으로 제법 너른 빈 공간이 나왔고, 그 안에서 발자국 같은 것이 희미하게 보였다.' },
+      { id: 'cave-s3', title: '석주 사이의 바람', text: '동굴 안쪽 종유석 사이를 지나가며 살펴보았다.\n석주 사이로 바람이 지나가며 낮은 소리를 냈다. 무언가 숨을 쉬는 듯한 소리였지만, 불을 비추자 그저 푸른 돌기둥만 드러났다.' },
+      { id: 'cave-s4', title: '박쥐 떼의 날갯짓', text: '동굴 천장 아래로 시선을 올려 살펴보았다.\n천장에 매달려 있던 박쥐 떼가 일제히 날아올라 어둠 속에서 날갯짓 소리가 요란했다. 잠시 뒤 다시 천장에 거꾸로 매달려, 동굴은 조용해졌다.' },
+      { id: 'cave-s5', title: '동굴 바닥의 잔해', text: '동굴 바닥의 돌무더기를 살펴보았다.\n오래전 무너져 내린 돌 사이로 부러진 나무 막대기가 박혀 있었다. 누군가 이곳을 지나간 흔적이었지만, 그 너머는 더 짙은 어둠뿐이었다.' },
+      { id: 'cave-s6', title: '벽의 좁은 틈', text: '동굴 벽의 좁은 틈을 살펴보았다.\n틈 사이로 희미한 빛이 새어 들어왔다. 바깥 공기의 냄새가 섞여 있었지만, 틈은 사람 하나 겨우 지나갈 정도로 좁아 보였다.' }
+    ],
+    mine: [
+      { id: 'mine-s1', title: '폐광 입구의 레일', text: '폐광 입구로 들어가 녹슨 레일을 살펴보았다.\n레일 위에 작은 광차 바퀴 자국이 반짝였다. 오래된 녹이 손에 묻고, 갱도 안쪽에서 떨어지는 물소리만 규칙적으로 들려왔다.' },
+      { id: 'mine-s2', title: '무너진 지지대', text: '갱도 안쪽의 나무 지지대를 살펴보았다.\n기울어진 지지대가 삭아서 부러질 듯 버티고 있었다. 손을 대자 나무가 바스락 소리를 내며 가루를 떨어뜨렸고, 더 안쪽은 돌무더기에 막혀 있었다.' },
+      { id: 'mine-s3', title: '광부의 버려진 도구', text: '갱도 구석에 남은 물건들을 살펴보았다.\n자루가 끊어진 곡괭이와 녹슨 양동이가 흙먼지를 뒤집어쓴 채 놓여 있었다. 주인이 돌아오지 않았다는 것만 남아 있었다.' },
+      { id: 'mine-s4', title: '갱도 벽의 흠집', text: '갱도 벽면을 손으로 쓸어 보았다.\n곡괭이가 파낸 흠집 사이에 누군가 새긴 듯한 숫자 몇 개가 희미하게 드러났다. 날짜 같은 것이었지만, 정확히 알아볼 수는 없었다.' },
+      { id: 'mine-s5', title: '물이 고인 갱도', text: '갱도의 낮은 곳에 고인 물을 살펴보았다.\n발목까지 차는 검은 물 위에 희미한 빛이 일렁였다. 발을 담그자 뼈까지 차가운 기운이 올라왔고, 물속에서 작은 돌멩이 하나가 굴러갔다.' },
+      { id: 'mine-s6', title: '폐광 앞의 광차', text: '폐광 앞에 세워진 광차를 살펴보았다.\n바퀴가 반쯤 흙에 묻힌 광차 안에 흙과 돌멩이만 담겨 있었다. 손으로 흔들어 보니 삐걱대는 소리만 났고, 안에서 쓸 만한 것은 나오지 않았다.' }
+    ],
+    underground: [
+      { id: 'underground-s1', title: '지하 수로의 물소리', text: '지하 수로를 따라 안쪽으로 들어가 보았다.\n발목 아래로 찬 물이 발걸음마다 찰랑거렸다. 어둠 속에서 물 흐르는 소리가 점점 가까워졌다가, 벽에 부딪혀 되돌아왔다.' },
+      { id: 'underground-s2', title: '벽에 새겨진 표시', text: '수로 벽면을 손으로 더듬으며 살펴보았다.\n손끝에 거친 홈이 걸렸다. 불을 비추자 오래전 누군가 그어 둔 듯한 표시가 드러났지만, 이끼에 덮여 뜻은 읽을 수 없었다.' },
+      { id: 'underground-s3', title: '물에 잠긴 통로', text: '수로가 갈라지는 지점을 살펴보았다.\n한쪽 통로는 물에 반쯤 잠겨 있었다. 수면에 비친 불빛이 흔들리며 안쪽으로 이어졌지만, 더 들어가자 물이 무릎까지 차올랐다.' },
+      { id: 'underground-s4', title: '천장에서 떨어지는 물', text: '천장이 낮은 수로 구간을 지나며 살펴보았다.\n천장에서 물방울이 뚝뚝 떨어져 물 위에 동그라미를 만들었다. 어둠 속에서 그 소리만 반복되자, 시간이 멈춘 듯한 기분이 들었다.' },
+      { id: 'underground-s5', title: '쇠창살의 흔적', text: '수로 옆 벽의 철창 자리를 살펴보았다.\n부식된 쇠창살이 벽에서 떨어져 나갈 듯 매달려 있었다. 안쪽은 막혀 있었지만, 틈 사이로 축축한 바람이 새어 나왔다.' },
+      { id: 'underground-s6', title: '물 위에 뜬 이끼', text: '고인 물 위에 뜬 이끼를 살펴보았다.\n초록빛 이끼가 물 위를 덮어 발을 디딜 수 없었다. 장대로 찔러 보니 두께가 제법 있었고, 그 밑에서 검은 물이 고여 있었다.' }
+    ],
+    crypt: [
+      { id: 'crypt-s1', title: '석관 위의 먼지', text: '납골당 안쪽 석관들을 살펴보았다.\n석관 뚜껑에 두껍게 쌓인 먼지를 손으로 쓸어 보았다. 그 아래에는 오래전 누군가 새긴 이름 같은 것이 희미하게 남아 있었지만, 읽을 수는 없었다.' },
+      { id: 'crypt-s2', title: '꺼진 촛불의 흔적', text: '왕릉 통로 벽의 촛대를 살펴보았다.\n녹아내린 촛농이 벽을 타고 굳어 있었다. 심지는 오래전에 타 없어졌고, 촛농에는 먼지만 앉아 있었다.' },
+      { id: 'crypt-s3', title: '차가운 바람', text: '납골당 깊은 곳으로 들어가 주변을 살폈다.\n발밑에서 올라오는 바람이 유난히 차가웠다. 무덤 칸 사이로 스쳐 지나가는 소리가 나지막한 숨소리처럼 들렸지만, 돌아보니 아무것도 없었다.' },
+      { id: 'crypt-s4', title: '돌벽의 금 간 곳', text: '왕릉 돌벽의 갈라진 곳을 살펴보았다.\n벽을 가로지른 금 사이로 어둠이 깊게 패어 있었다. 손을 넣어 보려다 그만두었다. 안쪽에서 흙먼지 냄새만 훅 끼쳐 나왔다.' },
+      { id: 'crypt-s5', title: '봉분 위의 풀', text: '왕릉 바깥 봉분의 흙을 살펴보았다.\n돌로 단단히 쌓아 올린 봉분 틈에서 마른 풀 한 포기가 자라고 있었다. 뿌리를 캐 보지는 않았다. 그저 바람에 흔들리는 것만 바라보았다.' },
+      { id: 'crypt-s6', title: '무덤 앞의 작은 그릇', text: '석관 앞에 놓인 그릇들을 살펴보았다.\n제사에 쓴 듯한 놋그릇이 먼지를 뒤집어쓴 채 놓여 있었다. 들여다보니 바닥에 마른 물자국만 남아 있었고, 음식은 오래전에 사라졌다.' }
+    ],
+    graveyard: [
+      { id: 'graveyard-s1', title: '비석 사이의 발자국', text: '비석 사이를 지나며 발밑을 살펴보았다.\n흙 위에 누군가 지나간 발자국이 비석을 따라 이어져 있었다. 발자국은 어느 비석 앞에서 멈췄고, 그 비석에는 아무 이름도 새겨져 있지 않았다.' },
+      { id: 'graveyard-s2', title: '무너진 비석', text: '기울어진 비석을 살펴보았다.\n비석이 한쪽으로 넘어져 흙에 반쯤 묻혀 있었다. 새겨진 글씨는 오래된 세월에 닳아 읽을 수 없었고, 그 위에 이끼가 초록으로 앉아 있었다.' },
+      { id: 'graveyard-s3', title: '까마귀의 울음', text: '공동묘지 안쪽으로 들어가 주변을 살폈다.\n무덤 위에 앉았던 까마귀가 낮게 울며 날아올랐다. 날개 소리가 멀어지고 나니, 묘지에는 바람에 흔들리는 마른 풀소리만 남았다.' },
+      { id: 'graveyard-s4', title: '바람에 꺾인 촛불', text: '누군가 세워 둔 촛불 자리를 살펴보았다.\n작은 촛농 덩어리 위에 심지가 꺾여 있었다. 누군가 이곳을 찾아왔던 흔적이었지만, 지금은 차가운 돌 위에 먼지만 남아 있었다.' },
+      { id: 'graveyard-s5', title: '무덤 사이의 안개', text: '안개가 낀 묘지 안쪽을 걸으며 살펴보았다.\n발목 높이로 깔린 안개가 무덤 사이를 미끄러지듯 흘렀다. 그 안에서 누군가 서 있는 듯한 그림자가 보였으나, 안개가 걷히자 그 자리에는 작은 돌무더기만 있었다.' },
+      { id: 'graveyard-s6', title: '흙이 부풀어 오른 자리', text: '묘지 가장자리 흙이 부풀어 오른 곳을 살펴보았다.\n흙이 새로 덮인 듯 다른 곳보다 색이 짙었다. 하지만 그 위에는 풀 한 포기 나지 않았고, 삽 자국 같은 것도 보이지 않았다.' }
+    ]
+  };
+  /* 괴물 조우 서술 2편씩 — {monster} 자리에 괴물 이름이 들어간다. */
+  const EXPLORE_ENCOUNTER_SCENES = {
+    water: [
+      { id: 'water-e1', title: '물안개 사이의 기척', text: '강변 갈대숲을 헤치고 더 깊이 들어갔을 때였다. 잔물결이 크게 흔들리더니, 물안개가 걷히며 그 모습을 드러낸 것은 {monster}.' },
+      { id: 'water-e2', title: '등 뒤의 물소리', text: '젖은 자갈밭을 따라 물가 안쪽을 살폈다. 등 뒤에서 물이 튀는 소리가 나 돌아보니, {monster}의 그림자가 물 위에 길게 드리워져 있었다.' }
+    ],
+    marsh: [
+      { id: 'marsh-e1', title: '수렁 너머의 기척', text: '늪 안쪽 갈대밭으로 들어가 발밑을 살폈다. 검은 물이 출렁이며 무언가를 토해 냈다. 진흙투성이가 된 것은 다름 아닌 {monster}.' },
+      { id: 'marsh-e2', title: '검은 물의 실루엣', text: '물풀을 헤치며 습지 안쪽을 살폈다. 발이 빠질 듯한 수렁 너머에 {monster}의 실루엣이 서 있었다.' }
+    ],
+    forest: [
+      { id: 'forest-e1', title: '덤불 속 붉은 눈', text: '덤불을 헤치고 숲 더 깊은 곳으로 들어갔다. 등 뒤에서 낙엽이 바스락거리더니, 나뭇가지 사이로 {monster}의 붉은 눈이 번뜩였다.' },
+      { id: 'forest-e2', title: '고목 그늘의 습격자', text: '고목 뒤 그늘을 살피며 발을 옮겼다. 숨을 죽인 풀숲이 갈라지며 {monster} 한 마리가 모습을 드러냈다.' }
+    ],
+    plain: [
+      { id: 'plain-e1', title: '풀결이 갈라지는 자리', text: '들길 옆 풀밭을 헤치고 더 멀리 들어갔다. 바람에 눕던 풀결이 한 곳에서만 거세게 흔들리더니, 그 안에서 {monster} 한 마리가 튀어나왔다.' },
+      { id: 'plain-e2', title: '들판의 그림자', text: '넓은 들판을 가로질러 지평선 가까이 다가갔다. 메마른 풀 사이로 낮게 깔린 그림자가 일어서더니, {monster}의 온전한 모습이 드러났다.' }
+    ],
+    hill: [
+      { id: 'hill-e1', title: '능선 너머의 기척', text: '구릉 위 능선을 넘어 반대편 비탈을 살폈다. 바람에 흔들리던 풀숲이 갈라지며 {monster}의 모습이 드러났다.' },
+      { id: 'hill-e2', title: '돌무더기의 소리', text: '언덕 중턱 돌무더기 뒤를 돌아 들어갔다. 그늘이 지며 낮게 울리는 소리가 들리더니, 돌 틈에서 {monster} 한 마리가 기어 나왔다.' }
+    ],
+    mountain: [
+      { id: 'mountain-e1', title: '바위틈의 기척', text: '바위 비탈을 오르며 안쪽 골을 살폈다. 바위틈에서 바람이 불어 나오더니, 좁은 틈을 비집고 {monster} 한 마리가 모습을 드러냈다.' },
+      { id: 'mountain-e2', title: '산길의 울음', text: '산길 가장자리 돌무더기를 밟고 올라섰다. 돌부스러기가 흘러내리는 소리와 함께 {monster}의 울음 같은 것이 골짜기를 울렸다.' }
+    ],
+    ravine: [
+      { id: 'ravine-e1', title: '계곡의 메아리 사이', text: '계곡 안쪽으로 더 들어가 바위 그늘을 살폈다. 메아리처럼 되돌아오던 발소리 사이로, {monster} 한 마리가 물가에서 고개를 들었다.' },
+      { id: 'ravine-e2', title: '협곡 벽의 그림자', text: '협곡 벽을 따라 좁은 길을 걸었다. 등 뒤에서 돌이 굴러떨어지는 소리가 나 돌아보니, {monster}의 그림자가 벽 위에 비쳐 있었다.' }
+    ],
+    road: [
+      { id: 'road-e1', title: '수레바퀴 자국 끝', text: '길가 풀숲을 헤치고 더 안쪽을 살폈다. 수레바퀴 자국을 따라가던 시선 끝에, {monster} 한 마리가 서 있었다.' },
+      { id: 'road-e2', title: '이정표 뒤의 기척', text: '낡은 이정표 뒤쪽 그늘을 살폈다. 인기척이 스치더니 {monster}의 모습이 풀숲에서 드러났다.' }
+    ],
+    ruin: [
+      { id: 'ruin-e1', title: '부서진 기둥 뒤', text: '무너진 담장 안쪽으로 들어가 돌무더기 사이를 살폈다. 부서진 기둥 뒤에서 그림자가 움직이더니, {monster} 한 마리가 모습을 드러냈다.' },
+      { id: 'ruin-e2', title: '폐허의 그늘', text: '폐허 깊은 곳의 그늘진 방을 들여다보았다. 흙먼지가 일며 그 안에서 {monster}의 실루엣이 일어섰다.' }
+    ],
+    desert: [
+      { id: 'desert-e1', title: '모래가 흘러내린 자리', text: '모래언덕 그늘을 지나 더 깊이 들어갔다. 모래가 사락사락 흘러내리더니, 그 속에서 {monster} 한 마리가 몸을 드러냈다.' },
+      { id: 'desert-e2', title: '마른 강바닥의 그림자', text: '마른 강바닥을 따라가며 주변을 살폈다. 바짝 마른 풀숲이 흔들리더니 {monster}의 그림자가 모래 위에 드리웠다.' }
+    ],
+    rock: [
+      { id: 'rock-e1', title: '바위틈의 소리', text: '바위산의 돌무더기 사이를 기어 들어가 살폈다. 바위틈에서 돌이 부딪히는 소리가 나더니, {monster} 한 마리가 모습을 드러냈다.' },
+      { id: 'rock-e2', title: '바위 그늘의 눈빛', text: '바위 벽 그늘을 따라 좁은 길을 걸었다. 등 뒤에서 낮은 숨소리가 들려 돌아보니, {monster}의 붉은 눈이 이쪽을 보고 있었다.' }
+    ],
+    snow: [
+      { id: 'snow-e1', title: '눈 위의 그림자', text: '눈 덮인 비탈을 지나 더 깊은 숲으로 들어갔다. 발자국이 찍히지 않던 눈 위에, 갑자기 {monster}의 그림자가 드리워졌다.' },
+      { id: 'snow-e2', title: '눈을 털며 나온 것', text: '눈보라가 잠시 잦아든 틈을 타 주변을 살폈다. 하얀 풀숲이 흔들리더니 {monster} 한 마리가 눈을 털며 모습을 드러냈다.' }
+    ],
+    volcano: [
+      { id: 'volcano-e1', title: '연기 속의 실루엣', text: '재가 쌓인 비탈을 지나 검은 바위 사이로 들어갔다. 재가 뽀얗게 일어나더니, 연기 속에서 {monster}의 모습이 드러났다.' },
+      { id: 'volcano-e2', title: '재를 밟고 나선 것', text: '화산 기슭의 그늘진 골을 살폈다. 뜨거운 돌 틈에서 열기가 뿜어 나오더니, {monster} 한 마리가 검은 재를 밟고 나섰다.' }
+    ],
+    cave: [
+      { id: 'cave-e1', title: '어둠 속의 눈빛', text: '동굴 안쪽으로 더 깊이 들어가 어둠을 살폈다. 천장에서 떨어지는 물소리가 멎더니, 어둠 속에서 {monster}의 눈이 번뜩였다.' },
+      { id: 'cave-e2', title: '통로의 날갯짓', text: '동굴 벽을 짚으며 좁은 통로를 지났다. 등 뒤에서 날갯짓 같은 소리가 스치더니, {monster} 한 마리가 모습을 드러냈다.' }
+    ],
+    mine: [
+      { id: 'mine-e1', title: '갱도의 그림자', text: '폐광 갱도를 따라 안쪽으로 들어갔다. 무너진 지지대 너머 어둠에서 {monster}의 그림자가 일어섰다.' },
+      { id: 'mine-e2', title: '레일 위의 기척', text: '갱도 벽을 더듬으며 구석진 곳을 살폈다. 녹슨 레일이 삐걱거리더니, 그 위로 {monster} 한 마리가 기어 올라왔다.' }
+    ],
+    underground: [
+      { id: 'underground-e1', title: '수로의 출렁임', text: '지하 수로를 따라 더 깊이 들어갔다. 발목을 스치던 물이 크게 출렁이더니, 어둠 속에서 {monster}의 모습이 드러났다.' },
+      { id: 'underground-e2', title: '갈라진 통로의 기척', text: '물에 젖은 통로를 지나 갈라지는 지점을 살폈다. 등 뒤에서 물보라가 튀더니, {monster} 한 마리가 이쪽을 향해 몸을 돌렸다.' }
+    ],
+    crypt: [
+      { id: 'crypt-e1', title: '석관 사이의 그림자', text: '납골당 안쪽 석관 사이를 지나갔다. 차가운 바람이 스치더니, 어둠 속에서 {monster}의 그림자가 스르르 일어섰다.' },
+      { id: 'crypt-e2', title: '꺼진 촛대 옆', text: '왕릉 통로 구석을 살폈다. 꺼진 촛대 옆에서 인기척이 느껴져 돌아보니, {monster} 한 마리가 서 있었다.' }
+    ],
+    graveyard: [
+      { id: 'graveyard-e1', title: '무덤 뒤의 기척', text: '비석 사이를 지나 묘지 안쪽으로 들어갔다. 흙이 파헤쳐지는 소리가 들리더니, 무덤 뒤에서 {monster} 한 마리가 모습을 드러냈다.' },
+      { id: 'graveyard-e2', title: '안개 속의 그림자', text: '안개가 깔린 무덤 사이를 걸었다. 희미한 그림자가 돌아서더니, 그 자리에 선 것은 {monster}.' }
+    ]
+  };
+  /* 새 지형 이름(coast·lake 등)과 이름 없는 지형은 가까운 묘사 묶음으로 연다. */
+  const EXPLORE_SCENE_ALIAS = { coast: 'water', lake: 'water', other: 'plain' };
+  const EXPLORE_SCENE_RECENT_LIMIT = 12;
+  /* 0.9.11 — 특별 지형 사건이 없을 때의 조사 결과: 괴물 조우 30%, 나머지는 지형별 상황 묘사. */
+  const FIELD_EXPLORE_ENCOUNTER_CHANCE = 0.3;
+  function exploreScenePool(table, terrainClass) {
+    return table[terrainClass] || table[EXPLORE_SCENE_ALIAS[terrainClass]] || table.plain;
+  }
+  function pickExploreScene(pool) {
+    const c = ensureCampaign(),
+      recent = c.recentExploreScenes || [];
+    let available = pool.filter(s => !recent.includes(s.id));
+    if (!available.length) {
+      // 이 묘사 묶음을 다 보았으면 그 묶음 기록만 지워 다시 돌 수 있게 한다.
+      c.recentExploreScenes = recent.filter(id => !pool.some(s => s.id === id));
+      available = pool;
+    }
+    const next = available[Math.floor(Math.random() * available.length)];
+    c.recentExploreScenes = [...(c.recentExploreScenes || []).filter(id => id !== next.id), next.id].slice(
+      -EXPLORE_SCENE_RECENT_LIMIT
+    );
+    return next;
+  }
+  function pickExploreFlavor(terrainClass) {
+    return pickExploreScene(exploreScenePool(EXPLORE_FLAVOR_SCENES, terrainClass));
+  }
+  function pickExploreEncounter(terrainClass) {
+    return pickExploreScene(exploreScenePool(EXPLORE_ENCOUNTER_SCENES, terrainClass));
+  }
+  /* 상황 창에 지형별 짧은 장면을 펼친다. 선택지 '현재 지역을 더 깊게 조사한다'의 말을 이어받아
+   * 지형에 맞는 행동 → 반응·결과 순으로 두 문단을 보여 주고, 길목으로 돌아가거나 한 번 더 살피게 한다. */
+  function showExploreFlavor(field, scene) {
+    clear();
+    game.location = field.name;
+    $('#story-title').textContent = scene.title;
+    $('#location-kicker').textContent = `${field.name} · ${field.terrain} 지형 조사`;
+    render();
+    log(scene.text);
+    button('계속 살핀다', '이 지역을 한 번 더 깊게 살핀다 — 또 다른 장면이나 괴물이 기다릴 수 있다', () =>
+      exploreField(field)
+    );
+    button('길목으로 돌아간다', '조사를 마치고 길목 선택으로 돌아간다', () => showField(field, ''));
+  }
+  /* 괴물 조우 장면. 지형에 맞는 서술로 괴물이 드러나게 하고, 전투(또는 물러나기)로 잇는다. */
+  function showExploreEncounter(field, monsterId, opts = {}) {
+    const terrainClass = terrainClassOf(field),
+      monster = DATA.monsters[monsterId];
+    if (!monster) {
+      showExploreFlavor(field, pickExploreFlavor(terrainClass));
+      return;
+    }
+    const template = pickExploreEncounter(terrainClass),
+      monsterName = opts.displayName || monster.name,
+      text = template.text.replace(/\{monster\}/g, monsterName);
+    clear();
+    game.location = field.name;
+    $('#story-title').textContent = template.title;
+    $('#location-kicker').textContent = `${field.name} · ${field.terrain} 지형 조사`;
+    render();
+    log(text);
+    log(
+      opts.elite
+        ? '보통 괴물과는 기세가 다릅니다. 쓰러뜨리면 경험과 전리품을 더 많이 얻지만, 만만히 볼 상대가 아닙니다.'
+        : '괴물이 이쪽을 알아챘습니다. 먼저 달려들거나, 숨을 죽여 물러날 수 있습니다.',
+      'system'
+    );
+    button(
+      opts.elite ? '무기를 들고 맞선다' : `${monsterName}에게 먼저 달려든다`,
+      opts.elite
+        ? '기세 센 괴물과 맞선다 — 쓰러뜨리면 경험과 전리품을 더 많이 얻는다'
+        : '괴물과 싸운다 — 이기면 경험과 전리품을 얻는다',
+      () => {
+        field.explored = true;
+        startCombat(monsterId, monsterName, 'field-stay');
+      }
+    );
+    if (opts.retreat)
+      button('숨을 죽여 물러난다', '괴물의 시야에서 벗어나 길목 선택으로 돌아간다', () => {
+        showField(field, '발소리를 죽여 괴물의 시야에서 벗어났습니다. 길목으로 돌아왔습니다.');
+      });
+  }
   function terrainClassOf(field) {
     const known = [
       'water',
@@ -5935,8 +6243,6 @@
    *    다음 비전투 지형 사건이 나온다(fieldEventCooldown을 advanceField·field-won·field-stay에서 하나씩 내린다).
    *  · 소진·쿨다운 중에는 사건 대신 일반 서술만 남기고 필드 선택으로 돌아간다(5% 기세 센 괴물은 그대로). */
   const FIELD_EVENT_COOLDOWN = 3;
-  const FIELD_EVENT_TIRED_LINE =
-    '이 근방에서는 이미 눈여겨볼 만한 흔적을 다 살폈습니다. 조금 더 나아가거나 싸움을 찾아야 합니다.';
   function fieldEventBlocked(field) {
     const c = ensureCampaign();
     /* exploreLootUsed는 0.9.8 세이브 호환 — 이미 사건을 겪은 필드로 본다. */
@@ -6031,87 +6337,100 @@
      * 0.9.8 — 다만 아이템·은화를 주는 조사 보상 사건은 이 필드(스테이지)에서 최대 1번만 나온다.
      * 0.9.9 — 회복·서사 판정 사건까지 포함한 비전투 지형 사건 40종 전부로 넓힌다. 한 필드에서 1번 나오면
        field.exploreEventUsed = true로 소진되고, 등장 뒤 3번의 필드 이동/전투 루틴이 지나야 다시 나온다
-       (fieldEventCooldown). 소진·쿨다운 중에는 일반 서술만 남기고 필드 선택으로 돌아간다. */
+       (fieldEventCooldown).
+     * 0.9.11 (#11573) — 사건이 없거나 이미 소진·쿨다운 중이면 단조로운 안내문 대신, 괴물 조우(30%) 또는
+       지형별 '상황 묘사'(flavor scene)를 상황 창에 펼친다. 5% 기세 센 괴물 조우도 즉시 전투 대신
+       지형에 맞는 조우 서술을 거쳐 전투로 이어 간다. */
     field.exploredCount = (field.exploredCount || 0) + 1;
+    const terrainClass = terrainClassOf(field);
     // 5% 확률로 정예 개체가 먼저 모습을 드러낸다(기존 필드 탐험의 위험 요소 유지).
     // 0.5.18 — 5단계 등급 통일로 표시 이름을 '정예 개체'로 바꿨다(등급은 정예, 원본이 보스면 보스).
     if (Math.random() < 0.05) {
-      field.explored = true;
-      const source = W.monsters[field.monsterId],
-        rareId = 'rare-' + (field.stepKey || Date.now()), // 내부 ID·isRare(드랍 ×2) 플래그는 옛 세이브 호환을 위해 유지
-        eliteLabel = source.gradeLabel === '보스' ? '보스' : '정예';
-      DATA.monsters[rareId] = {
-        ...source,
-        name: '기세 센 ' + source.name,
-        /* 0.5.31 — 기세 센 개체 완화(0.5.24: HP ×1.60 · 공격 ×1.30 · 방어 ×1.25 → HP ×1.40 · 공격 ×1.22 · 방어 ×1.18).
-         * 탐색 5% 돌발 조우가 20~30턴 장기전·저레벨 즉사의 함정이 되던 것을 줄인다(경험치 ×2·전리품 배지는 유지). */
-        hp: Math.ceil(source.hp * 1.4),
-        attack: Math.ceil(source.attack * 1.22),
-        defense: Math.ceil((source.defense || 0) * 1.18),
-        xp: source.xp * 2,
-        drops: [...(source.drops || [])],
-        gradeLabel: eliteLabel,
-        gradeKey: MONSTER_GRADE_KEYS[eliteLabel] || 'elite',
-        isBoss: eliteLabel === '보스',
-        isRare: true,
-        description:
-          '이 지역의 괴물 중 유난히 사나운 개체. 쓰러뜨리면 더 많은 경험과 전리품을 얻는다.'
-      };
-      log(
-        '발자국이 끊긴 곳에서 기세 센 괴물이 모습을 드러냅니다! 보통 괴물보다 사납지만, 쓰러뜨리면 경험과 전리품을 더 많이 얻습니다.'
-      );
-      startCombat(rareId, '기세 센 ' + source.name, 'field-stay');
-      return;
-    }
-    if (fieldEventBlocked(field)) {
-      showField(field, FIELD_EVENT_TIRED_LINE);
-      return;
-    }
-    const event = pickFieldEvent(terrainClassOf(field));
-    if (!event) {
-      showField(field, FIELD_EVENT_TIRED_LINE);
-      return;
-    }
-    /* 사건은 '나온 순간' 한 번으로 센다 — 미루고 물러나도 같은 필드에서 다시 뽑히지 않는다.
-     * 0.9.9 — 회복·판정 사건도 즉시 소진하고, 등장 뒤 3번의 필드 이동/전투 루틴 동안은 다음 사건을 쉬게 한다. */
-    field.exploreEventUsed = true;
-    ensureCampaign().fieldEventCooldown = FIELD_EVENT_COOLDOWN;
-    if (fieldEventGrantsLoot(event)) field.exploreLootUsed = true;
-    const level = field.region.level || 1,
-      dc = Math.max(6, 9 + Math.floor(level * 0.5) + (event.dcMod || 0)),
-      waystoneBonus = game.flags.waystone ? 2 : 0,
-      bonus = waystoneBonus,
-      statLabel = DATA.stats[event.stat] || event.stat;
-    clear();
-    game.location = field.name;
-    $('#story-title').textContent = event.title;
-    $('#location-kicker').textContent = `${field.name} · ${field.terrain} 지형 조사`;
-    render();
-    log(event.text);
-    log(
-      `${event.terrainNote || field.terrain + ' 지형의 사건이 기다립니다.'} ${statLabel} 솜씨가 통하면 보상을, 통하지 않으면 작은 대가를 치릅니다.` +
-        (waystoneBonus ? ' 첫 길에 오른 날 경계석에서 읽은 옛 맹약이 길잡이가 됩니다.' : ''),
-      'system'
-    );
-    button(
-      event.action,
-      `${statLabel}으로 맞선다 — 잘 풀리면 보상, 어긋나면 작은 대가`,
-      () => {
-        const r = roll(event.stat, dc, bonus);
+      const source = W.monsters[field.monsterId];
+      if (source) {
         field.explored = true;
-        const outcome = r.success ? event.success : event.failure,
-          gained = applyFieldOutcome(outcome, field);
-        render();
-        showField(
-          field,
-          `${rollOutcomeLine(r, event.checkLabel || event.title)}${gained ? ' · ' + gained : ''}`
-        );
-        log(outcome.text);
+        const rareId = 'rare-' + (field.stepKey || Date.now()), // 내부 ID·isRare(드랍 ×2) 플래그는 옛 세이브 호환을 위해 유지
+          eliteLabel = source.gradeLabel === '보스' ? '보스' : '정예';
+        DATA.monsters[rareId] = {
+          ...source,
+          name: '기세 센 ' + source.name,
+          /* 0.5.31 — 기세 센 개체 완화(0.5.24: HP ×1.60 · 공격 ×1.30 · 방어 ×1.25 → HP ×1.40 · 공격 ×1.22 · 방어 ×1.18).
+           * 탐색 5% 돌발 조우가 20~30턴 장기전·저레벨 즉사의 함정이 되던 것을 줄인다(경험치 ×2·전리품 배지는 유지). */
+          hp: Math.ceil(source.hp * 1.4),
+          attack: Math.ceil(source.attack * 1.22),
+          defense: Math.ceil((source.defense || 0) * 1.18),
+          xp: source.xp * 2,
+          drops: [...(source.drops || [])],
+          gradeLabel: eliteLabel,
+          gradeKey: MONSTER_GRADE_KEYS[eliteLabel] || 'elite',
+          isBoss: eliteLabel === '보스',
+          isRare: true,
+          description:
+            '이 지역의 괴물 중 유난히 사나운 개체. 쓰러뜨리면 더 많은 경험과 전리품을 얻는다.'
+        };
+        showExploreEncounter(field, rareId, { elite: true, displayName: '기세 센 ' + source.name });
+        return;
       }
-    );
-    button('조사를 미루고 물러난다', '이 필드의 조사 기회를 남겨 두고 돌아간다', () =>
-      showField(field, '발자국을 다시 살피기로 하고 이번 조사는 미뤘습니다.')
-    );
+    }
+    if (!fieldEventBlocked(field)) {
+      const event = pickFieldEvent(terrainClass);
+      if (event) {
+        /* 사건은 '나온 순간' 한 번으로 센다 — 미루고 물러나도 같은 필드에서 다시 뽑히지 않는다.
+         * 0.9.9 — 회복·판정 사건도 즉시 소진하고, 등장 뒤 3번의 필드 이동/전투 루틴 동안은 다음 사건을 쉬게 한다. */
+        field.exploreEventUsed = true;
+        ensureCampaign().fieldEventCooldown = FIELD_EVENT_COOLDOWN;
+        if (fieldEventGrantsLoot(event)) field.exploreLootUsed = true;
+        const level = field.region.level || 1,
+          dc = Math.max(6, 9 + Math.floor(level * 0.5) + (event.dcMod || 0)),
+          waystoneBonus = game.flags.waystone ? 2 : 0,
+          bonus = waystoneBonus,
+          statLabel = DATA.stats[event.stat] || event.stat;
+        clear();
+        game.location = field.name;
+        $('#story-title').textContent = event.title;
+        $('#location-kicker').textContent = `${field.name} · ${field.terrain} 지형 조사`;
+        render();
+        log(event.text);
+        log(
+          `${event.terrainNote || field.terrain + ' 지형의 사건이 기다립니다.'} ${statLabel} 솜씨가 통하면 보상을, 통하지 않으면 작은 대가를 치릅니다.` +
+            (waystoneBonus ? ' 첫 길에 오른 날 경계석에서 읽은 옛 맹약이 길잡이가 됩니다.' : ''),
+          'system'
+        );
+        button(
+          event.action,
+          `${statLabel}으로 맞선다 — 잘 풀리면 보상, 어긋나면 작은 대가`,
+          () => {
+            const r = roll(event.stat, dc, bonus);
+            field.explored = true;
+            const outcome = r.success ? event.success : event.failure,
+              gained = applyFieldOutcome(outcome, field);
+            render();
+            showField(
+              field,
+              `${rollOutcomeLine(r, event.checkLabel || event.title)}${gained ? ' · ' + gained : ''}`
+            );
+            log(outcome.text);
+          }
+        );
+        button('조사를 미루고 물러난다', '이 필드의 조사 기회를 남겨 두고 돌아간다', () =>
+          showField(field, '발자국을 다시 살피기로 하고 이번 조사는 미뤘습니다.')
+        );
+        return;
+      }
+    }
+    /* 0.9.11 — 특별 지형 사건이 없거나 이미 소진·쿨다운 중: 괴물 조우 또는 지형별 상황 묘사. */
+    if (Math.random() < FIELD_EXPLORE_ENCOUNTER_CHANCE) {
+      const id = pickFieldMonster(
+        field.region,
+        field.region?.level || fieldLevel(ensureCampaign()),
+        field.terrainClass || field
+      );
+      if (id) {
+        showExploreEncounter(field, id, { retreat: true });
+        return;
+      }
+    }
+    showExploreFlavor(field, pickExploreFlavor(terrainClass));
   }
   function fightField(field) {
     const id = fieldFoeId(field) || field.region.monsters[0];
@@ -7282,6 +7601,17 @@
       fieldEventBlocked,
       tickFieldEventCooldown,
       FIELD_EVENT_COOLDOWN,
+      /* 0.9.11 — 조사 상황 묘사·괴물 조우 점검용 */
+      EXPLORE_FLAVOR_SCENES,
+      EXPLORE_ENCOUNTER_SCENES,
+      EXPLORE_SCENE_ALIAS,
+      EXPLORE_SCENE_RECENT_LIMIT,
+      FIELD_EXPLORE_ENCOUNTER_CHANCE,
+      terrainClassOf,
+      pickExploreFlavor,
+      pickExploreEncounter,
+      showExploreFlavor,
+      showExploreEncounter,
       exploreField,
       advanceField,
       nextRegion,

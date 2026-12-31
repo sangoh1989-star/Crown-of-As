@@ -345,6 +345,28 @@ check(new Set(eventIds).size === eventIds.length, '지형 사건 id 고유', `${
 /* 0.9.8 — 조사 보상 사건(성공 시 아이템·은화)은 한 필드당 1번만: 판별 함수와 allowLoot:false 추첨 확인. */
 const lootEventIds = Object.values(pools).flat().filter(e => dbg.fieldEventGrantsLoot(e)).map(e => e.id);
 check(lootEventIds.length === 30 && lootEventIds.includes('road-puddle') && !lootEventIds.includes('water-echo'), '조사 보상 사건 30종 판별(수레바퀴 자국 포함 · 회복 사건 제외)', `${lootEventIds.length}종`);
+/* 0.9.11 (#11573) — 조사 상황 묘사 18지형×6편 · 괴물 조우 서술 18지형×2편. */
+const flavorScenes = dbg.EXPLORE_FLAVOR_SCENES,
+  encounterScenes = dbg.EXPLORE_ENCOUNTER_SCENES,
+  biomeKeys911 = W.BIOME_KEYS || [];
+const flavorAll = biomeKeys911.flatMap(t => flavorScenes[t] || []),
+  encounterAll = biomeKeys911.flatMap(t => encounterScenes[t] || []);
+const flavorProblems911 = [];
+for (const t of biomeKeys911) {
+  if (!Array.isArray(flavorScenes[t]) || flavorScenes[t].length < 6) flavorProblems911.push(`${t} 묘사 ${flavorScenes[t]?.length || 0}편`);
+  if (!Array.isArray(encounterScenes[t]) || encounterScenes[t].length < 2) flavorProblems911.push(`${t} 조우 ${encounterScenes[t]?.length || 0}편`);
+}
+for (const s of flavorAll) {
+  if (!s.id || !s.title || !s.text) flavorProblems911.push(`${s.id || '?'} 필드 누락`);
+  else if (s.text.split('\n').length !== 2) flavorProblems911.push(`${s.id} 문단 수`);
+  else if (!/보았다|살폈다/.test(s.text.split('\n')[0])) flavorProblems911.push(`${s.id} 첫 문단`);
+}
+for (const s of encounterAll) {
+  if (!s.id || !s.title || !s.text || s.text.split('{monster}').length !== 2) flavorProblems911.push(`${s.id || '?'} 조우 서술`);
+}
+check(flavorProblems911.length === 0, '조사 상황 묘사 18지형 × 6편 · 괴물 조우 서술 18지형 × 2편', flavorProblems911.slice(0, 4).join(' / '));
+check(new Set(flavorAll.map(s => s.id)).size === flavorAll.length && new Set(flavorAll.map(s => s.title)).size === flavorAll.length && new Set(encounterAll.map(s => s.id)).size === encounterAll.length, '조사 묘사·조우 id·제목 고유', `묘사 ${flavorAll.length}편 · 조우 ${encounterAll.length}편`);
+check(dbg.EXPLORE_SCENE_ALIAS.coast === 'water' && dbg.EXPLORE_SCENE_ALIAS.lake === 'water' && dbg.EXPLORE_SCENE_ALIAS.other === 'plain' && dbg.FIELD_EXPLORE_ENCOUNTER_CHANCE > 0 && dbg.FIELD_EXPLORE_ENCOUNTER_CHANCE < 0.5, '조사 묘사 지형 별칭 · 괴물 조우 확률', String(dbg.FIELD_EXPLORE_ENCOUNTER_CHANCE));
 
 check(dbg.TOWN_ENCOUNTERS.length >= 8, '광장 재회 사건 8종 이상', String(dbg.TOWN_ENCOUNTERS.length));
 check(new Set(dbg.TOWN_ENCOUNTERS.map(e => e.id)).size === dbg.TOWN_ENCOUNTERS.length, '재회 사건 id 고유');

@@ -3476,13 +3476,16 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     dbg88 = h88.window.CROWN_CAMPAIGN.debug;
   const pools88 = dbg88.TERRAIN_EVENT_POOLS,
     rewardTitles88 = new Set(),
+    eventTitles88 = new Set(),
     lootIds88 = [];
   for (const list of Object.values(pools88))
-    for (const e of list)
+    for (const e of list) {
+      eventTitles88.add(e.title);
       if (dbg88.fieldEventGrantsLoot(e)) {
         lootIds88.push(e.id);
         rewardTitles88.add(e.title);
       }
+    }
   function setup88() {
     const g = G88.referenceGame(5),
       town = W88.villages[0];
@@ -3508,8 +3511,10 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       specialEventRolled: true, monsterId: Object.keys(W88.monsters).find(id => id.startsWith('bestiary-'))
     };
   }
+  /* 0.9.11 — 소진·쿨다운 중 조사는 단조로운 문구 대신 상황 묘사(flavor scene)나 괴물 조우 장면을 보여 준다.
+   * 장면은 '[상황] 제목' · '[조우] 제목'으로 기록하고, 장면 선택지로 길목에 돌아가 다음 조사를 이어 간다. */
   function exploreLoop88(g, field, tries) {
-    const titles = [], notes = [];
+    const titles = [], notes = [], scenes = [];
     g.campaign.currentField = field;
     dbg88.showField(field, '');
     for (let i = 0; i < tries; i++) {
@@ -3518,17 +3523,27 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       btn.click();
       if (G88.getCombat()) { titles.push('[전투]'); break; }
       const title = doc88.querySelector('#story-title').textContent;
+      const act = choiceButtons(doc88).find(b => b.innerHTML.includes('잘 풀리면 보상'));
       if (title === field.name) {
         notes.push(doc88.querySelector('#story-feed').textContent);
         titles.push('(빈손)');
-      } else {
+      } else if (act) {
         titles.push(title);
-        const act = choiceButtons(doc88).find(b => b.innerHTML.includes('잘 풀리면 보상'));
-        if (act) act.click();
-        else choiceButtons(doc88).find(b => b.innerHTML.includes('조사를 미루고 물러난다'))?.click();
+        act.click();
+      } else if (choiceButtons(doc88).some(b => b.innerHTML.includes('길목으로 돌아간다'))) {
+        scenes.push({ kind: 'flavor', title, text: doc88.querySelector('#story-feed').textContent });
+        titles.push('[상황] ' + title);
+        choiceButtons(doc88).find(b => b.innerHTML.includes('길목으로 돌아간다')).click();
+      } else if (choiceButtons(doc88).some(b => b.innerHTML.includes('숨을 죽여 물러난다'))) {
+        scenes.push({ kind: 'encounter', title, text: doc88.querySelector('#story-feed').textContent });
+        titles.push('[조우] ' + title);
+        choiceButtons(doc88).find(b => b.innerHTML.includes('숨을 죽여 물러난다')).click();
+      } else {
+        scenes.push({ kind: 'elite', title, text: doc88.querySelector('#story-feed').textContent });
+        titles.push('[조우] ' + title);
       }
     }
-    return { titles, notes };
+    return { titles, notes, scenes };
   }
 
   test('0.9.8 조사 보상 사건 판별 — 40개 중 30개는 아이템·은화 보상, 10개는 회복·서사', () => {
@@ -3559,15 +3574,18 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     h88.run('Math.random = () => 0.5;');
     choiceButtons(doc88).find(b => b.innerHTML.includes('잘 풀리면 보상')).click();
     assert(water.exploreEventUsed === true && g.campaign.fieldEventCooldown === 3, '물결 사건이 즉시 소진·쿨다운되지 않음');
-    // 같은 필드 10회 연속 조사 — 회복·판정 사건도 다시 안 나오고 일반 서술로 복귀
+    // 같은 필드 10회 연속 조사 — 회복·판정 사건도 다시 안 나오고, 사건 대신 지형별 상황 묘사가 펼쳐진다
     const r1 = exploreLoop88(g, water, 9);
-    assert(r1.titles.every(t => t === '(빈손)'), `같은 필드 재조사에서 사건이 또 나옴: ${r1.titles.join(' | ')}`);
-    assert(r1.notes.some(n => n.includes('이 근방에서는 이미 눈여겨볼 만한 흔적을 다 살폈습니다')), '일반 서술 문구 없음');
-    assert(choiceLabels(doc88).some(l => l.includes('길을 이어간다')) && choiceLabels(doc88).some(l => l.includes('휴식')), '일반 서술 뒤 필드 선택지 누락');
+    assert(r1.titles.length === 9 && r1.titles.every(t => t.startsWith('[상황]')), `같은 필드 재조사에서 사건이 또 나오거나 장면이 없음: ${r1.titles.join(' | ')}`);
+    assert(r1.titles.every(t => !eventTitles88.has(t.replace('[상황] ', ''))), '소진된 필드에서 지형 사건이 또 나옴');
+    assert(r1.titles.every((t, i) => i === 0 || t !== r1.titles[i - 1]), `상황 묘사가 연속 중복됨: ${r1.titles.join(' | ')}`);
+    assert(r1.scenes.length === 9 && r1.scenes.every(s => /보았다|살폈다/.test(s.text)), '상황 묘사 글이 선택지와 이어지지 않음');
+    assert(r1.scenes.some(s => s.text.includes('\n') || s.text.split(' ').length > 20), '상황 묘사가 두 문단으로 펼쳐지지 않음');
+    assert(choiceLabels(doc88).some(l => l.includes('길을 이어간다')) && choiceLabels(doc88).some(l => l.includes('휴식')), '상황 묘사 뒤 필드 선택지 누락');
     // 다음 필드로 옮겨도 쿨다운(3루틴) 동안은 비전투 사건이 나오지 않는다(필드 간 연속 반복 방지)
     const water2 = field88('water', 'smoke-water-2');
     const r2 = exploreLoop88(g, water2, 4);
-    assert(r2.titles.every(t => t === '(빈손)'), `쿨다운 중 다음 필드에서 사건이 나옴: ${r2.titles.join(' | ')}`);
+    assert(r2.titles.every(t => t.startsWith('[상황]')), `쿨다운 중 다음 필드에서 사건이 나옴: ${r2.titles.join(' | ')}`);
     assert(!water2.exploreEventUsed, '쿨다운 중 필드가 소진 표시됨');
     // 3번의 필드 이동/전투 루틴 뒤에는 다시 1번 등장 — advanceField·field-won·field-stay가 부르는 tickFieldEventCooldown을 3번
     dbg88.tickFieldEventCooldown();
@@ -3576,8 +3594,8 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(g.campaign.fieldEventCooldown === 0, `3루틴 뒤 쿨다운 ${g.campaign.fieldEventCooldown}(0이어야 함)`);
     const water3 = field88('water', 'smoke-water-3');
     const r3 = exploreLoop88(g, water3, 8);
-    const ev3 = r3.titles.filter(t => t !== '(빈손)' && !t.startsWith('['));
-    assert(ev3.length === 1 && r3.titles.slice(1).every(t => t === '(빈손)'), `3루틴 뒤 재등장 ${ev3.length}회: ${r3.titles.join(' | ')}`);
+    const ev3 = r3.titles.filter(t => !t.startsWith('[') && t !== '(빈손)');
+    assert(ev3.length === 1 && r3.titles.slice(1).every(t => t.startsWith('[상황]')), `3루틴 뒤 재등장 ${ev3.length}회: ${r3.titles.join(' | ')}`);
     // 필드 이동 루틴 하나가 실제로 쿨다운을 하나 내리는지(advanceField)
     const gAdv = setup88();
     gAdv.campaign.fieldEventCooldown = 3;
@@ -3590,7 +3608,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     const road = field88('road', 'smoke-road');
     const r4 = exploreLoop88(g2, road, 10);
     assert(r4.titles.filter(t => rewardTitles88.has(t)).length === 1, `큰길 10회 조사 보상 ${r4.titles.filter(t => rewardTitles88.has(t)).length}회: ${r4.titles.join(' | ')}`);
-    assert(road.exploreLootUsed === true && road.exploreEventUsed === true && r4.titles.slice(1).every(t => t === '(빈손)'), '큰길 재조사가 일반 서술로 처리되지 않음');
+    assert(road.exploreLootUsed === true && road.exploreEventUsed === true && r4.titles.slice(1).every(t => t.startsWith('[상황]')), '큰길 재조사가 상황 묘사 장면으로 처리되지 않음');
     // 옛 세이브: exploreEventUsed·fieldEventCooldown 없는 필드도 안전
     dbg88.tickFieldEventCooldown();
     dbg88.tickFieldEventCooldown();
@@ -3600,15 +3618,164 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     delete oldField.exploreEventUsed;
     delete g2.campaign.fieldEventCooldown;
     const r5 = exploreLoop88(g2, oldField, 8);
-    assert(r5.titles.filter(t => t !== '(빈손)' && !t.startsWith('[')).length === 1, `옛 세이브 필드 사건 ${r5.titles.filter(t => t !== '(빈손)').length}회: ${r5.titles.join(' | ')}`);
-    // 5% 정예 조우는 사건을 이미 쓴 필드에서도 그대로
+    assert(r5.titles.filter(t => !t.startsWith('[') && t !== '(빈손)').length === 1, `옛 세이브 필드 사건 ${r5.titles.filter(t => !t.startsWith('[')).length}회: ${r5.titles.join(' | ')}`);
+    // 5% 정예 조우는 사건을 이미 쓴 필드에서도 그대로 — 0.9.11부터는 지형 조우 서술을 거쳐 전투로 이어진다
     const elite = field88('road', 'smoke-elite', { lootUsed: true });
     g2.campaign.currentField = elite;
     dbg88.showField(elite, '');
     h88.run('Math.random = () => 0.01;');
     choiceButtons(doc88).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
+    assert(!G88.getCombat(), '기세 센 괴물이 조우 서술 없이 즉시 전투로 들어감');
+    assert(doc88.querySelector('#story-feed').textContent.includes('기세 센'), '기세 센 괴물 조우 서술에 괴물 이름이 없음');
+    assert(choiceLabels(doc88).some(l => l.includes('무기를 들고 맞선다')), '기세 센 괴물 조우 선택지 없음');
+    choiceButtons(doc88).find(b => b.innerHTML.includes('무기를 들고 맞선다')).click();
     assert(Boolean(G88.getCombat()), '사건 소진 필드에서 5% 정예 조우가 사라짐');
     G88.setCombat(null);
+    h88.run('Math.random = () => 0.5;');
+  });
+}
+
+/* 0.9.11 (#11573) — '현재 지역을 더 깊게 조사한다' → 괴물 조우 또는 지형별·선택지 연계 상황 묘사.
+ * 18지형 각 6편의 상황 묘사 · 각 2편의 괴물 조우 서술 · 최근 기록 회피 · 장면에서 길목/재조사로 잇는 흐름을 점검한다. */
+{
+  const h911 = loadGame(),
+    G911 = h911.exports,
+    doc911 = h911.document,
+    W911 = h911.window.CROWN_WORLD,
+    dbg911 = h911.window.CROWN_CAMPAIGN.debug;
+  const flavor911 = dbg911.EXPLORE_FLAVOR_SCENES,
+    encounter911 = dbg911.EXPLORE_ENCOUNTER_SCENES,
+    biomes911 = Object.keys(W911.BIOME_LABELS);
+  function setup911() {
+    const g = G911.referenceGame(5),
+      town = W911.villages[0];
+    g.flags = { waystone: false, trust: false, events: {} };
+    g.campaign = {
+      completed: {}, visitedFields: 4, completedFieldKeys: [], visitedTowns: [town.id],
+      currentTown: town, lastTown: town, kingdom: town.kingdom, kingdomIndex: 0, townIndex: 0,
+      fieldStep: 1, fieldTarget: 5, townEncounters: {}, townContacts: {}, recentFieldEvents: [],
+      actGates: {}, townUnique: {}, temperBattles: 0
+    };
+    g.node = 'field'; g.startedJourney = true; g.location = town.name; g.race = 'human'; g.name = '시험';
+    g.calendar = { year: 860, month: 6 }; g.gold = 0; g.inventory = []; g.customItems = {}; g.permanent = {};
+    g.baseMaxHp = g.maxHp; g.baseMaxMp = g.maxMp;
+    G911.setGame(g); G911.syncEquipmentVitals(); g.hp = g.maxHp; g.mp = g.maxMp;
+    h911.run('Math.random = () => 0.5;');
+    return g;
+  }
+  function field911(terrainClass, stepKey) {
+    const reg = W911.regions[0];
+    return {
+      name: `${stepKey} 길목`, terrain: '큰길', terrainClass, region: { ...reg, level: 3 }, stepKey,
+      encounter: 'quiet', monsterDefeated: true, fled: false, explored: false, exploreLootUsed: false,
+      specialEventRolled: true, monsterId: Object.keys(W911.monsters).find(id => id.startsWith('bestiary-'))
+    };
+  }
+
+  test('0.9.11 조사 상황 묘사 — 18지형 × 6편 · 괴물 조우 서술 18지형 × 2편 · 문구 고유', () => {
+    assert(biomes911.length === 18, `지형 분류 ${biomes911.length}종(18이어야 함)`);
+    assert(biomes911.every(t => Array.isArray(flavor911[t]) && flavor911[t].length >= 6), '지형별 상황 묘사 6편 미만');
+    assert(biomes911.every(t => Array.isArray(encounter911[t]) && encounter911[t].length >= 2), '지형별 괴물 조우 서술 2편 미만');
+    const allFlavor = biomes911.flatMap(t => flavor911[t]),
+      allEnc = biomes911.flatMap(t => encounter911[t]);
+    assert(new Set(allFlavor.map(s => s.id)).size === allFlavor.length, '상황 묘사 id 중복');
+    assert(new Set(allFlavor.map(s => s.title)).size === allFlavor.length, '상황 묘사 제목 중복');
+    assert(new Set(allEnc.map(s => s.id)).size === allEnc.length, '괴물 조우 id 중복');
+    assert(allFlavor.every(s => s.id && s.title && s.title.length >= 3), '상황 묘사 id/제목 누락');
+    assert(allFlavor.every(s => s.text && s.text.split('\n').length === 2), '상황 묘사가 두 문단이 아님');
+    assert(allFlavor.every(s => s.text.split('\n').every(p => p.length >= 15)), '상황 묘사 문단이 너무 짧음');
+    assert(allFlavor.every(s => /보았다|살폈다/.test(s.text.split('\n')[0])), '상황 묘사 첫 문단이 선택지 행동과 이어지지 않음');
+    assert(allEnc.every(s => s.id && s.title && /\{monster\}/.test(s.text) && s.text.split('{monster}').length === 2), '괴물 조우 서술에 {monster} 자리 누락');
+    assert(biomes911.every(t => flavor911[t].every(s => s.id.startsWith(t + '-')) && encounter911[t].every(s => s.id.startsWith(t + '-'))), '지형과 묘사 id 접두사 불일치');
+  });
+
+  test('0.9.11 pickExploreFlavor — 최근 기록 회피 · 6편을 다 본 뒤에만 묶음이 돌고 · 옛 세이브 안전', () => {
+    const g = setup911(),
+      seq = [];
+    for (let i = 0; i < 6; i++) seq.push(dbg911.pickExploreFlavor('forest').id);
+    assert(new Set(seq).size === 6, `숲 6편 중 중복: ${seq.join(', ')}`);
+    const seventh = dbg911.pickExploreFlavor('forest').id;
+    assert(seq.includes(seventh), '7번째 추첨이 묶음 재순환 밖에서 나옴');
+    assert(dbg911.pickExploreFlavor('cave').id.startsWith('cave-'), '지형별 묘사 묶음이 섞임');
+    assert(dbg911.pickExploreFlavor('coast').id.startsWith('water-') && dbg911.pickExploreFlavor('lake').id.startsWith('water-'), 'coast·lake 별칭이 water 묘사로 이어지지 않음');
+    assert(dbg911.pickExploreFlavor('other').id.startsWith('plain-'), 'other 별칭이 plain 묘사로 이어지지 않음');
+    delete g.campaign.recentExploreScenes;
+    assert(dbg911.pickExploreFlavor('water').id.startsWith('water-'), '기록 없는 옛 세이브에서 묘사 추첨 실패');
+    assert(Array.isArray(g.campaign.recentExploreScenes) && g.campaign.recentExploreScenes.length === 1, '최근 기록이 새로 초기화되지 않음');
+  });
+
+  test('0.9.11 18지형 모두 조사 장면이 그 지형의 상황 묘사로 뜬다', () => {
+    const g = setup911();
+    h911.run('Math.random = () => 0.5;');
+    for (const t of biomes911) {
+      const field = field911(t, 'smoke-911-' + t);
+      field.exploreEventUsed = true;
+      g.campaign.currentField = field;
+      dbg911.showField(field, '');
+      choiceButtons(doc911).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
+      const title = doc911.querySelector('#story-title').textContent,
+        feed = doc911.querySelector('#story-feed').textContent;
+      assert(flavor911[t].some(s => s.title === title), `${t} 지형 장면 제목이 그 지형 묘사가 아님: ${title}`);
+      assert(flavor911[t].some(s => s.title === title && s.text.split('\n').every(p => feed.includes(p))), `${t} 지형 묘사 본문 누락`);
+      choiceButtons(doc911).find(b => b.innerHTML.includes('길목으로 돌아간다')).click();
+    }
+  });
+
+  test('0.9.11 상황 묘사 장면 — 선택지와 이어진 두 문단 · 계속 살핀다/길목으로 돌아간다', () => {
+    const g = setup911(),
+      field = field911('forest', 'smoke-911-flavor');
+    g.campaign.currentField = field;
+    dbg911.showField(field, '');
+    g.campaign.fieldEventCooldown = 3; // 특별 지형 사건을 막아 상황 묘사 길로 보낸다
+    h911.run('Math.random = () => 0.5;');
+    choiceButtons(doc911).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
+    const title1 = doc911.querySelector('#story-title').textContent,
+      feed1 = doc911.querySelector('#story-feed').textContent;
+    assert(title1 !== field.name, '상황 묘사 제목이 나오지 않음');
+    assert(/보았다|살폈다/.test(feed1), '상황 묘사가 선택지 문구와 이어지지 않음');
+    assert(feed1.split(' ').length > 20 && flavor911.forest.some(s => s.title === title1), '숲 지형 상황 묘사 본문이 아님');
+    const labels1 = choiceLabels(doc911);
+    assert(labels1.some(l => l.includes('계속 살핀다')) && labels1.some(l => l.includes('길목으로 돌아간다')), '상황 묘사 뒤 선택지 누락');
+    // 계속 살핀다 → 같은 지형의 다른 묘사(연속 중복 회피)
+    choiceButtons(doc911).find(b => b.innerHTML.includes('계속 살핀다')).click();
+    const title2 = doc911.querySelector('#story-title').textContent;
+    assert(title2 !== title1, `상황 묘사가 연속으로 중복됨: ${title1}`);
+    // 길목으로 돌아간다 → 필드 선택으로 복귀
+    choiceButtons(doc911).find(b => b.innerHTML.includes('길목으로 돌아간다')).click();
+    assert(doc911.querySelector('#story-title').textContent === field.name, '길목으로 돌아가지 못함');
+    const labels2 = choiceLabels(doc911);
+    assert(labels2.some(l => l.includes('현재 지역을 더 깊게 조사한다')) && labels2.some(l => l.includes('길을 이어간다')), '길목 복귀 뒤 필드 선택지 누락');
+  });
+
+  test('0.9.11 괴물 조우 — 지형 서술 뒤 먼저 달려들기/물러나기 · 전투는 field-stay로 이어진다', () => {
+    const g = setup911(),
+      field = field911('cave', 'smoke-911-enc');
+    field.exploreEventUsed = true;
+    g.campaign.currentField = field;
+    dbg911.showField(field, '');
+    // 5% 아님(0.5) → 조우 추첨 0.1(<0.3) → 괴물 추첨·조우 묘사 추첨 모두 0.1
+    const arm = () => h911.run('(() => { const seq = [0.5, 0.1]; let i = 0; Math.random = () => seq[Math.min(i++, seq.length - 1)]; })()');
+    arm();
+    choiceButtons(doc911).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
+    assert(!G911.getCombat(), '조우 서술 없이 즉시 전투가 시작됨');
+    const title = doc911.querySelector('#story-title').textContent,
+      feed = doc911.querySelector('#story-feed').textContent;
+    assert(!feed.includes('{monster}'), '조우 서술에 {monster} 자리가 그대로 남음');
+    assert(/동굴|어둠|통로|천장/.test(feed), '동굴 지형 조우 서술이 아님');
+    const labels = choiceLabels(doc911);
+    assert(labels.some(l => l.includes('먼저 달려든다')) && labels.some(l => l.includes('숨을 죽여 물러난다')), '괴물 조우 선택지 누락');
+    assert(title && !title.includes('{'), '조우 제목 누락');
+    // 물러난다 → 필드 선택으로 복귀(전투 없음)
+    choiceButtons(doc911).find(b => b.innerHTML.includes('숨을 죽여 물러난다')).click();
+    assert(doc911.querySelector('#story-title').textContent === field.name && !G911.getCombat(), '조우에서 물러난 뒤 필드로 돌아오지 못함');
+    // 다시 조사해 이번에는 싸운다 → field-stay 전투
+    arm();
+    choiceButtons(doc911).find(b => b.innerHTML.includes('더 깊게 조사한다')).click();
+    choiceButtons(doc911).find(b => b.innerHTML.includes('먼저 달려든다')).click();
+    const combat = G911.getCombat();
+    assert(Boolean(combat) && combat.after === 'field-stay', '조우 전투가 field-stay로 이어지지 않음');
+    G911.setCombat(null);
+    h911.run('Math.random = () => 0.5;');
   });
 }
 
