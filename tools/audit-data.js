@@ -1613,6 +1613,87 @@ section('0.5.26) 방어구 1~5등급 개편 · 영웅 재생(+14) · 전설 흡�
   check(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="status-race-passive-name"') && fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('status-card race-passive-card'), 'index.html 상태 창 종족 기질 카드 존재');
 }
 
+section('0.9.12) Lv16+ 우두머리 장비 드랍 고정 — 영웅 10% · 전설 5% · 희귀 85% · bumpTier 영웅+ 차단');
+{
+  const h12 = loadGame(),
+    G12 = h12.exports,
+    table12 = G12.DROP_GRADE_TABLE;
+  const rowSum = row => row.reduce((a, b) => a + b, 0);
+  const rowExp = row => row.reduce((s, p, i) => s + p * (i + 1), 0);
+  const orders12 = ['일반', '강화', '정예', '보스'];
+  const endBoss12 = table12.end.보스, mythBoss12 = table12.myth.보스;
+  check(
+    endBoss12.length === 5 && endBoss12[0] === 0 && endBoss12[1] === 0 && Math.abs(endBoss12[2] - 0.85) < 1e-9 && Math.abs(endBoss12[3] - 0.1) < 1e-9 && Math.abs(endBoss12[4] - 0.05) < 1e-9,
+    'DROP_GRADE_TABLE.end 보스 = 희귀 85% · 영웅 10% · 전설 5%',
+    endBoss12.join('/')
+  );
+  check(
+    mythBoss12.length === 6 && mythBoss12[0] === 0 && mythBoss12[1] === 0 && Math.abs(mythBoss12[2] - 0.85) < 1e-9 && Math.abs(mythBoss12[3] - 0.1) < 1e-9 && Math.abs(mythBoss12[4] - 0.035) < 1e-9 && Math.abs(mythBoss12[5] - 0.015) < 1e-9,
+    'DROP_GRADE_TABLE.myth 보스 = 희귀 85% · 영웅 10% · 전설 3.5% · 신화 1.5%(전설+신화 5%)',
+    mythBoss12.join('/')
+  );
+  const badRows12 = [];
+  for (const band of ['end', 'myth'])
+    for (const g of orders12) {
+      const row = table12[band][g];
+      if (Math.abs(rowSum(row) - 1) > 1e-9) badRows12.push(`${band} ${g} 합 ${rowSum(row)}`);
+    }
+  for (const band of ['end', 'myth']) {
+    const exps = orders12.map(g => rowExp(table12[band][g]));
+    for (let i = 1; i < exps.length; i++) if (!(exps[i] > exps[i - 1])) badRows12.push(`${band} ${orders12[i - 1]} ${exps[i - 1].toFixed(3)} ≥ ${orders12[i]} ${exps[i].toFixed(3)}`);
+    check(exps.every((v, i) => i === 0 || v > exps[i - 1]), `DROP_GRADE_TABLE.${band} — 일반 < 강화 < 정예 < 보스 기대 등급 단조 증가`, exps.map(v => v.toFixed(3)).join('<'));
+  }
+  check(badRows12.length === 0, '0.9.12 end·myth 8행 확률 합 1 · 기대 등급 역전 0건', badRows12.slice(0, 4).join(' / '));
+
+  /* bumpTier: 상한이 g4 이상이어도 g3 위로는 올리지 않는다(영웅 10% · 전설 5% 초과 방지) */
+  const bump12 = h12.run('bumpTier');
+  h12.run('Math.random = () => 0;');
+  const bumpBad12 = [];
+  for (const cap of [4, 5, 6])
+    for (const g of [1, 2, 3]) {
+      const out = bump12(`longsword-g${g}`, 1, cap), og = Number(/-g(\d)$/.exec(out)[1]);
+      if (og >= 4) bumpBad12.push(`g${g} cap${cap} → g${og}`);
+    }
+  for (const g of [4, 5]) {
+    const out = bump12(`longsword-g${g}`, 1, 6), og = Number(/-g(\d)$/.exec(out)[1]);
+    if (og !== g) bumpBad12.push(`g${g} → g${og}`);
+  }
+  check(bumpBad12.length === 0, 'bumpTier — 확률 1이어도 g3→g4 이상으로 승급하지 않고 g4·g5는 그대로(영웅 10% · 전설 5% 초과 방지)', bumpBad12.join(' / '));
+
+  /* 우두머리(lairFloor) 실제 추첨 — Lv16~22 상한 g4(영웅 10% · 희귀 90%), Lv23+ 상한 g5(희귀 85% · 영웅 10% · 전설 5%) */
+  const g12 = G12.referenceGame(25);
+  g12.campaign = { completed: {}, visitedFields: 0, completedFieldKeys: [], visitedTowns: [], townEncounters: {}, townContacts: {}, recentFieldEvents: [], quests: [], dungeon: null };
+  g12.inventory = []; g12.customItems = {}; g12.permanent = {};
+  G12.setGame(g12);
+  const seedPrelude = '(() => { let s = 20261231; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()';
+  const sampleLair = (lvl, N, lairFloor = 3) => {
+    g12.level = lvl;
+    h12.run(seedPrelude);
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, none: 0 };
+    for (let i = 0; i < N; i++) {
+      g12.inventory = [];
+      G12.gainMonsterLoot({ name: '시험 우두머리', level: lvl, lairFloor, isBoss: true, gradeLabel: '보스', category: '야수형', drops: [] });
+      const it = g12.inventory[0];
+      counts[it && it.grade ? it.grade : 'none']++;
+    }
+    return counts;
+  };
+  const s25 = sampleLair(25, 6000), s20 = sampleLair(20, 6000), s12 = sampleLair(12, 600);
+  const pct = (c, N) => (100 * c) / N;
+  check(
+    Math.abs(pct(s25[4], 6000) - 10) < 1.3 && Math.abs(pct(s25[5], 6000) - 5) < 1.1 && Math.abs(pct(s25[3], 6000) - 85) < 1.5 && !s25[1] && !s25[2] && !s25[6] && !s25.none,
+    'Lv23+(상한 g5) 우두머리 6,000회 실측 — 희귀 85% · 영웅 10% · 전설 5%',
+    `g3 ${pct(s25[3], 6000).toFixed(1)}% · g4 ${pct(s25[4], 6000).toFixed(1)}% · g5 ${pct(s25[5], 6000).toFixed(1)}%`
+  );
+  check(
+    Math.abs(pct(s20[4], 6000) - 10) < 1.3 && Math.abs(pct(s20[3], 6000) - 90) < 1.3 && !s20[5] && !s20[1] && !s20[2] && !s20[6] && !s20.none,
+    'Lv16~22(상한 g4) 우두머리 6,000회 실측 — 영웅 10% · 희귀 90%',
+    `g3 ${pct(s20[3], 6000).toFixed(1)}% · g4 ${pct(s20[4], 6000).toFixed(1)}%`
+  );
+  check(s12[3] === 600 && !s12[4] && !s12[5], 'Lv1~15(상한 g3) 우두머리는 기존 규칙 유지 — 항상 희귀(g3)', `g3 ${s12[3]}/600`);
+  h12.run('Math.random = () => 0.5;');
+}
+
 console.log(`\n검사 ${checks}항목 · 실패 ${problems.length}건`);
 if (problems.length) {
   problems.forEach(p => console.log('  ✗ ' + p));

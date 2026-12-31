@@ -3779,6 +3779,82 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
   });
 }
 
+/* 0.9.12 (#11631·#11642) — Lv16+ 던전 우두머리 장비 드랍 고정: 영웅 10% · 전설 5% · 희귀 85%. */
+{
+  const h912 = loadGame(),
+    G912 = h912.exports,
+    W912 = h912.window.CROWN_WORLD;
+  const setup912 = lvl => {
+    const g = G912.referenceGame(lvl);
+    g.campaign = { completed: {}, visitedFields: 0, completedFieldKeys: [], visitedTowns: [], townEncounters: {}, townContacts: {}, recentFieldEvents: [], quests: [], dungeon: null };
+    g.inventory = []; g.customItems = {}; g.permanent = {};
+    G912.setGame(g);
+    return g;
+  };
+  const lairFoe912 = (lvl, floor = 3) => ({ name: '시험 우두머리', level: lvl, lairFloor: floor, isBoss: true, gradeLabel: '보스', category: '야수형', drops: [] });
+  const dropGrade912 = (g, lvl, r, floor = 3) => {
+    g.level = lvl; g.inventory = [];
+    h912.run(`Math.random = () => ${r};`);
+    G912.gainMonsterLoot(lairFoe912(lvl, floor));
+    const it = g.inventory[0];
+    return it ? it.grade : 0;
+  };
+
+  test('0.9.12 Lv16+ 우두머리 확률표 — end·myth 보스 영웅 10% · 전설 5% · 희귀 85%', () => {
+    const T = G912.DROP_GRADE_TABLE;
+    assert(JSON.stringify(T.end.보스) === JSON.stringify([0, 0, 0.85, 0.1, 0.05]), `end 보스 ${T.end.보스.join('/')}`);
+    assert(JSON.stringify(T.myth.보스) === JSON.stringify([0, 0, 0.85, 0.1, 0.035, 0.015]), `myth 보스 ${T.myth.보스.join('/')}`);
+    for (const band of ['end', 'myth']) {
+      const sum = g => T[band][g].reduce((a, b) => a + b, 0);
+      for (const g of ['일반', '강화', '정예', '보스']) assert(Math.abs(sum(g) - 1) < 1e-9, `${band} ${g} 합 ${sum(g)}`);
+    }
+    const g = setup912(25);
+    for (const cap of [4, 5, 6]) for (const gr of [1, 2, 3]) {
+      h912.run('Math.random = () => 0;');
+      const out = G912.bumpTier ? G912.bumpTier(`longsword-g${gr}`, 1, cap) : h912.run(`bumpTier('longsword-g${gr}', 1, ${cap})`);
+      assert(Number(/-g(\d)$/.exec(out)[1]) === Math.min(gr + 1, 3), `bumpTier g${gr} cap${cap} → ${out}`);
+    }
+    h912.run('Math.random = () => 0.5;');
+    assert(Boolean(g), '게임 초기화 실패');
+  });
+
+  test('0.9.12 우두머리 경계값 — Lv23+ 전설 5% 미만 · 영웅 5~15% · 그 밖은 희귀 / Lv16~22 영웅 10% 미만', () => {
+    const g = setup912(25);
+    assert(dropGrade912(g, 25, 0.049) === 5, 'r=0.049 → 전설 아님');
+    assert(dropGrade912(g, 25, 0.05) === 4, 'r=0.05 → 영웅 아님');
+    assert(dropGrade912(g, 25, 0.149) === 4, 'r=0.149 → 영웅 아님');
+    assert(dropGrade912(g, 25, 0.15) === 3, 'r=0.15 → 희귀 아님');
+    assert(dropGrade912(g, 20, 0.099) === 4, 'Lv20 r=0.099 → 영웅 아님');
+    assert(dropGrade912(g, 20, 0.1) === 3, 'Lv20 r=0.1 → 희귀 아님');
+    assert(dropGrade912(g, 12, 0.01) === 3, 'Lv12(상한 g3) r=0.01 → 희귀 아님');
+    h912.run('Math.random = () => 0.5;');
+  });
+
+  test('0.9.12 우두머리 실측 — 5층 2점 · Lv25 영웅 ≈10% · 전설 ≈5% · Lv20 영웅 ≈10%', () => {
+    const g = setup912(25);
+    assert(dropGrade912(g, 25, 0.5, 5) === 3 && g.inventory[0].count === 2, '5층 우두머리 2점 드랍 아님');
+    const run = (lvl, N) => {
+      g.level = lvl;
+      let s = 20261231;
+      h912.run(`(() => { let s = 20261231; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })()`);
+      const c = { 3: 0, 4: 0, 5: 0, 0: 0 };
+      for (let i = 0; i < N; i++) {
+        g.inventory = [];
+        G912.gainMonsterLoot(lairFoe912(lvl));
+        const it = g.inventory[0];
+        c[it ? it.grade : 0]++;
+      }
+      return c;
+    };
+    const a = run(25, 2500), b = run(20, 2500);
+    const pa = { 3: (100 * a[3]) / 2500, 4: (100 * a[4]) / 2500, 5: (100 * a[5]) / 2500 };
+    const pb = { 3: (100 * b[3]) / 2500, 4: (100 * b[4]) / 2500 };
+    assert(!a[0] && !a[6] && Math.abs(pa[4] - 10) < 2 && Math.abs(pa[5] - 5) < 1.6 && Math.abs(pa[3] - 85) < 2.2, `Lv25 실측 희귀 ${pa[3].toFixed(1)}% · 영웅 ${pa[4].toFixed(1)}% · 전설 ${pa[5].toFixed(1)}%`);
+    assert(!b[0] && !b[5] && Math.abs(pb[4] - 10) < 2 && Math.abs(pb[3] - 90) < 2, `Lv20 실측 희귀 ${pb[3].toFixed(1)}% · 영웅 ${pb[4].toFixed(1)}%`);
+    h912.run('Math.random = () => 0.5;');
+  });
+}
+
 console.log(`\n통과 ${passed} · 실패 ${failures.length}`);
 if (failures.length) {
   failures.forEach(f => console.log('  ✗ ' + f));

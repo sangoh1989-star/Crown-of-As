@@ -7111,15 +7111,27 @@
       if (id && addItem(id)) names.push(DATA.items[id].name);
     }
     /* 던전 우두머리는 빈손으로 보내지 않는다 — 그 레벨에서 나올 수 있는 가장 높은 등급을 노린다.
-     * 5층은 두 점, 그 위층은 한 점. 희귀가 나올 수 있는 레벨이면 희귀 아래로는 나오지 않는다. */
+     * 5층은 두 점, 그 위층은 한 점. 희귀가 나올 수 있는 레벨이면 희귀 아래로는 나오지 않는다.
+     * 0.9.12 (#11631·#11642) — Lv16+(상한 g4 이상) 우두머리 장비 드랍은 매 굴림마다
+     * 영웅(4등급) 10% · 전설(5등급) 5% · 희귀(3등급) 85%로 고정한다(Lv16~22 상한 g4는 영웅 10% · 희귀 90%).
+     * Lv1~15(상한 g3 이하)는 기존 규칙 그대로. */
     if (monster?.lairFloor) {
       const deep = monster.lairFloor >= 5,
         cap = dropGradeCap(monster.level),
         got = [];
       for (let i = 0; i < (deep ? 2 : 1); i++) {
-        const top = Math.random() < (deep ? 0.6 : 0.4),
-          grade = Math.max(Math.min(cap, 3), top ? cap : cap - 1),
-          id = rollEquipDropId(monster, Math.max(1, grade));
+        let grade;
+        if (cap >= 4) {
+          const r = Math.random();
+          if (cap >= 5 && r < 0.05) grade = 5;
+          else if (r < 0.15 && cap >= 5) grade = 4;
+          else if (cap === 4 && r < 0.1) grade = 4;
+          else grade = 3;
+        } else {
+          const top = Math.random() < (deep ? 0.6 : 0.4);
+          grade = Math.max(Math.min(cap, 3), top ? cap : cap - 1);
+        }
+        const id = rollEquipDropId(monster, Math.max(1, grade));
         if (id && addItem(id)) got.push(DATA.items[id].name);
       }
       if (Math.random() < (deep ? 0.35 : 0.15)) got.push(createStarRelic(monster.level));
