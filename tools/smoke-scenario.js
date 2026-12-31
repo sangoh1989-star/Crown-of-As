@@ -2484,8 +2484,11 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
 
   test('0.5.29 마을 특화 — 지방별 특화 시설 24곳 · 고유 사연 24개 · 특산품/한정 재료 48종 · 시세', () => {
     assert(api29.TOWN_SPECIAL_LIST.length === 24 && api29.TOWN_UNIQUE.length === 24, '마을별 특산품·고유 사연 24개 아님');
-    const facNames = new Set(W29.villages.map(v => api29.townFacility(v).name));
-    assert(['나루터 정보상·교역소', '약초 조제소·숲길 안내', '고급 대장간·세공', '원정 보급소'].every(n => facNames.has(n)), `지방별 특화 시설 4종 누락: ${[...facNames].join(', ')}`);
+    /* 0.9.10 — 강 지방의 나루터 정보상·교역소는 잡화점·주점으로 나뉘어 없어졌다(특화 시설 3종) */
+    const facNames = new Set(W29.villages.map(v => api29.townFacility(v)?.name).filter(Boolean));
+    assert(['약초 조제소·숲길 안내', '고급 대장간·세공', '원정 보급소'].every(n => facNames.has(n)) && !facNames.has('나루터 정보상·교역소'), `지방별 특화 시설 3종 누락/잔존: ${[...facNames].join(', ')}`);
+    const ferryTowns = W29.villages.filter(v => api29.isFerryTown(v));
+    assert(ferryTowns.length === 6 && ferryTowns.every(v => api29.townFacility(v) === null && v.kingdom === 'river'), `나루터 정보상 마을(강 지방 6곳) 오류: ${ferryTowns.map(v => v.name).join(', ')}`);
     for (const v of W29.villages) {
       const sp = api29.townSpecialFor(v);
       assert(sp && sp.specialtyItem && sp.localMatItem, `${v.name}: 특산품/한정 재료 누락`);
@@ -2493,7 +2496,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
       assert(dbg29.buyCost(sp.specialtyItem, v, '잡화점') > dbg29.sellValue(sp.specialtyItem, v), `${v.name}: 특산품 buyCost ≤ sellValue`);
     }
     const river = W29.villages.find(v => v.kingdom === 'river'), leaf = W29.villages.find(v => v.kingdom === 'leaf'), stone = W29.villages.find(v => v.kingdom === 'stone');
-    assert(api29.townFacility(river).name === '나루터 정보상·교역소' && api29.townFacility(leaf).name === '약초 조제소·숲길 안내' && api29.townFacility(stone).name === '고급 대장간·세공' && api29.townFacility(W29.villages.at(-1)).name === '원정 보급소', '지방별 특화 시설 배치 오류');
+    assert(api29.townFacility(river) === null && api29.townFacility(leaf).name === '약초 조제소·숲길 안내' && api29.townFacility(stone).name === '고급 대장간·세공' && api29.townFacility(W29.villages.at(-1)).name === '원정 보급소', '지방별 특화 시설 배치 오류');
     assert(api29.townTradeBias(stone).weapon < 1 && api29.townTradeBias(W29.villages.find(v => v.id === 'v-3')).goods > 1 && api29.townTradeBias(W29.villages.find(v => v.id === 'v-2')).goods < 1, '마을별 시세 성격 오류');
     assert(W29.TOWN_SPECIALS.every(s => G29.DATA.items[s.localMat.id] && G29.DATA.items[s.specialty.id]), '특산품·한정 재료 아이템 미등록');
   });
@@ -2697,7 +2700,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     const g = setup31(8, 'human'), n = g.campaign.currentTown.name;
     for (const [tail, want] of [['무기점', 'forge'], ['대장간 세공', 'forge'], ['세트 공방', 'workshop'], ['은촛불 여관', 'inn'], ['주점', 'tavern'], ['잡화점', 'general'], ['잡화점 조제', 'general'], ['광장', 'square'], ['현상 게시판', 'square']]) assert(at(`${n} · ${tail}`) === want, `${tail} 장면 ${at(`${n} · ${tail}`)}`);
     for (const id of ['forge', 'inn', 'general', 'workshop']) assert(T.PLACES[id].full === `scenes/shop_${id}.jpg`, `${id} 전체 유화 연결 누락`);
-    assert(!T.PLACES.tavern.full && T.PLACES.square.full === 'scenes/shop_square.jpg', '주점은 겹침 장면, 광장은 전체 유화(square)여야 함');
+    assert(T.PLACES.tavern.full === 'scenes/shop_tavern.jpg' && T.PLACES.square.full === 'scenes/shop_square.jpg', '주점(shop_tavern)·광장(shop_square) 모두 전체 유화여야 함');
     assert(at(n) === null && at(`${n} · 나무상자`) === null && T.placeOf({ ...g, location: `${n} · 무기점` }, true) === null, '마을 밖·전투에 가게 장면');
     for (const p of Object.values(T.PLACES)) for (const [race, face] of Object.entries(p.face)) {
       assert(!face.startsWith(race), `${p.title}이 주인공과 같은 얼굴`);
@@ -2710,11 +2713,13 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     A.stopCombat();
   });
 
-  test('0.9.2 주점 — 소문·정보·사연이 선술집에 모이고 광장·여관에는 남지 않는다', () => {
+  test('0.9.2/0.9.10 주점 — 소문·정보·사연이 선술집에 모이고, 나루터 정보상 판매 물품은 잡화점으로 간다', () => {
     const g = setup31(1, 'human'), dbg = h31.window.CROWN_CAMPAIGN.debug, town = g.campaign.currentTown;
     const labels = () => choiceLabels(doc31);
     assert(labels().some(l => l.includes('주점 · 잿불 선술집')), '마을에 주점 버튼 없음');
     assert(!labels().some(l => l.includes('사연 ·')), '고유 사연이 아직 마을에 있음');
+    assert(!labels().some(l => l.includes('나루터 정보상')), `마을 선택지에 나루터 정보상 잔존: ${labels().join(' | ')}`);
+    assert(!labels().some(l => l.includes('세계 지도 펼쳐보기')), `마을 선택지에 세계 지도 펼쳐보기 잔존: ${labels().join(' | ')}`);
     findChoice(doc31, '주점').click();
     assert(
       ['여관 주인과 이야기한다', '길손들의 소문 듣기', '주민들에게 길목 소문을 듣는다', '정보상에게 다음 두 길목을 묻는다', '사연 ·'].every(t => labels().some(l => l.includes(t))),
@@ -2729,10 +2734,27 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     findChoice(doc31, '마을 거리로 나간다').click();
     findChoice(doc31, '여관').click();
     assert(!labels().some(l => l.includes('소문') || l.includes('이야기한다')), `여관에 대화가 남음: ${labels().join(' | ')}`);
-    // 특화 시설에는 정보상 질문이 없다
+    // 0.9.10 — 나루터 정보상의 판매 물품은 잡화점으로: 특산품 구입(진열대) · 조달 · 원정 보급품 · 한정 재료 판매
     findChoice(doc31, '마을 거리로 나간다').click();
-    findChoice(doc31, '나루터 정보상·교역소').click();
-    assert(!labels().some(l => l.includes('정보상에게 다음 두 길목을 묻는다')), '특화 시설에 정보상 질문이 남음');
+    findChoice(doc31, '잡화점').click();
+    assert(
+      ['초안 청둥오리 알', '구간 한정 재료로 조달', '원정 보급품 꾸리기'].every(t => labels().some(l => l.includes(t))),
+      `잡화점에 나루터 정보상 물품 누락: ${labels().join(' | ')}`
+    );
+    assert(!labels().some(l => l.includes('정보상에게 다음 두 길목을 묻는다')), '잡화점에 정보상 대화가 남음(대화는 주점으로)');
+    // 조달: 한정 재료 2개 + 수수료 → 특산품 (조건·가격 유지)
+    const matId = 'matMistClam', specId = 'specHeronEgg';
+    G31.addItem(matId, matId);
+    dbg.showShop(town, '잡화점');
+    findChoice(doc31, '구간 한정 재료로 조달').click();
+    assert((g.inventory.find(x => x.id === specId)?.count || 0) === 1 && (g.inventory.find(x => x.id === matId)?.count || 0) === 0, '잡화점 특산품 조달 오류');
+    // 한정 재료 판매(시세 1.5배)
+    G31.addItem(matId);
+    dbg.showShop(town, '잡화점');
+    const goldBeforeMatSell = g.gold;
+    assert(labels().some(l => l.includes('지역 한정 재료 판매')), '잡화점에 한정 재료 판매 버튼 없음');
+    findChoice(doc31, '지역 한정 재료 판매').click();
+    assert(g.gold > goldBeforeMatSell && (g.inventory.find(x => x.id === matId)?.count || 0) === 0, '잡화점 한정 재료 판매 오류');
     // 광장은 왕실 공고판만
     dbg.showSquare(town);
     assert(!labels().some(l => l.includes('소문') || l.includes('지방 인연') || l.includes('재회')), `광장에 대화가 남음: ${labels().join(' | ')}`);

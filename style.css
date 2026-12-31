@@ -21130,3 +21130,32 @@ html body .game-layout .game-hud .hud-id-row .hud-gold #hud-gold-value { display
   html body .game-layout .game-hud .hud-id-row .hud-gold { margin-left: 4px; font-size: 12px !important; }
   html body .game-layout .game-hud .hud-id-row .hud-gold .hg-coin { width: 12px !important; height: 12px !important; }
 }
+
+/* ==========================================================================
+   0.9.10 — 우상단 지도 단축 아이콘(열기·닫기)
+   지도 오버레이(body.map-open)가 열려 있는 동안에는 상단 HUD를 지도 위에 그대로 둬서
+   같은 지도 메달을 다시 눌러 닫을 수 있게 하고, 지도 모달은 HUD 아래에서 시작한다.
+   ========================================================================== */
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn.is-map-open .bn-ico::before {
+  filter: brightness(1.22) drop-shadow(0 0 8px rgba(255, 204, 118, 0.95)) !important;
+}
+html body .game-layout .game-hud .dock-bar .bottom-nav-btn.is-map-open {
+  filter: drop-shadow(0 0 6px rgba(255, 200, 110, 0.55));
+}
+html body.map-open .game-layout .game-hud {
+  z-index: 70 !important;
+}
+/* .game-layout의 isolation:isolate가 스태킹 문맥을 가둬 HUD가 지도(#overlay z 60) 위로 올라가지 못하므로 열려 있는 동안만 푼다 */
+html body.map-open .game-layout {
+  isolation: auto !important;
+}
+html body.map-open #overlay {
+  padding-top: calc(var(--map-hud-h, 60px) + 8px) !important;
+  padding-bottom: 10px !important;
+}
+html body.map-open #overlay .overlay-frame {
+  max-height: calc(100vh - var(--map-hud-h, 60px) - 20px) !important;
+}
+html body.map-open #overlay .overlay-map .parchment-map {
+  height: clamp(236px, calc(100vh - var(--map-hud-h, 60px) - 400px), 640px);
+}

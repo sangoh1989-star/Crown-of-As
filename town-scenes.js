@@ -1,10 +1,11 @@
 /* 크라운 오브 애쉬 — 0.9.0 마을 안 장면
  * 무기점·세트 공방·여관·주점·잡화점·광장에 들어가면 장면 액자 안에 그곳의 장면을 겹쳐 그린다.
  * 0.9.3 — 상점 4종(무기점·여관·잡화점·세트 공방)은 16:9 전체 유화(full) 한 장 위에 주인 대사만 얹는다.
- *          선술집(주점)은 아직 전용 그림이 없어 기존 겹침 장면(배경·진열대·주인)을 쓴다.
  * 0.9.4 — 전체 유화는 cover 대신 contain(원본 16:9)으로 centered, 좌우는 흐린 같은 그림으로 채운다(style.css `.tp-full`).
  * 0.9.6 — 광장도 전체 유화(`shop_square.jpg`)를 쓴다. 다른 사람과 마주 선 화면(crowd)에서는 순찰병 대사만 감춘다.
  * 0.9.7 — 주인 대사(.town-say)는 장소와 상관없이 그림 속 캐릭터 바로 밑 하단 중앙에 통일한다(style.css).
+ * 0.9.10 — 선술집(주점)도 16:9 전체 유화(`shop_tavern.jpg`, 잿불 난로와 선술집 주인·구석의 정보상)를 쓴다.
+ *           나루터 정보상·교역소가 잡화점·주점으로 나뉘어 없어졌듯 장면도 다른 상점들과 같은 한 장 그림이 된다.
  * 겹침 장면의 그림은 이미 있는 장면·장비·인물 그림을 쓴다. 주인공과 같은 얼굴이 나오지 않게 다른 종족의 그림을 고른다. */
 (() => {
   'use strict';
@@ -38,6 +39,7 @@
       lines: ['별의 조각은 남기고, 쓸 만한 부위만 골라 드리지요.', '옵션은 한 줄씩 다시 굴릴 수 있습니다.', '이 모루 위에서는 전설도 신화가 되지요.']
     },
     tavern: {
+      full: 'scenes/shop_tavern.jpg',
       bg: 'scenes/village_river.jpg', pos: '20% 72%', warm: 0.95, npc: 4, title: '선술집 주인',
       face: { human: 'elf_luck', elf: 'dwarf_luck', dwarf: 'human_luck' },
       goods: ['potions/healingDraught.jpg', 'items/villageCharm.jpg', 'potions/hp-5.jpg', 'items/wildHerbs.jpg', 'potions/mp-2.jpg', 'items/compass.jpg', 'potions/hp-8.jpg'],

@@ -328,7 +328,7 @@
     else log('앞길의 기척이 흐릿합니다. 이 마을 너머의 길은 아직 아무도 걸어 보지 않았습니다.', 'system');
     if (spo) {
       log(`값나가는 이야기 — 이 마을의 특산품 ${spo.specialty.name}: ${spo.specialty.description}`, 'system');
-      log(`이 구간에서만 나는 ${spo.localMat.name}: ${spo.localMat.description} 특화 시설에서 ${josa(spo.specialty.name, '을/를')} 빚거나 단련할 수 있습니다.`, 'system');
+      log(`이 구간에서만 나는 ${spo.localMat.name}: ${spo.localMat.description} ${api.isFerryTown?.(town) ? '잡화점' : '특화 시설'}에서 ${josa(spo.specialty.name, '을/를')} 빚거나 단련할 수 있습니다.`, 'system');
     }
     log(`난롯가의 길손들이 다음 구간에 대해 수군거립니다 — ${roamHint(level)}`, 'system');
     c.innRumor = { townId: town.id, at: game.location || town.name };

@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.9';
+const V43_APP_VERSION = '0.9.10';
 const DATA = {
   races: {
     human: {
@@ -6913,8 +6913,25 @@ function v43IsOverlayOpen() {
   const overlay = $('#overlay');
   return Boolean(overlay) && !overlay.hidden;
 }
+/* 0.9.10 — 메인 화면 우상단 지도 단축 아이콘(메달). 지도 오버레이가 열려 있을 때만 불이 들어온다. */
+function v43SyncMapShortcut() {
+  const btn = $('#hud-map-shortcut') || document.querySelector('.bottom-nav-btn[data-dock="map"]');
+  const on = v43IsOverlayOpen() && v43Tab === 'map';
+  if (btn) {
+    btn.classList.toggle('is-map-open', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  /* 지도가 열려 있는 동안에는 상단 HUD를 지도 위에 그대로 둔다(같은 아이콘을 다시 누르면 닫힌다). */
+  document.body.classList.toggle('map-open', on);
+  if (on) {
+    const hud = document.querySelector('.game-layout .game-hud');
+    const h = hud ? Math.max(0, Math.round(hud.getBoundingClientRect().bottom)) : 0;
+    document.documentElement.style.setProperty('--map-hud-h', `${h}px`);
+  }
+}
 function v43ApplyTab() {
   const meta = V43_TABS[v43Tab] || V43_TABS.status;
+  v43SyncMapShortcut();
   v43SetText('#overlay-title', meta.title);
   v43SetText('#overlay-eyebrow', meta.eyebrow);
   document.querySelectorAll('.overlay-tab').forEach(tab => {
@@ -6959,6 +6976,7 @@ function v43CloseOverlay() {
   overlay.hidden = true;
   overlay.classList.remove('is-open');
   document.body.classList.remove('overlay-open');
+  v43SyncMapShortcut();
 }
 
 /* ---------- 선택지 강조 ---------- */
@@ -7093,7 +7111,14 @@ log = function (text, kind = 'story') {
   const choicesRoot = $('#story-choices');
   $('#hud-portrait')?.addEventListener('click', () => v43OpenOverlay('status'));
   document.querySelectorAll('[data-overlay]').forEach(btn =>
-    btn.addEventListener('click', () => v43OpenOverlay(btn.dataset.overlay))
+    btn.addEventListener('click', () => {
+      /* 0.9.10 — 우상단 지도 단축 아이콘은 누를 때마다 지도를 열고 닫는다(토글). */
+      if (btn.dataset.dock === 'map' && v43IsOverlayOpen() && v43Tab === 'map') {
+        v43CloseOverlay();
+        return;
+      }
+      v43OpenOverlay(btn.dataset.overlay);
+    })
   );
   document.querySelectorAll('.overlay-tab').forEach(tab =>
     tab.addEventListener('click', () => {
@@ -7120,6 +7145,10 @@ log = function (text, kind = 'story') {
       event.preventDefault();
       v43CloseOverlay();
     }
+  });
+  /* 0.9.10 — 지도를 연 채 창 크기가 바뀌면 HUD 높이를 다시 재어 지도 자리를 맞춘다. */
+  window.addEventListener('resize', () => {
+    if (document.body.classList.contains('map-open')) v43SyncMapShortcut();
   });
   $('#settings-continue')?.addEventListener('click', () => {
     if (!newestSave()) {

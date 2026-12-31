@@ -1099,17 +1099,28 @@
   function marketSellMult(town) {
     return townTradeBias(town).sell * currentTownMood().sell;
   }
-  /* 지방·지역별 특화 시설: 강 지방(나루터 정보상·교역소) · 은잎(약초 조제소·숲길 안내) · 돌숨(고급 대장간·세공) · 화산/변경(원정 보급소) */
-  function townFacility(town) {
+  /* 지방·지역별 특화 시설: 은잎(약초 조제소·숲길 안내) · 돌숨(고급 대장간·세공) · 화산/변경(원정 보급소).
+   * 0.9.10 — 강 지방의 나루터 정보상·교역소는 마을 선택지에서 없앴다(마을에 장소가 너무 많다).
+   * 판매 물품(특산품 구입·구간 한정 재료로 조달·원정 보급품·한정 재료 판매)은 잡화점으로,
+   * 대화·다음 길목 정보는 주점으로 옮겼다. 그래서 강 지방 마을에는 특화 시설 버튼이 따로 없다. */
+  function townFacilityId(town) {
     const i = townIndexFor(town),
       k = town?.kingdom || W.villages[i]?.kingdom;
-    if ((W.villages[i]?.level || 1) >= 21)
-      return { id: 'expedition', name: '원정 보급소', short: '보급소', subtitle: '화산·변경 원정대의 물자를 꾸리고 다음 길목을 정찰한다' };
-    if (k === 'leaf')
-      return { id: 'herbal', name: '약초 조제소·숲길 안내', short: '조제소', subtitle: '약초와 구간 한정 재료로 특산품을 빚고 숲길을 안내받는다' };
-    if (k === 'stone')
-      return { id: 'forge', name: '고급 대장간·세공', short: '대장간', subtitle: '구간 한정 재료로 특산품을 단련하고 무기를 벼린다' };
-    return { id: 'ferry', name: '나루터 정보상·교역소', short: '교역소', subtitle: '특산품과 한정 재료를 거래한다 · 다음 길목의 정보는 선술집에서' };
+    if ((W.villages[i]?.level || 1) >= 21) return 'expedition';
+    if (k === 'leaf') return 'herbal';
+    if (k === 'stone') return 'forge';
+    return 'ferry';
+  }
+  const isFerryTown = town => townFacilityId(town) === 'ferry';
+  function townFacility(town) {
+    const id = townFacilityId(town);
+    if (id === 'expedition')
+      return { id, name: '원정 보급소', short: '보급소', subtitle: '화산·변경 원정대의 물자를 꾸리고 다음 길목을 정찰한다' };
+    if (id === 'herbal')
+      return { id, name: '약초 조제소·숲길 안내', short: '조제소', subtitle: '약초와 구간 한정 재료로 특산품을 빚고 숲길을 안내받는다' };
+    if (id === 'forge')
+      return { id, name: '고급 대장간·세공', short: '대장간', subtitle: '구간 한정 재료로 특산품을 단련하고 무기를 벼린다' };
+    return null;
   }
   /* 마을별 고유 의뢰/괴담 — 대표 마을마다 짧은 선택과 서사 보상이 있는 고유 사건 1개(24마을 전부). */
   const TOWN_UNIQUE = [
@@ -1286,6 +1297,63 @@
       return `『${f.name}』(${f.terrain}${mon ? ' — ' + mon + ' 출몰' : ''})`;
     });
   }
+  /* 0.9.10 — 나루터 정보상·교역소가 팔던 물자(특산품 조달·원정 보급품·한정 재료 판매)를
+   * 강 지방 마을 잡화점 진열대에 얹는다. 특산품 구입은 잡화점 진열대에 이미 있다(storeItems).
+   * 정보상의 대화(다음 두 길목 소문)는 주점(showTavern)에 그대로 남는다. */
+  function offerFerryGoods(town, note = '') {
+    const c = ensureCampaign(),
+      spo = townSpecialFor(town),
+      level = Math.max(1, storyLevel(c) || 1);
+    if (!spo) return;
+    const spec = spo.specialtyItem,
+      mat = spo.localMatItem,
+      craftFee = specialtyCraftFee(level),
+      matHave = ownedCount(spo.localMat.id),
+      matSell = Math.max(1, Math.round(sellValue(mat, town) * 1.5));
+    if (!note)
+      log(
+        `나루터 정보상이 맡겨 둔 물자도 이 진열대에서 거래합니다 — 특산품 ${spec.name}: ${spec.description} · 한정 재료 ${mat.name} 보유 ${matHave}개. 다음 길목의 정보는 선술집에서 정보상에게 묻습니다.`,
+        'system'
+      );
+    button(
+      `구간 한정 재료로 조달 · ${mat.name} 2개 + ${craftFee}닢 → ${spec.name}`,
+      `보유 ${matHave}개${matHave < 2 ? ' · 재료 부족' : ''}${game.gold < craftFee ? ` · 은화 부족(필요 ${craftFee}닢)` : ''} — 이 구간 필드·던전에서만 나오는 재료`,
+      () => {
+        if (ownedCount(spo.localMat.id) < 2)
+          return showShop(town, '잡화점', 'buy', `${josa(mat.name, '이/가')} 부족합니다. 이 마을 구간의 필드와 던전에서 모아 오세요.`);
+        if (game.gold < craftFee) return showShop(town, '잡화점', 'buy', '은화가 부족합니다.');
+        if (spec.heal && ownedCount(spo.specialty.id) >= 10)
+          return showShop(town, '잡화점', 'buy', `${josa(spec.name, '은/는')} 최대 10개까지만 보관할 수 있습니다.`);
+        for (let i = 0; i < 2; i++) removeInventoryItem(spo.localMat.id);
+        game.gold -= craftFee;
+        addItem(spo.specialty.id);
+        render();
+        showShop(town, '잡화점', 'buy', `${mat.name} 2개와 은화 ${craftFee}닢으로 ${josa(spec.name, '을/를')} 얻었습니다.`);
+      },
+      { disabled: matHave < 2 || game.gold < craftFee, art: itemArtUrl(mat, spo.localMat.id) }
+    );
+    const supplyCost = Math.max(1, Math.round((price(DATA.items.hpPotion) + price(DATA.items.mpPotion)) * 0.8 * marketBuyMult(town, '잡화점')));
+    button('원정 보급품 꾸리기', `은화 ${supplyCost}닢 · 생명력 회복제 + 마력 회복제 + 생명력·마력 10% 회복`, () => {
+      if (game.gold < supplyCost) return showShop(town, '잡화점', 'buy', '은화가 부족합니다.');
+      if (ownedCount('hpPotion') >= 10 || ownedCount('mpPotion') >= 10)
+        return showShop(town, '잡화점', 'buy', '회복제는 종류마다 최대 10개까지만 보관할 수 있습니다.');
+      game.gold -= supplyCost;
+      addItem('hpPotion', 'mpPotion');
+      const hp = Math.min(Math.ceil(game.maxHp * 0.1), game.maxHp - game.hp),
+        mp = Math.min(Math.ceil(game.maxMp * 0.1), game.maxMp - game.mp);
+      game.hp += hp;
+      game.mp += mp;
+      render();
+      showShop(town, '잡화점', 'buy', `나루터 정보상이 챙겨 둔 회복제 두 병을 받고, 몸을 추스르며 생명력 ${hp}·마력 ${josa(mp, '을/를')} 회복했습니다.`);
+    });
+    if (matHave > 0)
+      button(`지역 한정 재료 판매 · ${mat.name} 한 개 ${matSell}닢`, `보유 ${matHave}개 · 이 마을에서만 시세를 쳐 준다`, () => {
+        removeInventoryItem(spo.localMat.id);
+        game.gold += matSell;
+        render();
+        showShop(town, '잡화점', 'buy', `${josa(mat.name, '을/를')} ${matSell}닢에 팔았습니다.`);
+      }, shopArtOpts(mat, spo.localMat.id));
+  }
   function showTownFacility(town, note = '') {
     const c = ensureCampaign(),
       fac = townFacility(town),
@@ -1304,7 +1372,6 @@
     $('#location-kicker').textContent = `${town.name} · 특화 시설 · 보유 은화 ${game.gold}닢`;
     render();
     const facilityIntro = {
-      ferry: `나루터 교역소의 관리자가 강 건너에서 들어온 물자를 정리하고 있습니다. “이 마을 특산품 ${spec.name}은 여기서만 팝니다. 다음 길목의 소식이 궁금하면 선술집으로 들르시지요 — 정보상이 저녁마다 그곳에 나와 앉으니까요.”`,
       herbal: `약초 조제소의 약초지기가 절구를 두드립니다. “이 구간에서만 나는 ${mat.name} 2개와 은화 ${craftFee}닢을 가져오시면 ${josa(spec.name, '을/를')} 빚어 드리죠. 숲길 안내도 해 드립니다.”`,
       forge: `고급 대장간의 명장이 모루를 가리킵니다. “${mat.name} 2개와 은화 ${craftFee}닢이면 이 마을 특산품 ${josa(spec.name, '을/를')} 단련해 드리지요. 무기를 벼려 다음 세 전투를 나서게도 할 수 있소.”`,
       expedition: `원정 보급소의 관리자가 화산재 묻은 장부를 폅니다. “관문 너머로 가는 원정대라면 준비를 아끼면 안 되지요. ${mat.name} 2개와 은화 ${craftFee}닢으로 ${josa(spec.name, '을/를')} 확보해 드립니다.”`
@@ -1571,7 +1638,7 @@
       showShop(town, '무기점')
     );
     button('세트 공방 · 별의 모루', `우두머리 세트 맞추기 · 옵션 다듬기 · 별의 조각 ${shardCount()}개`, () => showSetWorkshop(town));
-    button('잡화점 · 길손의 보따리', `약제사 ${npcFor(town, 5)} · 물약·재료 구입·판매`, () =>
+    button('잡화점 · 길손의 보따리', `약제사 ${npcFor(town, 5)} · ${isFerryTown(town) ? '물약·특산품·한정 재료 거래' : '물약·재료 구입·판매'}`, () =>
       showShop(town, '잡화점')
     );
     const fac = townFacility(town);
@@ -1585,7 +1652,7 @@
       () =>
       showSquare(town, '', Math.random() < 0.05)
     );
-    button('세계 지도 펼쳐보기', '현재 위치와 세 지방의 마을 배치 확인', showWorldMap);
+    /* 0.9.10 — 선택지의 '세계 지도 펼쳐보기'는 메인 화면 우상단 지도 단축 아이콘(열기·닫기)으로 옮겼다 */
     /* 0.5.38 — 장비가 뒤처졌을 때 앞 구간으로 돌아가 세공 재료를 모을 수 있다 */
     const earlierTowns = visitedEarlierTowns(c);
     if (earlierTowns.length)
@@ -1983,12 +2050,13 @@
   }
   /* ===== 0.9.3 — 주점 · 잿불 선술집 =====
    * 사람들과의 대화·소문·길목 소식·개인 사연을 한곳에 모은다.
-   * 여관은 숙박과 장비 손질, 광장은 왕실 공고판(의뢰 수주·보고)만 맡는다. */
+   * 여관은 숙박과 장비 손질, 광장은 왕실 공고판(의뢰 수주·보고)만 맡는다.
+   * 0.9.10 — 나루터 정보상·교역소가 없어져 판매 물품은 잡화점으로, 그 정보상의 대화는 이 선술집으로 모였다. */
   function showTavern(town, note = '') {
     const c = ensureCampaign(),
       keeper = npcFor(town, 4),
       innkeeper = npcFor(town, 0),
-      fac = townFacility(town),
+      ferry = isFerryTown(town),
       level = Math.max(1, storyLevel(c) || 1);
     game.location = `${town.name} · 주점`;
     clear();
@@ -2033,11 +2101,13 @@
         { disabled: heard }
       );
     }
-    /* 4) 나루터 마을의 정보상 — 다음 두 길목의 이름·출몰 괴물·전리품 소문 */
-    if (fac?.id === 'ferry') {
+    /* 4) 나루터 마을의 정보상 — 다음 두 길목의 이름·출몰 괴물·전리품 소문. 정보상은 이 선술집 구석에 앉아 있다 */
+    if (ferry) {
       const fee = 4 + Math.floor(level / 2);
       const askedKey = `${town.id}:${Number(c.fieldStep) || 0}`,
         asked = c.brokerAsked === askedKey;
+      if (!note)
+        log(`나루터 정보상이 선술집 구석 자리에 지도를 펴 두고 앉아 있습니다. “다음 두 길목이 궁금하면 은화를 내고 물어보게. 소문은 덤으로 얹어 주지.”`, 'system');
       button('정보상에게 다음 두 길목을 묻는다', asked ? '이 길목들의 소식은 이미 들었다' : `은화 ${fee}닢 · 다음 길목 이름과 출몰 괴물, 전리품 소문을 얻는다`, () => {
         if (game.gold < fee) return showTavern(town, '은화가 부족합니다.');
         game.gold -= fee;
@@ -2821,6 +2891,8 @@
         button('약제사에게 회복제 조제를 부탁한다', '약초·전리품·은화로 생명력 회복제(생명력 25%)·마력 회복제(마력 25%)를 만든다', () =>
           showBrew(town)
         );
+      /* 0.9.10 — 강 지방 마을 잡화점: 나루터 정보상·교역소가 팔던 특산품 조달·원정 보급품·한정 재료 거래 */
+      if (shop === '잡화점' && isFerryTown(town)) offerFerryGoods(town, note);
       button('가진 물건을 판매한다', '장비·물약·재료를 상점에 판다', () => showShop(town, shop, 'sell'));
     } else {
       const sellable = game.inventory.filter(stack => {
@@ -5020,7 +5092,7 @@
           returnToPreviousTown
         );
     }
-    button('세계 지도 펼쳐보기', '현재 필드와 마을 위치 확인', showWorldMap);
+    /* 0.9.10 — 세계 지도는 메인 화면 우상단 지도 단축 아이콘으로 열고 닫는다 */
   }
   // ===== 지형별 필드 사건 =====
   // 지형 분류 10종마다 4개씩. 모든 사건은 stat(능력치)과 checkLabel(화면 라벨)을 일치시키고
@@ -7017,6 +7089,8 @@
       DUNGEON_GIMMICKS,
       townSpecialFor,
       townFacility,
+      townFacilityId,
+      isFerryTown,
       townTradeBias,
       showTownFacility,
       showTownUnique,
@@ -7050,6 +7124,8 @@
       TOWN_SPECIAL_LIST,
       townSpecialFor,
       townFacility,
+      townFacilityId,
+      isFerryTown,
       townTradeBias,
       TOWN_TRADE_BIAS,
       TOWN_UNIQUE,
