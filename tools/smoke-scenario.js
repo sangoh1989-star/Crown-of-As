@@ -838,18 +838,22 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
     g.equipment.weapon = prevWeapon; g.level = prevLevel; g.mp = prevMp;
   });
 
-  test('#2088 · 0.7.0 마을 무기점은 구간보다 높은 등급을 진열하지 않는다 · 재고 유지', () => {
+  test('0.9.16 · 0.7.0 마을 무기점 등급 = 주변 괴물·내 레벨을 따르고 그보다 높지 않다 · 재고 유지', () => {
     const g = G4.getGame();
     const savedLevel = g.level;
     for (const lv of [1, 5, 10, 16, 23, 30]) {
       g.level = lv;
-      const list = dbg4.storeItems(town4, '무기점');
-      assert(list.length >= 4 && list.every(id => G4.DATA.items[id].grade <= Math.max(2, G4.itemGradeForLevel(lv) - 1)), `Lv${lv} 무기점 등급/재고 오류: ${list.join(',')}`);
+      const want = dbg4.gearShopGrade(town4),
+        list = dbg4.storeItems(town4, '무기점');
+      assert(list.length >= 4 && list.every(id => G4.DATA.items[id].grade === want), `Lv${lv} 무기점 등급/재고 오류(기대 ${want}): ${list.slice(0, 4).join(',')}`);
+      assert(want >= Math.min(5, G4.itemGradeForLevel(lv)) && want <= Math.min(5, Math.max(2, G4.itemGradeForLevel(lv))), `Lv${lv} 상점 등급 ${want}이 레벨 구간과 어긋남`);
+      assert(dbg4.fineStock(town4).every(f => G4.DATA.items[f.id].grade === want), `Lv${lv} 명품 등급 불일치`);
     }
     g.level = savedLevel;
     dbg4.showShop(town4, '무기점');
     const labels = choiceLabels(doc4);
-    assert(labels.every(l => !/· .* (예리한|명장의|암살자의|기사단의|왕의|죽음의|성검|전설|영웅)/.test(l)), '무기점 화면에 고등급 장비 노출');
+    const gradeLabel = G4.DATA.items[dbg4.storeItems(town4, '무기점')[0]].gradeLabel;
+    assert(labels.every(l => !/· .* (예리한|명장의|암살자의|기사단의|왕의|죽음의|성검|전설|영웅)/.test(l) || gradeLabel !== '일반'), '무기점 화면에 고등급 장비 노출');
   });
 
   test('#2121 하급/상급 품질 변종 폐기 · 옛 세이브(-low/-high) 이전', () => {
@@ -2685,14 +2689,27 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(h31.run("monsterGradeBadgeHtml({ name: '시험', gradeLabel: '일반' })") === '', '일반에 표기가 붙음');
   });
 
-  test('0.9.1 상점은 고급까지만 — 레벨이 아무리 높아도 진열대·명품에 희귀 이상이 없다', () => {
-    const g = setup31(20), dbg = h31.window.CROWN_CAMPAIGN.debug, town = g.campaign.currentTown, D = G31.DATA.items;
-    for (const level of [1, 8, 14, 20, 28, 42, 52]) {
-      g.level = level;
-      const ids = [...dbg.storeItems(town, '무기점'), ...dbg.storeItems(town, '잡화점').filter(id => D[id].slot), ...dbg.fineStock(town).map(f => f.id)];
-      assert(ids.every(id => (D[id].grade || 1) <= 2), `Lv${level} 상점에 희귀 이상`);
+  test('0.9.16 무기점 등급은 주변 괴물 레벨을 따른다 — 왕도부터 희귀·영웅·전설, 뒤처지는 마을 0곳', () => {
+    const g = setup31(20), dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items, W = h31.window.CROWN_WORLD;
+    const savedTown = g.campaign.currentTown, savedLevel = g.level, savedIdx = g.campaign.townIndex;
+    const expectByTown = { '강물나루': 1, '메벤포구': 2, '세이룬 왕도': 3, '은잎숲': 3, '아르실라': 4, '데벤울': 4, '돌심장 성도': 5, '리온봉': 5 };
+    g.level = 1;
+    for (const [name, grade] of Object.entries(expectByTown)) {
+      const v = W.villages.find(x => x.name === name);
+      g.campaign.currentTown = v; g.campaign.townIndex = v.routeIndex;
+      const got = dbg.gearShopGrade(v), ids = dbg.storeItems(v, '무기점');
+      assert(got === grade, `${name} 상점 등급 ${got} (기대 ${grade})`);
+      assert(ids.length >= 44 && ids.every(id => D[id].grade === grade), `${name} 진열 등급 오류`);
+      const fine = dbg.fineStock(v);
+      assert(grade < 2 ? fine.length === 0 : fine.length === 6 && fine.every(f => D[f.id].grade === grade), `${name} 명품 등급 오류`);
     }
-    assert(dbg.fineStock(town).length === 6 && dbg.fineStock(town).every(f => D[f.id].grade === 2), '후반 명품이 고급이 아님');
+    for (const v of W.villages) {
+      g.campaign.currentTown = v; g.campaign.townIndex = v.routeIndex;
+      const nearby = W.townMonsterLevel(v.routeIndex);
+      assert(dbg.gearShopGrade(v) >= Math.min(5, G31.itemGradeForLevel(nearby)), `${v.name} 상점 등급이 주변 괴물 Lv${nearby}보다 낮음`);
+    }
+    g.campaign.currentTown = savedTown; g.campaign.townIndex = savedIdx; g.level = savedLevel;
+    g.campaign.fineStock = null;
   });
 
   test('0.9.0 마을 안 장면 — 가게마다 주인·진열대, 주인공과 다른 얼굴, 길목·전투에서는 사라진다', () => {
@@ -3133,10 +3150,11 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     g.level = 21;
     const dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items;
     const list = dbg.storeItems(g.campaign.currentTown, '무기점');
-    assert(list.length >= 4 && list.every(id => D[id].grade === 2), `중후반 진열대는 고급이어야 함: ${list}`);
+    const midGrade = dbg.gearShopGrade(g.campaign.currentTown);
+    assert(list.length >= 4 && midGrade >= 3 && list.every(id => D[id].grade === midGrade), `중후반 진열대는 주변 괴물 레벨 등급(희귀 이상)이어야 함: ${list.slice(0, 4)}`);
     /* 0.7.0 — 오늘의 명품: 그 구간 등급 + 옵션, 산 만큼 줄고 세이브에 남는다 */
     const town31 = g.campaign.currentTown, fine = dbg.fineStock(town31);
-    assert(fine.length === 6 && fine.every(f => D[f.id].grade === 2 && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);
+    assert(fine.length === 6 && fine.every(f => D[f.id].grade === midGrade && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);
     g.gold = 50000;
     const cost = dbg.fineCost(fine[0], town31);
     dbg.showShop(town31, '무기점');
@@ -4096,6 +4114,68 @@ console.log('\n[0.9.15] 무기 15종 타격음 · 마을 BGM 페이드 인 · �
     const gb = g.gold;
     armorBtn.click();
     assert(g.gold === gb - 15 && g.training.armor === 1, '갑옷 1단계 차감 오류');
+  });
+}
+
+/* 0.9.16 — 레벨 6 마을(세이룬 왕도) 이후 길목 5곳 · 괴물 레벨 +4 · 무기점 주변 레벨 */
+console.log('\n[0.9.16] 레벨 6 마을 이후 길목 5곳 · 괴물 +4 · 무기점 주변 레벨');
+{
+  const h16 = loadGame();
+  seedRandom(h16, SEED + 160);
+  const G16 = h16.exports,
+    W16 = h16.window.CROWN_WORLD,
+    dbg16 = h16.window.CROWN_CAMPAIGN.debug;
+
+  test('0.9.16 길목 111곳 — 세이룬 왕도(Lv6)를 떠나는 구간부터만 5곳, 그 전 4구간은 4곳', () => {
+    assert(W16.regions.length === 111, `지역 ${W16.regions.length}곳`);
+    assert(new Set(W16.regions.map(r => r.name)).size === 111 && new Set(W16.regions.map(r => r.id)).size === 111, '지역 이름·id 고유 아님');
+    for (let i = 0; i < 23; i++) {
+      const n = W16.routeLegFields(i).length, want = i >= 4 ? 5 : 4;
+      assert(n === want, `구간 ${i + 1} 길목 ${n}곳 (기대 ${want})`);
+      assert(dbg16.randomFieldCount(i) === want, `구간 ${i + 1} fieldTarget ${dbg16.randomFieldCount(i)}`);
+    }
+    assert(W16.routeLegFields(4)[4].name === '은잎숲 외곽 이정표' && W16.routeLegFields(22)[4].name === '신들의 무덤 앞 잿빛 계곡', '추가 길목 이름 오류');
+    assert(W16.regions.every(r => Array.isArray(r.monsters) && r.monsters.length > 0 && r.level >= 1 && r.level <= 30), '지역 몬스터/레벨 오류');
+  });
+
+  test('0.9.16 괴물 레벨 +4 — 왕도 이후 길목 레벨 = 보간+4(상한 30), 왕도 이전은 그대로', () => {
+    const L = i => W16.routeLegFields(i).map(f => f.level).join(',');
+    assert(L(0) === '2,2,3,3' && L(3) === '5,6,6,6', `왕도 이전 길목 레벨이 바뀜: ${L(0)} / ${L(3)}`);
+    assert(L(4) === '10,10,11,11,11' && L(5) === '11,11,12,12,12' && L(7) === '13,13,14,14,14', `왕도 직후 레벨: ${L(4)} / ${L(5)} / ${L(7)}`);
+    assert(L(10) === '16,16,17,17,17' && L(19) === '28,29,29,30,30' && L(22) === '30,30,30,30,30', `후반 레벨: ${L(10)} / ${L(19)} / ${L(22)}`);
+    assert(W16.routeFieldLevel(4, 5, 0, 5) === 10 && W16.routeFieldLevel(4, 5, 4, 5) === 11, 'routeFieldLevel(왕도→은잎숲) 오류');
+    assert(W16.routeFieldLevel(0, 1, 4, 5) === 3, 'routeFieldLevel(강물나루→초안여울) 오류');
+    /* 길목 수 5 + 레벨 +4로 같은 구간에서 만나는 괴물 수·레벨이 함께 올라간다 */
+    assert(W16.townMonsterLevel(4) === 11 && W16.townMonsterLevel(0) === 3 && W16.townMonsterLevel(23) === 30, `주변 괴물 레벨: ${W16.townMonsterLevel(4)}/${W16.townMonsterLevel(0)}/${W16.townMonsterLevel(23)}`);
+  });
+
+  test('0.9.16 길목 L의 출현 괴물은 Lv L 근처(±허용) — 능력치·경험치·전리품 등급이 그 레벨 공식대로 오른다', () => {
+    for (const L of [10, 14, 16, 22]) {
+      const pool = dbg16.spawnableMonsterIds(L).filter(id => !['정예', '보스'].includes(W16.monsters[id].gradeLabel));
+      assert(pool.length >= 4, `Lv${L} 출현 풀 ${pool.length}종`);
+      const span = L >= 19 ? 3 : 1;
+      assert(pool.every(id => Math.abs(W16.monsters[id].level - L) <= span), `Lv${L} 풀에 레벨 밖 괴물`);
+      const avg = pool.reduce((s, id) => s + W16.monsters[id].level, 0) / pool.length;
+      assert(Math.abs(avg - L) <= 1.2, `Lv${L} 평균 괴물 레벨 ${avg.toFixed(1)}`);
+    }
+    const m10 = Object.values(W16.monsters).filter(m => m.level === 10), m14 = Object.values(W16.monsters).filter(m => m.level === 14);
+    const avg = (arr, k) => arr.reduce((s, m) => s + m[k], 0) / arr.length;
+    assert(avg(m14, 'hp') > avg(m10, 'hp') * 1.15 && avg(m14, 'xp') > avg(m10, 'xp') * 1.15, 'Lv14 괴물이 Lv10보다 강/보상 높지 않음');
+    assert(G16.itemGradeForLevel(14) === 3 && G16.itemGradeForLevel(16) === 4 && G16.itemGradeForLevel(23) === 5, '드롭 등급 상한 구간 오류');
+  });
+
+  test('0.9.16 왕도에서 나가면 5번째 길목까지 걸어 은잎숲에 닿는다 — 길목 괴물 Lv10~11', () => {
+    playToTown(h16, 'human');
+    const g = G16.getGame(), c = g.campaign, kingTown = W16.villages.find(v => v.name === '세이룬 왕도');
+    c.currentTown = kingTown; c.townIndex = kingTown.routeIndex; c.kingdom = kingTown.kingdom;
+    c.visitedTowns = W16.villages.slice(0, 5).map(v => v.id); c.legDest = null;
+    c.fieldStep = 0; c.fieldTarget = dbg16.randomFieldCount(c.townIndex);
+    assert(c.fieldTarget === 5, `왕도 이후 fieldTarget ${c.fieldTarget}`);
+    const first = dbg16.nextField(c);
+    assert(first.name === '왕도 성벽 아래 길' && first.region.level === 10, `첫 길목 ${first.name} Lv${first.region.level}`);
+    const fifth = dbg16.nextField({ ...c, fieldStep: 4 });
+    assert(fifth.name === '은잎숲 외곽 이정표' && fifth.region.level === 11 && fifth.region.monsters.length >= 2, `다섯째 길목 ${fifth.name} Lv${fifth.region.level}`);
+    assert(dbg16.fieldLevel(c, 4) === 11 && dbg16.fieldLevel(c, 0) === 10, 'fieldLevel(왕도→은잎숲) 오류');
   });
 }
 

@@ -785,10 +785,11 @@
   ];
   // 0.5.0 — 1~5등급 장비 ID(family-g1..g5)
   const gearId = (family, grade) => `${family}-g${Math.max(1, Math.min(6, Number(grade) || 1))}`;
-  const ROUTE_VERSION = 2;
-  function randomFieldCount() {
+  const ROUTE_VERSION = 3; // 0.9.16 — 레벨 6 마을 이후 구간 길목 4 → 5곳(옛 세이브는 마을에서 길이를 새로 맞춘다)
+  function randomFieldCount(legIdx = 0) {
     // 구간마다 길목 수가 고정돼 있어, 같은 여정은 늘 같은 길을 걷는다.
-    return W.FIELDS_PER_LEG;
+    // 0.9.16 — 레벨 6 마을(왕도) 이후 구간은 5곳, 그 전은 4곳.
+    return W.routeLegFieldCount ? W.routeLegFieldCount(legIdx) : W.FIELDS_PER_LEG;
   }
   /* 0.5.39 — 옛 세이브의 괴물별 전리품(loot-N)을 무리 공용 재료로 바꿔 합친다. */
   function mergeLegacyLoot(c) {
@@ -895,14 +896,14 @@
           )
         )
       ];
-      c.fieldTarget = randomFieldCount();
+      c.fieldTarget = randomFieldCount(c.townIndex);
       c.fieldStep = Math.max(0, Math.min(c.fieldTarget - 1, Number(c.fieldStep) || 0));
     }
     if (c.routeVersion !== ROUTE_VERSION) {
       c.routeVersion = ROUTE_VERSION;
       if (c.currentTown) {
         c.fieldStep = 0;
-        c.fieldTarget = randomFieldCount();
+        c.fieldTarget = randomFieldCount(c.townIndex);
         c.currentField = null;
         c.currentRegion = null;
         c.dungeon = null;
@@ -1495,7 +1496,7 @@
     c.kingdomIndex = W.kingdoms.findIndex(k => k.id === town.kingdom);
     c.townIndex = 0;
     c.fieldStep = 0;
-    c.fieldTarget = randomFieldCount();
+    c.fieldTarget = randomFieldCount(0);
     c.currentTown = town;
     c.routeVersion = ROUTE_VERSION;
     c.rumor = null;
@@ -2170,13 +2171,21 @@
    *   진열대: 그 구간 등급 — 다만 고급까지만. 뒤처진 자리를 싸게 메운다.
    *   오늘의 명품: 옵션이 붙은 고급 장비 여섯(무기 셋 · 방어구 셋) — 보통 고급 장비보다 낫다.
    *     마을에 닿을 때마다 새로 들어오고, 한 점씩만 판다. */
-  /* 0.9.1 — 상점은 고급(2등급)까지만 판다. 희귀부터는 전리품·세공·세트 공방에서만 얻는다. */
-  const SHOP_GRADE_MAX = 2;
+  /* 0.9.16 — 무기점(방어구 포함) 진열 등급은 그 마을을 둘러싼 길목의 괴물 레벨(townMonsterLevel)을 따른다.
+   *   0.9.1의 '고급(2등급)까지만' 상한은 폐지 — 주변 괴물이 Lv11~15면 희귀(3등급), Lv16~22면 영웅(4등급), Lv23+면 전설(5등급)까지 진열한다.
+   *   기준 레벨 = 주변 괴물 레벨 · 스토리 챕터 레벨 · 내 레벨 중 가장 높은 값. */
+  const SHOP_GRADE_MAX = 5; // 장비 등급은 5등급(전설)까지 — 6등급 신화(요구 레벨 38+)는 상점에 걸지 않는다
+  function gearShopGrade(town) {
+    const c = ensureCampaign(),
+      nearby = W.townMonsterLevel ? W.townMonsterLevel(town.routeIndex) : storyLevel(c),
+      progress = Math.max(storyLevel(c), game.level, Number(nearby) || 0);
+    return Math.min(SHOP_GRADE_MAX, itemGradeForLevel(progress));
+  }
   const FINE_COUNT = 6,
     FINE_PRICE = 2.3;
   function fineStock(town) {
     const c = ensureCampaign(),
-      grade = Math.min(SHOP_GRADE_MAX, shopTier(town));
+      grade = gearShopGrade(town);
     if (grade < 2) return [];
     if (c.fineStock?.town !== town.id || c.fineStock.grade !== grade) {
       const families = GEAR_FAMILIES.slice(),
@@ -2224,7 +2233,7 @@
   function storeItems(town, shop) {
     const g = shopTier(town);
     if (shop === '무기점') {
-      const shopGrade = Math.min(SHOP_GRADE_MAX, g),
+      const shopGrade = gearShopGrade(town),
         ids = SHOP_SHELVES.flatMap(shelf => shelf.families.flatMap(f => [gearId(f, shopGrade), gearId(f + 'b', shopGrade)]));
       return ids.filter(id => DATA.items[id]);
     }
@@ -3035,7 +3044,7 @@
     c.kingdomIndex = W.kingdoms.findIndex(k => k.id === dest.kingdom);
     c.townIndex = dest.routeIndex;
     c.fieldStep = 0;
-    c.fieldTarget = randomFieldCount();
+    c.fieldTarget = randomFieldCount(dest.routeIndex);
     c.rumor = null;
     c.currentField = null;
     c.currentRegion = null;
@@ -4779,12 +4788,9 @@
     c.currentTown = town;
     c.kingdom = town.kingdom;
     c.kingdomIndex = W.kingdoms.findIndex(k => k.id === town.kingdom);
-    c.townIndex = Math.max(
-      0,
-      W.villages.filter(v => v.kingdom === town.kingdom).findIndex(v => v.id === town.id)
-    );
+    c.townIndex = Math.max(0, Number.isFinite(town.routeIndex) ? town.routeIndex : 0);
     c.fieldStep = 0;
-    c.fieldTarget = randomFieldCount();
+    c.fieldTarget = randomFieldCount(c.townIndex);
     c.currentField = null;
     c.currentRegion = null;
     c.dungeon = null;
@@ -4833,7 +4839,7 @@
     c.kingdomIndex = W.kingdoms.findIndex(k => k.id === dest.kingdom);
     c.townIndex = dest.routeIndex;
     c.fieldStep = 0;
-    c.fieldTarget = randomFieldCount();
+    c.fieldTarget = randomFieldCount(dest.routeIndex);
     c.rumor = null;
     c.currentField = null;
     c.currentRegion = null;
@@ -4938,7 +4944,7 @@
       town = c.currentTown;
     if (!town) return;
     c.fieldStep = 0;
-    c.fieldTarget = randomFieldCount();
+    c.fieldTarget = randomFieldCount(c.townIndex);
     c.rumor = null;
     c.currentField = null;
     c.currentRegion = null;
@@ -7675,9 +7681,11 @@
       ownedCount,
       SHOP_SELL_PAGE_SIZE,
       storeItems,
+      gearShopGrade,
       storyLevel,
       nextField,
       continueJourney,
+      randomFieldCount,
       enterField,
       pickFieldEvent,
       fieldEventGrantsLoot,
