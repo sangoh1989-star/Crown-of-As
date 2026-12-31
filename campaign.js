@@ -4572,14 +4572,18 @@
       const ways = DG.branches(map);
       if (ways.length && (note || room.depth)) log(`길이 다시 왼쪽과 오른쪽으로 나뉩니다. (${['첫', '두', '세'][room.depth]} 번째 갈림길)`);
       for (const i of ways) {
-        const next = map.rooms[i];
+        const next = map.rooms[i],
+          memo = DG.trailMemo(map, i);
         button(
-          next.seen ? `${next.side} · ${josa(DG.nameOf(next), '으로/로')} 다시 간다` : `${next.side}로 들어선다`,
-          next.seen ? (next.done ? '이미 가 본 곳' : '아직 끝나지 않은 곳') : '어둠에 잠겨 끝이 보이지 않는다',
+          next.seen ? `${next.side} · ${memo.text}` : `${next.side}로 들어선다`,
+          next.seen ? (memo.spent ? '가 본 길 — 더 볼 것이 없다' : '가 본 길 — 아직 남은 것이 있다') : '어둠에 잠겨 끝이 보이지 않는다',
           () => dungeonStep(i)
         );
       }
-      if (room.parent !== null) button('왔던 갈림길로 되돌아간다', '그 길목에 다른 괴물이 와 있을 수 있다', () => dungeonStep(room.parent));
+      if (room.parent !== null) {
+        const other = map.rooms[room.parent].links.find(i => i !== map.at && map.rooms[i].parent === room.parent);
+        button('왔던 갈림길로 되돌아간다', `${other === undefined ? '' : `${map.rooms[other].side}: ${DG.trailMemo(map, other).text || '안 가 본 길'} · `}다른 괴물이 와 있을 수 있다`, () => dungeonStep(room.parent));
+      }
     }
     /* 이어진 방으로 가는 길 */
     for (const i of map.fork ? [] : room.links) {

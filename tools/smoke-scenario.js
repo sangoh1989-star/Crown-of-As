@@ -3927,7 +3927,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
         if (m.rooms[i].kind === 'dead') assert(L.some(l => l.includes('왔던 갈림길로')) && !L.some(l => l.includes('들어선다')), '막다른 길 선택지 오류');
         if (m.rooms[i].kind === 'stairs') assert(L.some(l => l.includes('지하 2층으로 내려간다')), '계단 선택지 없음');
         const ways = DGf.branches(m);
-        if (ways.length) assert(ways.length === 2 && choiceLabels(h913.document).filter(l => /왼쪽 길|오른쪽 길/.test(l)).length === 2, '갈래 선택지 둘이 아님');
+        if (ways.length) assert(ways.length === 2 && choiceLabels(h913.document).filter(l => /왼쪽 길|오른쪽 길/.test(l) && !l.includes('되돌아간다')).length === 2, '갈래 선택지 둘이 아님');
         for (const j of ways) {
           visit(j);
           dbgF.dungeonStep(i);
@@ -3951,6 +3951,26 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     m.rooms[0].done = false; m.rooms[0].roam = true;
     dbgF.showDungeonFloor();
     assert(choiceLabels(h913.document).some(l => l.includes('괴물과 맞선다')) && choiceLabels(h913.document).some(l => l.includes('물러난다')), '길목 괴물 앞 선택지 없음');
+  });
+
+  test('0.9.17 갈림길 메모 — 막힌 길·빈 상자·계단·남은 갈래를 알리고, 못 본 것은 말하지 않는다', () => {
+    const room = (kind, parent, links, side, seen, done) => ({ kind, parent, links, side, seen, done, depth: parent === null ? 0 : parent ? 2 : 1, x: 0, y: 0 }),
+      m = { fork: true, at: 0, prev: 0, rooms: [room('entry', null, [1, 2], '', true, true), room('monster', 0, [0, 3, 4], '왼쪽 길', true, true), room('stairs', 0, [0], '오른쪽 길', false, false), room('dead', 1, [1], '왼쪽 길', true, true), room('chest', 1, [1], '오른쪽 길', false, false)] },
+      memo = i => DGf.trailMemo(m, i);
+    assert(memo(2).text === '' && memo(4).text === '', '못 본 길의 정체를 말함');
+    assert(memo(3).text === '막다른 길' && memo(3).spent, '막다른 길 메모');
+    assert(memo(1).text === '안 가 본 길 1곳' && !memo(1).spent, `남은 갈래 메모 ${memo(1).text}`);
+    m.rooms[4].seen = true;
+    assert(memo(1).text === '안 연 상자' && !memo(1).spent, '안 연 상자 메모');
+    m.rooms[4].done = true;
+    assert(memo(4).text === '빈 상자' && memo(1).text === '다 살핀 길' && memo(1).spent, '다 살핀 길 메모');
+    m.rooms[4].kind = 'stairs';
+    assert(memo(1).text === '내려가는 계단' && !memo(1).spent, '계단 있는 길 메모');
+    const { d } = start(12, 1), ways = DGf.branches(d.map);
+    d.map.rooms[ways[0]].seen = d.map.rooms[ways[0]].done = true;
+    dbgF.showDungeonFloor();
+    const text = DGf.trailMemo(d.map, ways[0]).text;
+    assert(text && choiceLabels(h913.document).some(l => l.includes(`왼쪽 길 · ${text}`)) && DGf.mapHtml(d).includes(`dm-memo`), '화면에 메모 없음');
   });
 
   test('0.9.14 갈림길 상자 — 그 레벨에서 나올 수 있는 등급까지만', () => {

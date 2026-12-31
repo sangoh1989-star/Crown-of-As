@@ -20335,6 +20335,8 @@ html body .codex-beast .grade-badge { margin: 0 0 0 7px; }
   .game-layout:not(.combat-active) .story-window .story-feed:has(.dungeon-map.is-fork) { height: auto !important; max-height: none !important; }
 }
 .dm-side { text-anchor: middle; font-size: 13px; fill: #4a2f18; paint-order: stroke; stroke: rgba(240, 224, 190, 0.85); stroke-width: 3px; }
+.dm-memo { font-size: 13px; fill: #7a2a1c; }
+.dm-room.is-dead .dm-memo { fill: #6b5a45; }
 .dm-room.is-dead .dm-art { filter: grayscale(0.75) brightness(0.6); }
 @media (min-width: 900px) {
   .game-layout .story-feed:has(> .dungeon-map-card) { display: block; }

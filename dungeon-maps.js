@@ -266,6 +266,26 @@
   };
   const hintOf = r => HINTS[r.guard ? 'guard' : r.kind] || '조용하다',
     nameOf = r => (r.depth >= 0 && r.links.length > 1 ? (r.depth ? '갈림길' : '들어온 길목') : r.depth >= 0 && r.kind === 'monster' ? (r.done ? '괴물을 물리친 길' : '괴물이 버티는 길') : r.kind === 'monster' && !r.done ? '괴물이 버티는 방' : ROOM_NAMES[r.kind] || '빈 방');
+  /* 가 본 갈래에 남기는 짧은 메모 (0.9.17) — 그 길로 다시 들어설 까닭이 남았는지 알려 준다.
+   * spent가 참이면 더 볼 것이 없는 길이다. 아직 못 본 방의 종류와 숨은 갈래 수는 말하지 않는다. */
+  function trailMemo(map, i) {
+    const r = map.rooms[i];
+    if (!r.seen) return { text: '', spent: false };
+    if (r.links.length === 1) {
+      if (r.kind === 'dead') return { text: '막다른 길', spent: true };
+      if (r.kind === 'chest') return r.done ? { text: '빈 상자', spent: true } : { text: '안 연 상자', spent: false };
+      if (r.kind === 'stairs') return { text: '내려가는 계단', spent: false };
+      if (r.kind === 'lair') return r.done ? { text: '빈 우두머리 방', spent: true } : { text: '우두머리', spent: false };
+      return r.done ? { text: '비운 길', spent: true } : { text: '남은 괴물', spent: false };
+    }
+    const kids = r.links.filter(j => map.rooms[j].parent === i),
+      unseen = list => list.reduce((n, j) => n + (map.rooms[j].seen ? unseen(map.rooms[j].links.filter(k => map.rooms[k].parent === j)) : 1), 0),
+      left = unseen(kids),
+      memos = kids.map(j => trailMemo(map, j)),
+      open = memos.find(m => m.text === '내려가는 계단') || memos.find(m => m.text && !m.spent);
+    if (left) return { text: `안 가 본 길 ${left}곳`, spent: false };
+    return open ? { text: open.text, spent: false } : { text: '다 살핀 길', spent: true };
+  }
   /* ----- 이야기 양피지 위에 바로 놓이는 지도 (0.9.5) -----
    * 테두리와 제목 없이 방 그림만 둔다. 방 그림은 tools/bake-dungeon-rooms.py가 유화 배경에서 잘라 굽는다.
    * 가 본 방은 채색, 아직 모르는 방은 갈색 밑그림(_s), 지금 있는 방은 붉은 먹 고리. */
@@ -294,8 +314,9 @@
       draw = (i, x, y, k) => {
         const r = map.rooms[i],
           near = i !== map.at,
-          label = !near ? nameOf(r) : `${r.side} · ${r.seen ? nameOf(r) : '아직 모르는 길'}`;
-        return `<g class="dm-room${r.seen ? ' is-seen' : ''}${near ? ' is-near' : ' is-here'}${r.done ? ' is-done' : ''}${r.seen && !r.done && (r.roam || ['monster', 'lair'].includes(r.kind)) ? ' is-foe' : ''}${r.seen && r.kind === 'dead' ? ' is-dead' : ''}" data-room="${i}"${near ? ` role="button" tabindex="0" aria-label="${label}"` : ''}><title>${label}</title>${image(roomArt(d, r) + (r.seen ? '' : '_s'), 'dm-art', x, y, RW * k, RH * k)}${near ? `<text class="dm-side" x="${x + (x < 160 ? -16 : 16)}" y="${y + RH * k * 0.5 + 15}">${r.side}</text>` : image('here', 'dm-here', x, y, RW * k * 1.13, RH * k * 1.17)}</g>`;
+          memo = near ? trailMemo(map, i) : { text: '', spent: false },
+          label = !near ? nameOf(r) : `${r.side} · ${memo.text || '아직 모르는 길'}`;
+        return `<g class="dm-room${r.seen ? ' is-seen' : ''}${near ? ' is-near' : ' is-here'}${r.done ? ' is-done' : ''}${r.seen && !r.done && (r.roam || ['monster', 'lair'].includes(r.kind)) ? ' is-foe' : ''}${(near ? memo.spent : r.seen && r.kind === 'dead') ? ' is-dead' : ''}" data-room="${i}"${near ? ` role="button" tabindex="0" aria-label="${label}"` : ''}><title>${label}</title>${image(roomArt(d, r) + (r.seen ? '' : '_s'), 'dm-art', x, y, RW * k, RH * k)}${near ? `<text class="dm-side" x="${x + (x < 160 ? -16 : 16)}" y="${y + RH * k * 0.5 + 15}">${r.side}</text>${memo.text ? `<text class="dm-side dm-memo" x="${x + (x < 160 ? -16 : 16)}" y="${y + RH * k * 0.5 + 31}">${memo.text}</text>` : ''}` : image('here', 'dm-here', x, y, RW * k * 1.13, RH * k * 1.17)}</g>`;
       };
     if (!ways.length) return `<div class="dungeon-map is-fork is-end" data-type="${typeOf(d.type)}"><svg viewBox="0 0 170 124" role="group" aria-label="${nameOf(here)}">${draw(map.at, 85, 62, 1.6)}</svg></div>`;
     const trail = (x1, y1, x2, y2, walked) => {
@@ -340,5 +361,5 @@
     });
     return `<div class="dungeon-map" style="--dm-cols:${cols}" data-type="${typeOf(d.type)}"><svg viewBox="0 0 ${cols * CW} ${rows * CH}" role="group" aria-label="${t.name} 지하 ${d.floor}층 지도 · 가 본 방 ${map.rooms.filter(r => r.seen).length} / ${map.rooms.length}">${halls.join('')}${rooms.join('')}</svg>${map.key ? '<p class="dungeon-map-key">열쇠를 지녔다</p>' : ''}</div>`;
   }
-  window.CROWN_DUNGEONS = { TYPES, FLOORS, EVENTS, DIRS, typeOf, typeInfo, pickType, floorsFor, roomsFor, makeFloor, makeForks, branches, forkChestGrade, FORK_CHEST_ODDS, FORK_ROAM, MAX_FORKS, roomNow, dirTo, hintOf, nameOf, mapHtml };
+  window.CROWN_DUNGEONS = { TYPES, FLOORS, EVENTS, DIRS, typeOf, typeInfo, pickType, floorsFor, roomsFor, makeFloor, makeForks, branches, forkChestGrade, FORK_CHEST_ODDS, FORK_ROAM, MAX_FORKS, roomNow, dirTo, hintOf, nameOf, trailMemo, mapHtml };
 })();
