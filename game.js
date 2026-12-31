@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.14';
+const V43_APP_VERSION = '0.9.15';
 const DATA = {
   races: {
     human: {
@@ -1208,8 +1208,11 @@ const TRAIN_STEP = 0.02,
 const trainCap = (level = game?.level || 1) => Math.min(TRAIN_MAX, Math.floor(level / 2));
 const trainOf = slot => Math.max(0, Math.min(TRAIN_MAX, Math.floor(Number(game?.training?.[slot]) || 0)));
 const trainMult = slot => 1 + TRAIN_STEP * trainOf(slot);
-/* 다음 단계의 삯 — 그 단계를 열 수 있는 레벨의 벌이에 맞춰 오른다. */
-const trainCost = slot => Math.round((4 + 0.95 * Math.pow(trainOf(slot) + 1, 1.75)) * (slot === 'weapon' ? 1.6 : 1));
+/* 다음 단계의 삯 — 그 단계를 열 수 있는 레벨의 벌이에 맞춰 오른다.
+ * 0.9.14 — 무기점 '자리 단련' 각 단계의 소모 은화를 정확히 3배로 올렸다(TRAIN_COST_MULT). 표시 문구·실제 차감 모두 이 함수 하나를 쓴다. */
+const TRAIN_COST_MULT = 3;
+/* 옛 삯(반올림한 값)에 정확히 3을 곱한다 — 단계마다 표시 금액이 예전의 정확히 3배가 된다. */
+const trainCost = slot => Math.round((4 + 0.95 * Math.pow(trainOf(slot) + 1, 1.75)) * (slot === 'weapon' ? 1.6 : 1)) * TRAIN_COST_MULT;
 /* ===== 장비 장착 전/후 스탯 비교 =====
  * 인벤토리의 장비에 현재 장착 중인 장비와의 증감(공격력·방어력·마법 공격력·명중률·회피율·치명타·
  * 최대 생명력·최대 마력·능력치)을 표시한다. 실제 파생 공식(derivedStats)을 그대로 임시 게임 상태에 적용해 구한다. */
