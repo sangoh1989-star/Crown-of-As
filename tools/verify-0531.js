@@ -340,6 +340,8 @@ function upgradeToBaseline(GG, level) {
   }
 }
 
+/* 0.9.7부터 같은 길목을 몇 번이든 조사할 수 있다 — 끝없이 머물지 않도록 길목마다 이만큼만 조사하고 길을 잇는다. EXPLORE=n으로 바꿔 볼 수 있다. */
+const EXPLORE = Number(process.env.EXPLORE ?? 2);
 const pacingReports = {};
 for (const race of RACES) {
   if (ONLY_RACE && race !== ONLY_RACE) continue;
@@ -534,6 +536,7 @@ for (const race of RACES) {
     const legStats = { combats: 0, turns: [], hpLoss: [], deaths: 0, events: [], telegraph: 0, assists: 0 };
     let guard = 0;
     let leftTown = false;
+    const looked = {};
     while (!leftTown && guard++ < 600) {
       if (g.campaign.currentTown && g.campaign.currentTown.id !== town.id) {
         leftTown = true;
@@ -591,8 +594,14 @@ for (const race of RACES) {
         findChoice(doc, '괴물과 정면으로 맞선다').click();
         continue;
       }
+      if (labels.some(l => l.includes('길목으로 돌아간다')) && (looked[g.campaign.fieldStep] || 0) >= EXPLORE) {
+        findChoice(doc, '길목으로 돌아간다').click();
+        continue;
+      }
+      if (labels.some(l => l.includes('계속 살핀다'))) looked[g.campaign.fieldStep] = (looked[g.campaign.fieldStep] || 0) + 1;
       if (labels.some(l => l.includes('현재 지역을 더 깊게 조사한다'))) {
-        if (g.hp / g.maxHp > 0.65) {
+        if (g.hp / g.maxHp > 0.65 && (looked[g.campaign.fieldStep] || 0) < EXPLORE) {
+          looked[g.campaign.fieldStep] = (looked[g.campaign.fieldStep] || 0) + 1;
           findChoice(doc, '현재 지역을 더 깊게 조사한다').click();
           // 지형 사건의 실행 선택지(첫 번째)를 누른다
           const acts = choiceLabels(doc);
