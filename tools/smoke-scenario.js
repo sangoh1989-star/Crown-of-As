@@ -846,14 +846,13 @@ console.log('\n[0.5.16] #2099 영웅+ 무기 스킬 · #2088 무기점 · #2121 
       const want = dbg4.gearShopGrade(town4),
         list = dbg4.storeItems(town4, '무기점');
       assert(list.length >= 4 && list.every(id => G4.DATA.items[id].grade === want), `Lv${lv} 무기점 등급/재고 오류(기대 ${want}): ${list.slice(0, 4).join(',')}`);
-      assert(want >= Math.min(5, G4.itemGradeForLevel(lv)) && want <= Math.min(5, Math.max(2, G4.itemGradeForLevel(lv))), `Lv${lv} 상점 등급 ${want}이 레벨 구간과 어긋남`);
+      assert(want >= Math.min(2, G4.itemGradeForLevel(lv)) && want <= 2, `Lv${lv} 상점 등급 ${want}이 레벨 구간과 어긋남`);
       assert(dbg4.fineStock(town4).every(f => G4.DATA.items[f.id].grade === want), `Lv${lv} 명품 등급 불일치`);
     }
     g.level = savedLevel;
     dbg4.showShop(town4, '무기점');
     const labels = choiceLabels(doc4);
-    const gradeLabel = G4.DATA.items[dbg4.storeItems(town4, '무기점')[0]].gradeLabel;
-    assert(labels.every(l => !/· .* (예리한|명장의|암살자의|기사단의|왕의|죽음의|성검|전설|영웅)/.test(l) || gradeLabel !== '일반'), '무기점 화면에 고등급 장비 노출');
+    assert(labels.every(l => !/· .* (예리한|명장의|암살자의|기사단의|왕의|죽음의|성검|전설|영웅)/.test(l)), '무기점 화면에 고등급 장비 노출');
   });
 
   test('#2121 하급/상급 품질 변종 폐기 · 옛 세이브(-low/-high) 이전', () => {
@@ -2689,10 +2688,20 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     assert(h31.run("monsterGradeBadgeHtml({ name: '시험', gradeLabel: '일반' })") === '', '일반에 표기가 붙음');
   });
 
-  test('0.9.16 무기점 등급은 주변 괴물 레벨을 따른다 — 왕도부터 희귀·영웅·전설, 뒤처지는 마을 0곳', () => {
+  test('0.9.1 상점은 고급까지만 — 레벨이 아무리 높아도 진열대·명품에 희귀 이상이 없다', () => {
+    const g = setup31(20), dbg = h31.window.CROWN_CAMPAIGN.debug, town = g.campaign.currentTown, D = G31.DATA.items;
+    for (const level of [1, 8, 14, 20, 28, 42, 52]) {
+      g.level = level;
+      const ids = [...dbg.storeItems(town, '무기점'), ...dbg.storeItems(town, '잡화점').filter(id => D[id].slot), ...dbg.fineStock(town).map(f => f.id)];
+      assert(ids.every(id => (D[id].grade || 1) <= 2), `Lv${level} 상점에 희귀 이상`);
+    }
+    assert(dbg.fineStock(town).length === 6 && dbg.fineStock(town).every(f => D[f.id].grade === 2), '후반 명품이 고급이 아님');
+  });
+
+  test('0.9.16 무기점 등급은 주변 괴물 레벨을 따른다 — 다만 고급까지만', () => {
     const g = setup31(20), dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items, W = h31.window.CROWN_WORLD;
     const savedTown = g.campaign.currentTown, savedLevel = g.level, savedIdx = g.campaign.townIndex;
-    const expectByTown = { '강물나루': 1, '메벤포구': 2, '세이룬 왕도': 3, '은잎숲': 3, '아르실라': 4, '데벤울': 4, '돌심장 성도': 5, '리온봉': 5 };
+    const expectByTown = { '강물나루': 1, '메벤포구': 2, '세이룬 왕도': 2, '은잎숲': 2, '아르실라': 2, '데벤울': 2, '돌심장 성도': 2, '리온봉': 2 };
     g.level = 1;
     for (const [name, grade] of Object.entries(expectByTown)) {
       const v = W.villages.find(x => x.name === name);
@@ -2706,7 +2715,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     for (const v of W.villages) {
       g.campaign.currentTown = v; g.campaign.townIndex = v.routeIndex;
       const nearby = W.townMonsterLevel(v.routeIndex);
-      assert(dbg.gearShopGrade(v) >= Math.min(5, G31.itemGradeForLevel(nearby)), `${v.name} 상점 등급이 주변 괴물 Lv${nearby}보다 낮음`);
+      assert(dbg.gearShopGrade(v) === Math.min(2, G31.itemGradeForLevel(nearby)), `${v.name} 상점 등급 오류(주변 괴물 Lv${nearby})`);
     }
     g.campaign.currentTown = savedTown; g.campaign.townIndex = savedIdx; g.level = savedLevel;
     g.campaign.fineStock = null;
@@ -3151,7 +3160,7 @@ console.log('\n[0.5.29] 서막 개편 · 몬스터 외관 특성 · 마을 특�
     const dbg = h31.window.CROWN_CAMPAIGN.debug, D = G31.DATA.items;
     const list = dbg.storeItems(g.campaign.currentTown, '무기점');
     const midGrade = dbg.gearShopGrade(g.campaign.currentTown);
-    assert(list.length >= 4 && midGrade >= 3 && list.every(id => D[id].grade === midGrade), `중후반 진열대는 주변 괴물 레벨 등급(희귀 이상)이어야 함: ${list.slice(0, 4)}`);
+    assert(list.length >= 4 && midGrade === 2 && list.every(id => D[id].grade === midGrade), `중후반 진열대는 고급이어야 함: ${list.slice(0, 4)}`);
     /* 0.7.0 — 오늘의 명품: 그 구간 등급 + 옵션, 산 만큼 줄고 세이브에 남는다 */
     const town31 = g.campaign.currentTown, fine = dbg.fineStock(town31);
     assert(fine.length === 6 && fine.every(f => D[f.id].grade === midGrade && f.opts.length), `명품 진열 오류: ${JSON.stringify(fine)}`);

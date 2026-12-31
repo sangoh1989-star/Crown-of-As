@@ -2162,6 +2162,7 @@ const v0916Campaign = [
   'const ROUTE_VERSION = 3;',
   'function randomFieldCount(legIdx = 0) {',
   'return W.routeLegFieldCount ? W.routeLegFieldCount(legIdx) : W.FIELDS_PER_LEG;',
+  'const SHOP_GRADE_MAX = 2;',
   'function gearShopGrade(town) {',
   'const shopGrade = gearShopGrade(town),',
   'grade = gearShopGrade(town);',

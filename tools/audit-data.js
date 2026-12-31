@@ -547,9 +547,9 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
   check(!shop.some(id => /^(hpSmall|hpMedium|mpSmall|mpMedium|hp-potion|mp-potion)/.test(id)), '잡화점에서 옛 등급 물약 미판매');
   const weaponShop = dbg.storeItems(dummyTown, '무기점');
   check(weaponShop.length >= 4 && weaponShop.every(id => DATA.items[id]?.slot), '무기점 진열대 구성', weaponShop.join(', '));
-  check(weaponShop.every(id => /-g[1-5]$/.test(id)), '무기점은 1~5등급 신규 장비만 판매', weaponShop.join(', '));
+  check(weaponShop.every(id => /-g[12]$/.test(id)), '무기점은 고급(2등급)까지만 판매', weaponShop.join(', '));
   check(weaponShop.every(id => DATA.items[id].grade === dbg.gearShopGrade(dummyTown)), '0.9.16 무기점 등급 = 주변 괴물 레벨 기준(gearShopGrade) · 진열 전부 같은 등급', weaponShop.filter(id => DATA.items[id].grade !== dbg.gearShopGrade(dummyTown)).join(', '));
-  /* 0.5.16(#2088) — 전 마을 · 전 레벨 구간에서 무기점 진열에 구간보다 높은 등급 0건(고급까지는 그 구간, 희귀부터는 한 등급 아래) · 재고 비어 있지 않음 */
+  /* 0.5.16(#2088) — 전 마을 · 전 레벨 구간에서 무기점 진열에 희귀 이상 0건 · 재고 비어 있지 않음 */
   const shopCapProblems = [], rareSold = [];
   {
     const gRef = G.getGame(), savedLevel = gRef.level;
@@ -558,7 +558,7 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
       const list = dbg.storeItems(dummyTown, '무기점');
       if (list.length < 4) shopCapProblems.push(`Lv${lv} 재고 ${list.length}`);
       for (const id of list) if (!DATA.items[id] || DATA.items[id].slot !== 'weapon' && !DATA.items[id].slot) shopCapProblems.push(`Lv${lv} ${id} 누락`);
-      rareSold.push(...list.filter(id => DATA.items[id] && DATA.items[id].grade > Math.min(5, Math.max(2, G.itemGradeForLevel(lv)))));
+      rareSold.push(...list.filter(id => DATA.items[id] && DATA.items[id].grade > 2));
     }
     gRef.level = savedLevel;
   }
@@ -571,11 +571,11 @@ section('7) 0.5.0 — 몬스터 일러스트 전수 매핑 · 회복제·상점�
     const list = dbg.storeItems(v, '무기점');
     if (list.length < 4) villageShopProblems.push(`${v.name} 재고 ${list.length}`);
     if (list.some(id => DATA.items[id]?.grade !== dbg.gearShopGrade(v))) villageShopProblems.push(`${v.name} 등급이 주변 괴물 레벨 기준과 다름`);
-    if (DATA.items[list[0]]?.grade < Math.min(5, G.itemGradeForLevel(W.townMonsterLevel(v.routeIndex)))) villageShopProblems.push(`${v.name} 주변 괴물(Lv${W.townMonsterLevel(v.routeIndex)})보다 낮은 등급 판매`);
+    if (DATA.items[list[0]]?.grade !== Math.min(2, G.itemGradeForLevel(W.townMonsterLevel(v.routeIndex)))) villageShopProblems.push(`${v.name} 주변 괴물(Lv${W.townMonsterLevel(v.routeIndex)})와 맞지 않는 등급 판매`);
     gRef.campaign.currentTown = oldTown; gRef.campaign.kingdom = oldKingdom; gRef.campaign.townIndex = oldIdx;
   }
-  check(rareSold.length === 0 && shopCapProblems.length === 0, '0.9.16 무기점 전 레벨(Lv1~30) — 내/주변 레벨 등급을 넘지 않음(2등급 하한) · 진열 4종 이상', [...shopCapProblems, ...rareSold].slice(0, 4).join(' / '));
-  check(villageShopProblems.length === 0, '0.9.16 마을 24곳 무기점 등급 = 주변 괴물 레벨 등급(뒤처지지 않음) · 재고 유지', villageShopProblems.slice(0, 4).join(' / '));
+  check(rareSold.length === 0 && shopCapProblems.length === 0, '0.9.16 무기점 전 레벨(Lv1~30) — 희귀 이상 판매 0건 · 진열 4종 이상', [...shopCapProblems, ...rareSold].slice(0, 4).join(' / '));
+  check(villageShopProblems.length === 0, '0.9.16 마을 24곳 무기점 등급 = 주변 괴물 레벨 등급(고급까지) · 재고 유지', villageShopProblems.slice(0, 4).join(' / '));
   check(dbg.price(hpP) === dbg.price(mpP) && dbg.price(hpP) === Math.round(9 + 1.2 * G.getGame().level), '회복제 값은 레벨을 따라간다(9 + 1.2 × 레벨)');
   check([...weaponShop, ...shop].every(id => dbg.buyCost(DATA.items[id]) > dbg.sellValue(DATA.items[id])), '모든 상점 품목 buyCost > sellValue');
   const sample = weaponShop[0];
