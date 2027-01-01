@@ -1,5 +1,5 @@
 /* 재의 별 — 데이터 중심 플레이 가능한 MVP */
-const V43_APP_VERSION = '0.9.17';
+const V43_APP_VERSION = '0.9.18';
 const DATA = {
   races: {
     human: {
@@ -3354,8 +3354,12 @@ function syncStoryWindowPadding() {
   /* 0.9.7 (#10499) — 양피지(parchment_sheet_spread 1440×333) 실측: 위 크림은 5.4~6.0%에서 시작하고
      아래 크림은 91.6%에서 끝난다(찢긴 아래 테두리 8.4%). 모서리 덩굴은 좌 12.6% · 우 11.8% 안쪽(좌우 12.5%는 CSS).
      위 8.2% · 아래 14.0%를 창 높이 비율로 잡아, 설명글·선택지 스크롤 클립 경계가 위아래 테두리 문양에서
-     충분히 떨어지게 한다(이전 5.8% · 10.5%는 테두리에 붙어 잘려 보였다). */
-  const top = `${(h * 0.082).toFixed(1)}px`,
+     충분히 떨어지게 한다(이전 5.8% · 10.5%는 테두리에 붙어 잘려 보였다).
+     0.9.18 — 위 8.2%는 모서리 덩굴의 가로 두 줄 선이 끝나는 높이(양피지 1440×333에서 y≈32 = 9.6%)와
+     글자 칸 시작(좌우 12.5% = x 180)의 장식 잉크(y≈35 = 10.5%)에 그대로 닿아, 첫 줄 머리말
+     (✦ 지명 · 이름)이 테두리 선 위에 겹쳐 보였다. 위를 14.0%로 내려 첫 줄 위로 테두리 선·장식 아래
+     여유(약 3.5%p = 720p에서 14px)를 둔다. */
+  const top = `${(h * 0.14).toFixed(1)}px`,
     bottom = `${(h * 0.14).toFixed(1)}px`;
   if (win.style.getPropertyValue('--parch-pad-top') !== top) win.style.setProperty('--parch-pad-top', top);
   if (win.style.getPropertyValue('--parch-pad-bottom') !== bottom) win.style.setProperty('--parch-pad-bottom', bottom);
