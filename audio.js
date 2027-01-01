@@ -4,7 +4,7 @@
    · 전투 BGM  : 실제 오디오 파일 assets/audio/battle_bgm.mp3 를 HTMLAudioElement(loop=true)로 심리스 루프한다.
                  전투 시작 시 부드러운 페이드 인(1.25초), 전투 종료 시 페이드 아웃(0.85초), 상단 소리/음소거 버튼과 완전 연동.
                  파일 로드·자동재생이 막히면 조용히 예외를 삼키고 게임 진행을 막지 않는다.
-   · 마을 BGM  : assets/audio/town_bgm.mp3 — 2박자 크로스페이드로 이어 붙인 4회전(약 3분 21초) 심리스 루프.
+   · 마을 BGM  : assets/audio/town_bgm.mp3 — 51.3초 원본 한 곡을 HTMLAudioElement(loop=true)로 되돌려 돈다(0.9.18: 0.9.0 원본 복구).
                  0.9.14 — 시작·재개 때 실제 재생이 시작된 뒤부터 1.5초 사인 곡선 페이드 인(0 → 0.3), 멈출 때 0.9초 페이드 아웃.
    · 효과음    : 외부 음원 0건 — attack(무기별 타격) · skill · spell · crit(강타) · miss(빗나감) · evade(회피) · enemyAttack · guard · guardBlock을
                  Web Audio API로 그 자리에서 합성한다(리미터·리버브 포함).
@@ -315,6 +315,24 @@
       g.connect(ring);
     });
   }
+  /* 0.9.18 — 도끼·둔기용 짧고 둔탁한 쇠붙이 부딪힘. bladeRing과 달리 삼각파·긴 피치 글라이드·긴 현 울림을 쓰지 않고,
+     사인 부분음과 짧은 금속 노이즈만 남겨 활 시위가 튕기는 소리와 확실히 갈린다. */
+  function dullClank(mix, out, hit, { p, fc, partials, noiseF, decay = 0.06, peak = 0.1, mix: clankMix = 0.035 }) {
+    const ctx = mix.ctx;
+    noiseLayer(mix, out, hit, {
+      dur: decay, filter: 'bandpass', freq: noiseF * p * fc,
+      freqPath: [[0, noiseF * 1.08 * p * fc], [decay, noiseF * 0.82 * p * fc]],
+      q: 1.1, qTo: 0.75, qTime: decay, attack: 0.0012, peak, decay: decay * 0.9
+    });
+    const ring = gainNode(ctx, clankMix);
+    ring.connect(out);
+    partials.forEach((f, i) => {
+      const g = gainNode(ctx, 0);
+      decayEnv(g.gain, hit, { attack: 0.0012, peak: 0.8 - i * 0.25, decay: Math.max(0.02, decay * (1 - i * 0.18)) });
+      osc(ctx, 'sine', f * p * fc, hit, decay * 1.3).connect(g);
+      g.connect(ring);
+    });
+  }
   /* 묵직한 몸통 저역 — 사인파가 f0→f1로 빠르게 떨어지고, 삼각파(tri>0)가 아래를 받친다 */
   function bodyLow(ctx, out, hit, { f0, f1, peak, decay, glide = 0.032, tri = 0.13, type = 'sine' }) {
     const g = gainNode(ctx, 0);
@@ -500,8 +518,9 @@
     noiseLayer(mix, out, hit + 0.03, { dur: 0.024, filter: 'bandpass', freq: 1900 * p * fc, q: 1.4, attack: 0.001, peak: 0.2, decay: 0.02 });
     /* 쪼개지는 나무의 둔탁한 공명 — 아주 짧은 노크 */
     noiseLayer(mix, out, hit + 0.004, { dur: 0.07, filter: 'bandpass', freq: 420 * p, q: 2.6, attack: 0.003, peak: 0.24, decay: 0.06 });
-    bodyLow(ctx, out, hit, { f0: 150 * p, f1: 74 * p, peak: 0.68 + 0.06 * boost, decay: 0.13, glide: 0.04, tri: 0.3 });
-    bladeRing(mix, out, hit, { p: p * 0.8, fc, partials: [2450, 3650], noiseF: 3200, decay: 0.16, peak: 0.1, mix: 0.045 });
+    /* 0.9.18 — 저역은 짧은 사인 펀치만(삼각파·긴 피치 글라이드 없음), 쇳날 울림은 짧고 거칠게 */
+    bodyLow(ctx, out, hit, { f0: 116 * p, f1: 90 * p, peak: 0.66 + 0.06 * boost, decay: 0.085, glide: 0.012, tri: 0 });
+    dullClank(mix, out, hit, { p, fc, partials: [1040, 1560], noiseF: 1900, decay: 0.055, peak: 0.07, mix: 0.035 });
   }
 
   /* 폴엑스: 긴 자루를 휘두르는 깊은 바람 + 단단한 강철 충격 + 오래 남는 날 울림 */
@@ -521,9 +540,9 @@
     });
     noiseLayer(mix, out, hit, { dur: 0.022, filter: 'highpass', freq: 4400 * p * fc, q: 0.6, attack: 0.0007, peak: 0.34, decay: 0.013 });
     noiseLayer(mix, out, hit + 0.016, { dur: 0.022, filter: 'bandpass', freq: 2300 * p * fc, q: 1.3, attack: 0.001, peak: 0.26, decay: 0.018 });
-    /* 강철 날의 길게 남는 울림 — 도끼보다 단단하고 오래 */
-    bladeRing(mix, out, hit, { p: p * 0.82, fc, partials: [2300, 3450], noiseF: 2800, decay: 0.24, peak: 0.14, mix: 0.06 });
-    bodyLow(ctx, out, hit, { f0: 132 * p, f1: 66 * p, peak: 0.72 + 0.06 * boost, decay: 0.15, glide: 0.045, tri: 0.32 });
+    /* 0.9.18 — 강철 날의 울림은 도끼보다 조금 단단하되 짧게 끊고(긴 현 울림 없음), 저역은 짧은 사인 펀치만 */
+    dullClank(mix, out, hit, { p, fc, partials: [1180, 1720], noiseF: 2100, decay: 0.065, peak: 0.08, mix: 0.04 });
+    bodyLow(ctx, out, hit, { f0: 104 * p, f1: 78 * p, peak: 0.72 + 0.06 * boost, decay: 0.1, glide: 0.014, tri: 0 });
   }
 
   /* 창: 짧은 직선 찌르기 바람 + 날카로운 관통 + 자루가 손에 전하는 "툭" */
@@ -569,30 +588,32 @@
       q: 0.62, attack: 0.0015, peak: (hammer ? 0.78 : 0.64) + 0.06 * boost, decay: hammer ? 0.072 : 0.058
     });
     noiseLayer(mix, out, hit, { dur: 0.024, filter: 'highpass', freq: (hammer ? 3800 : 4400) * p * fc, q: 0.6, attack: 0.0008, peak: hammer ? 0.3 : 0.34, decay: 0.016 });
-    /* 갑옷·뼈가 울리는 금속 공명 — 낮은 배음들이 길게 남는다 */
+    /* 갑옷·뼈가 울리는 둔탁한 금속 공명 — 0.9.18: 삼각파·긴 저역 글라이드를 걷어 내고 사인 부분음만 짧게 남긴다(활줄 튕김 제거) */
     {
-      const ring = gainNode(ctx, hammer ? 0.075 : 0.06);
+      const ring = gainNode(ctx, hammer ? 0.055 : 0.045);
       ring.connect(out);
-      const partials = hammer ? [410, 655, 1040, 1590] : [610, 970, 1480];
+      /* 비화성(inharmonic) 사인 부분음 — 음정이 남지 않게 살짝 어긋난 간격 */
+      const partials = hammer ? [517, 801, 1213, 1667] : [603, 947, 1461];
       const amps = hammer ? [1, 0.8, 0.6, 0.4] : [1, 0.75, 0.5];
-      const d0 = hammer ? 0.46 : 0.3;
+      const d0 = hammer ? 0.13 : 0.09;
       partials.forEach((f, i) => {
         const g = gainNode(ctx, 0);
-        decayEnv(g.gain, hit, { attack: 0.002, peak: amps[i], decay: d0 - i * 0.06 });
-        osc(ctx, i < 2 ? 'triangle' : 'sine', f * p, hit, d0 + 0.1).connect(g);
+        decayEnv(g.gain, hit, { attack: 0.0018, peak: amps[i], decay: Math.max(0.03, d0 - i * 0.035) });
+        osc(ctx, 'sine', f * p, hit, d0 + 0.05).connect(g);
         g.connect(ring);
       });
     }
     /* 뼈·나무가 울리는 둔탁한 노크 */
     noiseLayer(mix, out, hit + 0.002, { dur: 0.06, filter: 'bandpass', freq: (hammer ? 260 : 330) * p, q: 2.4, attack: 0.002, peak: hammer ? 0.26 : 0.2, decay: 0.05 });
     /* 묵직한 저역 쿵 */
+    /* 0.9.18 — 묵직한 "쿵/퍽" 저역 타격감만: 짧은 사인 서브 펀치(삼각파 0 · 긴 피치 글라이드 없음) */
     if (hammer) {
-      bodyLow(ctx, out, hit, { f0: 116 * p, f1: 46 * p, peak: 0.9 + 0.05 * boost, decay: 0.22, glide: 0.055, tri: 0.42 });
-      bodyLow(ctx, out, hit + 0.004, { f0: 66 * p, f1: 34 * p, peak: 0.42, decay: 0.32, glide: 0.12, tri: 0 });
+      bodyLow(ctx, out, hit, { f0: 95 * p, f1: 42 * p, peak: 0.92 + 0.05 * boost, decay: 0.105, glide: 0.018, tri: 0 });
+      bodyLow(ctx, out, hit + 0.004, { f0: 64 * p, f1: 42 * p, peak: 0.34, decay: 0.13, glide: 0.02, tri: 0 });
     } else {
-      bodyLow(ctx, out, hit, { f0: 156 * p, f1: 70 * p, peak: 0.7 + 0.05 * boost, decay: 0.14, glide: 0.04, tri: 0.28 });
+      bodyLow(ctx, out, hit, { f0: 118 * p, f1: 56 * p, peak: 0.74 + 0.05 * boost, decay: 0.09, glide: 0.016, tri: 0 });
     }
-    noiseLayer(mix, out, hit + 0.002, { dur: 0.05, filter: 'bandpass', freq: 5200 * p * fc, q: 1.6, attack: 0.003, peak: 0.07, decay: 0.045 });
+    noiseLayer(mix, out, hit + 0.002, { dur: 0.05, filter: 'bandpass', freq: 3600 * p * fc, q: 1.5, attack: 0.003, peak: 0.06, decay: 0.04 });
   }
 
   /* 활·석궁: 시위 튕김 + 화살 바람 + 꽂히는 "퍽" — 석궁은 방아쇠 딸깍 + 더 빠르고 짧은 발사 */
@@ -753,7 +774,11 @@
       bodyLow(ctx, out, hit, { f0: 124 * p, f1: 56 * p, peak: 0.3, decay: 0.22, glide: 0.07, tri: 0.12 });
       noiseLayer(mix, out, hit + 0.01, { dur: 0.26, hp: 800, hpQ: 0.5, filter: 'bandpass', freq: 2400 * p, freqPath: [[0, 2200 * p], [0.05, 5200 * p], [0.26, 2600 * p]], q: 0.6, attack: 0.03, peak: 0.2, decay: 0.2 });
     } else {
-      bodyLow(ctx, out, hit + 0.004, { f0: 92 * p, f1: 46 * p, peak: 0.3, decay: 0.22, glide: 0.08, tri: 0.1 });
+      /* 0.9.18 — 도끼·둔기 스킬의 무게 꼬리도 삼각파·긴 피치 글라이드 없이 짧은 사인 저역으로만 */
+      const bluntOrCleave = weapon === 'axe' || weapon === 'poleaxe' || weapon === 'mace' || weapon === 'warhammer';
+      bodyLow(ctx, out, hit + 0.004, bluntOrCleave
+        ? { f0: 84 * p, f1: 58 * p, peak: 0.3, decay: 0.18, glide: 0.02, tri: 0 }
+        : { f0: 92 * p, f1: 46 * p, peak: 0.3, decay: 0.22, glide: 0.08, tri: 0.1 });
       noiseLayer(mix, out, hit, { dur: 0.22, filter: 'lowpass', freq: 220 * p, freqPath: [[0, 200 * p], [0.05, 520 * p], [0.22, 200 * p]], q: 0.7, attack: 0.01, peak: 0.22, decay: 0.17 });
       noiseLayer(mix, out, hit + 0.004, { dur: 0.3, filter: 'bandpass', freq: 4600 * p * 0.8, freqPath: [[0, 5200 * p * 0.8], [0.3, 3600 * p * 0.8]], q: 1.8, qTo: 1.1, qTime: 0.28, attack: 0.006, peak: 0.1, decay: 0.27 });
     }
@@ -1302,7 +1327,8 @@
      0.9.0 — 마을 음악 (assets/audio/town_bgm.mp3)
      마을 안에 있는 동안만 낮은 음량으로 흐른다. 전투·길목·음소거·다른 창으로 옮긴 동안에는 멈추고, 돌아오면 이어서 흐른다.
      0.9.14 — 시작·재개 때 0 → 0.3으로 1.5초 사인 곡선 페이드 인(실제 재생이 시작된 뒤에 시작), 멈출 때 0.9초 페이드 아웃.
-              음원은 2박자 크로스페이드로 이어 붙인 4회전(약 3분 21초) 심리스 루프 — 끝과 처음이 이어진 표본이 이어져 끊김 없이 돈다.
+              음원은 51.3초 원본 한 바퀴를 loop=true로 그대로 돈다(0.9.18 — 0.9.15에서 늘렸던 확장 루프를 걷어 내고 0.9.0 원본 파일 그대로 복구).
+              곡 시작과 끝은 원곡이 지은 그대로라 이음매에 다른 소리가 겹치지 않는다. 페이드 인은 재생을 새로 시작할 때만 걸린다.
      ============================================================ */
   const TOWN_SRC = 'assets/audio/town_bgm.mp3';
   const TOWN_LEVEL = 0.3;
